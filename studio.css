@@ -1,0 +1,38 @@
+:root{color-scheme:dark;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#051420;color:#effbfc;--mint:#77f2cf;--muted:#a2bac6;--line:#aacddd24}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 8% -20%,#124550,transparent 55%),linear-gradient(130deg,#091f30,#040e19)}
+header,.row,.actions,#keyLine,.hero{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:18px max(20px,calc((100% - 1020px)/2));border-bottom:1px solid var(--line);background:#071923bf}
+a{color:var(--mint);text-underline-offset:4px}a.home{font-weight:700;text-decoration:none;color:#f1ffff;font-size:17px;display:flex;align-items:center;gap:12px}
+.home span{display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;width:34px;height:34px;font:26px/1 system-ui;color:var(--mint)}
+.tag,.number,.free,.label{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:700;color:var(--mint)}
+main{max-width:1060px;padding:0 20px;margin:0 auto}
+.hero{padding:42px 0 22px;flex-wrap:wrap}.hero p{margin:8px 0 0}.hero .label{color:#f6c58d}
+h1,h2{margin:0;letter-spacing:-.04em}h1{font-size:clamp(32px,5.5vw,52px);line-height:1.08;margin-top:8px}h2{font-size:21px;line-height:1.2}
+p,footer{color:var(--muted);font-size:14px;line-height:1.55;margin:13px 0 18px;overflow-wrap:anywhere}b{color:#d9efef}
+#session,.free{border-radius:30px;background:#73f5d20c;border:1px solid #7cfbd736;padding:7px 12px;letter-spacing:0;font-size:12px;display:flex;align-items:center;gap:9px;color:#bdeada;text-transform:none}
+#lamp{width:7px;height:7px;background:#ffbd76;border-radius:50%}#lamp.ready{background:var(--mint);box-shadow:0 0 10px #41f7c2a1}
+.grid{display:grid;grid-template-columns:4fr 5fr;gap:20px;align-items:start}
+.card{background:linear-gradient(150deg,#102f3dba,#0b2031d9 82%);border:1px solid var(--line);border-radius:22px;padding:24px;margin:0 0 18px;box-shadow:0 10px 40px #00101830}
+.active{border-color:#96f9d050;background:linear-gradient(145deg,#11494b99,#0b2133 65%)}
+button,input,textarea{font:inherit;border:1px solid #c9f7ff35;color:inherit;background:#061825bf;border-radius:12px;padding:11px 13px;min-height:46px}
+button{cursor:pointer;letter-spacing:-.01em;background:#183c4b;font-size:14px;font-weight:650}
+button:disabled{cursor:not-allowed;opacity:.47}button:hover:not(:disabled){filter:brightness(1.12)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+button.primary{background:linear-gradient(145deg,#8bf6d3,#53d7bf);color:#042828;border-color:transparent}
+#folder,#start,#stop,textarea{width:100%}#keyLine input{flex:1}#keyLine{gap:6px}label{font-size:13px;font-weight:600;display:block;margin:16px 0 8px}
+.check{display:flex;gap:10px;align-items:start;font-weight:400;color:#d8eef2;margin:15px 0}
+input[type=checkbox]{min-height:0;margin:1px 0;flex:0 0 17px;height:17px;accent-color:var(--mint)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:24px 0 10px;gap:10px;font-size:12px;color:#c1d9e5}
+.stats strong{display:block;font-size:32px;font-weight:650;color:white;letter-spacing:-.05em;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats div:nth-child(2) strong{color:var(--mint)}
+progress{width:100%;border:none;appearance:none;border-radius:9px;height:6px;background:#031624;accent-color:var(--mint)}
+progress::-webkit-progress-bar{background:#051824;border-radius:10px}progress::-webkit-progress-value{background:var(--mint);border-radius:10px}
+summary{color:#abe4e1;font-size:14px;cursor:pointer;padding:10px 0}
+details{border-top:1px solid var(--line);margin-top:10px}details a{font-size:13px}
+ul{padding:0;list-style:none;max-height:230px;overflow:auto;font-size:13px}li{padding:8px 0;color:#deefef;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#status,#job{color:var(--mint)}#errors li,.warning{color:#ffce92!important}
+#keyNote,#scope,#pairStatus,#folderStatus{font-size:13px}#folderStatus:not(:empty){margin-top:13px}
+.actions{flex-wrap:wrap;justify-content:flex-start;gap:8px}textarea{resize:vertical;margin-bottom:8px}
+footer{text-align:center;padding:0 0 28px} [hidden]{display:none!important}
+@media(max-width:750px){.grid{display:block}.hero{padding:26px 0 20px}.card{padding:19px;border-radius:18px}.tag{font-size:10px;letter-spacing:1px}header{padding:13px}.home span{width:26px;height:26px}a.home{font-size:15px;gap:6px}main{padding:0 14px}#keyLine{flex-wrap:wrap}input,textarea{font-size:16px}.stats strong{font-size:28px}}

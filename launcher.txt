@@ -1,0 +1,251 @@
+#!/bin/zsh -f
+# Herradura Music for macOS. Foreground only. Does not install a browser extension or a login item.
+set -eu
+umask 077
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+cd "$HOME"
+printf '\n  HERRADURA MUSIC   /   On this Mac\n\n'
+if [[ "$(uname -s)" != Darwin ]]; then
+  echo 'Please launch on macOS.'
+  exit 1
+fi
+if ! command -v brew >/dev/null; then
+  echo "Herradura Music uses Homebrew to install its free audio tools."
+  echo "On brew.sh, use the official .pkg installer. When it finishes, reopen Herradura Music.command."
+  if /usr/bin/osascript -e 'display dialog "Homebrew is needed once. Get the official .pkg installer from brew.sh, install it, then reopen Herradura Music.command." buttons {"Cancel","Open brew.sh"} default button "Open brew.sh" cancel button "Cancel" with title "Herradura Music"' >/dev/null; then
+    /usr/bin/open 'https://brew.sh/'
+  fi
+  exit 0
+fi
+brewdir="$(brew --prefix)"
+export PATH="$brewdir/bin:$PATH"
+packages=()
+[[ -x "$brewdir/bin/yt-dlp" ]] || packages+=(yt-dlp)
+[[ -x "$brewdir/bin/ffmpeg" && -x "$brewdir/bin/ffprobe" ]] || packages+=(ffmpeg)
+[[ -x "$brewdir/bin/deno" ]] || packages+=(deno)
+[[ -x "$brewdir/bin/python3" ]] || packages+=(python)
+if (( $#packages )); then
+  echo "Missing Homebrew tools — $packages"
+  if ! /usr/bin/osascript -e 'display dialog "Install the missing audio tools with Homebrew? Herradura Music uses yt-dlp, FFmpeg, Deno and Python. This can take a few minutes and requires internet access." buttons {"Cancel","Install"} default button "Install" cancel button "Cancel" with title "Herradura Music"' >/dev/null; then
+    exit 0
+  fi
+  if ! brew install "${packages[@]}"; then
+    printf '\nSetup paused. Check the Homebrew message above, then reopen Herradura Music.command.\n'
+    exit 1
+  fi
+fi
+if [[ ! -x "$brewdir/bin/python3" ]]; then
+  echo 'Homebrew Python was not found. Please check your Homebrew installation.'
+  exit 1
+fi
+exec "$brewdir/bin/python3" -I -u - <<'MY_SOUNDS_PYTHON'
+"""Local companion for Herradura Music. No cloud converter, browser cookies, or folder access."""
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import signal
+import subprocess as sp
+import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ORIGIN = "https://plw2026.github.io"
+HOST, PORT = "127.0.0.1", 43188
+AUTH = secrets.token_urlsafe(32)
+WORK = threading.Lock()
+MAX = 432 * 1024 * 1024
+
+
+class Failure(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def confirm():
+    text = ('display dialog "Allow Herradura Fishing (plw2026.github.io) to use this Mac for local MP3 conversions? '
+            'Choose Connect only if you just clicked Connect Mac converter in Herradura Music." '
+            'with title "Herradura Music" buttons {"Cancel", "Connect"} default button "Connect" '
+            'cancel button "Cancel" giving up after 90')
+    result = sp.run(['/usr/bin/osascript', '-e', text], capture_output=True, timeout=100)
+    return result.returncode == 0 and b'button returned:Connect' in result.stdout
+
+
+def run(args, folder, timeout):
+    with tempfile.TemporaryFile() as errors:
+        with sp.Popen(args, cwd=folder, stdin=sp.DEVNULL, stdout=sp.DEVNULL, stderr=errors,
+                      start_new_session=True) as proc:
+            try:
+                proc.wait(timeout=timeout)
+            except BaseException:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                proc.wait()
+                raise
+            if proc.returncode:
+                errors.seek(0)
+                detail = errors.read(8192).lower()
+                if b'no space left' in detail:
+                    raise Failure(507, 'Free up storage on your Mac and retry.')
+                if args[0] == 'yt-dlp':
+                    if any(s in detail for s in (b'429', b'too many requests', b'rate limit', b'not a bot', b'sign in to confirm')):
+                        raise Failure(429, 'YouTube paused access. The queue is safe. Try again later.')
+                    if any(s in detail for s in (b'timed out', b'network is unreachable', b'connection refused', b'name resolution')):
+                        raise Failure(503, 'Your Mac could not reach YouTube. Check the connection.')
+                    raise Failure(422, 'This video is unavailable or restricted. Try a permitted source file.')
+                raise Failure(503, 'The Mac audio tools could not finish. Check FFmpeg and available storage.')
+
+
+def source(video, folder):
+    if not isinstance(video, str) or not re.fullmatch(r'[A-Za-z0-9_-]{11}', video):
+        raise Failure(400, 'Select one valid video.')
+    if shutil.disk_usage(folder).free < 1024**3:
+        raise Failure(507, 'Keep at least 1 GB free on your Mac.')
+    # Only an individual public YouTube ID is accepted. Never accept caller-supplied commands or paths.
+    run(['yt-dlp', '--ignore-config', '--no-plugin-dirs', '--no-playlist', '--no-cache-dir',
+         '--no-cookies', '--no-cookies-from-browser', '--no-progress', '--quiet',
+         '--socket-timeout', '20', '--retries', '1', '--fragment-retries', '1',
+         '--abort-on-unavailable-fragments', '--max-filesize', '400M',
+         '--match-filters', 'duration <= 10800 & !is_live & availability=public',
+         '-f', 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio',
+         '-o', 'source.%(ext)s', '--', 'https://www.youtube.com/watch?v=' + video], folder, 900)
+    files = [p for p in folder.glob('source.*') if p.is_file() and not p.is_symlink()
+             and p.suffix.lower() in {'.m4a', '.webm', '.opus', '.mp3', '.ogg', '.mp4', '.aac'}]
+    if len(files) != 1 or not (0 < files[0].stat().st_size <= 400*1024**2):
+        raise Failure(422, 'No supported public audio found. Live, private and oversized videos are skipped.')
+    return files[0]
+
+
+def encode(folder, media):
+    output = folder / 'result.mp3'
+    inputs = ['-protocol_whitelist', 'file,pipe', '-i', str(media)] if media else [
+        '-f', 'lavfi', '-i', 'sine=frequency=523:sample_rate=44100:duration=1']
+    run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', *inputs, '-map', '0:a:0', '-vn', '-sn', '-dn',
+         '-map_metadata', '-1', '-ac', '2', '-ar', '44100', '-codec:a', 'libmp3lame',
+         '-b:a', '192k', '-f', 'mp3', str(output)], folder, 600)
+    if not (1024 <= output.stat().st_size <= MAX):
+        raise Failure(422, 'The converted MP3 has an unsupported size.')
+    probe = sp.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_name:format=duration',
+                    '-of', 'json', str(output)], timeout=25, capture_output=True, check=True)
+    info = json.loads(probe.stdout)
+    if info['streams'][0]['codec_name'] != 'mp3' or not (0.25 < float(info['format']['duration']) <= 10802):
+        raise Failure(422, 'The recording did not pass its MP3 check.')
+    return output
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = 'MySounds/1'
+    sys_version = ''
+    timeout = 12
+
+    def log_message(self, *_):
+        pass
+
+    def valid(self):
+        return (self.headers.get_all('Host') == [f'{HOST}:{self.server.server_port}']
+                and self.headers.get_all('Origin') == [ORIGIN] and self.path == '/mp3/v1')
+
+    def headers_for(self, status, kind, length):
+        self.send_response(status)
+        if self.valid():
+            self.send_header('Access-Control-Allow-Origin', ORIGIN)
+            self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-My-Sounds')
+            self.send_header('Access-Control-Allow-Private-Network', 'true')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Vary', 'Origin')
+        self.send_header('Content-Type', kind)
+        self.send_header('Content-Length', str(length))
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.end_headers()
+
+    def answer(self, status, **fields):
+        payload = json.dumps(fields).encode()
+        self.headers_for(status, 'application/json', len(payload))
+        self.wfile.write(payload)
+
+    def do_OPTIONS(self):
+        self.headers_for(204 if self.valid() else 403, 'text/plain', 0)
+
+    def do_POST(self):
+        if not self.valid() or self.headers.get('X-My-Sounds') != '1':
+            return self.answer(403, error='Open Herradura Music in Chrome.')
+        if self.headers.get_content_type() != 'application/json' or self.headers.get('Transfer-Encoding'):
+            return self.answer(415, error='Unsupported request type.')
+        try:
+            n = int(self.headers.get('Content-Length', '0'))
+            if not 0 < n <= 512:
+                raise ValueError()
+            body = json.loads(self.rfile.read(n))
+            if not isinstance(body, dict):
+                raise ValueError()
+        except (ValueError, OSError):
+            return self.answer(400, error='Invalid request.')
+        action = body.get('action')
+        if action not in ('connect', 'test', 'convert'):
+            return self.answer(400, error='Unknown mode.')
+        received = body.get('session')
+        authorized = (isinstance(received, str) and received.isascii()
+                      and secrets.compare_digest(received, AUTH))
+        if action != 'connect' and not authorized:
+            return self.answer(401, error='Reconnect to the Mac converter.')
+        if action == 'convert' and body.get('approved') is not True:
+            return self.answer(403, error='Confirm permission before converting.')
+        if not WORK.acquire(blocking=False):
+            return self.answer(409, error='Another Mac conversion is running. Give it a moment.')
+        try:
+            if action == 'connect':
+                if not authorized and not confirm():
+                    return self.answer(403, error='Connection canceled on your Mac.')
+                return self.answer(200, session=AUTH)
+            with tempfile.TemporaryDirectory(prefix='mysounds-') as tmp:
+                folder = Path(tmp)
+                recording = source(body.get('video'), folder) if action == 'convert' else None
+                output = encode(folder, recording)
+                with output.open('rb') as audio:
+                    self.headers_for(200, 'audio/mpeg', output.stat().st_size)
+                    shutil.copyfileobj(audio, self.wfile, 256 * 1024)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except Failure as problem:
+            self.answer(problem.code, error=str(problem))
+        except sp.TimeoutExpired:
+            self.answer(504, error='The Mac conversion timed out. No credits used.')
+        except (OSError, ValueError, IndexError, KeyError, sp.SubprocessError):
+            self.answer(503, error='Check the Mac tools and free space, then reconnect.')
+        finally:
+            WORK.release()
+
+
+def main():
+    os.umask(0o077)
+    for program in ('yt-dlp', 'ffmpeg', 'ffprobe', 'deno'):
+        if not shutil.which(program):
+            raise SystemExit(f'{program} is missing. Reopen Herradura Music.command.')
+    try:
+        sp.run(['yt-dlp', '--ignore-config', '--no-plugin-dirs', '--version'], check=True, timeout=25)
+    except (sp.SubprocessError, OSError):
+        raise SystemExit('The downloader did not start. Check your Homebrew installation.')
+    try:
+        server = ThreadingHTTPServer((HOST, PORT), Handler)
+    except OSError:
+        raise SystemExit('The Mac port is in use. If Herradura Music is already running, use its existing window.')
+    with server:
+        print('\nHerradura Music is ready. Keep this window open while converting.')
+        print('In Herradura Music Studio click Connect Mac converter. Press Control-C here to quit.')
+        print(ORIGIN + '/herradura-fishing/studio.html', flush=True)
+
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print('Herradura Music stopped.')
+
+
+if __name__ == '__main__':
+    main()
+MY_SOUNDS_PYTHON

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071b27">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com http://127.0.0.1:43188; media-src blob:; base-uri 'none'; object-src 'none'; form-action 'none'; worker-src 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="studio.css?v=1">
+<title>Music Studio · Herradura Fishing</title>
+</head>
+<body>
+<header><a href="./#music" target="_blank" rel="noopener" class="home"><span>‹</span> Herradura Fishing</a><span class="tag">Music Studio</span></header>
+<main>
+<section class="hero">
+<div><div class="label">HERRADURA &nbsp; / &nbsp; COSTA RICA</div><h1>Music for the boat</h1>
+<p>Save MP3s on your Mac. Share the tracks you choose with the offline player.</p></div>
+<div id="session"><span id="lamp"></span><span id="signal">Mac folder disconnected</span></div>
+</section>
+<div class="grid">
+<div class="left">
+<section class="card">
+<div class="row"><h2>Your MP3 folder</h2><span class="number">01</span></div>
+<p id="folderDesc">Choose <b>My-Sounds-Bridge → songs</b> in Chrome on your Mac. Keep this tab open during transfers.</p>
+<button id="folder" class="primary">Connect songs folder</button>
+<div role="status" id="folderStatus"></div>
+</section>
+<section class="card">
+<div class="row"><h2>Publish to phones</h2><span class="number">02</span></div>
+<p>Anyone with the public link can download these recordings. Publish only music you can share.</p>
+<label for="key">Temporary GitHub permission</label>
+<div id="keyLine"><input type="password" placeholder="Paste a fine-grained token" autocomplete="off" spellcheck="false" id="key"><button id="authorize">Connect</button></div>
+<p id="keyNote" role="status">Kept in memory until you disconnect or close the tab. No token is saved on disk.</p>
+<div id="locked" hidden><button id="forget">Disconnect GitHub</button></div>
+<details><summary>How to connect GitHub</summary><p>Create a short-lived token for <b>plw2026/herradura-fishing</b> only. Select <b>Contents → Read and write</b> with the required metadata permission. Revoke it when finished.</p><a href="https://github.com/settings/personal-access-tokens/new?name=Herradura%20music%20sync&amp;expires_in=7&amp;contents=write" target="_blank" rel="noopener noreferrer">GitHub token settings ↗</a></details>
+</section>
+</div>
+<div class="right">
+<section class="card active">
+<div class="row"><h2>Transfer queue</h2><span class="number">03</span></div>
+<div class="stats"><div><strong id="available">—</strong>On this Mac</div><div><strong id="uploaded">—</strong>Published</div><div><strong id="waiting">—</strong>To publish</div></div>
+<progress id="progress" max="1" value="0"></progress>
+<p id="status" role="status">Connect your folder to find new tracks.</p>
+<div id="shareOptions">
+<label class="check"><input type="checkbox" id="consent"><span>I have permission to publicly share this batch. Publish matching MP3s as they finish.</span></label>
+<button id="start" class="primary" disabled>Start publishing</button><button id="stop" hidden>Pause after current song</button>
+</div>
+<p id="scope">Matches the 300 new songs and 7 original retries by title or video ID. Other files stay private.</p>
+<details id="preview"><summary>Review matching MP3s</summary><ul id="matches"></ul></details>
+<details id="failed" hidden><summary>Needs attention</summary><ul id="errors"></ul><button id="retry">Retry failed uploads</button></details>
+</section>
+<section class="card" id="convert">
+<div class="row"><h2>Convert YouTube links</h2><span class="free">Mac · Free</span></div>
+<p>Paste public YouTube links, one per line. Titles before links are optional. Headings are skipped.</p>
+<textarea id="links" rows="4" aria-label="YouTube links" placeholder="Song — Artist https://youtu.be/…"></textarea>
+<div class="actions"><button id="add">Add links</button><button id="pair">Connect Mac converter</button></div>
+<p id="pairStatus" role="status">Use the Herradura launcher for new links. You can keep publishing files from an existing My Sounds batch.</p>
+<details><summary>One-time Mac setup</summary><p>Unzip the launcher, review the unsigned script and run only if you trust it. It uses Homebrew audio tools, stays on this Mac and works only while its window is open. Allow the connection when prompted.</p><a href="Herradura-Music-Mac.zip" download>Download Mac launcher</a> · <a href="launcher.txt" target="_blank" rel="noopener">Review script</a></details>
+<div id="conversion" hidden>
+<p id="counts"></p><label class="check"><input type="checkbox" id="rights"><span>I have permission to download these videos as MP3s.</span></label>
+<label class="check"><input type="checkbox" id="shareNew"><span>Include these links in the public transfer queue. I have permission to share them.</span></label>
+<div class="actions"><button id="run" class="primary">Convert remaining</button><button id="halt" hidden>Pause conversion</button><button id="again" hidden>Retry failures</button></div>
+<p id="job" role="status"></p><ul id="jobs"></ul></div>
+</section>
+</div></div>
+<footer>On your phone, open <b>Music → Download music</b> on Wi-Fi. Keep the page open until the songs are marked Offline.</footer>
+</main>
+<script src="playlist.js?v=1"></script><script src="studio.js?v=1"></script>
+</body></html>
