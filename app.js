@@ -194,17 +194,23 @@ function tilesFor(z, box) {
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) out.push([z, x, y]);
   return out;
 }
+const OFF = () => !navigator.onLine || /[?&]offline/.test(location.search);
 let cacheOK = true;
 async function openCache() { if (!cacheOK || !('caches' in self)) return null; try { return await caches.open(TILE_CACHE); } catch (e) { cacheOK = false; return null; } }
 function fetchT(url, init = {}, ms = 20000) {
   const ac = 'AbortController' in self ? new AbortController() : null; const t = ac && setTimeout(() => ac.abort(), ms);
   return fetch(url, ac ? { ...init, signal: ac.signal } : init).finally(() => clearTimeout(t));
 }
+// Pictures: ask with cors first so the phone stores their real size; fall back if the server refuses.
+async function getNet(url, mode) {
+  if (mode !== 'img') return fetchT(url, { mode: mode || 'cors' });
+  try { return await fetchT(url, { mode: 'cors' }); } catch (e) { return fetchT(url, { mode: 'no-cors' }); }
+}
 async function cachedFetch(url, opts = {}) {
   const c = await openCache();
   if (c) { try { const r = await c.match(url); if (r) return r; } catch (e) {} }
   if (opts.cacheOnly) return null;
-  const r = await fetchT(url, { mode: opts.mode || 'cors' });
+  const r = await getNet(url, opts.mode);
   if (c && (r.ok || r.type === 'opaque')) { try { await c.put(url, r.clone()); } catch (e) {} }
   return r;
 }
@@ -233,19 +239,24 @@ function getElev(z, x, y, cacheOnly) {
   pending.set(k, p); return p;
 }
 const dataZoom = () => LS.get('ff.z12', false) ? 12 : 11;
+async function sampleAt(z, lat, lon) {
+  const fx = lon2tx(lon, z) * 256, fy = lat2ty(lat, z) * 256;
+  const tx = Math.floor(fx / 256), ty = Math.floor(fy / 256);
+  const e = await getElev(z, tx, ty, OFF());
+  const px = Math.min(254, Math.max(0, fx - tx * 256 - 0.5)), py = Math.min(254, Math.max(0, fy - ty * 256 - 0.5));
+  const i = Math.floor(px), j = Math.floor(py), a = px - i, b = py - j;
+  return e[j * 256 + i] * (1 - a) * (1 - b) + e[j * 256 + i + 1] * a * (1 - b) + e[(j + 1) * 256 + i] * (1 - a) * b + e[(j + 1) * 256 + i + 1] * a * b;
+}
 async function depthAt(lat, lon) {
-  for (const z of [dataZoom(), 11, 10, 9]) {
-    const fx = lon2tx(lon, z) * 256, fy = lat2ty(lat, z) * 256;
-    const tx = Math.floor(fx / 256), ty = Math.floor(fy / 256);
-    try {
-      const e = await getElev(z, tx, ty, !navigator.onLine);
-      const px = Math.min(254, Math.max(0, fx - tx * 256 - 0.5)), py = Math.min(254, Math.max(0, fy - ty * 256 - 0.5));
-      const i = Math.floor(px), j = Math.floor(py), a = px - i, b = py - j;
-      const v = e[j * 256 + i] * (1 - a) * (1 - b) + e[j * 256 + i + 1] * a * (1 - b) + e[(j + 1) * 256 + i] * (1 - a) * b + e[(j + 1) * 256 + i + 1] * a * b;
-      return { elev: v, z };
-    } catch (err) {}
-  }
-  return null;
+  let sea = null, sz = null;
+  for (const z of [SEAZ, 9, 8]) { try { sea = await sampleAt(z, lat, lon); sz = z; break; } catch (e) {} }
+  let land = null;
+  for (const z of (dataZoom() === 12 ? [12, 11] : [11])) { try { land = await sampleAt(z, lat, lon); break; } catch (e) {} }
+  if (sea == null && land == null) return null;
+  if (land == null) return { elev: sea, z: sz };
+  if (sea == null) return Math.abs(land) > 0.5 ? { elev: land, z: 11 } : null;
+  const v = blend(land, sea);
+  return { elev: v, z: sz, shore: Math.abs(land) <= 0.5 && sea >= -0.5 };
 }
 
 /* ---------- rendering ---------- */
@@ -263,16 +274,13 @@ function levelsFor(z) {
 }
 const opts = Object.assign({ contours: true, structure: true, seamarks: false, rings: true, rocks: true, base: 'sat', alpha: 0.55 }, LS.get('ff.layers', {}));
 
-async function tileGrid(z, x, y) {
-  const dz = dataZoom();
-  if (z <= dz) return getElev(z, x, y, !navigator.onLine);
-  const s = 2 ** (z - dz), ax = Math.floor(x / s), ay = Math.floor(y / s);
-  let src;
-  try { src = await getElev(dz, ax, ay, !navigator.onLine); }
-  catch (e) { if (dz === 12) src = null; else throw e; }
-  let useZ = dz;
-  if (!src) { useZ = 11; const s2 = 2 ** (z - 11); src = await getElev(11, Math.floor(x / s2), Math.floor(y / s2), !navigator.onLine); }
-  const sc = 2 ** (z - useZ), bx = Math.floor(x / sc), by = Math.floor(y / sc);
+// The open terrain tiles hold sea-floor depths only up to zoom 10. From zoom 11 on they hold
+// land heights with the sea set to 0, so we take land from zoom 11/12 and water from zoom 10.
+const SEAZ = 10;
+async function gridAt(z, x, y, sz) {
+  if (z === sz) return getElev(z, x, y, OFF());
+  const sc = 2 ** (z - sz), bx = Math.floor(x / sc), by = Math.floor(y / sc);
+  const src = await getElev(sz, bx, by, OFF());
   const ox = (x - bx * sc) * 256 / sc, oy = (y - by * sc) * 256 / sc, k = 1 / sc;
   const g = new Float32Array(65536);
   for (let j = 0; j < 256; j++) {
@@ -282,6 +290,17 @@ async function tileGrid(z, x, y) {
       g[j * 256 + i] = src[q] * (1 - a) * (1 - b) + src[q + 1] * a * (1 - b) + src[q + 256] * (1 - a) * b + src[q + 257] * a * b;
     }
   }
+  return g;
+}
+const blend = (l, w) => Math.abs(l) > 0.5 ? l : (w < -0.5 ? w : -0.5);
+async function tileGrid(z, x, y) {
+  if (z <= SEAZ) return getElev(z, x, y, OFF());
+  const sea = await gridAt(z, x, y, SEAZ);
+  let land = null;
+  for (const lz of (dataZoom() === 12 && z >= 12 ? [12, 11] : [11])) { try { land = await gridAt(z, x, y, lz); break; } catch (e) {} }
+  if (!land) return sea;
+  const g = new Float32Array(65536);
+  for (let i = 0; i < 65536; i++) g[i] = blend(land[i], sea[i]);
   return g;
 }
 
@@ -355,7 +374,7 @@ function initMap() {
   const Sat = L.TileLayer.extend({
     createTile(c, done) {
       const img = document.createElement('img'); img.alt = '';
-      cachedFetch(SAT(c.z, c.x, c.y), { mode: 'no-cors', cacheOnly: !navigator.onLine }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { img.onload = () => done(null, img); img.onerror = () => done(null, img); img.src = URL.createObjectURL(bl); } else done(new Error('none'), img); }).catch(() => done(new Error('none'), img));
+      cachedFetch(SAT(c.z, c.x, c.y), { mode: 'img', cacheOnly: OFF() }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { img.onload = () => done(null, img); img.onerror = () => done(null, img); img.src = URL.createObjectURL(bl); } else done(new Error('none'), img); }).catch(() => done(new Error('none'), img));
       return img;
     }
   });
@@ -368,7 +387,7 @@ function initMap() {
   const Seam = L.TileLayer.extend({
     createTile(c, done) {
       const img = document.createElement('img'); img.alt = '';
-      cachedFetch(SEAM(c.z, c.x, c.y), { mode: 'no-cors', cacheOnly: !navigator.onLine }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { img.onload = () => done(null, img); img.onerror = () => done(null, img); img.src = URL.createObjectURL(bl); } else done(null, img); }).catch(() => done(null, img));
+      cachedFetch(SEAM(c.z, c.x, c.y), { mode: 'img', cacheOnly: OFF() }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { img.onload = () => done(null, img); img.onerror = () => done(null, img); img.src = URL.createObjectURL(bl); } else done(null, img); }).catch(() => done(null, img));
       return img;
     }
   });
@@ -458,6 +477,7 @@ async function showPoint(lat, lon, spot) {
   const km = hav(HOME.lat, HOME.lon, lat, lon), bb = brg(HOME.lat, HOME.lon, lat, lon);
   let depthTxt;
   if (!d) depthTxt = '<span class="mute">No map data here yet. Download maps in Setup.</span>';
+  else if (d.shore) depthTxt = 'Shallow water near shore. The map has no depth here.';
   else if (d.elev >= 0) depthTxt = `Land, about ${Math.round(d.elev)} m high`;
   else depthTxt = `<span class="big">${Math.round(-d.elev)} m</span><div class="small mute">${fmtDepth(-d.elev)} · mapped, not measured</div>`;
   let fromMe = '';
@@ -489,21 +509,21 @@ async function onFix(p) {
   const d = await depthAt(lat, lon);
   const km = hav(HOME.lat, HOME.lon, lat, lon), back = brg(lat, lon, HOME.lat, HOME.lon);
   const kn = speed != null && speed >= 0 ? (speed * 1.94384).toFixed(1) + ' kn' : '';
-  $('gpsbox').innerHTML = `<b>${d && d.elev < 0 ? Math.round(-d.elev) + ' m mapped depth' : d ? 'On land' : 'No map data'}</b><br>${kn}${heading != null && !isNaN(heading) ? ' · ' + Math.round(heading) + '°' : ''}<br>Marina: ${fmtDist(km)} at ${Math.round(back)}°<br><span class="mute">±${Math.round(accuracy)} m</span>`;
+  $('gpsbox').innerHTML = `<b>${d && d.shore ? 'Near shore, no mapped depth' : d && d.elev < 0 ? Math.round(-d.elev) + ' m mapped depth' : d ? 'On land' : 'No map data'}</b><br>${kn}${heading != null && !isNaN(heading) ? ' · ' + Math.round(heading) + '°' : ''}<br>Marina: ${fmtDist(km)} at ${Math.round(back)}°<br><span class="mute">±${Math.round(accuracy)} m</span>`;
 }
 
 /* ---------- find structure ---------- */
 async function findStructure() {
   const btn = $('b-find'); btn.disabled = true; btn.textContent = 'Scanning…';
   try {
-    const z = 11, tiles = tilesFor(z, BOX), grid = new Map();
+    const z = SEAZ, tiles = tilesFor(z, BOX), grid = new Map(), pxm = 40075016.686 / (256 * 2 ** z);
     for (const [tz, x, y] of tiles) { try { grid.set(`${x}/${y}`, await getElev(tz, x, y, true)); } catch (e) {} }
     if (grid.size < tiles.length * 0.5) { toast('Download the maps first (Setup tab).'); return; }
     const x0 = tiles[0][1], y0 = Math.min(...tiles.map(t => t[2]));
     const sample = (gx, gy) => { const tx = Math.floor(gx / 256), ty = Math.floor(gy / 256); const e = grid.get(`${tx}/${ty}`); if (!e) return NaN; return e[(gy - ty * 256) * 256 + (gx - tx * 256)]; };
     const xs = Math.min(...tiles.map(t => t[1])) * 256, xe = (Math.max(...tiles.map(t => t[1])) + 1) * 256;
     const ys = y0 * 256, ye = (Math.max(...tiles.map(t => t[2])) + 1) * 256;
-    const step = 2, ring = 14, dirs = [];
+    const step = 1, ring = 7, dirs = [];
     for (let a = 0; a < 16; a++) dirs.push([Math.round(Math.cos(a * Math.PI / 8) * ring), Math.round(Math.sin(a * Math.PI / 8) * ring)]);
     const humps = [], drops = [];
     for (let gy = ys + ring; gy < ye - ring; gy += step) {
@@ -517,7 +537,7 @@ async function findStructure() {
         const depth = -e, prom = e - sum / n, minProm = e - Math.max(...dirs.map(([dx, dy]) => sample(gx + dx, gy + dy)));
         if (prom > Math.max(4, depth * 0.08) && minProm > 0.5) humps.push({ lat, lon, p: prom, k: 'hump' });
         const e4 = sample(gx + 4, gy), e4b = sample(gx - 4, gy), e4c = sample(gx, gy + 4), e4d = sample(gx, gy - 4);
-        const ch = Math.max(Math.abs(e4 - e4b), Math.abs(e4c - e4d)) * 300 / (8 * 76 * Math.cos(lat * R));
+        const ch = Math.max(Math.abs(e4 - e4b), Math.abs(e4c - e4d)) * 300 / (8 * pxm * Math.cos(lat * R));
         if (ch > Math.max(15, depth * 0.25) && depth > 8) drops.push({ lat, lon, p: ch, k: 'drop' });
       }
     }
@@ -732,8 +752,8 @@ async function downloadMaps() {
     const [n] = dest(HOME.lat, HOME.lon, SAT_KM, 0), [s] = dest(HOME.lat, HOME.lon, SAT_KM, 180), [, e] = dest(HOME.lat, HOME.lon, SAT_KM, 90), [, w] = dest(HOME.lat, HOME.lon, SAT_KM, 270);
     sat = [...[8, 9, 10, 11, 12].flatMap(z => tilesFor(z, BOX)), ...[13, 14].flatMap(z => tilesFor(z, { n, s, e, w }))];
   }
-  const jobs = [...tiles.map(t => ({ url: TERR(...t), mode: 'cors', k: 'd' })), ...sat.map(t => ({ url: SAT(...t), mode: 'no-cors', k: 's' })), ...seam.map(t => ({ url: SEAM(...t), mode: 'no-cors', k: 'm' }))];
-  const bad = { d: 0, s: 0, m: 0 };
+  const jobs = [...tiles.map(t => ({ url: TERR(...t), mode: 'cors', k: 'd' })), ...sat.map(t => ({ url: SAT(...t), mode: 'img', k: 's' })), ...seam.map(t => ({ url: SEAM(...t), mode: 'img', k: 'm' }))];
+  const bad = { d: 0, s: 0, m: 0 }, why = {};
   let done = 0, failed = 0, bytes = 0, i = 0;
   const upd = () => { $('dlBar').style.width = (done / jobs.length * 100).toFixed(1) + '%'; $('dlTxt').textContent = `${done} of ${jobs.length} map pieces · ${(bytes / 1048576).toFixed(1)} MB${failed ? ` · ${failed} failed` : ''}`; };
   const worker = async () => {
@@ -741,9 +761,9 @@ async function downloadMaps() {
       const j = jobs[i++];
       try {
         let r = await c.match(j.url);
-        if (!r) { r = await fetchT(j.url, { mode: j.mode }); if (r.ok || r.type === 'opaque') await c.put(j.url, r.clone()); else { failed++; bad[j.k]++; } }
+        if (!r) { r = await getNet(j.url, j.mode); if (r.ok || r.type === 'opaque') await c.put(j.url, r.clone()); else { failed++; bad[j.k]++; why[j.k] = 'HTTP ' + r.status; } }
         if (r && r.ok) { const b = await r.clone().blob(); bytes += b.size; }
-      } catch (e) { failed++; bad[j.k]++; }
+      } catch (e) { failed++; bad[j.k]++; why[j.k] = (e && e.name) || 'error'; }
       done++; if (done % 3 === 0 || done === jobs.length) upd();
     }
   };
@@ -754,7 +774,7 @@ async function downloadMaps() {
   LS.set('ff.z12', $('optZ12').checked); LS.set('ff.seamDl', $('optSeam').checked); LS.set('ff.satDl', $('optSat').checked);
   if (!bad.d) {
     LS.set('ff.maps', { at: Date.now(), n: jobs.length, z12: $('optZ12').checked });
-    $('dlTxt').textContent = 'Depth map saved. It works offline now.' + (bad.s ? ' Satellite photos could not be saved; the sharp satellite still shows when you have internet.' : '') + (bad.m ? ' Some sea marks could not be saved.' : '');
+    $('dlTxt').textContent = 'Depth map saved. It works offline now.' + (bad.s ? ` Satellite photos could not be saved (${bad.s}, ${why.s}); the sharp satellite still shows when you have internet.` : '') + (bad.m ? ' Some sea marks could not be saved.' : '');
   } else $('dlTxt').textContent += ' · Some pieces failed. Tap Download maps again to finish.';
   dlRunning = false; $('dlBtn').disabled = false; depthLayer && depthLayer.redraw(); mapPill(); renderSpots();
 }
