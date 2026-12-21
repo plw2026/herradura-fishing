@@ -1,8 +1,12 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const SHELL = 'ff-shell-v11';
+const V = '13';
+const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
-const FILES = ['./', 'index.html', 'app.js', 'i18n.js', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+// Names must match what index.html asks for, so the offline copy is always the newest one.
+const FILES = ['./', 'index.html', 'app.js?v=' + V, 'i18n.js?v=' + V, 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(SHELL).then(c => Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (r.ok) return c.put(f, r); })))).then(() => self.skipWaiting()));
+});
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('ff-shell-') && k !== SHELL) || k === 'ff-tiles-v1').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -10,9 +14,9 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    // app files: get the newest copy when online (4 s limit), else use the saved one
+    // app files: newest copy when online (4 s limit), else the saved one
     e.respondWith(caches.open(SHELL).then(async c => {
-      const saved = () => c.match(req, { ignoreSearch: true }).then(h => h || (req.mode === 'navigate' ? c.match('index.html') : null));
+      const saved = async () => (await c.match(req)) || (req.mode === 'navigate' ? (await c.match('index.html')) || (await c.match('./')) : null) || (await c.match(req, { ignoreSearch: true }));
       const net = new Promise(res => {
         const t = setTimeout(() => res(null), 4000);
         fetch(req, { cache: 'no-cache' }).then(r => { clearTimeout(t); if (r.ok) c.put(req, r.clone()); res(r.ok ? r : null); }).catch(() => { clearTimeout(t); res(null); });
@@ -22,6 +26,6 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (/elevation-tiles-prod|openseamap|tiles\.maps\.eox\.at/.test(url.href)) {
-    e.respondWith(caches.open(TILES).then(async c => (await c.match(req.url)) || fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req.url, r.clone()); return r; })));
+    e.respondWith(caches.open(TILES).then(async c => (await c.match(req.url)) || fetch(req).then(r => { if (r.ok) c.put(req.url, r.clone()); return r; })));
   }
 });

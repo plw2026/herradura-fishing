@@ -214,7 +214,7 @@ async function cachedFetch(url, opts = {}) {
   if (c) { try { const r = await c.match(url); if (r) return r; } catch (e) {} }
   if (opts.cacheOnly) return null;
   const r = await getNet(url, opts.mode);
-  if (c && (r.ok || r.type === 'opaque')) { try { await c.put(url, r.clone()); } catch (e) {} }
+  if (c && r.ok) { try { await c.put(url, r.clone()); } catch (e) {} }
   return r;
 }
 const elevMem = new Map(); const pending = new Map();
@@ -703,14 +703,37 @@ function renderSongs() {
   $('pShuf').classList.toggle('on', shuffle);
 }
 const curSong = () => songs[curIdx];
-async function usage() { try { const e = await navigator.storage.estimate(); $('musicUse').textContent = `${(e.usage / 1048576).toFixed(0)} MB used on this phone`; } catch (e) {} }
+async function usage() {
+  const tot = songs.reduce((a, x) => a + (x.size || 0), 0);
+  let txt = `${songs.length} song${songs.length === 1 ? '' : 's'} · ${(tot / 1048576).toFixed(0)} MB`;
+  try { const e = await navigator.storage.estimate(); if (e.quota) txt += ` · ${((e.quota - e.usage) / 1073741824).toFixed(1)} GB free`; } catch (e) {}
+  $('musicUse').textContent = txt;
+}
+// Save many songs at once, one at a time so the phone's memory isn't overloaded.
+let importing = false;
 $('addSongs').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = ''; let n = 0;
-  for (const f of files) {
-    try { const blob = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' }); await store('readwrite', s => s.put({ id: 'm' + Date.now() + Math.random().toString(36).slice(2, 7), list: plist, name: f.name.replace(/\.[^.]+$/, ''), size: f.size, type: f.type, at: Date.now() + n, blob })); n++; }
-    catch (err) { toast('Could not save ' + f.name + '. The phone may be out of space.'); }
+  const files = [...e.target.files].filter(f => /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(f.name)); e.target.value = '';
+  if (!files.length || importing) return;
+  importing = true; $('addSongs').disabled = true;
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (err) {}
+  const list = plist, need = files.reduce((a, f) => a + f.size, 0);
+  try { const q = await navigator.storage.estimate(); if (q.quota && q.quota - q.usage < need * 1.1) toast(`These songs need ${(need / 1048576).toFixed(0)} MB, but the app may only have ${((q.quota - q.usage) / 1048576).toFixed(0)} MB left. Some may not save.`); } catch (err) {}
+  let have = [];
+  try { have = (await store('readonly', st => st.getAll())).filter(x => x.list === list); } catch (err) {}
+  let n = 0, skip = 0; const bad = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i], name = f.name.replace(/\.[^.]+$/, '');
+    $('musicProg').textContent = `Saving ${i + 1} of ${files.length}: ${name}`;
+    if (have.some(x => x.name === name && x.size === f.size)) { skip++; continue; }
+    try {
+      const blob = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' });
+      await store('readwrite', st => st.put({ id: 'm' + Date.now() + Math.random().toString(36).slice(2, 7), list, name, size: f.size, type: blob.type, at: Date.now() + i, blob }));
+      n++;
+    } catch (err) { bad.push(name); }
   }
-  if (n) toast(`Added ${n} song${n > 1 ? 's' : ''}.`); loadSongs();
+  importing = false; $('addSongs').disabled = false;
+  $('musicProg').textContent = `Saved ${n} of ${files.length} songs.` + (skip ? ` ${skip} were already here.` : '') + (bad.length ? ` ${bad.length} did not save (the phone may be out of space): ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}` : '');
+  loadSongs();
 };
 function play(i) {
   if (!songs[i]) return; curIdx = i; if (curURL) URL.revokeObjectURL(curURL);
@@ -764,7 +787,7 @@ async function downloadMaps() {
       const j = jobs[i++];
       try {
         let r = await c.match(j.url);
-        if (!r) { r = await getNet(j.url, j.mode); if (r.ok || r.type === 'opaque') await c.put(j.url, r.clone()); else { failed++; bad[j.k]++; why[j.k] = 'HTTP ' + r.status; } }
+        if (!r) { r = await getNet(j.url, j.mode); if (r.ok) await c.put(j.url, r.clone()); else { failed++; bad[j.k]++; why[j.k] = r.type === 'opaque' ? 'blocked' : 'HTTP ' + r.status; } }
         if (r && r.ok) { const b = await r.clone().blob(); bytes += b.size; }
       } catch (e) { failed++; bad[j.k]++; why[j.k] = (e && e.name) || 'error'; }
       done++; if (done % 3 === 0 || done === jobs.length) upd();
@@ -780,10 +803,10 @@ async function downloadMaps() {
     $('dlTxt').textContent = 'Depth map saved. It works offline now.' + (bad.s ? ` Satellite photos could not be saved (${bad.s}, ${why.s}); the sharp satellite still shows when you have internet.` : '') + (bad.m ? ' Some sea marks could not be saved.' : '');
   } else $('dlTxt').textContent += ' · Some pieces failed. Tap Download maps again to finish.';
   if (/[?&]debug/.test(location.search)) $('dlTxt').textContent += ` [d ${bad.d} ${why.d || ''} · s ${bad.s} ${why.s || ''} · m ${bad.m} ${why.m || ''}]`;
-  dlRunning = false; $('dlBtn').disabled = false; depthLayer && depthLayer.redraw(); mapPill(); renderSpots();
+  dlRunning = false; $('dlBtn').disabled = false; depthLayer && depthLayer.redraw(); mapPill(); renderSpots(); checkSaved();
 }
 $('dlBtn').onclick = downloadMaps;
-$('dlClear').onclick = async () => { try { await caches.delete(TILE_CACHE); } catch (e) {} elevMem.clear(); LS.set('ff.maps', null); LS.set('ff.found', []); LS.set('ff.osmrocks', []); drawRocks(); mapPill(); depthLayer.redraw(); drawFound(); renderSpots(); toast('Maps deleted from this phone.'); };
+$('dlClear').onclick = async () => { try { await caches.delete(TILE_CACHE); } catch (e) {} elevMem.clear(); LS.set('ff.maps', null); LS.set('ff.found', []); LS.set('ff.osmrocks', []); drawRocks(); mapPill(); depthLayer.redraw(); drawFound(); renderSpots(); checkSaved(); toast('Maps deleted from this phone.'); };
 $('optZ12').checked = LS.get('ff.z12', false); $('optSeam').checked = LS.get('ff.seamDl', false); $('optSat').checked = LS.get('ff.satDl', true);
 function mapPill() { const m = LS.get('ff.maps', null); const p = $('mappill'); p.textContent = m ? 'Maps saved' : 'Maps: not saved'; p.className = 'pill ' + (m ? 'ok' : 'warn'); }
 function netPill() { const p = $('netpill'); p.textContent = navigator.onLine ? 'Online' : 'Offline'; p.className = 'pill ' + (navigator.onLine ? '' : 'ok'); }
@@ -809,17 +832,43 @@ function envNote() {
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   let h;
   if (standalone) h = '<b>Installed.</b> You are using the Home Screen app.';
-  else if (sw) h = '<b>Ready to install.</b> Follow step 2 below, then download the maps from the Home Screen app.';
+  else if (sw) h = '<b>Ready to install.</b> Follow step 2 below, then download the maps from the Home Screen app. On iPhone, maps saved in Safari do not carry over to the Home Screen app.';
   else h = '<b>Preview only.</b> This copy runs inside a viewer that blocks offline saving, map downloads and GPS. Put the app files on a website (https) and open it in Safari to install it.';
   $('envNote').innerHTML = h;
 }
+
+/* ---------- what is saved on this phone ---------- */
+const isApp = () => !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+let savedInfo = null;
+async function checkSaved() {
+  const info = { d: 0, dNeed: 0, s: 0, rocks: LS.get('ff.osmrocks', []).length, app: isApp(), ok: false };
+  for (const z of [8, 9, 10, 11]) info.dNeed += tilesFor(z, BOX).length;
+  try {
+    const c = await openCache();
+    if (c) for (const r of await c.keys()) { if (/terrarium/.test(r.url)) info.d++; else if (/eox/.test(r.url)) info.s++; }
+  } catch (e) {}
+  info.ok = info.d >= info.dNeed * 0.95;
+  savedInfo = info; renderSaved(); return info;
+}
+function renderSaved() {
+  const i = savedInfo; if (!i) return;
+  const row = (ok, t, n) => `<i class="dot ${ok === true ? 'ok' : ok === false ? 'no' : ''}"></i><b>${t}</b><span class="n">${n}</span>`;
+  $('saveStatus').innerHTML = `<div class="status">${row(i.ok, 'Depth map', `${Math.min(i.d, i.dNeed)} of ${i.dNeed}`)}${row(i.s > 300 ? true : i.s ? null : false, 'Satellite photos', `${i.s}`)}${row(i.rocks ? true : null, 'Charted rocks', `${i.rocks}`)}${row(i.app ? true : null, 'Opened from Home Screen', i.app ? 'Yes' : 'No')}</div>`;
+  const b = $('offBanner');
+  if (OFF() && !i.ok) {
+    b.innerHTML = i.app ? 'No saved map on this phone yet. Connect to Wi-Fi, open Setup and tap Download maps.' : 'No saved map in this browser. Open the app from its Home Screen icon. Maps saved there only show there.';
+    b.classList.add('show');
+  } else b.classList.remove('show');
+  const p = $('mappill'); p.textContent = i.ok ? 'Maps saved' : 'Maps: not saved'; p.className = 'pill ' + (i.ok ? 'ok' : 'warn');
+}
+addEventListener('online', () => { netPill(); renderSaved(); setBase(opts.base); }); addEventListener('offline', () => { netPill(); renderSaved(); setBase(opts.base); });
 
 /* ---------- start ---------- */
 netPill(); mapPill(); envNote();
 try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The map could not start.</p>'; }
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }
-renderSpots();
+renderSpots(); checkSaved();
 const start = (location.hash || '').slice(1); if (['map', 'fish', 'spots', 'music', 'setup'].includes(start)) selectView(start);
-if (!LS.get('ff.maps', null)) setTimeout(() => toast('First time? Go to Setup and download the maps while you have internet.'), 1200);
+setTimeout(() => { if (savedInfo && !savedInfo.ok && !OFF()) toast('First time? Go to Setup and download the maps while you have internet.'); }, 1500);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }

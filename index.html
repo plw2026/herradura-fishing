@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Herradura Fishing</title>
 <meta name="claude:search" content="An offline fishing app for the Pacific coast: a depth map with contours, drop-offs and possible rocky high spots, GPS position, tide estimates, sun and moon best-time windows, saved fishing spots and a local music player with two playlists. Dark nautical chart look with a bottom tab bar. Similar to a fish-finder chart plotter or solunar tide app.">
-<meta name="theme-color" content="#0a2540">
+<meta name="theme-color" content="#06142a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -92,6 +92,60 @@ label.file input{display:none}
 .dlg .box > *{margin-bottom:10px}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}
 ol{padding-left:22px;margin:0 0 10px}
+
+/* ---------- premium look ---------- */
+:root{--bg:#06142a;--bg2:rgba(255,255,255,.045);--line:rgba(160,210,255,.14);--ink:#f4f9ff;--mute:#9db7d1;--sky:#7fd8ff;--teal:#45e0c8;--glass:rgba(8,26,52,.72);--glass2:rgba(10,32,62,.86);--grad:linear-gradient(135deg,#5ee7df 0%,#3fa9f5 100%);--shadow:0 10px 30px rgba(0,0,0,.35)}
+body{background:radial-gradient(120% 70% at 50% -10%,#16426e 0%,#0a2445 38%,#050f20 100%) fixed;font-family:-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.005em}
+#app::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 85% 110%,rgba(69,224,200,.10),transparent 70%),radial-gradient(50% 35% at 0% 60%,rgba(63,169,245,.08),transparent 70%)}
+header{background:var(--glass);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);border-bottom:1px solid var(--line);position:relative;z-index:900}
+header h1{font-family:-apple-system,"SF Pro Display",sans-serif;font-size:20px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+header h1::before{content:"";width:26px;height:26px;border-radius:8px;flex:none;background:var(--grad);box-shadow:0 4px 14px rgba(63,169,245,.45);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='8'/%3E%3C/svg%3E")}
+.pill{background:rgba(255,255,255,.06);border:1px solid var(--line);font-weight:600;font-size:12px;padding:4px 10px}
+.pill.ok{color:#7ff0c1;border-color:rgba(127,240,193,.35);background:rgba(127,240,193,.08)}
+.pill.warn{color:#ffd27a;border-color:rgba(255,210,122,.35);background:rgba(255,210,122,.08)}
+button{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;font-weight:600;transition:transform .12s ease,background .2s ease}
+button:active{transform:scale(.97)}
+button.primary,button.on,label.file{background:var(--grad);color:#04182f;border:0;font-weight:750;box-shadow:0 6px 18px rgba(63,169,245,.35)}
+button:disabled{opacity:.55}
+input,select,textarea{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:12px}
+h2{font-family:-apple-system,"SF Pro Display",sans-serif;font-size:30px;font-weight:800;letter-spacing:-.025em;background:linear-gradient(180deg,#fff,#bfe3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h3{font-weight:750;letter-spacing:-.01em;color:#e6f3ff}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.list li{border-bottom:1px solid rgba(160,210,255,.09)}
+.tag{background:rgba(255,255,255,.05)}
+.bar{background:rgba(0,0,0,.3);border:1px solid var(--line);height:8px}
+.bar>i{background:var(--grad);transition:width .3s ease}
+.warnbox{background:rgba(255,195,77,.07);border-left:3px solid var(--amber);border-radius:12px}
+nav{background:var(--glass);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);border-top:1px solid var(--line);padding:4px 6px env(safe-area-inset-bottom);position:relative;z-index:900}
+nav button{border-radius:14px;margin:2px;font-weight:600;font-size:11px;letter-spacing:.01em}
+nav button[aria-selected=true]{color:#fff;background:linear-gradient(180deg,rgba(127,216,255,.18),rgba(127,216,255,.06))}
+nav button[aria-selected=true] svg{stroke:var(--sky);filter:drop-shadow(0 0 6px rgba(127,216,255,.6))}
+#map,.leaflet-container{background:#041022}
+.mapctl{gap:10px}
+#ctlR{right:12px;top:12px}#ctlL{left:12px;top:12px}
+.mapctl button{background:var(--glass2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(160,210,255,.2);border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.4);font-size:14px;min-height:46px}
+#ctlL button{width:46px;font-size:22px;font-weight:500;padding:0}
+#b-gps.on{background:var(--grad);color:#04182f}
+#info,#legend,#gpsbox{background:var(--glass2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(160,210,255,.2);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#info{border-radius:22px;padding:14px 16px;bottom:12px;left:12px;right:12px}
+#legend{border-radius:14px;padding:8px 10px;left:12px;bottom:12px}
+#gpsbox{border-radius:14px;right:12px;bottom:12px}
+.big{font-family:-apple-system,"SF Pro Display",sans-serif;font-size:36px;letter-spacing:-.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.leaflet-control-attribution{background:rgba(4,16,34,.6)!important;border-radius:8px 0 0 0;backdrop-filter:blur(6px)}
+.leaflet-tooltip.tip{background:var(--glass2);border:1px solid rgba(160,210,255,.25);border-radius:10px}
+#player{background:linear-gradient(180deg,rgba(18,50,90,.92),rgba(8,26,52,.96));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;box-shadow:0 -6px 30px rgba(0,0,0,.4)}
+#player .now{font-size:17px}
+.dlg{background:rgba(0,6,16,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.dlg .box{background:linear-gradient(180deg,#123a66,#0a2343);border:1px solid var(--line);border-radius:26px 26px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.seg{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:12px}
+.seg button.on{background:var(--grad);color:#04182f}
+.status{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:14px}
+.status .dot{width:10px;height:10px;border-radius:50%;background:#ffd27a;box-shadow:0 0 8px currentColor}
+.status .dot.ok{background:#7ff0c1}.status .dot.no{background:#ff7c9c}
+.status b{font-weight:650}.status span.n{color:var(--mute);font-variant-numeric:tabular-nums}
+#offBanner{position:absolute;left:12px;right:70px;top:12px;z-index:560;display:none;background:var(--glass2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,210,122,.45);border-radius:16px;padding:10px 12px;font-size:14px;margin-left:58px}
+#offBanner.show{display:block}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -115,6 +169,7 @@ ol{padding-left:22px;margin:0 0 10px}
       <button id="b-find">Find structure</button>
       <button id="b-home" aria-label="Center on Herradura">Home</button>
     </div>
+    <div id="offBanner" role="status"></div>
     <div id="info"></div>
     <div id="legend">
       <div>Depth (m)</div>
@@ -189,7 +244,8 @@ ol{padding-left:22px;margin:0 0 10px}
       <label class="file" tabindex="0">Add songs<input type="file" id="addSongs" accept="audio/*,.mp3,.m4a,.aac,.wav" multiple></label>
       <span class="small mute" id="musicUse"></span>
     </div>
-    <p class="small mute">Pick audio files that are already on your iPhone (Files app). They are saved inside the app, so they play with no signal.</p>
+    <p class="small" id="musicProg" aria-live="polite"></p>
+    <p class="small mute">Tap Add songs, then Choose Files. In Files, tap Select (top right) and tick as many MP3s as you want, then Open. They save into the playlist that is showing, inside the app, so they play with no signal.</p>
     <div class="card"><ul class="list" id="songs"></ul></div>
     <div id="player">
       <div class="now" id="nowTitle">Nothing playing</div>
@@ -207,6 +263,8 @@ ol{padding-left:22px;margin:0 0 10px}
   <section class="view" id="v-setup">
     <h2>Setup</h2>
     <div class="card" id="envNote"></div>
+    <h3>Saved on this phone</h3>
+    <div class="card" id="saveStatus"><span class="mute">Checking…</span></div>
     <h3>1. Download the maps</h3>
     <div class="card">
       <p>Do this once at home on Wi-Fi. The app saves the depth map from Herradura out about 100 km, then works with no signal.</p>
@@ -245,7 +303,7 @@ ol{padding-left:22px;margin:0 0 10px}
       <p><b>Sea marks (optional):</b> OpenSeaMap contributors (CC BY-SA). Coverage in Costa Rica is thin.</p>
       <p><b>Tides:</b> fitted to a month of published predictions for Playa Herradura (tides4fishing, December 2026). Typical error 10 to 25 minutes and 10 to 20 cm, growing slowly over the coming years.</p>
       <p><b>Seasons and spots:</b> FishingBooker's Los Sueños guide and charter reports, Wikipedia for island positions.</p>
-      <p class="mute">Version 1.1 · December 2026</p>
+      <p class="mute">Version 1.2 · December 2026</p>
     </div>
   </section>
 </main>
@@ -261,7 +319,7 @@ ol{padding-left:22px;margin:0 0 10px}
 <div class="dlg" id="dlg"><div class="box" id="dlgBox"></div></div>
 
 <script src="leaflet.js"></script>
-<script src="app.js?v=12"></script>
-<script src="i18n.js?v=12"></script>
+<script src="app.js?v=13"></script>
+<script src="i18n.js?v=13"></script>
 </body>
 </html>
