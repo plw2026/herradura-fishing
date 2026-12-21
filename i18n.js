@@ -173,7 +173,7 @@ const PAT = [
   [/^(\d+) songs? · (\d+) MB(?: · ([\d.]+) GB free)?$/, m => `${m[1]} ${m[1] === '1' ? 'canción' : 'canciones'} · ${m[2]} MB${m[3] ? ` · ${m[3]} GB libres` : ''}`],
   [/^Saving (\d+) of (\d+): (.*)$/, m => `Guardando ${m[1]} de ${m[2]}: ${m[3]}`],
   [/^Downloading (\d+) of (\d+): (.*)$/, m => `Descargando ${m[1]} de ${m[2]}: ${m[3]}`],
-  [/^Downloaded (\d+) songs? to this phone\.(?: (\d+) did not download: (.*))?$/, m => `Se descargaron ${m[1]} ${m[1] === '1' ? 'canción' : 'canciones'} a este teléfono.${m[2] ? ` ${m[2]} no se descargaron: ${m[3]}` : ''}`],
+  [/^Downloaded (\d+) songs? to this phone\.(?: (\d+) did not download: (.*))?$/, m => `${m[1] === '1' ? 'Se descargó 1 canción' : `Se descargaron ${m[1]} canciones`} a este teléfono.${m[2] ? ` ${m[2]} no se descargaron: ${m[3]}` : ''}`],
   [/^Saved (\d+) of (\d+) songs\.( (\d+) were already here\.)?( (\d+) did not save \(the phone may be out of space\): (.*))?$/, m => `Se guardaron ${m[1]} de ${m[2]} canciones.${m[3] ? ` ${m[4]} ya estaban aquí.` : ''}${m[5] ? ` ${m[6]} no se guardaron (el teléfono puede estar sin espacio): ${m[7]}` : ''}`],
   [/^These songs need (\d+) MB, but the app may only have (\d+) MB left\. Some may not save\.$/, m => `Estas canciones necesitan ${m[1]} MB, pero a la app le pueden quedar solo ${m[2]} MB. Algunas podrían no guardarse.`],
   [/^Added (\d+) songs?\.$/, m => `Se agregaron ${m[1]} canciones.`],
