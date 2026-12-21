@@ -1025,6 +1025,13 @@ async function loadSongs() {
   renderSongs();renderShared();
 }
 
+// Finder and the shared library can encode the same accent differently.
+// Compare normalized labels without changing stored filenames or download URLs.
+function sameAudioFile(a, b) {
+  return a.size === b.size && typeof a.name === 'string' && typeof b.name === 'string' &&
+    a.name.normalize('NFC') === b.name.normalize('NFC');
+}
+
 // Save many songs at once, one at a time so the phone's memory isn't overloaded.
 let importing = false;
 $('addSongs').onchange = async e => {
@@ -1040,7 +1047,7 @@ $('addSongs').onchange = async e => {
   for (let i = 0; i < files.length; i++) {
     const f = files[i], name = f.name.replace(/\.[^.]+$/, '');
     $('musicProg').textContent = `Saving ${i + 1} of ${files.length}: ${name}`;
-    if (have.some(x => x.name === name && x.size === f.size)) { skip++; continue; }
+    if (have.some(x => sameAudioFile(x, {name, size:f.size}))) { skip++; continue; }
     try {
       const blob = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' });
       await saveAudioRecord({ id: 'm' + Date.now() + Math.random().toString(36).slice(2, 7), list, name, size: f.size, type: blob.type, at: Date.now() + i, blob });
@@ -1077,7 +1084,7 @@ function visibleSongs(records) {
     const key = r.sharedFile || (shared.find(s => shMatch(r,s)) || {}).file || r.name+'.mp3';
     if (!common.has(key) || r.list === 'device') common.set(key,r);
   }
-  return [...common.values(),...personal.filter(r=>![...common.values()].some(t=>t.name===r.name&&t.size===r.size))].sort((a,b)=>a.at-b.at);
+  return [...common.values(),...personal.filter(r=>![...common.values()].some(t=>sameAudioFile(t,r)))].sort((a,b)=>a.at-b.at);
 }
 const isSharedTrack = r=>r.list==='device'||!!r.sharedFile||/^w\d/.test(r.id);
 function musicSummary() {
