@@ -196,11 +196,15 @@ function tilesFor(z, box) {
 }
 let cacheOK = true;
 async function openCache() { if (!cacheOK || !('caches' in self)) return null; try { return await caches.open(TILE_CACHE); } catch (e) { cacheOK = false; return null; } }
+function fetchT(url, init = {}, ms = 20000) {
+  const ac = 'AbortController' in self ? new AbortController() : null; const t = ac && setTimeout(() => ac.abort(), ms);
+  return fetch(url, ac ? { ...init, signal: ac.signal } : init).finally(() => clearTimeout(t));
+}
 async function cachedFetch(url, opts = {}) {
   const c = await openCache();
   if (c) { try { const r = await c.match(url); if (r) return r; } catch (e) {} }
   if (opts.cacheOnly) return null;
-  const r = await fetch(url, { mode: opts.mode || 'cors' });
+  const r = await fetchT(url, { mode: opts.mode || 'cors' });
   if (c && (r.ok || r.type === 'opaque')) { try { await c.put(url, r.clone()); } catch (e) {} }
   return r;
 }
@@ -415,7 +419,7 @@ function drawRocks() {
 async function fetchRocks() {
   const bb = `${BOX.s},${BOX.w},${BOX.n},${BOX.e}`;
   const q = `[out:json][timeout:90];(node["natural"~"^(rock|bare_rock|stone|reef|shoal)$"](${bb});way["natural"~"^(reef|shoal|bare_rock|rock)$"](${bb});node["seamark:type"~"^(rock|wreck|obstruction)$"](${bb});node["place"="islet"](${bb});way["place"="islet"](${bb}););out tags geom;`;
-  const r = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+  const r = await fetchT(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 25000);
   if (!r.ok) throw new Error('overpass');
   const j = await r.json(); const out = [];
   for (const el of j.elements || []) {
@@ -729,7 +733,6 @@ async function downloadMaps() {
     sat = [...[8, 9, 10, 11, 12].flatMap(z => tilesFor(z, BOX)), ...[13, 14].flatMap(z => tilesFor(z, { n, s, e, w }))];
   }
   const jobs = [...tiles.map(t => ({ url: TERR(...t), mode: 'cors' })), ...sat.map(t => ({ url: SAT(...t), mode: 'no-cors' })), ...seam.map(t => ({ url: SEAM(...t), mode: 'no-cors' }))];
-  try { $('dlTxt').textContent = 'Getting charted rocks and reefs…'; const n = await fetchRocks(); toast(`Saved ${n} charted rocks, reefs and islets.`); } catch (e) { toast('Could not get charted rocks right now. The rest is downloading.'); }
   let done = 0, failed = 0, bytes = 0, i = 0;
   const upd = () => { $('dlBar').style.width = (done / jobs.length * 100).toFixed(1) + '%'; $('dlTxt').textContent = `${done} of ${jobs.length} map pieces · ${(bytes / 1048576).toFixed(1)} MB${failed ? ` · ${failed} failed` : ''}`; };
   const worker = async () => {
@@ -737,13 +740,18 @@ async function downloadMaps() {
       const j = jobs[i++];
       try {
         let r = await c.match(j.url);
-        if (!r) { r = await fetch(j.url, { mode: j.mode }); if (r.ok || r.type === 'opaque') await c.put(j.url, r.clone()); else failed++; }
+        if (!r) { r = await fetchT(j.url, { mode: j.mode }); if (r.ok || r.type === 'opaque') await c.put(j.url, r.clone()); else failed++; }
         if (r && r.ok) { const b = await r.clone().blob(); bytes += b.size; }
       } catch (e) { failed++; }
       done++; if (done % 3 === 0 || done === jobs.length) upd();
     }
   };
+  upd();
   await Promise.all([1, 2, 3, 4, 5, 6].map(worker)); upd();
+  const tilesTxt = $('dlTxt').textContent;
+  try { $('dlTxt').textContent = tilesTxt + ' · Getting charted rocks and reefs…'; const n = await fetchRocks(); toast(`Saved ${n} charted rocks, reefs and islets.`); }
+  catch (e) { toast('Could not get charted rocks right now. Everything else is saved.'); }
+  $('dlTxt').textContent = tilesTxt;
   LS.set('ff.z12', $('optZ12').checked); LS.set('ff.seamDl', $('optSeam').checked); LS.set('ff.satDl', $('optSat').checked);
   if (!failed) { LS.set('ff.maps', { at: Date.now(), n: jobs.length, z12: $('optZ12').checked }); $('dlTxt').textContent += ' · Done. Maps work offline now.'; }
   else $('dlTxt').textContent += ' · Some pieces failed. Tap Download maps again to finish.';
