@@ -9,7 +9,7 @@ const INNER_KM = 50;
 const TZ_OFF = -6;                                            // Costa Rica, no daylight time
 const TERR = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 const SEAM = (z, x, y) => `https://tiles.openseamap.org/seamark/${z}/${x}/${y}.png`;
-const SAT = (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/${z}/${y}/${x}.jpg`;
+const SAT = (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/${z}/${y}/${x}.jpg`;
 const SATHD = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const SAT_KM = 25;
@@ -212,7 +212,10 @@ async function getNet(url, mode) {
 async function cachedFetch(url, opts = {}) {
   const c = await openCache();
   if (c) { try { const r = await c.match(url); if (r) return r; } catch (e) {} }
-  if (opts.cacheOnly) return null;
+  if (opts.cacheOnly) {
+    if (c && url.includes('s2cloudless-2025')) return c.match(url.replace('s2cloudless-2025','s2cloudless-2024'));
+    return null;
+  }
   const r = await getNet(url, opts.mode);
   if (c && r.ok) { try { await c.put(url, r.clone()); } catch (e) {} }
   return r;
@@ -327,7 +330,7 @@ function paint(cv, g, z, y) {
       if (sl > thr) { const a = Math.min(0.75, (sl - thr) / thr * 0.6 + 0.25); r = r * (1 - a) + 255 * a; gg = gg * (1 - a) + 61 * a; b = b * (1 - a) + 139 * a; }
     }
     const q = k * 4; d[q] = r; d[q + 1] = gg; d[q + 2] = b;
-    d[q + 3] = opts.base === 'chart' ? 255 : water ? Math.round(255 * Math.min(1, opts.alpha + Math.min(0.35, -e / 600)) * Math.min(1, Math.max(0, (-e - 1.5) / 12))) : 0;
+    d[q + 3] = (opts.base === 'chart' || (opts.base==='bed' && !bedURL)) ? 255 : opts.base==='bed' ? (water ? 54 : 0) : water ? Math.round(255 * Math.min(1, opts.alpha + Math.min(0.35, -e / 600)) * Math.min(1, Math.max(0, (-e - 1.5) / 12))) : 0;
   }
   ctx.putImageData(img, 0, 0);
   if (opts.contours) drawContours(ctx, g, levelsFor(z));
@@ -381,7 +384,7 @@ function initMap() {
       return img;
     }
   });
-  satLayer = new Sat('', { maxNativeZoom: 14, maxZoom: 18, attribution: 'Satellite: EOxCloudless 2024 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024)' });
+  satLayer = new Sat('', { maxNativeZoom: 14, maxZoom: 18, attribution: 'Satellite: EOxCloudless 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2025)' });
   satHDLayer = L.tileLayer(SATHD, { maxNativeZoom: 18, maxZoom: 18, attribution: 'Sharp satellite: Esri, Maxar, Earthstar Geographics (online only)' });
   map.createPane('bm'); map.getPane('bm').style.zIndex = 150;
   L.tileLayer('bm/{z}/{x}/{y}.jpeg', { pane: 'bm', minNativeZoom: 4, maxNativeZoom: 7, maxZoom: 18, bounds: L.latLngBounds([8.6, -86.0], [10.6, -83.8]), attribution: 'Overview relief: NASA Blue Marble' }).addTo(map);
@@ -415,13 +418,15 @@ function initMap() {
 }
 function setBase(b) {
   opts.base = b;
-  if (b === 'sat') { satLayer.addTo(map); if (!OFF()) satHDLayer.addTo(map); else map.removeLayer(satHDLayer); }
+  if (b!=='bed' && bedLayer && map.hasLayer(bedLayer)) map.removeLayer(bedLayer);
+  if (b==='bed') void drawBed();
+  if (b === 'sat' || (b==='sathd' && OFF())) { satLayer.addTo(map); if (!OFF()) satHDLayer.addTo(map); else map.removeLayer(satHDLayer); }
   else if (b === 'sathd') { map.removeLayer(satLayer); satHDLayer.addTo(map); if (!navigator.onLine) toast('Sharp satellite needs internet. Offline, use Satellite instead.'); }
   else { map.removeLayer(satLayer); map.removeLayer(satHDLayer); }
   depthLayer && depthLayer.redraw();
 }
 const ROCK_ICON = L.divIcon({ className: '', iconSize: [16, 16], html: '<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#3a1020" stroke="#fff" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="1.6"/></svg>' });
-const ROCK_NAMES = { rock: 'Rock', bare_rock: 'Bare rock', stone: 'Rock', reef: 'Reef', shoal: 'Shoal', wreck: 'Wreck', obstruction: 'Obstruction', islet: 'Islet', cliff: 'Cliff' };
+const ROCK_NAMES = { buoy_lateral:'Lateral buoy', buoy_cardinal:'Cardinal buoy', buoy_special_purpose:'Special buoy', light_major:'Light', light_minor:'Light', beacon_lateral:'Lateral beacon', beacon_cardinal:'Cardinal beacon', rock: 'Rock', bare_rock: 'Bare rock', stone: 'Rock', reef: 'Reef', shoal: 'Shoal', wreck: 'Wreck', obstruction: 'Obstruction', islet: 'Islet', cliff: 'Cliff' };
 function drawRocks() {
   if (!rocksLayer) return; rocksLayer.clearLayers();
   for (const f of LS.get('ff.osmrocks', [])) {
@@ -440,7 +445,7 @@ function drawRocks() {
 }
 async function fetchRocks() {
   const bb = `${BOX.s},${BOX.w},${BOX.n},${BOX.e}`;
-  const q = `[out:json][timeout:90];(node["natural"~"^(rock|bare_rock|stone|reef|shoal)$"](${bb});way["natural"~"^(reef|shoal|bare_rock|rock)$"](${bb});node["seamark:type"~"^(rock|wreck|obstruction)$"](${bb});node["place"="islet"](${bb});way["place"="islet"](${bb}););out tags geom;`;
+  const q = `[out:json][timeout:90];(node["natural"~"^(rock|bare_rock|stone|reef|shoal)$"](${bb});way["natural"~"^(reef|shoal|bare_rock|rock)$"](${bb});node["seamark:type"~"^(rock|wreck|obstruction|buoy_lateral|buoy_cardinal|buoy_special_purpose|light_major|light_minor|beacon_lateral|beacon_cardinal)$"](${bb});node["place"="islet"](${bb});way["place"="islet"](${bb}););out tags geom;`;
   const r = await fetchT(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 25000);
   if (!r.ok) throw new Error('overpass');
   const j = await r.json(); const out = [];
@@ -454,7 +459,8 @@ async function fetchRocks() {
       out.push({ k, name, lat, lon, g: g.length > 400 ? g.filter((_, i) => i % Math.ceil(g.length / 400) === 0) : g });
     }
   }
-  LS.set('ff.osmrocks', out); drawRocks(); return out.length;
+  if(!out.length||j.remark)throw Error('no data');
+  localStorage.setItem('ff.osmrocks',JSON.stringify(out)); drawRocks(); return out.length;
 }
 function spotMarker(s, color, layer, label) {
   const m = L.circleMarker([s.lat, s.lon], { radius: 7, color: '#0a2540', weight: 2, fillColor: color, fillOpacity: 1 });
@@ -479,7 +485,7 @@ async function showPoint(lat, lon, spot) {
   const d = await depthAt(lat, lon);
   const km = hav(HOME.lat, HOME.lon, lat, lon), bb = brg(HOME.lat, HOME.lon, lat, lon);
   let depthTxt;
-  if (!d) depthTxt = '<span class="mute">No map data here yet. Download maps in Setup.</span>';
+  if (!d) depthTxt = '<span class="mute">No map data here yet. Use Settings → Download all.</span>';
   else if (d.shore) depthTxt = 'Shallow water near shore. The map has no depth here.';
   else if (d.elev >= 0) depthTxt = `Land, about ${Math.round(d.elev)} m high`;
   else depthTxt = `<span class="big">${Math.round(-d.elev)} m</span><div class="small mute">${fmtDepth(-d.elev)} · mapped, not measured</div>`;
@@ -487,9 +493,11 @@ async function showPoint(lat, lon, spot) {
   if (lastFix) { const k2 = hav(lastFix.lat, lastFix.lon, lat, lon), b2 = brg(lastFix.lat, lastFix.lon, lat, lon); fromMe = `<div class="small">From you: ${fmtDist(k2)}, heading ${Math.round(b2)}° ${compass(b2)}</div>`; }
   box.innerHTML = `${spot ? `<b>${esc(spot.n)}</b>${spot.sp ? `<div class="small">${esc(spot.sp)}</div>` : ''}${spot.t ? `<div class="small mute">${esc(spot.t)}</div>` : ''}${spot.note ? `<div class="small mute">${esc(spot.note)}</div>` : ''}` : ''}
     <div style="margin:6px 0">${depthTxt}</div>
+    ${d && !d.shore && d.elev < 0 ? '<div id="depthTransect"></div>' : ''}
     <div class="small">From marina: ${fmtDist(km)}, heading ${Math.round(bb)}° ${compass(bb)}</div>${fromMe}
     <div class="small mute">${fmtLL(lat, lon)}</div>
     <div class="row" style="margin-top:8px"><button class="primary" id="iSave">Save spot here</button><button id="iClose">Close</button></div>`;
+  if ($('depthTransect')) bottomProfile(lat,lon);
   $('iClose').onclick = () => box.classList.remove('show');
   $('iSave').onclick = () => spotDialog({ lat, lon, depth: d && d.elev < 0 ? Math.round(-d.elev) : null });
 }
@@ -521,7 +529,7 @@ async function findStructure() {
   try {
     const z = SEAZ, tiles = tilesFor(z, BOX), grid = new Map(), pxm = 40075016.686 / (256 * 2 ** z);
     for (const [tz, x, y] of tiles) { try { grid.set(`${x}/${y}`, await getElev(tz, x, y, true)); } catch (e) {} }
-    if (grid.size < tiles.length * 0.5) { toast('Download the maps first (Setup tab).'); return; }
+    if (grid.size < tiles.length * 0.5) { toast('Download the maps first (Settings tab).'); return; }
     const x0 = tiles[0][1], y0 = Math.min(...tiles.map(t => t[2]));
     const sample = (gx, gy) => { const tx = Math.floor(gx / 256), ty = Math.floor(gy / 256); const e = grid.get(`${tx}/${ty}`); if (!e) return NaN; return e[(gy - ty * 256) * 256 + (gx - tx * 256)]; };
     const xs = Math.min(...tiles.map(t => t[1])) * 256, xe = (Math.max(...tiles.map(t => t[1])) + 1) * 256;
@@ -554,7 +562,7 @@ async function findStructure() {
 /* ---------- layers dialog ---------- */
 function layersDialog() {
   const items = [['contours', 'Depth contour lines'], ['structure', 'Steep drop-offs in pink'], ['rocks', 'Charted rocks, reefs and islets'], ['seamarks', 'Sea marks (OpenSeaMap)'], ['rings', 'Distance rings 25, 50, 100 km']];
-  const bases = [['sat', 'Satellite + depths', 'Sharp photos when online, saved photos offline.'], ['sathd', 'Sharp satellite + depths', 'Needs internet. Shows rocks, docks and boats up close.'], ['chart', 'Depth chart only', 'Works offline. Depth colors on water, shaded hills on land.']];
+  const bases = [['bed',tr('Seafloor relief','Fondo marino'),tr('GEBCO and depth contours','GEBCO y curvas de profundidad')],['sat', 'Satellite + depths', 'Sharp photos when online, saved photos offline.'], ['sathd', 'Sharp satellite + depths', 'Needs internet. Shows rocks, docks and boats up close.'], ['chart', 'Depth chart only', 'Works offline. Depth colors on water, shaded hills on land.']];
   dialog(`<h3 style="margin-top:0">Map view</h3>${bases.map(([k, t, d]) => `<label class="row" style="gap:10px;min-height:44px;align-items:flex-start;margin-bottom:6px"><input type="radio" name="base" value="${k}" ${opts.base === k ? 'checked' : ''} style="width:24px;min-height:24px;margin-top:2px"><span><b>${t}</b><br><span class="small mute">${d}</span></span></label>`).join('')}
     <label class="small mute" for="alphaR">Water color strength over satellite</label><input type="range" id="alphaR" min="0" max="90" value="${Math.round(opts.alpha * 100)}" style="padding:0;min-height:32px">
     <h3>Layers</h3>${items.map(([k, t]) => `<label class="row" style="gap:10px;min-height:44px"><input type="checkbox" data-k="${k}" ${opts[k] ? 'checked' : ''} style="width:24px;min-height:24px"> ${t}</label>`).join('')}<button class="primary" id="dDone" style="width:100%">Done</button>`);
@@ -691,13 +699,12 @@ function store(mode, fn) { return db().then(d => new Promise((res, rej) => { con
 let plist = LS.get('ff.plist', 'captain'), songs = [], curIdx = -1, shuffle = LS.get('ff.shuffle', false), curURL = null;
 const audio = $('audio');
 async function loadSongs() {
-  try { const all = await store('readonly', s => s.getAll()); songs = (all || []).filter(x => x.list === plist).sort((a, b) => a.at - b.at); }
+  try { deviceSongs=(await store('readonly',s=>s.getAll()))||[]; songs=visibleSongs(deviceSongs); }
   catch (e) { songs = []; $('songs').innerHTML = '<li class="mute">Song storage is not available here. Open the app from the Home Screen.</li>'; return; }
   renderSongs(); usage(); renderShared();
 }
 function renderSongs() {
-  $('pl-captain').classList.toggle('on', plist === 'captain'); $('pl-kike').classList.toggle('on', plist === 'kike');
-  $('songs').innerHTML = songs.length ? songs.map((s, i) => { const on = curSong() && curSong().id === s.id; return `<li class="${on ? 'playing' : ''}"><div class="t"><b>${esc(s.name)}</b><span class="small mute">${(s.size / 1048576).toFixed(1)} MB</span></div><button data-p="${i}" aria-label="Play">${on && !audio.paused ? 'Playing' : 'Play'}</button><button data-x="${i}" aria-label="Remove">✕</button></li>`; }).join('') : '<li class="mute">No songs in this playlist yet.</li>';
+  $('songs').innerHTML = songs.length ? songs.map((s, i) => { const on = curSong() && curSong().id === s.id; return `<li class="${on ? 'playing' : ''}"><div class="t"><b>${esc(s.name)}</b><span class="small mute">${(s.size / 1048576).toFixed(1)} MB</span></div><button data-p="${i}" aria-label="Play">${on && !audio.paused ? 'Playing' : 'Play'}</button>${isSharedTrack(s)?'<span class="tag">'+tr('Saved','Guardada')+'</span>':`<button data-x="${i}" aria-label="Remove">✕</button>`}</li>`; }).join('') : '<li class="mute">No songs in this playlist yet.</li>';
   $('songs').querySelectorAll('[data-p]').forEach(b => b.onclick = () => play(+b.dataset.p));
   $('songs').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const s = songs[+b.dataset.x]; if (curSong() && curSong().id === s.id) { audio.pause(); queue = []; qIdx = -1; $('nowTitle').textContent = 'Nothing playing'; $('nowList').textContent = ''; } await store('readwrite', st => st.delete(s.id)); loadSongs(); });
   $('pShuf').classList.toggle('on', shuffle);
@@ -713,7 +720,7 @@ async function usage() {
 let importing = false;
 $('addSongs').onchange = async e => {
   const files = [...e.target.files].filter(f => /^audio\//.test(f.type) || /\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(f.name)); e.target.value = '';
-  if (!files.length || importing) return;
+  if (!files.length || importing || dlRunning) return;
   importing = true; $('addSongs').disabled = true;
   try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (err) {}
   const list = plist, need = files.reduce((a, f) => a + f.size, 0);
@@ -735,82 +742,115 @@ $('addSongs').onchange = async e => {
   $('musicProg').textContent = `Saved ${n} of ${files.length} songs.` + (skip ? ` ${skip} were already here.` : '') + (bad.length ? ` ${bad.length} did not save (the phone may be out of space): ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}` : '');
   loadSongs();
 };
-/* Shared recordings are catalogued on GitHub and saved by playlist in IndexedDB. */
-const SONGS_API = 'https://api.github.com/repos/plw2026/herradura-fishing/contents/songs?ref=gh-pages';
+/* Public folder, one validated offline copy per device, private imports per profile. */
+const tr = (en, es) => document.documentElement.lang === 'es' ? es : en;
+const profiles = {kike:'Kike', captain:'Captain', ana:'Ana'};
+if (!Object.hasOwn(profiles, plist)) plist = 'captain';
+const apiRoot = 'https://api.github.com/repos/plw2026/herradura-fishing';
 const catalogKey = 'ff.songIndex.v1';
-const remembered = LS.get(catalogKey, null);
-let shared = Array.isArray(remembered) ? remembered : null;
-let shBusy = false, shRequest = null, shFailure = '', shLast = 0;
-const shText = (en, es) => document.documentElement.lang === 'es' ? es : en;
-const shPlaylist = () => plist === 'kike' ? shText("Kike's music", 'Música de Kike') : shText("Captain's music", 'Música del capitán');
-const shUpdate = document.createElement('button');
-shUpdate.id = 'shUpdate';
-const shHint = $('sharedCard').querySelector('p');
-const shTools = document.createElement('div');
-shTools.className = 'row';
-shTools.style.margin = '10px 0';
-shHint.before(shTools);
-shTools.append(shUpdate, $('shAll'));
-shHint.setAttribute('aria-live', 'polite');
-
-function shMatch(rec, s) {
-  if (!rec || !rec.blob || !s.size || rec.blob.size !== s.size || rec.size !== s.size) return false;
-  if (rec.sharedFile) return rec.sharedFile === s.file && rec.sharedSHA === s.sha;
-  return rec.name === s.name;
+let shared = LS.get(catalogKey, []);
+if (!Array.isArray(shared)) shared = [];
+let catalogRequest = null, catalogOK = false, catalogAt = 0, shBusy = false;
+let deviceSongs = [];
+const profileName = () => profiles[plist];
+function shMatch(r, s) {
+  if (!r || !r.blob || !r.blob.size || (s.size && r.blob.size !== s.size)) return false;
+  return r.sharedFile ? r.sharedFile === s.file && (!s.sha || r.sharedSHA === s.sha) : r.name === s.name;
 }
-function shFind(s, records, list) {
-  return records.find(rec => rec.list === list && shMatch(rec, s));
+function sharedRecord(s, all = deviceSongs) {
+  return all.find(r => (r.list === 'device' || r.sharedFile || /^w\d/.test(r.id)) && shMatch(r,s));
+}
+function visibleSongs(records) {
+  const personal = records.filter(r => r.list === plist && !r.sharedFile && !/^w\d/.test(r.id));
+  const common = new Map();
+  for (const r of records) {
+    if (!(r.list === 'device' || r.sharedFile || /^w\d/.test(r.id)) || !r.blob || !r.blob.size) continue;
+    const key = r.sharedFile || (shared.find(s => shMatch(r,s)) || {}).file || r.name+'.mp3';
+    if (!common.has(key) || r.list === 'device') common.set(key,r);
+  }
+  return [...common.values(),...personal.filter(r=>![...common.values()].some(t=>t.name===r.name&&t.size===r.size))].sort((a,b)=>a.at-b.at);
+}
+const isSharedTrack = r=>r.list==='device'||!!r.sharedFile||/^w\d/.test(r.id);
+function musicSummary() {
+  const n = shared.filter(s=>sharedRecord(s)).length;
+  return n+'/'+shared.length+' '+tr('saved','guardadas');
 }
 function renderShared() {
-  const el = $('shList');
-  const missing = (shared || []).filter(s => !shFind(s, songs, plist)).length;
-  shUpdate.textContent = shBusy ? shText('Saving…', 'Guardando…') : shRequest ? shText('Checking…', 'Consultando…') : shText('Update songs', 'Actualizar canciones');
-  shUpdate.disabled = !!(shBusy || shRequest || importing);
-  $('shAll').disabled = shUpdate.disabled || !missing || OFF();
-  const count = shared ? (shared.length - missing) + '/' + shared.length : '';
-  const info = OFF() ? shText('Play saved songs below.', 'Reproduzca las canciones guardadas abajo.')
-    : shFailure || shText('Update checks GitHub and saves missing songs here.', 'Actualizar consulta GitHub y guarda aquí las canciones que faltan.');
-  shHint.textContent = shPlaylist() + (count ? ' · ' + count + shText(' saved offline. ', ' guardadas sin conexión. ') : ' · ') + info;
-  if (!shared) {
-    el.innerHTML = shRequest ? '<li class="mute">Checking for songs…</li>' : '';
-    return;
+  if (!$('songSummary')) return;
+  $('songSummary').textContent = (shared.length ? musicSummary() : tr('No published audio found','Sin audio publicado'))+
+    (catalogOK ? '' : tr(' · Last known list',' · Última lista conocida'));
+  const missing = shared.filter(s=>!sharedRecord(s));
+  $('songMissing').textContent = missing.length ? tr('Pending: ','Pendientes: ')+missing.slice(0,5).map(s=>s.name).join(' · ')+(missing.length>5?' …':'') : '';
+  if ($('statMusic') && !shBusy) {
+    const saved=shared.filter(s=>sharedRecord(s)).length;
+    if(shared.length)statusRow('Music',musicSummary()+(catalogOK?'':tr(' · Last list',' · Última lista')),saved===shared.length?'good':'bad');
+    else if(!stats.Music)statusRow('Music',tr('Check with Update','Use Actualizar'),'');
   }
-  el.innerHTML = shared.length ? shared.map((s, i) => {
-    const have = shFind(s, songs, plist);
-    const action = have
-      ? '<span class="tag">Saved</span><button data-shp="' + i + '">Play</button>'
-      : '<button data-sh="' + i + '" ' + (shUpdate.disabled || OFF() ? 'disabled' : '') + '>Download</button>';
-    return '<li style="flex-wrap:wrap"><div class="t" style="min-width:110px;overflow-wrap:anywhere"><b>' + esc(s.name) + '</b><span class="small mute">' + (s.size / 1048576).toFixed(1) + ' MB</span></div>' + action + '</li>';
-  }).join('') : '<li class="mute">No songs posted yet.</li>';
-  el.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => getShared(shared[+b.dataset.sh].file));
-  el.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => {
-    const rec = shFind(shared[+b.dataset.shp], songs, plist);
-    if (rec) playRecord(rec);
-  });
 }
-function loadShared() {
-  if (shRequest) return shRequest;
-  if (OFF()) { renderShared(); return Promise.resolve(false); }
-  shRequest = Promise.resolve().then(async () => {
-    const r = await fetchT(SONGS_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }, 18000);
-    if (!r.ok) throw new Error(String(r.status));
-    const j = await r.json();
-    if (!Array.isArray(j)) throw new Error('list');
-    shared = j.filter(f => f.type === 'file' && /\.(mp3|m4a|aac|wav)$/i.test(f.name) && f.size > 0)
-      .map(f => ({file: f.name, name: f.name.replace(/\.[^.]+$/, ''), size: f.size, sha: f.sha}));
-    LS.set(catalogKey, shared);
-    shLast = Date.now();
-    shFailure = '';
-    return true;
-  }).catch(err => {
-    shFailure = /^(403|429)$/.test(err.message)
-      ? shText('GitHub is limiting requests. Try again later.', 'GitHub limita las consultas. Intente más tarde.')
-      : shText('Could not refresh. Check your connection and try again.', 'No se pudo actualizar. Revise su conexión e intente de nuevo.');
-    return false;
-  }).finally(() => { shRequest = null; renderShared(); });
-  renderShared();
-  return shRequest;
+async function catalog() {
+  const sources = [
+    apiRoot+'/contents/songs?ref=gh-pages',
+    apiRoot+'/git/trees/gh-pages?recursive=1'
+  ];
+  for (const url of sources) {
+    try {
+      const r = await fetchT(url,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}},13000);
+      if(r.status===403 || r.status===429) break;
+      if(!r.ok) continue;
+      const data = await r.json();
+      if(!Array.isArray(data)&&(!Array.isArray(data.tree)||data.truncated)) continue;
+      const files = Array.isArray(data)?data.filter(f=>f.type==='file'):data.tree.filter(f=>f.type==='blob'&&/^songs\/[^/]+$/.test(f.path)).map(f=>({...f,name:f.path.slice(6)}));
+      const result = files.filter(f=>f.size>0&&/\.(mp3|m4a|wav|aac)$/i.test(f.name)).map(f=>({file:f.name,name:f.name.replace(/\.[^.]+$/,''),size:f.size,sha:f.sha}));
+      if (!result.length && shared.length) continue;
+      shared=result;
+      LS.set(catalogKey,shared);
+      catalogAt=Date.now();catalogOK=true;return true;
+    } catch(e) { if(OFF()) break; }
+  }
+  catalogOK=false;
+  // Bootstraps a new device with the known published file when the GitHub list is temporarily unavailable.
+  if(!shared.length)shared=[{file:'HADES 66 - MILWAUKEE 2 ( OFFICIAL VIDEO ).mp3',name:'HADES 66 - MILWAUKEE 2 ( OFFICIAL VIDEO )',size:0,sha:''}];
+  LS.set(catalogKey,shared);
+  return false;
 }
+function loadShared(force=false) {
+  if(OFF()){renderShared();return Promise.resolve(false);}
+  if(catalogRequest)return catalogRequest;
+  if(!force && catalogOK && Date.now()-catalogAt<60000)return Promise.resolve(true);
+  catalogRequest=catalog().finally(()=>{catalogRequest=null;renderShared();});
+  return catalogRequest;
+}
+async function syncAllSongs(report) {
+  shBusy=true;
+  try {
+    const fresh=await loadShared(true);
+    const records=await store('readonly',s=>s.getAll())||[];
+    let bad=0, ok=0;
+    for (const s of shared) {
+      if (stopSync) break;
+      report((ok+bad+1)+'/'+shared.length+' · '+s.name);
+      if(sharedRecord(s,records)){ok++;continue;}
+      try {
+        const blob=await shAudio(s);
+        const id='device:'+s.file;
+        const rec={id,list:'device',name:s.name,size:blob.size,sharedFile:s.file,sharedSHA:s.sha,at:Date.now(),type:blob.type,blob};
+        await store('readwrite',st=>st.put(rec));
+        const persisted=await store('readonly',st=>st.get(id));
+        if(!shMatch(persisted,s))throw Error('save');
+        records.push(rec);ok++;
+      } catch(err) {bad++; if(err.name==='QuotaExceededError'||OFF()) break;}
+    }
+    await loadSongs();
+    return [fresh && ok===shared.length, musicSummary()+(fresh?'':tr(' · Catalog unavailable',' · Catálogo sin conexión'))];
+  } finally {shBusy=false;}
+}
+function refreshMusic() {
+  if (!shBusy && ($('v-music').classList.contains('show') || $('v-setup').classList.contains('show'))) {loadSongs(); loadShared();}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMusic();});
+addEventListener('online',refreshMusic);
+
+
 async function shAudio(s) {
   const file = encodeURIComponent(s.file);
   const urls = ['songs/' + file, 'https://raw.githubusercontent.com/plw2026/herradura-fishing/gh-pages/songs/' + file];
@@ -819,7 +859,11 @@ async function shAudio(s) {
       const r = await fetchT(url + '?v=' + encodeURIComponent(s.sha || s.size), {cache:'no-store'}, 90000);
       if (!r.ok || /^text\/|^application\/(json|xml)/i.test(r.headers.get('content-type') || '')) continue;
       const blob = await r.blob();
-      if (!blob.size || blob.size !== s.size) continue;
+      if (!blob.size || (s.size && blob.size !== s.size)) continue;
+      if(!s.size){
+        const h = new Uint8Array(await blob.slice(0,3).arrayBuffer());
+        if(!(h[0]===73&&h[1]===68&&h[2]===51 || h[0]===255&&(h[1]&224)===224))continue;
+      }
       // Check the exact Git blob before committing the offline copy. Pages may lag an upload.
       if (self.crypto && self.crypto.subtle && /^[0-9a-f]{40}$/i.test(s.sha)) {
         const bytes = await new Blob(['blob ' + blob.size + '\0', blob]).arrayBuffer();
@@ -833,92 +877,22 @@ async function shAudio(s) {
   }
   throw new Error('audio unavailable');
 }
-async function getShared(file) {
-  if (shBusy || importing) return;
-  const progress = $('musicProg');
-  if (OFF()) { progress.textContent = shText('Connect to the internet to update songs.', 'Conéctese a internet para actualizar canciones.'); return; }
-  const list = plist, label = shPlaylist();
-  shBusy = true;
-  const controls = [$('pl-kike'), $('pl-captain'), $('addSongs')];
-  controls.forEach(b => b.disabled = true);
-  progress.textContent = shText('Checking for songs…', 'Buscando canciones…');
-  renderShared();
-  let n = 0, skipped = 0, full = false;
-  const bad = [];
-  try {
-    if (!await loadShared()) { progress.textContent = shFailure; return; }
-    const wanted = file ? shared.filter(s => s.file === file) : shared.slice();
-    if (!wanted.length) { progress.textContent = shText('No songs available to download.', 'No hay canciones para descargar.'); return; }
-    const records = await store('readonly', st => st.getAll()) || [];
-    const missing = wanted.filter(s => !shFind(s, records, list));
-    skipped = wanted.length - missing.length;
-    if (missing.length) {
-      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
-    }
-    for (let i = 0; i < missing.length; i++) {
-      const s = missing[i];
-      progress.textContent = shText('Saving ', 'Guardando ') + (i + 1) + '/' + missing.length + ' · ' + s.name;
-      try {
-        const previous = records.find(rec => rec.list === list && rec.sharedFile === s.file);
-        const copy = records.find(rec => rec.sharedSHA === s.sha && rec.sharedFile === s.file && shMatch(rec, s));
-        const blob = copy ? copy.blob : await shAudio(s);
-        const record = { id: previous ? previous.id : 'shared:' + list + ':' + s.file,
-          list, name: s.name, size: blob.size, type: blob.type, sharedFile:s.file, sharedSHA:s.sha,
-          at: previous ? previous.at : Date.now() + i, blob };
-        await store('readwrite', st => st.put(record));
-        n++;
-      } catch (err) {
-        bad.push(s.name);
-        if (err && err.name === 'QuotaExceededError') { full = true; break; }
-        if (OFF()) break;
-      }
-    }
-    const failed = missing.length - n;
-    progress.textContent = label + ' · ' + (missing.length === 0
-      ? shText('Up to date. All songs are saved offline.', 'Al día. Todas las canciones están guardadas sin conexión.')
-      : shText('Saved offline: ', 'Guardadas sin conexión: ') + n + '.'
-        + (skipped ? shText(' Already saved: ', ' Ya guardadas: ') + skipped + '.' : '')
-        + (failed ? shText(' Still pending: ', ' Pendientes: ') + failed + ' (' + bad.slice(0, 2).join(', ') + '). '
-          + (full ? shText('Free up space and retry.', 'Libere espacio y vuelva a intentar.') : shText('Tap Update songs to retry.', 'Toque Actualizar canciones para reintentar.')) : ''));
-  } catch (err) {
-    progress.textContent = shText('Could not access saved music. Check device storage.', 'No se pudo abrir la música guardada. Revise el espacio del dispositivo.');
-  } finally {
-    try { await loadSongs(); } finally {
-      shBusy = false;
-      controls.forEach(b => b.disabled = false);
-      renderShared();
-    }
-  }
-}
-shUpdate.onclick = $('shAll').onclick = () => getShared();
-function refreshMusic() {
-  if (!shBusy && $('v-music').classList.contains('show')) {
-    loadSongs();
-    if (OFF() || shFailure || Date.now() - shLast > 60000) loadShared();
-  }
-}
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMusic(); });
-addEventListener('online', refreshMusic);
-addEventListener('offline', renderShared);
-new MutationObserver(renderShared).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+
 /* Player: plays from a queue so switching playlists does not stop the song. */
 let queue = [], qIdx = -1, repeat = LS.get('ff.repeat', 'all');
 const PLAY_SVG = '<path d="M7 4v16l13-8z"/>', PAUSE_SVG = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
 const fmtT = t => { if (!isFinite(t)) return '0:00'; t = Math.floor(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-const listName = l => l === 'captain' ? "Captain's music" : "Kike's music";
+const listName = l => l==='device'?tr('Shared music','Música compartida'):(profiles[l]||profileName());
 function playFrom(list, i) {
   if (!list[i]) return; queue = list.slice(); qIdx = i;
   const s = queue[i]; if (curURL) URL.revokeObjectURL(curURL);
   curURL = URL.createObjectURL(s.blob); audio.src = curURL;
   audio.play().catch(() => toast('Tap Play to start.'));
-  $('nowTitle').textContent = s.name; $('nowList').textContent = listName(s.list);
-  if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: listName(s.list), album: 'Herradura Fishing' }); } catch (e) {} }
+  $('nowTitle').textContent = s.name; $('nowList').textContent = listName(isSharedTrack(s)?'device':s.list);
+  if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: listName(isSharedTrack(s)?'device':s.list), album: 'Herradura Fishing' }); } catch (e) {} }
   renderSongs();
 }
 function play(i) { playFrom(songs, i); }
-async function playRecord(rec) {
-  try { const all = await store('readonly', st => st.getAll()); const list = all.filter(x => x.list === rec.list).sort((a, b) => a.at - b.at); playFrom(list, Math.max(0, list.findIndex(x => x.id === rec.id))); } catch (e) {}
-}
 function step(dir, auto) {
   if (!queue.length) { if (songs.length) play(0); return; }
   if (auto && repeat === 'one') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
@@ -960,64 +934,7 @@ if ('mediaSession' in navigator) {
   h('seekbackward', d => seekBy(-((d && d.seekOffset) || 15))); h('seekforward', d => seekBy((d && d.seekOffset) || 15));
   h('seekto', d => { if (d && d.seekTime != null) audio.currentTime = d.seekTime; });
 }
-$('pl-captain').onclick = () => { if (shBusy || importing) return; $('musicProg').textContent = ''; plist = 'captain'; LS.set('ff.plist', plist); loadSongs(); };
-$('pl-kike').onclick = () => { if (shBusy || importing) return; $('musicProg').textContent = ''; plist = 'kike'; LS.set('ff.plist', plist); loadSongs(); };
-
-/* ---------- map download ---------- */
-function plannedTiles() {
-  const list = [];
-  for (const z of [8, 9, 10, 11]) list.push(...tilesFor(z, BOX));
-  if ($('optZ12').checked) {
-    const [n] = dest(HOME.lat, HOME.lon, 100, 0), [s] = dest(HOME.lat, HOME.lon, 100, 180), [, e] = dest(HOME.lat, HOME.lon, 100, 90), [, w] = dest(HOME.lat, HOME.lon, 100, 270);
-    list.push(...tilesFor(12, { n: Math.min(n, BOX.n), s: Math.max(s, BOX.s), e: Math.min(e, BOX.e), w: Math.max(w, BOX.w) }));
-  }
-  return list;
-}
-let dlRunning = false;
-async function downloadMaps() {
-  if (dlRunning) return;
-  if (!navigator.onLine) { toast('You need internet for the download. Do it at home on Wi-Fi.'); return; }
-  const c = await openCache(); if (!c) { $('dlTxt').textContent = 'This browser window cannot save maps. Open the app from its own web address or Home Screen icon.'; return; }
-  dlRunning = true; $('dlBtn').disabled = true;
-  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
-  const tiles = plannedTiles(); const seam = $('optSeam').checked ? [9, 10, 11, 12].flatMap(z => tilesFor(z, BOX)) : [];
-  let sat = [];
-  if ($('optSat').checked) {
-    const [n] = dest(HOME.lat, HOME.lon, SAT_KM, 0), [s] = dest(HOME.lat, HOME.lon, SAT_KM, 180), [, e] = dest(HOME.lat, HOME.lon, SAT_KM, 90), [, w] = dest(HOME.lat, HOME.lon, SAT_KM, 270);
-    sat = [...[8, 9, 10, 11, 12].flatMap(z => tilesFor(z, BOX)), ...[13, 14].flatMap(z => tilesFor(z, { n, s, e, w }))];
-  }
-  const jobs = [...tiles.map(t => ({ url: TERR(...t), mode: 'cors', k: 'd' })), ...sat.map(t => ({ url: SAT(...t), mode: 'img', k: 's' })), ...seam.map(t => ({ url: SEAM(...t), mode: 'img', k: 'm' }))];
-  const bad = { d: 0, s: 0, m: 0 }, why = {};
-  let done = 0, failed = 0, bytes = 0, i = 0;
-  const upd = () => { $('dlBar').style.width = (done / jobs.length * 100).toFixed(1) + '%'; $('dlTxt').textContent = `${done} of ${jobs.length} map pieces · ${(bytes / 1048576).toFixed(1)} MB${failed ? ` · ${failed} failed` : ''}`; };
-  const worker = async () => {
-    while (i < jobs.length) {
-      const j = jobs[i++];
-      try {
-        let r = await c.match(j.url);
-        if (!r) { r = await getNet(j.url, j.mode); if (r.ok) await c.put(j.url, r.clone()); else { failed++; bad[j.k]++; why[j.k] = r.type === 'opaque' ? 'blocked' : 'HTTP ' + r.status; } }
-        if (r && r.ok) { const b = await r.clone().blob(); bytes += b.size; }
-      } catch (e) { failed++; bad[j.k]++; why[j.k] = (e && e.name) || 'error'; }
-      done++; if (done % 3 === 0 || done === jobs.length) upd();
-    }
-  };
-  upd();
-  await Promise.all([1, 2, 3, 4, 5, 6].map(worker)); upd();
-  try { $('dlTxt').textContent += ' · Getting charted rocks and reefs…'; const n = await fetchRocks(); toast(`Saved ${n} charted rocks, reefs and islets.`); }
-  catch (e) { toast('Could not get charted rocks right now. Everything else is saved.'); }
-  LS.set('ff.z12', $('optZ12').checked); LS.set('ff.seamDl', $('optSeam').checked); LS.set('ff.satDl', $('optSat').checked);
-  if (!bad.d) {
-    LS.set('ff.maps', { at: Date.now(), n: jobs.length, z12: $('optZ12').checked });
-    $('dlTxt').textContent = 'Depth map saved. It works offline now.' + (bad.s ? ` Satellite photos could not be saved (${bad.s}, ${why.s}); the sharp satellite still shows when you have internet.` : '') + (bad.m ? ' Some sea marks could not be saved.' : '');
-  } else $('dlTxt').textContent += ' · Some pieces failed. Tap Download maps again to finish.';
-  if (/[?&]debug/.test(location.search)) $('dlTxt').textContent += ` [d ${bad.d} ${why.d || ''} · s ${bad.s} ${why.s || ''} · m ${bad.m} ${why.m || ''}]`;
-  dlRunning = false; $('dlBtn').disabled = false; depthLayer && depthLayer.redraw(); mapPill(); renderSpots(); checkSaved();
-}
-$('dlBtn').onclick = downloadMaps;
-$('dlClear').onclick = async () => { try { await caches.delete(TILE_CACHE); } catch (e) {} elevMem.clear(); LS.set('ff.maps', null); LS.set('ff.found', []); LS.set('ff.osmrocks', []); drawRocks(); mapPill(); depthLayer.redraw(); drawFound(); renderSpots(); checkSaved(); toast('Maps deleted from this phone.'); };
-$('optZ12').checked = LS.get('ff.z12', false); $('optSeam').checked = LS.get('ff.seamDl', false); $('optSat').checked = LS.get('ff.satDl', true);
-function mapPill() { const m = LS.get('ff.maps', null); const p = $('mappill'); p.textContent = m ? 'Maps saved' : 'Maps: not saved'; p.className = 'pill ' + (m ? 'ok' : 'warn'); }
-function netPill() { const p = $('netpill'); p.textContent = navigator.onLine ? 'Online' : 'Offline'; p.className = 'pill ' + (navigator.onLine ? '' : 'ok'); }
+function netPill() { const p = $('netpill'); p.textContent = !OFF() ? 'Online' : 'Offline'; p.className = 'pill ' + (!OFF() ? '' : 'ok'); }
 addEventListener('online', netPill); addEventListener('offline', netPill);
 
 /* ---------- views ---------- */
@@ -1027,56 +944,527 @@ function selectView(v) {
   if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 30);
   if (v === 'fish') renderFish();
   if (v === 'spots') renderSpots();
+  if (v === 'water') {renderWater();waterUpdate();}
+  if (v === 'setup') {setup.scrollTop=0;checkSaved();loadSongs();loadShared();}
   if (v === 'music') { loadSongs(); loadShared(); }
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => selectView(b.dataset.v));
+
 addEventListener('resize', () => { if ($('v-fish').classList.contains('show')) renderFish(); });
 
-/* ---------- environment ---------- */
-function envNote() {
-  let framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
-  const sw = !framed && 'serviceWorker' in navigator && location.protocol === 'https:';
-  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  let h;
-  if (standalone) h = '<b>Installed.</b> You are using the Home Screen app.';
-  else if (sw) h = '<b>Ready to install.</b> Follow step 2 below, then download the maps from the Home Screen app. On iPhone, maps saved in Safari do not carry over to the Home Screen app.';
-  else h = '<b>Preview only.</b> This copy runs inside a viewer that blocks offline saving, map downloads and GPS. Put the app files on a website (https) and open it in Safari to install it.';
-  $('envNote').innerHTML = h;
+/* Profiles, main navigation, and a single device download panel. */
+const setup=$('v-setup'), musicView=$('v-music');
+const localStyles=document.createElement('style');
+localStyles.textContent=`
+[hidden]{display:none!important}
+nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{font-size:clamp(9px,2.65vw,12px);padding:6px 0;min-width:0;white-space:nowrap}
+#v-water,#v-setup,#v-music{padding:16px max(14px,calc((100% - 680px)/2)) 52px}
+#v-water a,#v-setup a{color:var(--sky)}#v-setup h2,#v-water h2,#v-music h2{margin:0 0 13px;letter-spacing:-.04em}
+#v-setup .small,#v-water .small,#v-music .small{font-size:13px;line-height:1.55}
+#v-setup .card p,#v-water .card p{margin:8px 0}
+.ocean-card{background:radial-gradient(130% 145% at 90% -20%,#10546699,transparent 64%),linear-gradient(140deg,#123454,#0c223d)!important}
+.ocean-label{color:#67e4d4;font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.people button{display:grid;justify-items:center;font-size:14px;gap:6px;padding:10px 2px;min-width:0}
+.people button[aria-pressed=true]{background:#28cfbc1a;box-shadow:0 0 0 1px #4ad6c8 inset;color:#88ffed}
+.ava{border-radius:50%;height:46px;width:46px;background:linear-gradient(145deg,#386989,#173e5d);display:inline-grid;place-items:center;overflow:hidden;color:#e6ffff;font-size:18px;font-weight:740;box-shadow:inset 0 0 0 1px #ffffff28}
+.ava.ana{background:linear-gradient(140deg,#ac6290,#663d78)}.ava.kike{background:linear-gradient(140deg,#1d938f,#125762)}.ava img{height:100%;width:100%;object-fit:cover}
+#who{border:0;display:grid;place-items:center;min-width:38px;padding:0;background:none}#who .ava{width:34px;height:34px;font-size:15px}
+#v-music .list .t,#v-setup .list .t{min-width:0;overflow-wrap:anywhere}.actionPair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0}
+.actionPair button{font-size:15px;padding:7px;min-height:50px}.actionPair button[disabled]{opacity:.6}
+#packStats{margin:8px 0 4px}.packRow{display:grid;grid-template-columns:9px minmax(0,1fr) minmax(68px,50%);gap:8px;align-items:center;font-size:13px;padding:10px 0;border-bottom:1px solid var(--line)}
+.packRow:last-child{border-bottom:0}.packRow i{height:7px;width:7px;border-radius:50%;background:#90a6bd}.packRow i.good{background:#5ce8b4}.packRow i.bad{background:#ffbf68}.packRow i.active{background:#70bcf7}
+.packRow span{text-align:right;color:#bad4e9;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#061a30a8;border:1px solid #a6ddeb1c;border-radius:14px;padding:11px;min-width:0}.metric strong{display:block;color:#effbff;font-size:clamp(17px,4.9vw,23px);font-variant-numeric:tabular-nums;letter-spacing:-.03em}.metric span{color:#a7c2d9;font-size:12px;display:block}
+.seaFlow{overflow-x:auto}.seaFlow table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;white-space:nowrap}.seaFlow td,.seaFlow th{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.seaFlow th{color:#8be2e1}
+#zoneBar button{padding:5px;font-size:13px}#zoneBar button[aria-pressed=true]{color:#85fbe7;border-color:#39bfaf;background:#1e786645}
+#info{max-height:73%;overflow-y:auto}#dlgBox{overflow-y:auto;max-height:88dvh}
+@media(max-width:390px){#v-music .ctrls{gap:2px}#v-music .ctrls button{min-width:0;flex-shrink:1;padding:0}#v-music .ctrls svg{max-width:100%}}
+#packStatus{overflow-wrap:anywhere}.sourceNotes summary{cursor:pointer;font-weight:650;min-height:36px}.sourceNotes[open] summary{margin-bottom:10px}
+#pickPicture{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;padding:10px 15px;min-height:44px;border:1px solid var(--line);font-size:14px}#headshot{opacity:0;position:absolute;inset:0;cursor:pointer;min-height:100%;width:100%}
+@media(max-width:620px){header #mappill{display:none}header h1{font-size:17px;line-height:1.12}header h1:before{display:none}header{gap:5px}#netpill{font-size:10px;padding:4px 6px}}
+@media(max-width:355px){header #netpill{display:none}.packRow{font-size:12px}.metrics{gap:6px}.metric{padding:9px}}
+`;
+document.head.appendChild(localStyles);
+const newEl=(tag,id,cls)=>{const el=document.createElement(tag);el.id=id;if(cls)el.className=cls;return el;};
+const waterView=newEl('section','v-water','view');
+$('v-map').after(waterView);
+const waterButton=document.createElement('button');
+waterButton.dataset.v='water';
+waterButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6q3 -3 6 0t6 0t8 0M2 12q3 -3 6 0t6 0t8 0M2 18q3 -3 6 0t6 0t8 0"/></svg><span></span>';
+document.querySelector('nav [data-v=map]').after(waterButton);
+const avatarButton=newEl('button','who');
+document.querySelector('header').appendChild(avatarButton);
+const photos=LS.get('ff.profile.photos',{})||{};
+function badge(key) {
+  const photo=photos[key];
+  return '<span class="ava '+key+'">'+(typeof photo==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(photo)?'<img src="'+photo+'" alt=""/>':profiles[key][0])+'</span>';
+}
+function renderProfiles(){
+  const row=Object.keys(profiles).map(key=>'<button type="button" data-person="'+key+'" aria-pressed="'+(plist===key)+'">'+badge(key)+profiles[key]+'</button>').join('');
+  document.querySelectorAll('.people').forEach(box=>{
+    box.innerHTML=row;
+    box.querySelectorAll('button').forEach(btn=>btn.onclick=()=>useProfile(btn.dataset.person));
+  });
+  avatarButton.innerHTML=badge(plist);
+  avatarButton.setAttribute('aria-label',profileName()+' · '+tr('Profiles and settings','Perfiles y ajustes'));
+  $('photoLabel').textContent=tr('Choose photo for ','Elegir foto para ')+profileName();
+  $('removePhoto').hidden=!photos[plist];
+  $('profileHelp').textContent=tr('Photos and personal songs stay on this device. The shared library is available to all three profiles.','Las fotos y canciones personales se guardan en este dispositivo. Los tres perfiles tienen acceso a la biblioteca compartida.');
+}
+function useProfile(key){
+  if(!Object.hasOwn(profiles,key)||importing)return;
+  if(plist!==key){
+    audio.pause();queue=[];qIdx=-1;audio.removeAttribute('src');audio.load();
+    if(curURL){URL.revokeObjectURL(curURL);curURL=null;}
+    $('nowTitle').textContent='Nothing playing';$('nowList').textContent='';
+    plist=key;LS.set('ff.plist',key);$('musicProg').textContent='';songs=[];
+  }
+  renderProfiles();loadSongs();
+}
+function keepPhoto(key,src){
+  const next={...photos};if(src)next[key]=src;else delete next[key];
+  try {localStorage.setItem('ff.profile.photos',JSON.stringify(next));if(src)photos[key]=src;else delete photos[key];renderProfiles();
+    $('photoFeedback').textContent=profiles[key]+' · '+(src?tr('Photo saved on this device','Foto guardada en este dispositivo'):tr('Photo removed','Foto eliminada'));
+  }catch{ $('photoFeedback').textContent=tr('No space to save this photo.','No hay espacio para guardar esta foto.'); }
+}
+async function readPicture(input){
+  const key=plist,file=input.files[0];input.value='';if(!file)return;
+  const src=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=src;await img.decode();
+    const side=Math.min(img.naturalWidth,img.naturalHeight);
+    if(!side)throw Error('image');
+    const c=document.createElement('canvas');c.width=c.height=320;
+    c.getContext('2d').drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,320,320);
+    keepPhoto(key,c.toDataURL('image/jpeg',.83));
+  }catch{$('photoFeedback').textContent=tr('Choose a photo this browser can open, such as JPG or PNG.','Elija una imagen compatible, como JPG o PNG.');}
+  finally{URL.revokeObjectURL(src);}
+}
+const staticHelp=setup.querySelectorAll('h3');
+const savedHelp=Array.from(staticHelp).slice(-2).map(h=>[h,h.nextElementSibling]);
+setup.innerHTML=`<h2 id="settingsName"></h2>
+<div class="card ocean-card" id="wholePack">
+  <div class="ocean-label" id="packTitle"></div>
+  <p class="small mute" id="packHint"></p>
+  <div class="actionPair"><button class="primary" id="dlBtn"></button><button id="updatePack"></button></div>
+  <div class="bar"><i id="dlBar"></i></div>
+  <p class="small" role="status" id="packStatus"></p>
+  <div id="packStats"></div>
+  <button hidden id="stopPack"></button>
+  <p class="small mute" id="storageRoom"></p>
+</div>
+<div class="card" id="profileCard">
+  <div id="profileTitle" class="ocean-label"></div>
+  <div class="people"></div>
+  <div class="row"><label id="pickPicture"><span id="photoLabel"></span><input id="headshot" type="file" accept="image/*"></label><button id="removePhoto"></button></div>
+  <p role="status" class="small" id="photoFeedback"></p><p class="small mute" id="profileHelp"></p>
+</div>
+<div class="card" id="installTips"></div>
+<details class="card sourceNotes"><summary id="creditTitle"></summary><div id="references" class="small mute"></div></details>
+<details class="card sourceNotes"><summary id="manageLabel"></summary><p id="cleanHint" class="small"></p><button id="dlClear"></button></details>`;
+for(const [h,box] of savedHelp){$('references').append(h,box);}
+$('references').querySelectorAll('p').forEach(p=>{
+  if(p.textContent.includes('EOxCloudless'))p.innerHTML='<a href="https://maps.eox.at/" target="_blank" rel="noopener noreferrer">EOxCloudless</a> 2025 · EOX IT Services GmbH · Contains modified Copernicus Sentinel data 2025. CC BY-NC-SA 4.0. Esri World Imagery online only.';
+});
+$('headshot').onchange=e=>readPicture(e.target);
+$('removePhoto').onclick=()=>{if(confirm(tr('Remove the profile photo for ','¿Eliminar la foto de ')+profileName()+'?'))keepPhoto(plist,null);};
+avatarButton.onclick=()=>{selectView('setup');$('profileCard').scrollIntoView({block:'center'});};
+musicView.querySelector('.seg').outerHTML='<div class="people"></div>';
+$('sharedCard').innerHTML='<div id="songSummary" class="ocean-label"></div><p id="songMissing" class="small mute"></p><button id="toSettings"></button>';
+$('sharedCard').nextElementSibling.id='localHint';
+$('toSettings').onclick=()=>selectView('setup');
+const setText=(id,en,es)=>{$(id).textContent=tr(en,es);};
+function paintLabels(){
+  const nav=document.querySelector('nav');
+  for(const [k,en,es] of [['setup','Settings','Ajustes'],['fish','Times','Horas']]){
+    const el=nav.querySelector('[data-v='+k+']');
+    const t=el.lastChild;
+    if(t.nodeType===3)t.nodeValue=tr(en,es);
+  }
+  waterButton.querySelector('span').textContent=tr('Water','Mar');
+  setText('settingsName','Settings','Ajustes');
+  setText('packTitle','Offline on this device','Sin conexión en este dispositivo');
+  setText('dlBtn','Download all','Descargar todo');setText('updatePack','Update','Actualizar');setText('stopPack','Stop','Detener');
+  setText('packHint','Download once on Wi-Fi. Update checks every source for newer data and adds missing songs. Keep this screen open until it finishes.','Descargue una vez con wifi. Actualizar consulta todas las fuentes y agrega las canciones nuevas. Mantenga la pantalla abierta hasta terminar.');
+  setText('profileTitle','Profiles','Perfiles');setText('removePhoto','Remove photo','Quitar foto');
+  setText('toSettings','Open download settings','Abrir ajustes de descarga');
+  setText('localHint','Add songs imports files for this profile. Published songs are saved for everyone on this device.','Agregar canciones importa archivos para este perfil. La música publicada se guarda para todos en este dispositivo.');
+  setText('creditTitle','Map sources and limits','Fuentes y límites del mapa');setText('manageLabel','Manage map storage','Gestionar mapas');
+  setText('cleanHint','Clears offline maps only. Your photos, songs and saved spots stay on this device.','Borra solo los mapas. Conserva las fotos, la música y los puntos guardados.');
+  setText('dlClear','Delete maps','Borrar mapas');
+  $('installTips').innerHTML='<b>'+tr('Before leaving shore','Antes de salir')+'</b><p class="small mute">'+tr('Install from Safari → Share → Add to Home Screen, or use Chrome → Install app. Open the home screen icon first and download there on each phone. Test in airplane mode. A different browser or private tab can have separate storage.','En Safari use Compartir → Agregar a inicio, o en Chrome → Instalar aplicación. Abra el ícono y descargue allí en cada teléfono. Pruebe en modo avión. Cada navegador puede guardar datos por separado.')+'</p>';
+  renderProfiles();renderShared();renderSaved();renderWater();
 }
 
-/* ---------- what is saved on this phone ---------- */
-const isApp = () => !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
-let savedInfo = null;
-async function checkSaved() {
-  const info = { d: 0, dNeed: 0, s: 0, rocks: LS.get('ff.osmrocks', []).length, app: isApp(), ok: false };
-  for (const z of [8, 9, 10, 11]) info.dNeed += tilesFor(z, BOX).length;
-  try {
-    const c = await openCache();
-    if (c) for (const r of await c.keys()) { if (/terrarium/.test(r.url)) info.d++; else if (/eox/.test(r.url)) info.s++; }
-  } catch (e) {}
-  info.ok = info.d >= info.dNeed * 0.95;
-  savedInfo = info; renderSaved(); return info;
-}
-function renderSaved() {
-  const i = savedInfo; if (!i) return;
-  const row = (ok, t, n) => `<i class="dot ${ok === true ? 'ok' : ok === false ? 'no' : ''}"></i><b>${t}</b><span class="n">${n}</span>`;
-  $('saveStatus').innerHTML = `<div class="status">${row(i.ok, 'Depth map', `${Math.min(i.d, i.dNeed)} of ${i.dNeed}`)}${row(i.s > 300 ? true : i.s ? null : false, 'Satellite photos', `${i.s}`)}${row(i.rocks ? true : null, 'Charted rocks', `${i.rocks}`)}${row(i.app ? true : null, 'Opened from Home Screen', i.app ? 'Yes' : 'No')}</div>`;
-  const b = $('offBanner');
-  if (OFF() && !i.ok) {
-    b.innerHTML = i.app ? 'No saved map on this phone yet. Connect to Wi-Fi, open Setup and tap Download maps.' : 'No saved map in this browser. Open the app from its Home Screen icon. Maps saved there only show there.';
-    b.classList.add('show');
-  } else b.classList.remove('show');
-  const p = $('mappill'); p.textContent = i.ok ? 'Maps saved' : 'Maps: not saved'; p.className = 'pill ' + (i.ok ? 'ok' : 'warn');
-}
-addEventListener('online', () => { netPill(); renderSaved(); setBase(opts.base); }); addEventListener('offline', () => { netPill(); renderSaved(); setBase(opts.base); });
 
+/* Three fixed locations keep GPS coordinates private. Model times are UTC seconds. */
+const seaZones=[
+  ['Herradura','Herradura',9.61,-84.71],
+  ['Outer gulf','Golfo',9.58,-84.86],
+  ['Offshore','Mar abierto',9.33,-84.96]
+];
+const feeds={
+  sea:['https://marine-api.open-meteo.com/v1/marine','wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,sea_surface_temperature,ocean_current_velocity,ocean_current_direction,sea_level_height_msl'],
+  sky:['https://api.open-meteo.com/v1/forecast','temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,precipitation_probability,visibility,pressure_msl,weather_code,cloud_cover,uv_index']
+};
+let waterZone=0, horizon=0, fetchingWater=null, lastAttempt=0;
+let oceanData=LS.get('ff.sea.2',{}), waterProblems=[];
+const seaStamp=t=>new Intl.DateTimeFormat(document.documentElement.lang==='es'?'es-CR':'en-US',{timeZone:'America/Costa_Rica',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(t));
+const hSec=()=>Math.floor(Date.now()/3600000)*3600;
+const zoneName=z=>tr(seaZones[z][0],seaZones[z][1]);
+function forecastURL(key) {
+  const [base,fields]=feeds[key];
+  const p=new URLSearchParams({latitude:seaZones.map(z=>z[2]).join(','),longitude:seaZones.map(z=>z[3]).join(','),
+    hourly:fields,forecast_days:'5',timeformat:'unixtime',timezone:'GMT',cell_selection:'sea'});
+  return base+'?'+p;
+}
+async function seaFeed(key){
+  const r=await fetchT(forecastURL(key),{cache:'no-store'},23000);
+  if(!r.ok)throw Error('forecast '+r.status);
+  const data=await r.json();
+  if(!Array.isArray(data)||data.length!==seaZones.length)throw Error('forecast data');
+  const now=hSec();
+  let available=0;
+  for(const [i,d] of data.entries()){
+    const j=d.hourly?.time?.indexOf(now);
+    if(j==null||j<0||!feeds[key][1].split(',').some(k=>Number.isFinite(d.hourly[k]?.[j])))continue;
+    oceanData[key+i]={at:Date.now(),lat:d.latitude,lon:d.longitude,h:d.hourly,u:d.hourly_units};
+    available++;
+  }
+  if(available!==seaZones.length)throw Error('partial');
+}
+function waterUpdate(force=false){
+  if(fetchingWater)return fetchingWater;
+  if(OFF()||(!force&&Date.now()-lastAttempt<900000))return Promise.resolve(!waterProblems.length&&!!oceanData.sea0);
+  lastAttempt=Date.now();
+  fetchingWater=Promise.allSettled([seaFeed('sea'),seaFeed('sky')]).then(rs=>{
+    waterProblems=rs.flatMap((r,i)=>r.status==='rejected'?[i?'weather':'ocean']:[]);
+    try{localStorage.setItem('ff.sea.2',JSON.stringify(oceanData));}catch{waterProblems.push('storage');}
+    return !waterProblems.length;
+  }).finally(()=>{fetchingWater=null;renderWater();});
+  renderWater();return fetchingWater;
+}
+function seaAt(feed,sec){
+  const i=feed?.h?.time?.indexOf(sec);
+  const read=k=>{const v=feed?.h?.[k]?.[i];return Number.isFinite(v)?v:null;};
+  return read;
+}
+function seaFmt(value,unit='',digits=1){
+  return Number.isFinite(value)?value.toFixed(digits)+(unit?' '+unit:''):'—';
+}
+function knots(x,unit){return x==null?'—':seaFmt(x*(unit==='kn'||unit==='kt'?1:unit==='m/s'?1.94384:1/1.852),'kn');}
+const bearing=d=>d==null?'—':compass(d)+' '+Math.round(d)+'°';
+function renderWater(){
+  if(!waterView)return;
+  const zone=seaZones[waterZone],a=oceanData['sea'+waterZone],b=oceanData['sky'+waterZone];
+  const sec=hSec()+3600*horizon;
+  const m=seaAt(a,sec),w=seaAt(b,sec);
+  const t=tr, seaSpeed=x=>knots(x,a?.u?.ocean_current_velocity),wind=x=>knots(x,b?.u?.wind_speed_10m);
+  const val=(x,unit,d=1)=>seaFmt(x,unit,d);
+  const dir=(d,to=false)=>d==null?'—':(to?t('To ','Hacia '):t('From ','De '))+bearing(d);
+  const metric=(n,v,k='')=>'<div class="metric"><span>'+n+'</span><strong>'+v+'</strong><span>'+k+'</span></div>';
+  const wave=(title,key)=>metric(title,val(m(key+'_height'),'m'),dir(m(key+'_direction'))+' · '+val(m(key+'_period'),'s'));
+  const age=[a,b].filter(Boolean).map(x=>x.at);
+  const stale=!a||!b||age.some(x=>Date.now()-x>6*3600000)||waterProblems.length;
+  const status=fetchingWater?t('Checking forecasts…','Consultando pronóstico…'):OFF()?t('Offline · saved forecast','Sin conexión · pronóstico guardado'):stale?t('Partial or older forecast','Pronóstico parcial o anterior'):t('Model forecast','Pronóstico del modelo');
+  const zoneButtons=seaZones.map((z,i)=>'<button data-zone="'+i+'" aria-pressed="'+(i===waterZone)+'">'+zoneName(i)+'</button>').join('');
+  const tide=tideExtremes(sec*1000,sec*1000+26*3600000).slice(0,4).map(x=>'<div class="row" style="justify-content:space-between;padding:5px 0"><span>'+seaStamp(x.t)+'</span><b>'+(x.hi?t('High','Alta'):t('Low','Baja'))+' · '+val(x.h,'m',2)+'</b></div>').join('');
+  const rain=w('precipitation_probability'),temp=m('sea_surface_temperature');
+  const ready=[a,b].some(d=>d?.h?.time?.includes(sec));
+  const dateLine=(a?t('Ocean ','Mar ')+seaStamp(a.at):t('Ocean unavailable','Mar no disponible'))+' · '+(b?t('Weather ','Tiempo ')+seaStamp(b.at):t('Weather unavailable','Tiempo no disponible'));
+  let rows='';
+  for(let j=0;j<72;j+=3){
+    const at=hSec()+3600*j,mo=seaAt(a,at),sk=seaAt(b,at);
+    if(![a,b].some(d=>d?.h?.time?.includes(at)))continue;
+    rows+='<tr><td>'+seaStamp(at*1000)+'</td><td>'+val(mo('wave_height'),'m')+'</td><td>'+val(mo('wave_period'),'s')+'</td><td>'+wind(sk('wind_speed_10m'))+'</td><td>'+seaSpeed(mo('ocean_current_velocity'))+'</td><td>'+val(sk('precipitation_probability'),'%',0)+'</td></tr>';
+  }
+  waterView.innerHTML='<h2>'+t('Water','Mar')+'</h2><div id="zoneBar" class="seg" style="grid-template-columns:1fr 1fr 1fr">'+zoneButtons+'</div>'+
+    '<div class="card ocean-card"><div class="ocean-label">'+status+'</div><h3 style="margin:9px 0 2px">'+zoneName(waterZone)+' · '+seaStamp(sec*1000)+'</h3>'+
+    '<div class="small mute">'+zone[2].toFixed(2)+'° N, '+Math.abs(zone[3]).toFixed(2)+'° W · '+t('Costa Rica time','Hora de Costa Rica')+'</div>'+
+    '<div class="row" style="margin:12px 0"><select id="seaHour" style="width:100%" aria-label="'+t('Forecast hour','Hora del pronóstico')+'">'+[0,3,6,12,18,24,36,48,60,72].map(n=>'<option value="'+n+'" '+(horizon===n?'selected':'')+'>'+(n?'+'+n+' h · '+seaStamp((hSec()+n*3600)*1000):t('Current hour','Hora actual'))+'</option>').join('')+'</select></div>'+
+    (ready?'<div class="metrics">'+
+      metric(t('Water surface','Superficie del mar'),val(temp,'°C'),temp==null?'':val(temp*1.8+32,'°F'))+
+      metric(t('Surface current','Corriente superficial'),seaSpeed(m('ocean_current_velocity')),dir(m('ocean_current_direction'),true))+
+      wave(t('Waves','Oleaje'),'wave')+wave(t('Swell','Mar de fondo'),'swell_wave')+
+      wave(t('Wind waves','Olas de viento'),'wind_wave')+
+      metric(t('Sea level','Nivel del mar'),val(m('sea_level_height_msl'),'m',2),t('Global mean datum','Media global'))+
+      metric(t('Wind','Viento'),wind(w('wind_speed_10m')),dir(w('wind_direction_10m')))+metric(t('Gusts','Ráfagas'),wind(w('wind_gusts_10m')),t('Pressure ','Presión ')+val(w('pressure_msl'),'hPa',0))+
+      metric(t('Rain chance','Prob. de lluvia'),val(rain,'%',0),val(w('precipitation'),'mm'))+
+      metric(t('Air visibility','Visibilidad aérea'),val(w('visibility')==null?null:w('visibility')/1000,'km'),t('Clouds ','Nubes ')+val(w('cloud_cover'),'%',0))+
+      metric(t('Air temperature','Temperatura del aire'),val(w('temperature_2m'),'°C'))+metric(t('UV index','Índice UV'),val(w('uv_index')))+
+      '</div>':'<p>'+t('No forecast for this hour. Connect and use Settings → Update.','Sin pronóstico para esta hora. Conéctese y use Ajustes → Actualizar.')+'</p>')+
+    (w('weather_code')>=95?'<p class="warnbox">'+t('Thunderstorms forecast. Check official warnings.','Tormentas previstas. Consulte los avisos oficiales.')+'</p>':'')+
+    '<p class="small mute">'+t('Last received · ','Última consulta · ')+dateLine+'</p><p class="small mute">'+t('A dash means no measurement is available. Coastal models can miss local conditions. For planning only. Use official charts and marine alerts.','Un guion indica datos no disponibles. Los modelos costeros son aproximados. Solo para planificación. Consulte cartas y avisos oficiales.')+'</p></div>'+
+    '<div class="card"><div class="ocean-label">'+t('Seafloor','Fondo marino')+'</div><p class="small">'+t('Explore mapped relief, reefs, wrecks and steep slopes. Tap the map for a bottom profile. These are survey estimates, not live sonar.','Explore el relieve, arrecifes, naufragios y pendientes. Toque el mapa para ver el perfil. Son estimaciones, no sonar en vivo.')+'</p><button id="showBed">'+t('Open seafloor map','Ver fondo marino')+'</button><p class="small mute" id="bedState"></p></div>'+
+    (rows?'<div class="card"><div class="ocean-label">'+t('Next 72 hours','Próximas 72 horas')+'</div><div class="seaFlow"><table><thead><tr>'+[t('Time','Hora'),t('Wave','Ola'),t('Period','Período'),t('Wind','Viento'),t('Current','Corriente'),t('Rain','Lluvia')].map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>':'')+
+    '<div class="card"><div class="ocean-label">'+t('Herradura · Estimated tides','Herradura · Mareas estimadas')+'</div>'+tide+'<p class="small mute">'+t('Local tide estimate. Its reference level differs from the global sea level above.','Estimación local con referencia distinta del nivel medio global.')+'</p></div>'+
+    '<p class="small mute"><a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo</a> · Météo-France / Copernicus Marine · ECMWF · DWD · NOAA · CC BY 4.0</p>';
+  $('zoneBar').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{waterZone=+btn.dataset.zone;renderWater();});
+  $('seaHour').onchange=e=>{horizon=+e.target.value;renderWater();};
+  $('showBed').onclick=()=>{selectView('map');setBase('bed');LS.set('ff.layers',opts);map.setView([zone[2],zone[3]],10);};
+  renderBedStatus();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&waterView.classList.contains('show')){renderWater();waterUpdate();}});
+setInterval(()=>{if(!document.hidden&&waterView.classList.contains('show')){renderWater();waterUpdate();}},3600000);
+
+
+/* Regional relief image plus the existing, independently sampled elevation grid. */
+const BED='https://wms.gebco.net/mapserv?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=GEBCO_LATEST&STYLES=&CRS=EPSG:4326&BBOX=8.9,-85.6,10.3,-84.1&WIDTH=900&HEIGHT=840&FORMAT=image/jpeg';
+let bedLayer=null,bedURL='',bedTask=null,bedState='idle';
+function renderBedStatus(){
+  const el=$('bedState');
+  if(el)el.textContent=(bedState==='fallback'?tr('Using the local depth chart. ','Usando la carta de profundidad local. '):bedState==='saved'?tr('Relief saved. ','Relieve guardado. '):'')+'GEBCO Latest · GEBCO Compilation Group · '+tr('For planning only','Solo para planificación');
+}
+async function checkedImage(r){
+  if(!r||!r.ok||r.type==='opaque')throw Error('unreadable');
+  const blob = await r.blob();
+  if(!blob.size||!/image\//.test(blob.type))throw Error('image');
+  const tmp=URL.createObjectURL(blob);
+  try{const img=new Image();img.src=tmp;await img.decode();if(!img.naturalWidth)throw Error('decode');}
+  finally{URL.revokeObjectURL(tmp);}
+  return blob;
+}
+async function getBed(refresh=false){
+  if(bedTask)return bedTask;
+  bedTask=(async()=>{
+    const c=await openCache();
+    let blob=null,ok=false;
+    if(!refresh && c)try{blob=await checkedImage(await c.match(BED));ok=true;}catch{}
+    if(!blob&&!OFF()){
+      try{
+        const r=await fetchT(BED,{cache:'no-store'},20000);
+        blob=await checkedImage(r);
+        if(c){await c.put(BED,new Response(blob,{headers:{'Content-Type':blob.type}}));ok=true;}
+      }catch{}
+    }
+    if(!blob&&c)try{blob=await checkedImage(await c.match(BED));}catch{}
+    if(blob){
+      if(bedURL)URL.revokeObjectURL(bedURL);
+      bedURL=URL.createObjectURL(blob);bedState=ok?'saved':'old';
+      if(bedLayer)bedLayer.setUrl(bedURL);
+    } else {bedState='fallback';}
+    renderBedStatus();return ok;
+  })().finally(()=>{bedTask=null;});
+  return bedTask;
+}
+async function drawBed(){
+  await getBed();
+  if(opts.base!=='bed'||!map)return;
+  if(!bedURL){toast(tr('Using the depth chart. GEBCO image unavailable.','Relieve GEBCO no disponible. Se muestra la carta de profundidad.'));depthLayer.redraw();return;}
+  if(!bedLayer)bedLayer=L.imageOverlay(bedURL,[[BOX.s,BOX.w],[BOX.n,BOX.e]],{pane:'tilePane',interactive:false,attribution:'<a href="https://www.gebco.net/data-products/gebco-web-services/web-map-service">GEBCO Latest</a> · GEBCO Compilation Group'});
+  bedLayer.addTo(map);depthLayer.redraw();
+}
+async function bottomProfile(lat,lon){
+  const el=$('depthTransect');if(!el)return;
+  const arr=await Promise.all(Array.from({length:13},async(_,i)=>{
+    const [a,b]=dest(lat,lon,Math.abs(i-6)*.5,i<6?270:90);
+    try{const p=await depthAt(a,b);return !p||p.shore||p.elev>=0?null:Math.round(-p.elev);}catch{return null;}
+  }));
+  if(!el.isConnected)return;
+  const known=arr.filter(Number.isFinite);if(known.length<2){el.textContent=tr('Not enough mapped depths for a profile.','Faltan datos de profundidad para este perfil.');return;}
+  const max=Math.max(1,...known);
+  const bars=arr.map((v,i)=>v===null?'<rect x="'+(i*24+2)+'" y="1" width="20" height="58" fill="#ffffff0d"/>':'<rect x="'+(i*24+2)+'" width="20" height="'+Math.max(1,58*v/max)+'" rx="2" fill="'+(i===6?'#62f5cd':'#459ad6')+'"/>').join('');
+  el.innerHTML='<div class="small">'+tr('Mapped depths · West to east','Profundidad estimada · Oeste a este')+' · 6 km</div><svg viewBox="0 0 312 60" width="100%" height="60" role="img" aria-label="'+tr('Depth profile','Perfil de profundidad')+'">'+bars+'</svg><div class="small mute">'+Math.min(...known)+'–'+max+' m · '+tr('Center in green. Blank columns = land or no data.','Centro verde. Espacios vacíos = tierra o sin datos.')+'</div>';
+}
+
+
+/* A device-wide transfer. Failed groups do not prevent the other groups from running. */
+let dlRunning=false,stopSync=false;
+const controlNames={
+  Music:['Music','Música'],App:['Offline app','Aplicación'],Water:['Water & weather','Mar y tiempo'],Bed:['Seafloor relief','Relieve del fondo'],
+  Rocks:['Reefs & sea marks','Arrecifes y señales'],Depth:['Depth tiles','Profundidad'],Sat:['Satellite 2025','Satélite 2025']
+};
+const groups=Object.keys(controlNames);
+const stats=LS.get('ff.device.sync',{})||{};
+function statusRow(key,msg,state){
+  stats[key]={msg,state};
+  const item=$('stat'+key);
+  if(item){item.textContent=msg;item.parentElement.firstElementChild.className=state;}
+}
+function packRows(){
+  $('packStats').innerHTML=groups.map(k=>'<div class="packRow"><i></i><b>'+tr(...controlNames[k])+'</b><span id="stat'+k+'">—</span></div>').join('');
+  for(const k of groups){
+    const prev=stats[k];
+    if(prev)statusRow(k,prev.msg,prev.state);
+  }
+  renderShared();
+}
+function groupURLs(kind){
+  const list=[8,9,10,11,12].flatMap(z=>tilesFor(z,BOX));
+  if(kind==='Depth')return list.map(c=>TERR(...c));
+  const [n]=dest(HOME.lat,HOME.lon,SAT_KM,0),[s]=dest(HOME.lat,HOME.lon,SAT_KM,180);
+  const [,e]=dest(HOME.lat,HOME.lon,SAT_KM,90),[,w]=dest(HOME.lat,HOME.lon,SAT_KM,270);
+  return list.concat(tilesFor(13,{n,s,e,w}),tilesFor(14,{n,s,e,w})).map(c=>SAT(...c));
+}
+const plan={Depth:groupURLs('Depth'),Sat:groupURLs('Sat')};
+const showCount=(a,b)=>a+'/'+b;
+async function transferTiles(key,force,report){
+  const c=await openCache();
+  if(!c)throw Error('cache');
+  const urls=plan[key],existing=new Set((await c.keys()).map(x=>x.url));
+  let index=0,done=0,ok=0,stale=0,errors=0,blocked=false,quota=false;
+  async function worker(){
+    while(index<urls.length&&!stopSync&&!OFF()&&!blocked){
+      const url=urls[index++],have=existing.has(url);
+      try{
+        if(force||!have){
+          const r=await fetchT(url,{cache:force?'no-cache':'default',mode:'cors'},15000);
+          if(r.status===429||r.status===403)blocked=true;
+          if(!r.ok) throw Error('tile');
+          const data=await r.blob();
+          if(!data.size||/^(?:text|application\/(?:xml|json))/.test(data.type))throw Error('image');
+          const prefix=new Uint8Array(await data.slice(0,12).arrayBuffer());
+          if(!(prefix[0]===137&&prefix[1]===80||prefix[0]===255&&prefix[1]===216||prefix[0]===82&&prefix[8]===87))throw Error('image');
+          await c.put(url,new Response(data,{headers:{'Content-Type':data.type}}));
+          existing.add(url);
+        }
+        ok++;errors=0;
+      }catch(err){
+        if(have)stale++;
+        if(err.name==='QuotaExceededError'){blocked=true;quota=true;}
+        if(++errors>=10)blocked=true;
+      }
+      done++;if(done%5===0||done===urls.length)report(showCount(ok,urls.length),done/urls.length);
+    }
+  }
+  await Promise.all(Array.from({length:key==='Sat'?3:5},worker));
+  const count=urls.filter(u=>existing.has(u)).length;
+  if(key==='Depth'){
+    const coarse=[8,9,10,11].flatMap(z=>tilesFor(z,BOX)).map(t=>TERR(...t));
+    if(coarse.every(u=>existing.has(u)))LS.set('ff.maps',{at:Date.now(),n:count,z12:count===urls.length});
+    LS.set('ff.z12',count===urls.length);
+    elevMem.clear();depthLayer?.redraw();
+  }else{
+    LS.set('ff.satDl',count===urls.length);
+    if(map?.hasLayer(satLayer))satLayer.redraw();
+  }
+  return [ok===urls.length,showCount(count,urls.length)+(quota?tr(' · Storage full',' · Sin espacio'):ok!==urls.length&&force&&count?tr(' · Refreshed ',' · Al día ')+ok:blocked?tr(' · Retry later',' · Reintentar'):'')];
+}
+function flagButtons(b){
+  $('dlBtn').disabled=b;$('updatePack').disabled=b;$('dlClear').disabled=b;
+  $('stopPack').hidden=!b;$('addSongs').disabled=b;
+}
+async function checkAppFiles() {
+  if(!navigator.serviceWorker || !window.caches)return [false,tr('Use installed app','Abra la aplicación instalada')];
+  const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('app')),20000))]);
+  const keys=(await caches.keys()).filter(n=>n.startsWith('ff-shell-v')).sort((a,b)=>parseInt(b.slice(10))-parseInt(a.slice(10)));
+  const files=['index.html','app.js?v=17','i18n.js?v=17','leaflet.js','leaflet.css','manifest.webmanifest'];
+  for(const k of keys){
+    const c=await caches.open(k);
+    const found=await Promise.all(files.map(f=>c.match(f)));
+    if(reg.active && found.every(r=>r?.ok))return [true,tr('Ready','Lista')];
+  }
+  return [false,tr('Reopen online','Abrir con internet')];
+}
+async function deviceSync(force) {
+  if(dlRunning||importing)return;
+  if(OFF()){setText('packStatus','Connect to Wi-Fi, then try again. Saved files are still available.','Conéctese a wifi e intente de nuevo. Los archivos guardados siguen disponibles.');return;}
+  dlRunning=true;stopSync=false;flagButtons(true);
+  let wake=null;
+  const steps={}, failed=[];
+  const tick=()=>{$('dlBar').style.width=Math.min(100,Math.round(Object.values(steps).reduce((x,y)=>x+y,0)*100/groups.length))+'%';};
+  for(const k of groups)statusRow(k,tr('Waiting','En espera'),'');
+  setText('packStatus','Saving on this device. Keep the app open.','Guardando en este dispositivo. Mantenga la aplicación abierta.');
+  tick();
+  const task=async(k,fn)=>{
+    if(stopSync)return;
+    const say=(msg,frac=0)=>{steps[k]=frac;statusRow(k,msg,'active');tick();};
+    say(tr('Checking…','Consultando…'));
+    let ok=false,txt=tr('Retry','Reintentar');
+    try{[ok,txt]=await fn(say);}catch(e){if(e.name==='QuotaExceededError')txt=tr('Storage full','Sin espacio');}
+    if(!ok)failed.push(k);
+    statusRow(k,txt,ok?'good':'bad');steps[k]=1;tick();
+    LS.set('ff.device.sync',stats);
+  };
+  try{
+    navigator.storage?.persist?.().catch(()=>{});
+    try{wake=await navigator.wakeLock?.request('screen');}catch{}
+    try{navigator.serviceWorker?.getRegistration().then(reg=>reg?.update()).catch(()=>{});}catch{}
+    await Promise.allSettled([
+      task('Music',syncAllSongs),task('App',checkAppFiles),
+      task('Water',async()=>{const ok=await waterUpdate(true);return [ok,ok?seaStamp(Date.now()):tr('Partial · retry','Parcial · reintentar')];}),
+      task('Bed',async()=>{const ok=await getBed(force);if(ok&&opts.base==='bed'&&!bedLayer)await drawBed();return [ok,ok?'GEBCO Latest':tr('Depth chart only','Solo profundidades')];}),
+      task('Rocks',async()=>{const n=await fetchRocks();return [true,String(n)+tr(' mapped',' en mapa')];}),
+      task('Depth',fn=>transferTiles('Depth',force,fn)).then(()=>task('Sat',fn=>transferTiles('Sat',force,fn)))
+    ]);
+    for(const k of groups)if(steps[k]!==1){statusRow(k,tr('Pending','Pendiente'),'bad');if(!failed.includes(k))failed.push(k);}
+    const success=!failed.length&&!stopSync;
+    const last={at:Date.now(),ok:success};
+    LS.set('ff.pack.last',last);LS.set('ff.device.sync',stats);
+    $('packStatus').textContent=stopSync?tr('Stopped. Download all resumes missing files.','Detenido. Descargar todo reanuda lo pendiente.'):
+      success?tr('Saved offline · ','Guardado sin conexión · ')+seaStamp(last.at):
+      tr('Some items need another try. Saved copies were kept. ','Algunos elementos siguen pendientes. Conservamos las copias guardadas. ')+failed.map(k=>tr(...controlNames[k])).join(' · ');
+  }finally{
+    dlRunning=false;flagButtons(false);
+    if(wake)wake.release().catch(()=>{});
+    checkSaved();renderSpots();renderWater();
+  }
+}
+$('dlBtn').onclick=()=>deviceSync(false);
+$('updatePack').onclick=()=>deviceSync(true);
+$('stopPack').onclick=()=>{stopSync=true;setText('packStatus','Finishing active files…','Terminando archivos activos…');};
+$('dlClear').onclick=async()=>{
+  if(dlRunning||!confirm(tr('Delete saved map layers from this device?','¿Borrar los mapas guardados de este dispositivo?')))return;
+  try{await caches.delete(TILE_CACHE);}catch{return;}
+  if(bedLayer)map.removeLayer(bedLayer);
+  if(bedURL)URL.revokeObjectURL(bedURL);
+  bedLayer=null;bedURL='';bedState='idle';
+  elevMem.clear();LS.set('ff.maps',null);LS.set('ff.z12',false);LS.set('ff.found',[]);LS.set('ff.osmrocks',[]);LS.set('ff.pack.last',null);
+  for(const k of ['Rocks','Sat','Depth','Bed'])statusRow(k,'—','');
+  LS.set('ff.device.sync',stats);
+  drawRocks();drawFound();renderSpots();checkSaved();setText('packStatus','Saved maps cleared.','Se borraron los mapas guardados.');
+};
+function mapPill(){
+  const p=$('mappill'),ok=savedInfo?.ok;
+  p.textContent=ok?tr('Maps saved','Mapas guardados'):tr('Maps pending','Mapas pendientes');
+  p.className='pill '+(ok?'ok':'warn');
+}
+let savedInfo=null;
+function renderSaved(){
+  packRows();mapPill();
+  const banner=$('offBanner');
+  if(banner){
+    banner.classList.toggle('show',!!(OFF()&&savedInfo&&!savedInfo.ok));
+    banner.textContent=tr('Some maps are missing. Use Settings → Download all on Wi-Fi.','Faltan mapas. En wifi, use Ajustes → Descargar todo.');
+  }
+  if(!dlRunning&&!$('packStatus').textContent){
+    const last=LS.get('ff.pack.last',null);
+    $('packStatus').textContent=last?(last.ok?tr('Saved offline · ','Guardado · '):tr('Last attempt · ','Último intento · '))+seaStamp(last.at):tr('Ready for your first download.','Listo para descargar.');
+  }
+}
+async function checkSaved(){
+  try{
+    const c=await openCache();const keys=new Set(c?(await c.keys()).map(r=>r.url):[]);
+    const count=k=>plan[k].reduce((n,u)=>n+Number(keys.has(u)),0);
+    const n=count('Depth');savedInfo={ok:n===plan.Depth.length};
+    if(!dlRunning){
+      for(const k of ['Depth','Sat']){
+        const have=count(k);
+        if(stats[k]?.state!=='bad'||!stats[k]?.msg?.startsWith(String(have)+'/'))statusRow(k,showCount(have,plan[k].length),have===plan[k].length?'good':'');
+      }
+      if(!keys.has(BED)&&stats.Bed?.state==='good')statusRow('Bed','—','');
+      const estimate=await navigator.storage?.estimate?.();
+      if(estimate?.quota)$('storageRoom').textContent=((estimate.quota-estimate.usage)/1073741824).toFixed(1)+tr(' GB available to this app',' GB disponibles para esta aplicación');
+    }
+  }catch{}
+  renderSaved();
+}
+
+
+
+for (const e of ['online','offline']) addEventListener(e, () => {
+  netPill();renderSaved();if(map)setBase(opts.base);renderWater();
+  if(!OFF()&&waterView.classList.contains('show'))waterUpdate(true);
+});
 /* ---------- start ---------- */
-netPill(); mapPill(); envNote();
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => selectView(b.dataset.v));
+netPill(); paintLabels();loadSongs();
+new MutationObserver(paintLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The map could not start.</p>'; }
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }
 renderSpots(); checkSaved();
-const start = (location.hash || '').slice(1); if (['map', 'fish', 'spots', 'music', 'setup'].includes(start)) selectView(start);
-setTimeout(() => { if (savedInfo && !savedInfo.ok && !OFF()) toast('First time? Go to Setup and download the maps while you have internet.'); }, 1500);
+const start=location.hash==='#settings'?'setup':(location.hash||'').slice(1); if (['map','water', 'fish', 'spots', 'music', 'setup'].includes(start)) selectView(start);
+setTimeout(() => { if (savedInfo && !savedInfo.ok && !OFF()) toast('On Wi-Fi, open Settings and tap Download all.'); }, 1500);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
