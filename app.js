@@ -13,11 +13,14 @@ const SAT = (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_
 const SATHD = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const SAT_KM = 25;
-const TILE_CACHE = 'ff-tiles-v1';
+const TILE_CACHE = 'ff-tiles-v2';
+// v1 kept satellite pictures in a form that phones count as very large; drop it.
+try { 'caches' in self && caches.delete('ff-tiles-v1'); } catch (e) {}
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
+if (LS.get('ff.cachev', 1) !== 2) { LS.set('ff.maps', null); LS.set('ff.cachev', 2); }  // maps must be downloaded again into the new store
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const R = Math.PI / 180;
