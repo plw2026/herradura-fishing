@@ -1,5 +1,5 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const V = '14';
+const V = '15';
 const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
 // Names must match what index.html asks for, so the offline copy is always the newest one.
@@ -13,6 +13,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.origin === location.origin && url.pathname.includes('/songs/')) return; // shared songs are saved by the app itself
   if (url.origin === location.origin) {
     // app files: newest copy when online (4 s limit), else the saved one
     e.respondWith(caches.open(SHELL).then(async c => {
