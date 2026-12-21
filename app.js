@@ -768,7 +768,7 @@ function renderShared() {
   shUpdate.disabled = !!(shBusy || shRequest || importing);
   $('shAll').disabled = shUpdate.disabled || !missing || OFF();
   const count = shared ? (shared.length - missing) + '/' + shared.length : '';
-  const info = OFF() ? shText('Offline. Play saved songs below.', 'Sin conexión. Reproduzca sus canciones guardadas abajo.')
+  const info = OFF() ? shText('Play saved songs below.', 'Reproduzca las canciones guardadas abajo.')
     : shFailure || shText('Update checks GitHub and saves missing songs here.', 'Actualizar consulta GitHub y guarda aquí las canciones que faltan.');
   shHint.textContent = shPlaylist() + (count ? ' · ' + count + shText(' saved offline. ', ' guardadas sin conexión. ') : ' · ') + info;
   if (!shared) {
@@ -960,8 +960,8 @@ if ('mediaSession' in navigator) {
   h('seekbackward', d => seekBy(-((d && d.seekOffset) || 15))); h('seekforward', d => seekBy((d && d.seekOffset) || 15));
   h('seekto', d => { if (d && d.seekTime != null) audio.currentTime = d.seekTime; });
 }
-$('pl-captain').onclick = () => { plist = 'captain'; LS.set('ff.plist', plist); loadSongs(); };
-$('pl-kike').onclick = () => { plist = 'kike'; LS.set('ff.plist', plist); loadSongs(); };
+$('pl-captain').onclick = () => { if (shBusy || importing) return; $('musicProg').textContent = ''; plist = 'captain'; LS.set('ff.plist', plist); loadSongs(); };
+$('pl-kike').onclick = () => { if (shBusy || importing) return; $('musicProg').textContent = ''; plist = 'kike'; LS.set('ff.plist', plist); loadSongs(); };
 
 /* ---------- map download ---------- */
 function plannedTiles() {
