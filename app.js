@@ -412,7 +412,7 @@ function initMap() {
 }
 function setBase(b) {
   opts.base = b;
-  if (b === 'sat') { satLayer.addTo(map); if (navigator.onLine) satHDLayer.addTo(map); else map.removeLayer(satHDLayer); }
+  if (b === 'sat') { satLayer.addTo(map); if (!OFF()) satHDLayer.addTo(map); else map.removeLayer(satHDLayer); }
   else if (b === 'sathd') { map.removeLayer(satLayer); satHDLayer.addTo(map); if (!navigator.onLine) toast('Sharp satellite needs internet. Offline, use Satellite instead.'); }
   else { map.removeLayer(satLayer); map.removeLayer(satHDLayer); }
   depthLayer && depthLayer.redraw();
@@ -776,6 +776,7 @@ async function downloadMaps() {
     LS.set('ff.maps', { at: Date.now(), n: jobs.length, z12: $('optZ12').checked });
     $('dlTxt').textContent = 'Depth map saved. It works offline now.' + (bad.s ? ` Satellite photos could not be saved (${bad.s}, ${why.s}); the sharp satellite still shows when you have internet.` : '') + (bad.m ? ' Some sea marks could not be saved.' : '');
   } else $('dlTxt').textContent += ' · Some pieces failed. Tap Download maps again to finish.';
+  if (/[?&]debug/.test(location.search)) $('dlTxt').textContent += ` [d ${bad.d} ${why.d || ''} · s ${bad.s} ${why.s || ''} · m ${bad.m} ${why.m || ''}]`;
   dlRunning = false; $('dlBtn').disabled = false; depthLayer && depthLayer.redraw(); mapPill(); renderSpots();
 }
 $('dlBtn').onclick = downloadMaps;
