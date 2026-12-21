@@ -1,5 +1,5 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const V = '13';
+const V = '14';
 const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
 // Names must match what index.html asks for, so the offline copy is always the newest one.
