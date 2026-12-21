@@ -1,5 +1,5 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const SHELL = 'ff-shell-v8';
+const SHELL = 'ff-shell-v9';
 const TILES = 'ff-tiles-v1';
 const FILES = ['./', 'index.html', 'app.js', 'i18n.js', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
       const saved = () => c.match(req, { ignoreSearch: true }).then(h => h || (req.mode === 'navigate' ? c.match('index.html') : null));
       const net = new Promise(res => {
         const t = setTimeout(() => res(null), 4000);
-        fetch(req).then(r => { clearTimeout(t); if (r.ok) c.put(req, r.clone()); res(r.ok ? r : null); }).catch(() => { clearTimeout(t); res(null); });
+        fetch(req, { cache: 'no-cache' }).then(r => { clearTimeout(t); if (r.ok) c.put(req, r.clone()); res(r.ok ? r : null); }).catch(() => { clearTimeout(t); res(null); });
       });
       return (await net) || (await saved()) || new Response('Offline', { status: 503 });
     }));
