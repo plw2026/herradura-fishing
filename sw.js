@@ -1,9 +1,9 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const V = '21';
+const V = '22';
 const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
 // Names must match what index.html asks for, so the offline copy is always the newest one.
-const FILES = ['./', 'index.html', 'app.js?v=19', 'i18n.js?v=17', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
+const FILES = ['./', 'index.html', 'app.js?v=20', 'i18n.js?v=17', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (r.ok) return c.put(f, r); if (!f.startsWith('bm/')) throw Error('Missing app file '+f); })))).then(() => self.skipWaiting()));
 });

@@ -1261,7 +1261,7 @@ async function doAudioSync(report) {
       try {
         const rec=await cacheOne(s);
         records.push(rec);ok++;
-        if(!sharedRecord(s))deviceSongs.push(rec);songs=visibleSongs(deviceSongs);paintTools();if(ok%5===0)renderSongs();
+        if(!sharedRecord(s))deviceSongs.push(rec);songs=visibleSongs(deviceSongs);paintTools();if(ok%6===0)renderSongs();
       } catch(err) {bad++; if(err.name==='QuotaExceededError'||OFF()) break;}
     }
     await loadSongs();
@@ -1291,9 +1291,14 @@ addEventListener('online',()=>{refreshMusic();syncNewAudio();});
 async function shAudio(s) {
   const file = encodeURIComponent(s.file);
   const urls = s.media ? ['https://raw.githubusercontent.com/plw2026/herradura-fishing/music-library/tracks/'+file] : ['songs/' + file, 'https://raw.githubusercontent.com/plw2026/herradura-fishing/gh-pages/songs/' + file];
+  // Some raw-file endpoints reject an escaped comma. A Git blob URL also
+  // lets us recover by content ID if a filename cannot be served.
+  if(s.media&&file.includes('%2C'))urls.unshift(urls[0].replaceAll('%2C',','));
+  if(/^[0-9a-f]{40}$/i.test(s.sha))urls.push(apiRoot+'/git/blobs/'+s.sha);
   for (const url of urls) {
     try {
-      const r = await fetchT(url + '?v=' + encodeURIComponent(s.sha || s.size), {cache:'no-store'}, 90000);
+      const byId=url.startsWith(apiRoot+'/git/blobs/');
+      const r = await fetchT(byId?url:url + '?v=' + encodeURIComponent(s.sha || s.size), {cache:'no-store',headers:byId?{Accept:'application/vnd.github.raw+json'}:{}}, 90000);
       if (!r.ok || /^text\/|^application\/(json|xml)/i.test(r.headers.get('content-type') || '')) continue;
       const blob = await r.blob();
       if (!blob.size || (s.size && blob.size !== s.size)) continue;
@@ -1845,6 +1850,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible,l
 @media(max-width:370px){#browse{padding:12px 10px 26px}#browse .catalogBar strong{font-size:23px}#studioLink,#moreMusic{padding:5px 8px}#trackFilters button{padding:4px 10px}#browse #songs .rowPlay .how svg{display:none}#browse #songs .rowPlay .how{flex-basis:48px}header{padding-inline:10px}}
 @media(max-height:550px) and (max-width:740px){#deck{position:relative}}
 @media(prefers-reduced-motion:reduce){#deck *,#deck *:before{animation:none!important;transition:none!important}}
+header h1:before{display:block;background:var(--grad);border-radius:0;box-shadow:none;-webkit-mask:url("data:image/svg+xml,%3Csvg width='36' height='36' viewBox='0 0 36 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M17 2v17L4 21zM20 6l11 14-11-1zM2 24h32l-6 5H8zM1 33q4-3 8-1t9 0 9 0 8 0v3H1z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg width='36' height='36' viewBox='0 0 36 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M17 2v17L4 21zM20 6l11 14-11-1zM2 24h32l-6 5H8zM1 33q4-3 8-1t9 0 9 0 8 0v3H1z'/%3E%3C/svg%3E") center/contain no-repeat}
+@media(max-width:400px){header h1:before{display:none}}
 `;
 document.head.appendChild(localStyles);
 const newEl=(tag,id,cls)=>{const el=document.createElement(tag);el.id=id;if(cls)el.className=cls;return el;};
