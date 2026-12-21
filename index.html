@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Herradura Fishing</title>
+<meta name="claude:search" content="An offline fishing app for the Pacific coast: a depth map with contours, drop-offs and possible rocky high spots, GPS position, tide estimates, sun and moon best-time windows, saved fishing spots and a local music player with two playlists. Dark nautical chart look with a bottom tab bar. Similar to a fish-finder chart plotter or solunar tide app.">
+<meta name="theme-color" content="#0a2540">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fishing">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e3156;--line:#1d4a78;--ink:#f2f8ff;--mute:#a9c4de;--sky:#8fd3ff;--pink:#ff5c8a;--amber:#ffc34d;--green:#6fe3a5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--bg2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button.primary{background:var(--sky);color:#06213b;border-color:var(--sky);font-weight:700}
+button.on{background:var(--sky);color:#06213b;border-color:var(--sky)}
+input,select,textarea{background:#08203a;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 10px;font-size:16px;width:100%}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;font-weight:750;letter-spacing:.2px;flex:1}
+.pill{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg2);color:var(--mute);border:1px solid var(--line);white-space:nowrap}
+.pill.ok{color:var(--green)}.pill.warn{color:var(--amber)}
+main{position:relative;overflow:hidden}
+section.view{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 30px;display:none}
+section.view.show{display:block}
+#v-map{padding:0}
+#map{position:absolute;inset:0;background:#071c36}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;font-size:12px;color:var(--mute);min-height:54px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button[aria-selected=true]{color:var(--sky)}
+h2{font-size:28px;line-height:1.1;margin:4px 0 12px;font-weight:750}
+h3{font-size:18px;margin:22px 0 8px}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.big{font-size:30px;font-weight:750;line-height:1.1}
+.lbl{font-size:13px;color:var(--mute)}
+.bar{height:10px;background:#08203a;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar>i{display:block;height:100%;background:var(--sky);width:0}
+.stars{display:inline-flex;gap:3px;vertical-align:middle}.stars i{width:9px;height:16px;border-radius:2px;background:#24507e}.stars i.f{background:var(--amber)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.list .t{flex:1}
+.list .t b{display:block}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.warnbox{border-left:4px solid var(--amber);padding:10px 12px;background:#1b2f3e;border-radius:8px;margin:10px 0}
+#tidechart{width:100%;height:210px;display:block}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+/* map overlays */
+.mapctl{position:absolute;z-index:500;display:flex;flex-direction:column;gap:8px}
+#ctlR{right:10px;top:10px}
+#ctlL{left:10px;top:10px}
+.mapctl button{background:rgba(10,37,64,.92);backdrop-filter:blur(4px);font-size:14px;min-width:44px}
+#info{position:absolute;left:10px;right:10px;bottom:10px;z-index:600;display:none;background:rgba(10,37,64,.96);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+#info.show{display:block}
+#legend{position:absolute;left:10px;bottom:10px;z-index:550;background:rgba(10,37,64,.88);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:12px}
+#legend .ramp{display:flex;height:10px;width:200px;border-radius:3px;overflow:hidden;margin:3px 0}
+#legend .ramp i{flex:1}
+#legend .ticks{display:flex;justify-content:space-between;width:200px;color:var(--mute)}
+#gpsbox{position:absolute;right:10px;bottom:10px;z-index:550;background:rgba(10,37,64,.92);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;display:none;text-align:right}
+#info.show~#legend,#info.show~#gpsbox{display:none}
+.leaflet-container{background:#071c36;font:inherit}
+.leaflet-control-attribution{font-size:10px;background:rgba(10,37,64,.7)!important;color:var(--mute)!important}
+.leaflet-control-attribution a{color:var(--sky)!important}
+.leaflet-control-zoom{display:none}
+.lbl-place{background:none;border:0;box-shadow:none;color:#fff;font-size:12px;font-weight:600;text-shadow:0 0 3px #000,0 0 6px #000;padding:0}
+.lbl-place::before{display:none}
+.leaflet-tooltip.tip{background:#0e3156;color:#fff;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.leaflet-tooltip.tip::before{display:none}
+#player{position:sticky;bottom:0;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:12px}
+#player .now{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+label.file{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--sky);color:#06213b;font-weight:700;cursor:pointer}
+label.file input{display:none}
+.dlg{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+.dlg.show{display:flex}
+.dlg .box{background:var(--bg2);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:560px}
+.dlg .box > *{margin-bottom:10px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}
+ol{padding-left:22px;margin:0 0 10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Herradura Fishing</h1>
+  <span id="netpill" class="pill">…</span>
+  <span id="mappill" class="pill">Maps: …</span>
+</header>
+<main>
+  <section class="view show" id="v-map">
+    <div id="map"></div>
+    <div class="mapctl" id="ctlL">
+      <button id="zin" aria-label="Zoom in">+</button>
+      <button id="zout" aria-label="Zoom out">−</button>
+    </div>
+    <div class="mapctl" id="ctlR">
+      <button id="b-gps" aria-label="Show my position">GPS</button>
+      <button id="b-layers">Layers</button>
+      <button id="b-find">Find structure</button>
+      <button id="b-home" aria-label="Center on Herradura">Home</button>
+    </div>
+    <div id="info"></div>
+    <div id="legend">
+      <div>Depth (m)</div>
+      <div class="ramp" id="ramp"></div>
+      <div class="ticks"><span>0</span><span>20</span><span>50</span><span>100</span><span>200</span><span>1000+</span></div>
+    </div>
+    <div id="gpsbox"></div>
+  </section>
+
+  <section class="view" id="v-fish">
+    <h2 id="fishTitle">Best times</h2>
+    <div class="row" style="margin-bottom:12px">
+      <button id="dPrev" aria-label="Previous day">‹</button>
+      <input type="date" id="dPick" style="flex:1;width:auto">
+      <button id="dNext" aria-label="Next day">›</button>
+      <button id="dToday">Today</button>
+    </div>
+    <div id="fishNow"></div>
+    <div class="card">
+      <svg id="tidechart" role="img" aria-label="Tide curve with best fishing windows"></svg>
+      <div class="row small mute" style="margin-top:6px">
+        <span><span style="display:inline-block;width:12px;height:12px;background:rgba(255,195,77,.55);border-radius:2px;vertical-align:-1px"></span> Moon major</span>
+        <span><span style="display:inline-block;width:12px;height:12px;background:rgba(255,195,77,.25);border-radius:2px;vertical-align:-1px"></span> Moon minor</span>
+        <span><span style="display:inline-block;width:12px;height:12px;border:2px solid var(--pink);border-radius:2px;vertical-align:-1px"></span> Best window</span>
+      </div>
+    </div>
+    <div id="fishDay"></div>
+    <h3>Next 14 days</h3>
+    <div class="card"><ul class="list" id="fishWeek"></ul></div>
+    <h3>What bites when</h3>
+    <div class="card" id="season"></div>
+    <h3>Fish guide</h3>
+    <p class="small mute">General guidance for this coast. Use your saved spots and sonar to find the exact rocks.</p>
+    <div class="card"><ul class="list"><li><div class="t"><b>Roosterfish</b><span class="small">Where: Rocky points, beaches and islands, 3 to 20 m</span><div class="small">How: Slow-troll live bait (blue runner, sardine) or cast poppers</div><div class="small mute">When: Early morning, moving tide</div><div class='small' style='color:#ff8aa8'>Catch and release by law</div></div></li><li><div class="t"><b>Snapper (cubera, rock, dogtooth)</b><span class="small">Where: Rocks and reefs, 10 to 60 m</span><div class="small">How: Live bait or chunks on the bottom, vertical jigs</div><div class="small mute">When: Dawn, dusk and night, around the tide change</div></div></li><li><div class="t"><b>Grouper</b><span class="small">Where: Rocky structure and drop-offs, 15 to 60 m</span><div class="small">How: Live bait on heavy tackle, pull them out of the rocks fast</div><div class="small mute">When: Slack to slow tide</div></div></li><li><div class="t"><b>Snook</b><span class="small">Where: River mouths and beaches (Tárcoles, Jacó)</span><div class="small">How: Live shrimp or sardine, swim baits</div><div class="small mute">When: Falling tide, dawn and dusk</div></div></li><li><div class="t"><b>Jacks</b><span class="small">Where: Rocky points and bait schools</span><div class="small">How: Poppers, spoons, live bait</div><div class="small mute">When: Any moving tide</div></div></li><li><div class="t"><b>Sierra mackerel</b><span class="small">Where: Bays and points, near the surface</span><div class="small">How: Small spoons and plugs trolled fast</div><div class="small mute">When: Morning</div></div></li><li><div class="t"><b>Dorado (mahi mahi)</b><span class="small">Where: Offshore, floating logs, weed lines</span><div class="small">How: Troll lures or ballyhoo, then cast live bait</div><div class="small mute">When: Day, best May to September</div></div></li><li><div class="t"><b>Yellowfin tuna</b><span class="small">Where: Offshore with dolphins and diving birds</span><div class="small">How: Troll lures, chunk or live bait near the school</div><div class="small mute">When: Day, peak August to October</div></div></li><li><div class="t"><b>Sailfish and marlin</b><span class="small">Where: Past the shelf edge, 20 to 40 km out</span><div class="small">How: Troll teasers with ballyhoo or live bait on circle hooks</div><div class="small mute">When: Best December to May</div><div class='small' style='color:#ff8aa8'>Catch and release by law, keep them in the water</div></div></li></ul></div>
+    <h3>Rules in Costa Rica</h3>
+    <div class="card small">
+      <ul class="list">
+        <li><div class="t">Every angler needs a fishing license, and the captain keeps it on board. The Coast Guard may check.</div></li>
+        <li><div class="t">Sailfish, marlin and roosterfish are catch and release by law. Lifting a billfish out of the water for photos can be fined.</div></li>
+        <li><div class="t">Circle hooks are required when you fish live bait.</div></li>
+        <li><div class="t">Sport fishing limit: five fish per boat, no matter how many people.</div></li>
+        <li><div class="t">Reserves like Cabo Blanco and Islas Negritos have their own limits. Check SINAC before fishing there.</div></li>
+      </ul>
+      <p class="mute" style="margin-top:8px">Source: FishCostaRica.org sustainable fishing checklist. Rules change, so confirm with INCOPESCA.</p>
+    </div>
+    <p class="small mute">Tide times are estimates for Playa Herradura (Pacific time, UTC−6, heights above lowest low water). Best times use the traditional sun and moon method plus tide movement. Neither is a guarantee.</p>
+  </section>
+
+  <section class="view" id="v-spots">
+    <h2>Spots</h2>
+    <div class="row" style="margin-bottom:12px">
+      <button class="primary" id="addHere">Save my position</button>
+      <button id="spBackup">Backup / restore</button>
+    </div>
+    <h3 style="margin-top:4px">My spots</h3>
+    <div class="card"><ul class="list" id="mySpots"></ul></div>
+    <h3>Known areas near Herradura</h3>
+    <p class="small mute">General guidance from public fishing guides and charter reports. Positions marked ≈ are approximate. Depths come from the downloaded map data.</p>
+    <div class="card"><ul class="list" id="knownSpots"></ul></div>
+    <h3>Found in the depth data</h3>
+    <p class="small mute">High spots (possible rocks or reefs) and steep drop-offs that "Find structure" found in the mapped depths. Check them with your boat's sonar.</p>
+    <div class="card"><ul class="list" id="foundSpots"></ul></div>
+  </section>
+
+  <section class="view" id="v-music">
+    <h2>Music</h2>
+    <div class="seg" role="tablist">
+      <button id="pl-captain" class="on">Captain's music</button>
+      <button id="pl-kike">Kike's music</button>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <label class="file" tabindex="0">Add songs<input type="file" id="addSongs" accept="audio/*,.mp3,.m4a,.aac,.wav" multiple></label>
+      <span class="small mute" id="musicUse"></span>
+    </div>
+    <p class="small mute">Pick audio files that are already on your iPhone (Files app). They are saved inside the app, so they play with no signal.</p>
+    <div class="card"><ul class="list" id="songs"></ul></div>
+    <div id="player">
+      <div class="now" id="nowTitle">Nothing playing</div>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Song position" style="padding:0;min-height:30px">
+      <div class="row" style="justify-content:space-between">
+        <button id="pPrev" aria-label="Previous">⏮</button>
+        <button id="pPlay" class="primary" aria-label="Play or pause" style="min-width:90px">Play</button>
+        <button id="pNext" aria-label="Next">⏭</button>
+        <button id="pShuf" aria-label="Shuffle">Shuffle</button>
+      </div>
+    </div>
+    <audio id="audio" preload="auto" playsinline></audio>
+  </section>
+
+  <section class="view" id="v-setup">
+    <h2>Setup</h2>
+    <div class="card" id="envNote"></div>
+    <h3>1. Download the maps</h3>
+    <div class="card">
+      <p>Do this once at home on Wi-Fi. The app saves the depth map from Herradura out about 100 km, then works with no signal.</p>
+      <label class="row" style="gap:10px;min-height:44px"><input type="checkbox" id="optSat" style="width:24px;min-height:24px"> Satellite photos for offline: whole zone, plus close-up within 25 km of Los Sueños (about 25 MB)</label>
+      <label class="row" style="gap:10px;min-height:44px"><input type="checkbox" id="optZ12" style="width:24px;min-height:24px"> Extra depth detail (about 30 MB more)</label>
+      <label class="row" style="gap:10px;min-height:44px"><input type="checkbox" id="optSeam" style="width:24px;min-height:24px"> Sea marks layer: buoys, lights, charted rocks (OpenSeaMap)</label>
+      <div class="row" style="margin:8px 0">
+        <button class="primary" id="dlBtn">Download maps</button>
+        <button id="dlClear">Delete maps</button>
+      </div>
+      <div class="bar"><i id="dlBar"></i></div>
+      <p class="small mute" id="dlTxt" style="margin-top:6px"></p>
+    </div>
+    <h3>2. Put it on your Home Screen</h3>
+    <div class="card">
+      <ol>
+        <li>Open this app's web address in Safari.</li>
+        <li>Tap the Share button, then <b>Add to Home Screen</b>.</li>
+        <li>Open it from the new Home Screen icon, then download the maps (step 1).</li>
+        <li>Test it: turn on Airplane Mode and open the app. The map, tides and music should all work.</li>
+      </ol>
+      <p class="small mute">GPS works offline. Allow location when the app asks. Keep the app opened from the Home Screen icon, not from a Safari tab, so iPhone keeps its saved maps and songs.</p>
+    </div>
+    <h3>What this app can and can't do</h3>
+    <div class="card">
+      <p><b>It can</b> show satellite photos of the coast and the marina, rocks and reefs that people have charted, the depths that are already mapped, contour lines, steep drop-offs and possible high spots, your GPS position on that map, tide estimates, sun and moon best times, your saved spots and your music.</p>
+      <div class="warnbox"><b>It can't see under the water.</b> It shows old survey and satellite-based data, not live readings. To see fish, rocks and the real bottom under the boat, you need a sonar fish finder. Public depth data here is coarse (one value every few hundred meters to about 2 km), so small reefs and single rocks are often missing. <b>Not for navigation safety.</b> Use official charts and keep a lookout near rocks and islands.</div>
+      <p class="small mute">Some areas near here are protected (for example the Cabo Blanco and Islas Negritos reserves). Check SINAC and INCOPESCA rules before fishing there.</p>
+    </div>
+    <h3>Where the data comes from</h3>
+    <div class="card small">
+      <p><b>Depths:</b> Mapzen/Tilezen terrain tiles on Amazon's open data registry, which combine NOAA ETOPO1 (about 1.8 km grid), GMRT ship multibeam surveys where they exist, and SRTM on land. Free to use with credit.</p>
+      <p><b>Overview relief (built in, works before any download):</b> NASA Blue Marble shaded relief and bathymetry, about 1 km per pixel, from the @freetiler/nasa-bluemarble package (MIT).</p>
+      <p><b>Satellite:</b> EOxCloudless 2024 by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2024 (CC BY-NC-SA 4.0, about 10 m detail, saved for offline). Sharp satellite: Esri World Imagery, online only, not saved.</p>
+      <p><b>Charted rocks, reefs and islets:</b> © OpenStreetMap contributors (ODbL), saved once during the map download.</p>
+      <p><b>Sea marks (optional):</b> OpenSeaMap contributors (CC BY-SA). Coverage in Costa Rica is thin.</p>
+      <p><b>Tides:</b> fitted to a month of published predictions for Playa Herradura (tides4fishing, December 2026). Typical error 10 to 25 minutes and 10 to 20 cm, growing slowly over the coming years.</p>
+      <p><b>Seasons and spots:</b> FishingBooker's Los Sueños guide and charter reports, Wikipedia for island positions.</p>
+      <p class="mute">Version 1 · December 2026</p>
+    </div>
+  </section>
+</main>
+<nav role="tablist">
+  <button data-v="map" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+  <button data-v="fish"><svg viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2z"/><circle cx="8" cy="11" r="1"/></svg>Best times</button>
+  <button data-v="spots"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Spots</button>
+  <button data-v="music"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</button>
+  <button data-v="setup"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Setup</button>
+</nav>
+</div>
+
+<div class="dlg" id="dlg"><div class="box" id="dlgBox"></div></div>
+
+<script src="leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
