@@ -735,53 +735,172 @@ $('addSongs').onchange = async e => {
   $('musicProg').textContent = `Saved ${n} of ${files.length} songs.` + (skip ? ` ${skip} were already here.` : '') + (bad.length ? ` ${bad.length} did not save (the phone may be out of space): ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}` : '');
   loadSongs();
 };
-/* Shared recordings: MP3s Kike uploads to the songs folder of the website. */
+/* Shared recordings are catalogued on GitHub and saved by playlist in IndexedDB. */
 const SONGS_API = 'https://api.github.com/repos/plw2026/herradura-fishing/contents/songs?ref=gh-pages';
-let shared = null, shBusy = false;
-async function loadShared() {
+const catalogKey = 'ff.songIndex.v1';
+const remembered = LS.get(catalogKey, null);
+let shared = Array.isArray(remembered) ? remembered : null;
+let shBusy = false, shRequest = null, shFailure = '', shLast = 0;
+const shText = (en, es) => document.documentElement.lang === 'es' ? es : en;
+const shPlaylist = () => plist === 'kike' ? shText("Kike's music", 'Música de Kike') : shText("Captain's music", 'Música del capitán');
+const shUpdate = document.createElement('button');
+shUpdate.id = 'shUpdate';
+const shHint = $('sharedCard').querySelector('p');
+const shTools = document.createElement('div');
+shTools.className = 'row';
+shTools.style.margin = '10px 0';
+shHint.before(shTools);
+shTools.append(shUpdate, $('shAll'));
+shHint.setAttribute('aria-live', 'polite');
+
+function shMatch(rec, s) {
+  if (!rec || !rec.blob || !s.size || rec.blob.size !== s.size || rec.size !== s.size) return false;
+  if (rec.sharedFile) return rec.sharedFile === s.file && rec.sharedSHA === s.sha;
+  return rec.name === s.name;
+}
+function shFind(s, records, list) {
+  return records.find(rec => rec.list === list && shMatch(rec, s));
+}
+function renderShared() {
   const el = $('shList');
-  if (OFF()) { if (!shared) el.innerHTML = '<li class="mute">Connect to the internet to see the song list.</li>'; else renderShared(); return; }
-  if (!shared) el.innerHTML = '<li class="mute">Checking for songs…</li>';
-  try {
-    const r = await fetchT(SONGS_API, { headers: { Accept: 'application/vnd.github+json' } }, 15000);
-    if (!r.ok) throw new Error('list');
-    const j = await r.json();
-    shared = (Array.isArray(j) ? j : []).filter(f => f.type === 'file' && /\.(mp3|m4a|aac|wav)$/i.test(f.name)).map(f => ({ file: f.name, name: f.name.replace(/\.[^.]+$/, ''), size: f.size }));
-  } catch (e) { if (!shared) { el.innerHTML = '<li class="mute">Could not load the song list right now.</li>'; return; } }
-  renderShared();
-}
-let allSaved = [];
-async function renderShared() {
-  const el = $('shList'); if (!shared) return;
-  try { allSaved = await store('readonly', st => st.getAll()) || []; } catch (e) { allSaved = []; }
-  const have = s => allSaved.some(x => x.name === s.name && x.size === s.size);
-  $('shAll').disabled = shBusy || !shared.some(s => !have(s));
-  el.innerHTML = shared.length ? shared.map((s, i) => `<li><div class="t"><b>${esc(s.name)}</b><span class="small mute">${(s.size / 1048576).toFixed(1)} MB</span></div>${have(s) ? `<span class="tag">Saved</span><button data-shp="${i}">Play</button>` : `<button data-sh="${i}" ${shBusy ? 'disabled' : ''}>Download</button>`}</li>`).join('') : '<li class="mute">No songs posted yet.</li>';
-  el.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => getShared([shared[+b.dataset.sh]]));
-  el.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { const s = shared[+b.dataset.shp], rec = allSaved.find(x => x.name === s.name && x.size === s.size); if (rec && rec.blob) playRecord(rec); });
-}
-async function getShared(list) {
-  if (shBusy || OFF()) { if (OFF()) toast('You need internet to download songs.'); return; }
-  shBusy = true; renderShared();
-  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
-  let n = 0; const bad = [];
-  for (let i = 0; i < list.length; i++) {
-    const s = list[i];
-    if (allSaved.some(x => x.name === s.name && x.size === s.size)) continue;
-    $('musicProg').textContent = `Downloading ${i + 1} of ${list.length}: ${s.name}`;
-    try {
-      const r = await fetchT('songs/' + encodeURIComponent(s.file), {}, 180000);
-      if (!r.ok) throw new Error('http');
-      const blob = await r.blob();
-      await store('readwrite', st => st.put({ id: 'w' + Date.now() + Math.random().toString(36).slice(2, 7), list: plist, name: s.name, size: s.size, type: blob.type || 'audio/mpeg', at: Date.now() + i, blob }));
-      allSaved.push({ name: s.name, size: s.size }); n++;
-    } catch (e) { bad.push(s.name); }
+  const missing = (shared || []).filter(s => !shFind(s, songs, plist)).length;
+  shUpdate.textContent = shBusy ? shText('Saving…', 'Guardando…') : shRequest ? shText('Checking…', 'Consultando…') : shText('Update songs', 'Actualizar canciones');
+  shUpdate.disabled = !!(shBusy || shRequest || importing);
+  $('shAll').disabled = shUpdate.disabled || !missing || OFF();
+  const count = shared ? (shared.length - missing) + '/' + shared.length : '';
+  const info = OFF() ? shText('Offline. Play saved songs below.', 'Sin conexión. Reproduzca sus canciones guardadas abajo.')
+    : shFailure || shText('Update checks GitHub and saves missing songs here.', 'Actualizar consulta GitHub y guarda aquí las canciones que faltan.');
+  shHint.textContent = shPlaylist() + (count ? ' · ' + count + shText(' saved offline. ', ' guardadas sin conexión. ') : ' · ') + info;
+  if (!shared) {
+    el.innerHTML = shRequest ? '<li class="mute">Checking for songs…</li>' : '';
+    return;
   }
-  shBusy = false;
-  $('musicProg').textContent = `Downloaded ${n} song${n === 1 ? '' : 's'} to this phone.` + (bad.length ? ` ${bad.length} did not download: ${bad.slice(0, 3).join(', ')}` : '');
-  loadSongs();
+  el.innerHTML = shared.length ? shared.map((s, i) => {
+    const have = shFind(s, songs, plist);
+    const action = have
+      ? '<span class="tag">Saved</span><button data-shp="' + i + '">Play</button>'
+      : '<button data-sh="' + i + '" ' + (shUpdate.disabled || OFF() ? 'disabled' : '') + '>Download</button>';
+    return '<li style="flex-wrap:wrap"><div class="t" style="min-width:110px;overflow-wrap:anywhere"><b>' + esc(s.name) + '</b><span class="small mute">' + (s.size / 1048576).toFixed(1) + ' MB</span></div>' + action + '</li>';
+  }).join('') : '<li class="mute">No songs posted yet.</li>';
+  el.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => getShared(shared[+b.dataset.sh].file));
+  el.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => {
+    const rec = shFind(shared[+b.dataset.shp], songs, plist);
+    if (rec) playRecord(rec);
+  });
 }
-$('shAll').onclick = () => shared && getShared(shared);
+function loadShared() {
+  if (shRequest) return shRequest;
+  if (OFF()) { renderShared(); return Promise.resolve(false); }
+  shRequest = Promise.resolve().then(async () => {
+    const r = await fetchT(SONGS_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }, 18000);
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json();
+    if (!Array.isArray(j)) throw new Error('list');
+    shared = j.filter(f => f.type === 'file' && /\.(mp3|m4a|aac|wav)$/i.test(f.name) && f.size > 0)
+      .map(f => ({file: f.name, name: f.name.replace(/\.[^.]+$/, ''), size: f.size, sha: f.sha}));
+    LS.set(catalogKey, shared);
+    shLast = Date.now();
+    shFailure = '';
+    return true;
+  }).catch(err => {
+    shFailure = /^(403|429)$/.test(err.message)
+      ? shText('GitHub is limiting requests. Try again later.', 'GitHub limita las consultas. Intente más tarde.')
+      : shText('Could not refresh. Check your connection and try again.', 'No se pudo actualizar. Revise su conexión e intente de nuevo.');
+    return false;
+  }).finally(() => { shRequest = null; renderShared(); });
+  renderShared();
+  return shRequest;
+}
+async function shAudio(s) {
+  const file = encodeURIComponent(s.file);
+  const urls = ['songs/' + file, 'https://raw.githubusercontent.com/plw2026/herradura-fishing/gh-pages/songs/' + file];
+  for (const url of urls) {
+    try {
+      const r = await fetchT(url + '?v=' + encodeURIComponent(s.sha || s.size), {cache:'no-store'}, 90000);
+      if (!r.ok || /^text\/|^application\/(json|xml)/i.test(r.headers.get('content-type') || '')) continue;
+      const blob = await r.blob();
+      if (!blob.size || blob.size !== s.size) continue;
+      // Check the exact Git blob before committing the offline copy. Pages may lag an upload.
+      if (self.crypto && self.crypto.subtle && /^[0-9a-f]{40}$/i.test(s.sha)) {
+        const bytes = await new Blob(['blob ' + blob.size + '\0', blob]).arrayBuffer();
+        const hash = new Uint8Array(await crypto.subtle.digest('SHA-1', bytes));
+        if (Array.from(hash, n => n.toString(16).padStart(2, '0')).join('') !== s.sha) continue;
+      }
+      const ext = s.file.split('.').pop().toLowerCase();
+      const type = {mp3:'audio/mpeg', m4a:'audio/mp4', aac:'audio/aac', wav:'audio/wav'}[ext];
+      return blob.slice(0, blob.size, type);
+    } catch (err) { if (OFF()) break; }
+  }
+  throw new Error('audio unavailable');
+}
+async function getShared(file) {
+  if (shBusy || importing) return;
+  const progress = $('musicProg');
+  if (OFF()) { progress.textContent = shText('Connect to the internet to update songs.', 'Conéctese a internet para actualizar canciones.'); return; }
+  const list = plist, label = shPlaylist();
+  shBusy = true;
+  const controls = [$('pl-kike'), $('pl-captain'), $('addSongs')];
+  controls.forEach(b => b.disabled = true);
+  progress.textContent = shText('Checking for songs…', 'Buscando canciones…');
+  renderShared();
+  let n = 0, skipped = 0, full = false;
+  const bad = [];
+  try {
+    if (!await loadShared()) { progress.textContent = shFailure; return; }
+    const wanted = file ? shared.filter(s => s.file === file) : shared.slice();
+    if (!wanted.length) { progress.textContent = shText('No songs available to download.', 'No hay canciones para descargar.'); return; }
+    const records = await store('readonly', st => st.getAll()) || [];
+    const missing = wanted.filter(s => !shFind(s, records, list));
+    skipped = wanted.length - missing.length;
+    if (missing.length) {
+      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+    }
+    for (let i = 0; i < missing.length; i++) {
+      const s = missing[i];
+      progress.textContent = shText('Saving ', 'Guardando ') + (i + 1) + '/' + missing.length + ' · ' + s.name;
+      try {
+        const previous = records.find(rec => rec.list === list && rec.sharedFile === s.file);
+        const copy = records.find(rec => rec.sharedSHA === s.sha && rec.sharedFile === s.file && shMatch(rec, s));
+        const blob = copy ? copy.blob : await shAudio(s);
+        const record = { id: previous ? previous.id : 'shared:' + list + ':' + s.file,
+          list, name: s.name, size: blob.size, type: blob.type, sharedFile:s.file, sharedSHA:s.sha,
+          at: previous ? previous.at : Date.now() + i, blob };
+        await store('readwrite', st => st.put(record));
+        n++;
+      } catch (err) {
+        bad.push(s.name);
+        if (err && err.name === 'QuotaExceededError') { full = true; break; }
+        if (OFF()) break;
+      }
+    }
+    const failed = missing.length - n;
+    progress.textContent = label + ' · ' + (missing.length === 0
+      ? shText('Up to date. All songs are saved offline.', 'Al día. Todas las canciones están guardadas sin conexión.')
+      : shText('Saved offline: ', 'Guardadas sin conexión: ') + n + '.'
+        + (skipped ? shText(' Already saved: ', ' Ya guardadas: ') + skipped + '.' : '')
+        + (failed ? shText(' Still pending: ', ' Pendientes: ') + failed + ' (' + bad.slice(0, 2).join(', ') + '). '
+          + (full ? shText('Free up space and retry.', 'Libere espacio y vuelva a intentar.') : shText('Tap Update songs to retry.', 'Toque Actualizar canciones para reintentar.')) : ''));
+  } catch (err) {
+    progress.textContent = shText('Could not access saved music. Check device storage.', 'No se pudo abrir la música guardada. Revise el espacio del dispositivo.');
+  } finally {
+    try { await loadSongs(); } finally {
+      shBusy = false;
+      controls.forEach(b => b.disabled = false);
+      renderShared();
+    }
+  }
+}
+shUpdate.onclick = $('shAll').onclick = () => getShared();
+function refreshMusic() {
+  if (!shBusy && $('v-music').classList.contains('show')) {
+    loadSongs();
+    if (OFF() || shFailure || Date.now() - shLast > 60000) loadShared();
+  }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshMusic(); });
+addEventListener('online', refreshMusic);
+addEventListener('offline', renderShared);
+new MutationObserver(renderShared).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
 /* Player: plays from a queue so switching playlists does not stop the song. */
 let queue = [], qIdx = -1, repeat = LS.get('ff.repeat', 'all');
 const PLAY_SVG = '<path d="M7 4v16l13-8z"/>', PAUSE_SVG = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
