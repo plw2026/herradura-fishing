@@ -697,12 +697,12 @@ async function loadSongs() {
 }
 function renderSongs() {
   $('pl-captain').classList.toggle('on', plist === 'captain'); $('pl-kike').classList.toggle('on', plist === 'kike');
-  $('songs').innerHTML = songs.length ? songs.map((s, i) => `<li><div class="t"><b>${esc(s.name)}</b><span class="small mute">${(s.size / 1048576).toFixed(1)} MB</span></div><button data-p="${i}" aria-label="Play">${curSong() && curSong().id === s.id && !audio.paused ? 'Playing' : 'Play'}</button><button data-x="${i}" aria-label="Remove">✕</button></li>`).join('') : '<li class="mute">No songs in this playlist yet.</li>';
+  $('songs').innerHTML = songs.length ? songs.map((s, i) => { const on = curSong() && curSong().id === s.id; return `<li class="${on ? 'playing' : ''}"><div class="t"><b>${esc(s.name)}</b><span class="small mute">${(s.size / 1048576).toFixed(1)} MB</span></div><button data-p="${i}" aria-label="Play">${on && !audio.paused ? 'Playing' : 'Play'}</button><button data-x="${i}" aria-label="Remove">✕</button></li>`; }).join('') : '<li class="mute">No songs in this playlist yet.</li>';
   $('songs').querySelectorAll('[data-p]').forEach(b => b.onclick = () => play(+b.dataset.p));
-  $('songs').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const s = songs[+b.dataset.x]; if (curSong() && curSong().id === s.id) { audio.pause(); curIdx = -1; } await store('readwrite', st => st.delete(s.id)); loadSongs(); });
+  $('songs').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const s = songs[+b.dataset.x]; if (curSong() && curSong().id === s.id) { audio.pause(); queue = []; qIdx = -1; $('nowTitle').textContent = 'Nothing playing'; $('nowList').textContent = ''; } await store('readwrite', st => st.delete(s.id)); loadSongs(); });
   $('pShuf').classList.toggle('on', shuffle);
 }
-const curSong = () => songs[curIdx];
+const curSong = () => queue[qIdx];
 async function usage() {
   const tot = songs.reduce((a, x) => a + (x.size || 0), 0);
   let txt = `${songs.length} song${songs.length === 1 ? '' : 's'} · ${(tot / 1048576).toFixed(0)} MB`;
@@ -756,8 +756,9 @@ async function renderShared() {
   try { allSaved = await store('readonly', st => st.getAll()) || []; } catch (e) { allSaved = []; }
   const have = s => allSaved.some(x => x.name === s.name && x.size === s.size);
   $('shAll').disabled = shBusy || !shared.some(s => !have(s));
-  el.innerHTML = shared.length ? shared.map((s, i) => `<li><div class="t"><b>${esc(s.name)}</b><span class="small mute">${(s.size / 1048576).toFixed(1)} MB</span></div>${have(s) ? '<span class="tag">Saved</span>' : `<button data-sh="${i}" ${shBusy ? 'disabled' : ''}>Download</button>`}</li>`).join('') : '<li class="mute">No songs posted yet.</li>';
+  el.innerHTML = shared.length ? shared.map((s, i) => `<li><div class="t"><b>${esc(s.name)}</b><span class="small mute">${(s.size / 1048576).toFixed(1)} MB</span></div>${have(s) ? `<span class="tag">Saved</span><button data-shp="${i}">Play</button>` : `<button data-sh="${i}" ${shBusy ? 'disabled' : ''}>Download</button>`}</li>`).join('') : '<li class="mute">No songs posted yet.</li>';
   el.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => getShared([shared[+b.dataset.sh]]));
+  el.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => { const s = shared[+b.dataset.shp], rec = allSaved.find(x => x.name === s.name && x.size === s.size); if (rec && rec.blob) playRecord(rec); });
 }
 async function getShared(list) {
   if (shBusy || OFF()) { if (OFF()) toast('You need internet to download songs.'); return; }
@@ -781,25 +782,67 @@ async function getShared(list) {
   loadSongs();
 }
 $('shAll').onclick = () => shared && getShared(shared);
-function play(i) {
-  if (!songs[i]) return; curIdx = i; if (curURL) URL.revokeObjectURL(curURL);
-  curURL = URL.createObjectURL(songs[i].blob); audio.src = curURL;
+/* Player: plays from a queue so switching playlists does not stop the song. */
+let queue = [], qIdx = -1, repeat = LS.get('ff.repeat', 'all');
+const PLAY_SVG = '<path d="M7 4v16l13-8z"/>', PAUSE_SVG = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+const fmtT = t => { if (!isFinite(t)) return '0:00'; t = Math.floor(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const listName = l => l === 'captain' ? "Captain's music" : "Kike's music";
+function playFrom(list, i) {
+  if (!list[i]) return; queue = list.slice(); qIdx = i;
+  const s = queue[i]; if (curURL) URL.revokeObjectURL(curURL);
+  curURL = URL.createObjectURL(s.blob); audio.src = curURL;
   audio.play().catch(() => toast('Tap Play to start.'));
-  $('nowTitle').textContent = songs[i].name;
-  if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: songs[i].name, artist: plist === 'captain' ? "Captain's music" : "Kike's music" }); } catch (e) {} }
+  $('nowTitle').textContent = s.name; $('nowList').textContent = listName(s.list);
+  if ('mediaSession' in navigator) { try { navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: listName(s.list), album: 'Herradura Fishing' }); } catch (e) {} }
   renderSongs();
 }
-function nextIdx(dir) { if (!songs.length) return -1; if (shuffle && songs.length > 1) { let r; do r = Math.floor(Math.random() * songs.length); while (r === curIdx); return r; } return (curIdx + dir + songs.length) % songs.length; }
-$('pPlay').onclick = () => { if (curIdx < 0) { if (songs.length) play(0); return; } audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
-$('pNext').onclick = () => play(nextIdx(1)); $('pPrev').onclick = () => { if (audio.currentTime > 3) audio.currentTime = 0; else play(nextIdx(-1)); };
+function play(i) { playFrom(songs, i); }
+async function playRecord(rec) {
+  try { const all = await store('readonly', st => st.getAll()); const list = all.filter(x => x.list === rec.list).sort((a, b) => a.at - b.at); playFrom(list, Math.max(0, list.findIndex(x => x.id === rec.id))); } catch (e) {}
+}
+function step(dir, auto) {
+  if (!queue.length) { if (songs.length) play(0); return; }
+  if (auto && repeat === 'one') { audio.currentTime = 0; audio.play().catch(() => {}); return; }
+  let n;
+  if (shuffle && queue.length > 1) { do n = Math.floor(Math.random() * queue.length); while (n === qIdx); }
+  else { n = qIdx + dir; if (n >= queue.length || n < 0) { if (auto && repeat === 'off') { audio.pause(); audio.currentTime = 0; return; } n = (n + queue.length) % queue.length; } }
+  playFrom(queue, n);
+}
+function seekBy(sec) { if (audio.duration) audio.currentTime = Math.max(0, Math.min(audio.duration - 0.5, audio.currentTime + sec)); }
+function showRepeat() { const b = $('pRep'); b.classList.toggle('on', repeat !== 'off'); b.classList.toggle('one', repeat === 'one'); b.setAttribute('aria-label', repeat === 'off' ? 'Repeat: off' : repeat === 'all' ? 'Repeat: all' : 'Repeat: one song'); }
+$('pPlay').onclick = () => { if (qIdx < 0 || !queue.length) { if (songs.length) play(0); return; } audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
+$('pNext').onclick = () => step(1); $('pPrev').onclick = () => { if (audio.currentTime > 3) audio.currentTime = 0; else step(-1); };
+$('pBack').onclick = () => seekBy(-15); $('pFwd').onclick = () => seekBy(15);
 $('pShuf').onclick = () => { shuffle = !shuffle; LS.set('ff.shuffle', shuffle); renderSongs(); };
-audio.onended = () => play(nextIdx(1));
-audio.onplay = audio.onpause = () => { $('pPlay').textContent = audio.paused ? 'Play' : 'Pause'; renderSongs(); };
-audio.ontimeupdate = () => { if (audio.duration) $('seek').value = Math.round(audio.currentTime / audio.duration * 1000); };
-$('seek').oninput = () => { if (audio.duration) audio.currentTime = $('seek').value / 1000 * audio.duration; };
-if ('mediaSession' in navigator) { try { navigator.mediaSession.setActionHandler('nexttrack', () => play(nextIdx(1))); navigator.mediaSession.setActionHandler('previoustrack', () => play(nextIdx(-1))); } catch (e) {} }
-$('pl-captain').onclick = () => { plist = 'captain'; LS.set('ff.plist', plist); curIdx = -1; loadSongs(); };
-$('pl-kike').onclick = () => { plist = 'kike'; LS.set('ff.plist', plist); curIdx = -1; loadSongs(); };
+$('pRep').onclick = () => { repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off'; LS.set('ff.repeat', repeat); showRepeat(); };
+showRepeat();
+audio.onended = () => step(1, true);
+audio.onplay = audio.onpause = () => {
+  $('playIcon').innerHTML = audio.paused ? PLAY_SVG : PAUSE_SVG; $('pPlay').setAttribute('aria-label', audio.paused ? 'Play' : 'Pause');
+  $('player').classList.toggle('on', !audio.paused);
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+  renderSongs();
+};
+let seeking = false;
+const showTime = () => {
+  const d = audio.duration || 0, c = audio.currentTime || 0;
+  if (!seeking) $('seek').value = d ? Math.round(c / d * 1000) : 0;
+  $('seek').style.setProperty('--p', ($('seek').value / 10) + '%');
+  $('tCur').textContent = fmtT(c); $('tDur').textContent = fmtT(d);
+  if ('mediaSession' in navigator && d && navigator.mediaSession.setPositionState) { try { navigator.mediaSession.setPositionState({ duration: d, position: Math.min(c, d), playbackRate: audio.playbackRate }); } catch (e) {} }
+};
+audio.ontimeupdate = showTime; audio.onloadedmetadata = showTime;
+$('seek').oninput = () => { seeking = true; $('seek').style.setProperty('--p', ($('seek').value / 10) + '%'); if (audio.duration) $('tCur').textContent = fmtT($('seek').value / 1000 * audio.duration); };
+$('seek').onchange = () => { if (audio.duration) audio.currentTime = $('seek').value / 1000 * audio.duration; seeking = false; };
+if ('mediaSession' in navigator) {
+  const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+  h('play', () => audio.play()); h('pause', () => audio.pause());
+  h('nexttrack', () => step(1)); h('previoustrack', () => step(-1));
+  h('seekbackward', d => seekBy(-((d && d.seekOffset) || 15))); h('seekforward', d => seekBy((d && d.seekOffset) || 15));
+  h('seekto', d => { if (d && d.seekTime != null) audio.currentTime = d.seekTime; });
+}
+$('pl-captain').onclick = () => { plist = 'captain'; LS.set('ff.plist', plist); loadSongs(); };
+$('pl-kike').onclick = () => { plist = 'kike'; LS.set('ff.plist', plist); loadSongs(); };
 
 /* ---------- map download ---------- */
 function plannedTiles() {
