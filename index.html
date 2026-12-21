@@ -162,6 +162,27 @@ nav button[aria-selected=true] svg{stroke:var(--sky);filter:drop-shadow(0 0 6px 
 #pinPad button{width:76px;height:76px;border-radius:50%;font:500 30px -apple-system,"SF Pro Display",sans-serif;background:rgba(255,255,255,.07);border:1px solid rgba(160,210,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #pinPad button.ghost{background:none;border:0;font-size:16px;color:var(--mute)}
 #pinMsg{min-height:20px;color:#ff9db4;font-size:14px}
+
+#player{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 12px;align-items:center;padding:16px}
+#player .art{width:56px;height:56px;border-radius:16px;background:var(--grad);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(63,169,245,.4)}
+#player .art svg{width:28px;height:28px;stroke:#04182f;fill:none;stroke-width:2}
+#player.on .art{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 8px 34px rgba(94,231,223,.75)}}
+#player .meta{min-width:0}
+#player #seek,#player .times,#player .ctrls{grid-column:1/-1}
+#seek{-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;padding:0;min-height:0;border:0;margin-top:10px;background:linear-gradient(90deg,#5ee7df var(--p,0%),rgba(255,255,255,.15) var(--p,0%))}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#player .times{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+#player .ctrls{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+button.ic{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:none;border:0;position:relative}
+button.ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button.ic.sm svg{width:20px;height:20px}
+button.ic.on{background:none;color:#5ee7df;box-shadow:none}
+button.ic.play{width:64px;height:64px;background:var(--grad);color:#04182f;box-shadow:0 8px 24px rgba(63,169,245,.45)}
+button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
+#repOne{position:absolute;right:6px;top:6px;font:700 9px/1 sans-serif;font-style:normal;display:none}
+#pRep.one #repOne{display:block}
+.list li.playing b{color:#5ee7df}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -282,13 +303,18 @@ nav button[aria-selected=true] svg{stroke:var(--sky);filter:drop-shadow(0 0 6px 
     <p class="small mute">Tap Add songs, then Choose Files. In Files, tap Select (top right) and tick as many MP3s as you want, then Open. They save into the playlist that is showing, inside the app, so they play with no signal.</p>
     <div class="card"><ul class="list" id="songs"></ul></div>
     <div id="player">
-      <div class="now" id="nowTitle">Nothing playing</div>
-      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Song position" style="padding:0;min-height:30px">
-      <div class="row" style="justify-content:space-between">
-        <button id="pPrev" aria-label="Previous">⏮</button>
-        <button id="pPlay" class="primary" aria-label="Play or pause" style="min-width:90px">Play</button>
-        <button id="pNext" aria-label="Next">⏭</button>
-        <button id="pShuf" aria-label="Shuffle">Shuffle</button>
+      <div class="art" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <div class="meta"><div class="now" id="nowTitle">Nothing playing</div><div class="small mute" id="nowList"></div></div>
+      <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Song position">
+      <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+      <div class="ctrls">
+        <button id="pShuf" class="ic sm" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+        <button id="pBack" class="ic" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.5" text-anchor="middle" font-size="7" stroke="none" fill="currentColor">15</text></svg></button>
+        <button id="pPrev" class="ic" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M19 20 9 12l10-8v16zM5 19V5"/></svg></button>
+        <button id="pPlay" class="ic play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4v16l13-8z"/></svg></button>
+        <button id="pNext" class="ic" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m5 4 10 8-10 8V4zM19 5v14"/></svg></button>
+        <button id="pFwd" class="ic" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" text-anchor="middle" font-size="7" stroke="none" fill="currentColor">15</text></svg></button>
+        <button id="pRep" class="ic sm" aria-label="Repeat: off"><svg viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><i id="repOne">1</i></button>
       </div>
     </div>
     <audio id="audio" preload="auto" playsinline></audio>
@@ -337,7 +363,7 @@ nav button[aria-selected=true] svg{stroke:var(--sky);filter:drop-shadow(0 0 6px 
       <p><b>Sea marks (optional):</b> OpenSeaMap contributors (CC BY-SA). Coverage in Costa Rica is thin.</p>
       <p><b>Tides:</b> fitted to a month of published predictions for Playa Herradura (tides4fishing, December 2026). Typical error 10 to 25 minutes and 10 to 20 cm, growing slowly over the coming years.</p>
       <p><b>Seasons and spots:</b> FishingBooker's Los Sueños guide and charter reports, Wikipedia for island positions.</p>
-      <p class="mute">Version 1.3 · December 2026</p>
+      <p class="mute">Version 1.4 · December 2026</p>
     </div>
   </section>
 </main>
@@ -373,7 +399,7 @@ nav button[aria-selected=true] svg{stroke:var(--sky);filter:drop-shadow(0 0 6px 
 })();
 </script>
 <script src="/leaflet.js"></script>
-<script src="/app.js?v=15"></script>
-<script src="/i18n.js?v=16"></script>
+<script src="/app.js?v=17"></script>
+<script src="/i18n.js?v=17"></script>
 </body>
 </html>
