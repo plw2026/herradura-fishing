@@ -70,6 +70,7 @@ const ES = {
   'fitted to a month of published predictions for Playa Herradura (tides4fishing, December 2026). Typical error 10 to 25 minutes and 10 to 20 cm, growing slowly over the coming years.': 'ajustadas a un mes de predicciones publicadas para Playa Herradura (tides4fishing, diciembre 2026). Error típico de 10 a 25 minutos y 10 a 20 cm, que crece poco a poco con los años.',
   "FishingBooker's Los Sueños guide and charter reports, Wikipedia for island positions.": 'Guía de Los Sueños de FishingBooker y reportes de charters, Wikipedia para la posición de las islas.',
   'Version 1 · December 2026': 'Versión 1 · diciembre 2026',
+  'Tárcoles river': 'Río Tárcoles', 'Caldera port': 'Puerto Caldera', 'Los Sueños Marina': 'Marina Los Sueños',
   // map and dialogs
   'Reading depth…': 'Leyendo profundidad…', 'No map data here yet. Download maps in Setup.': 'Todavía no hay mapa aquí. Descargue los mapas en Ajustes.', 'mapped, not measured': 'del mapa, no medido',
   'Save spot here': 'Guardar punto aquí', 'Close': 'Cerrar', 'Save spot': 'Guardar punto', 'Edit spot': 'Editar punto', 'Save': 'Guardar', 'Cancel': 'Cancelar', 'Delete': 'Borrar', 'Edit': 'Editar', 'Done': 'Listo',
