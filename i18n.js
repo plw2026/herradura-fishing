@@ -94,7 +94,7 @@ const ES = {
   'First time? Go to Setup and download the maps while you have internet.': '¿Primera vez? Vaya a Ajustes y descargue los mapas mientras tenga internet.',
   'You need internet for the download. Do it at home on Wi-Fi.': 'Necesita internet para descargar. Hágalo en la casa con Wi-Fi.',
   'This browser window cannot save maps. Open the app from its own web address or Home Screen icon.': 'Esta ventana no puede guardar mapas. Abra la app desde su dirección o su ícono de inicio.',
-  'Getting charted rocks and reefs…': 'Bajando piedras y arrecifes marcados…', 'Could not get charted rocks right now. The rest is downloading.': 'No se pudieron bajar las piedras marcadas ahora. Lo demás se está descargando.',
+  'Getting charted rocks and reefs…': 'Bajando piedras y arrecifes marcados…', 'Could not get charted rocks right now. Everything else is saved.': 'No se pudieron bajar las piedras marcadas ahora. Todo lo demás quedó guardado.',
   'Maps deleted from this phone.': 'Mapas borrados de este teléfono.', 'Tap Play to start.': 'Toque Reproducir para empezar.', 'The map could not start.': 'El mapa no pudo arrancar.',
   // fishing view
   'Tide now': 'Marea ahora', 'Next best window': 'Próximo mejor rato', 'None left today': 'No quedan hoy', 'Day rating': 'Calificación del día', 'Moon': 'Luna', 'Best windows': 'Mejores ratos',
@@ -163,7 +163,8 @@ const PAT = [
   [/^Could not save (.+)\. The phone may be out of space\.$/, m => `No se pudo guardar ${m[1]}. El teléfono puede estar sin espacio.`],
   [/^Restored (\d+) spots\.$/, m => `Se recuperaron ${m[1]} puntos.`],
   [/^Saved (\d+) charted rocks, reefs and islets\.$/, m => `Se guardaron ${m[1]} piedras, arrecifes e islotes marcados.`],
-  [/^(\d+) of (\d+) map pieces · ([\d.]+) MB(.*)$/, m => `${m[1]} de ${m[2]} partes del mapa · ${m[3]} MB${m[4].replace(/ · (\d+) failed/, ' · $1 fallaron').replace(' · Done. Maps work offline now.', ' · Listo. Los mapas ya funcionan sin señal.').replace(' · Some pieces failed. Tap Download maps again to finish.', ' · Algunas partes fallaron. Toque Descargar mapas otra vez para terminar.')}`],
+  [/^(\d+) of (\d+) map pieces · ([\d.]+) MB(.*)$/, m => `${m[1]} de ${m[2]} partes del mapa · ${m[3]} MB${m[4].replace(/ · (\d+) failed/, ' · $1 fallaron').replace(' · Done. Maps work offline now.', ' · Listo. Los mapas ya funcionan sin señal.').replace(' · Some pieces failed. Tap Download maps again to finish.', ' · Algunas partes fallaron. Toque Descargar mapas otra vez para terminar.').replace(' · Getting charted rocks and reefs…', ' · Bajando piedras y arrecifes marcados…')}`],
+  [/^(.*) · Getting charted rocks and reefs…$/, m => `${toES(m[1])} · Bajando piedras y arrecifes marcados…`],
   [/^(\d+) km$/, m => `${m[1]} km`]
 ];
 function toES(raw) {
