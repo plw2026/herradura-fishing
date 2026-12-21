@@ -274,6 +274,11 @@ nav button[aria-selected=true] svg{stroke:var(--sky);filter:drop-shadow(0 0 6px 
       <span class="small mute" id="musicUse"></span>
     </div>
     <p class="small" id="musicProg" aria-live="polite"></p>
+    <div class="card" id="sharedCard">
+      <div class="row" style="justify-content:space-between;margin-bottom:4px"><b>Kike's recordings</b><button id="shAll">Download all</button></div>
+      <p class="small mute">Songs posted on the website. Tap Download to keep one on this phone for offline play.</p>
+      <ul class="list" id="shList"></ul>
+    </div>
     <p class="small mute">Tap Add songs, then Choose Files. In Files, tap Select (top right) and tick as many MP3s as you want, then Open. They save into the playlist that is showing, inside the app, so they play with no signal.</p>
     <div class="card"><ul class="list" id="songs"></ul></div>
     <div id="player">
@@ -332,7 +337,7 @@ nav button[aria-selected=true] svg{stroke:var(--sky);filter:drop-shadow(0 0 6px 
       <p><b>Sea marks (optional):</b> OpenSeaMap contributors (CC BY-SA). Coverage in Costa Rica is thin.</p>
       <p><b>Tides:</b> fitted to a month of published predictions for Playa Herradura (tides4fishing, December 2026). Typical error 10 to 25 minutes and 10 to 20 cm, growing slowly over the coming years.</p>
       <p><b>Seasons and spots:</b> FishingBooker's Los Sueños guide and charter reports, Wikipedia for island positions.</p>
-      <p class="mute">Version 1.2 · December 2026</p>
+      <p class="mute">Version 1.3 · December 2026</p>
     </div>
   </section>
 </main>
@@ -368,7 +373,7 @@ nav button[aria-selected=true] svg{stroke:var(--sky);filter:drop-shadow(0 0 6px 
 })();
 </script>
 <script src="leaflet.js"></script>
-<script src="app.js?v=14"></script>
-<script src="i18n.js?v=14"></script>
+<script src="app.js?v=15"></script>
+<script src="i18n.js?v=15"></script>
 </body>
 </html>

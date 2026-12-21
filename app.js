@@ -693,7 +693,7 @@ const audio = $('audio');
 async function loadSongs() {
   try { const all = await store('readonly', s => s.getAll()); songs = (all || []).filter(x => x.list === plist).sort((a, b) => a.at - b.at); }
   catch (e) { songs = []; $('songs').innerHTML = '<li class="mute">Song storage is not available here. Open the app from the Home Screen.</li>'; return; }
-  renderSongs(); usage();
+  renderSongs(); usage(); renderShared();
 }
 function renderSongs() {
   $('pl-captain').classList.toggle('on', plist === 'captain'); $('pl-kike').classList.toggle('on', plist === 'kike');
@@ -735,6 +735,52 @@ $('addSongs').onchange = async e => {
   $('musicProg').textContent = `Saved ${n} of ${files.length} songs.` + (skip ? ` ${skip} were already here.` : '') + (bad.length ? ` ${bad.length} did not save (the phone may be out of space): ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? '…' : ''}` : '');
   loadSongs();
 };
+/* Shared recordings: MP3s Kike uploads to the songs folder of the website. */
+const SONGS_API = 'https://api.github.com/repos/plw2026/herradura-fishing/contents/songs?ref=gh-pages';
+let shared = null, shBusy = false;
+async function loadShared() {
+  const el = $('shList');
+  if (OFF()) { if (!shared) el.innerHTML = '<li class="mute">Connect to the internet to see the song list.</li>'; else renderShared(); return; }
+  if (!shared) el.innerHTML = '<li class="mute">Checking for songs…</li>';
+  try {
+    const r = await fetchT(SONGS_API, { headers: { Accept: 'application/vnd.github+json' } }, 15000);
+    if (!r.ok) throw new Error('list');
+    const j = await r.json();
+    shared = (Array.isArray(j) ? j : []).filter(f => f.type === 'file' && /\.(mp3|m4a|aac|wav)$/i.test(f.name)).map(f => ({ file: f.name, name: f.name.replace(/\.[^.]+$/, ''), size: f.size }));
+  } catch (e) { if (!shared) { el.innerHTML = '<li class="mute">Could not load the song list right now.</li>'; return; } }
+  renderShared();
+}
+let allSaved = [];
+async function renderShared() {
+  const el = $('shList'); if (!shared) return;
+  try { allSaved = await store('readonly', st => st.getAll()) || []; } catch (e) { allSaved = []; }
+  const have = s => allSaved.some(x => x.name === s.name && x.size === s.size);
+  $('shAll').disabled = shBusy || !shared.some(s => !have(s));
+  el.innerHTML = shared.length ? shared.map((s, i) => `<li><div class="t"><b>${esc(s.name)}</b><span class="small mute">${(s.size / 1048576).toFixed(1)} MB</span></div>${have(s) ? '<span class="tag">Saved</span>' : `<button data-sh="${i}" ${shBusy ? 'disabled' : ''}>Download</button>`}</li>`).join('') : '<li class="mute">No songs posted yet.</li>';
+  el.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => getShared([shared[+b.dataset.sh]]));
+}
+async function getShared(list) {
+  if (shBusy || OFF()) { if (OFF()) toast('You need internet to download songs.'); return; }
+  shBusy = true; renderShared();
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+  let n = 0; const bad = [];
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    if (allSaved.some(x => x.name === s.name && x.size === s.size)) continue;
+    $('musicProg').textContent = `Downloading ${i + 1} of ${list.length}: ${s.name}`;
+    try {
+      const r = await fetchT('songs/' + encodeURIComponent(s.file), {}, 180000);
+      if (!r.ok) throw new Error('http');
+      const blob = await r.blob();
+      await store('readwrite', st => st.put({ id: 'w' + Date.now() + Math.random().toString(36).slice(2, 7), list: plist, name: s.name, size: s.size, type: blob.type || 'audio/mpeg', at: Date.now() + i, blob }));
+      allSaved.push({ name: s.name, size: s.size }); n++;
+    } catch (e) { bad.push(s.name); }
+  }
+  shBusy = false;
+  $('musicProg').textContent = `Downloaded ${n} song${n === 1 ? '' : 's'} to this phone.` + (bad.length ? ` ${bad.length} did not download: ${bad.slice(0, 3).join(', ')}` : '');
+  loadSongs();
+}
+$('shAll').onclick = () => shared && getShared(shared);
 function play(i) {
   if (!songs[i]) return; curIdx = i; if (curURL) URL.revokeObjectURL(curURL);
   curURL = URL.createObjectURL(songs[i].blob); audio.src = curURL;
@@ -819,7 +865,7 @@ function selectView(v) {
   if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 30);
   if (v === 'fish') renderFish();
   if (v === 'spots') renderSpots();
-  if (v === 'music') loadSongs();
+  if (v === 'music') { loadSongs(); loadShared(); }
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => selectView(b.dataset.v));
