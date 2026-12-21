@@ -990,28 +990,41 @@ $('dToday').onclick = () => { const p = crParts(Date.now()); setDay(crMidnight(p
 
 /* ---------- music ---------- */
 let dbP = null;
-function db() { if (!dbP) dbP = new Promise((res, rej) => { const r = indexedDB.open('ff-music', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); return dbP; }
+function db() { if (!dbP) dbP = new Promise((res, rej) => { const r = indexedDB.open('ff-music', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => {
+ const d=r.result; d.onversionchange=()=>{d.close();dbP=null;};d.onclose=()=>{dbP=null;};res(d);
+}; r.onerror = () => {dbP=null;rej(r.error);}; }); return dbP; }
 function store(mode, fn) { return db().then(d => new Promise((res, rej) => { const t = d.transaction('songs', mode); const r = fn(t.objectStore('songs')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); })); }
 let plist = LS.get('ff.plist', 'captain'), songs = [], curIdx = -1, shuffle = LS.get('ff.shuffle', false), curURL = null;
 const audio = $('audio');
-async function loadSongs() {
-  try { deviceSongs=(await store('readonly',s=>s.getAll()))||[]; songs=visibleSongs(deviceSongs); }
-  catch (e) { songs = []; $('songs').innerHTML = '<li class="mute">Song storage is not available here. Open the app from the Home Screen.</li>'; return; }
-  renderSongs(); usage(); renderShared();
+let loadStamp=0;
+function readableTrack(entry){
+  if(entry?.bytes instanceof ArrayBuffer && !entry.blob){
+    const {bytes,...meta}=entry;return {...meta,blob:new Blob([bytes],{type:meta.type||'audio/mpeg'})};
+  }
+  return entry;
 }
-function renderSongs() {
-  $('songs').innerHTML = songs.length ? songs.map((s, i) => { const on = curSong() && curSong().id === s.id; return `<li class="${on ? 'playing' : ''}"><div class="t"><b>${esc(s.name)}</b><span class="small mute">${(s.size / 1048576).toFixed(1)} MB</span></div><button data-p="${i}" aria-label="Play">${on && !audio.paused ? 'Playing' : 'Play'}</button>${isSharedTrack(s)?'<span class="tag">'+tr('Saved','Guardada')+'</span>':`<button data-x="${i}" aria-label="Remove">✕</button>`}</li>`; }).join('') : '<li class="mute">No songs in this playlist yet.</li>';
-  $('songs').querySelectorAll('[data-p]').forEach(b => b.onclick = () => play(+b.dataset.p));
-  $('songs').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const s = songs[+b.dataset.x]; if (curSong() && curSong().id === s.id) { audio.pause(); queue = []; qIdx = -1; $('nowTitle').textContent = 'Nothing playing'; $('nowList').textContent = ''; } await store('readwrite', st => st.delete(s.id)); loadSongs(); });
-  $('pShuf').classList.toggle('on', shuffle);
+async function saveAudioRecord(rec){
+  try {await store('readwrite',st=>st.put(rec));}
+  catch(err){
+    if(err?.name==='QuotaExceededError')throw err;
+    const {blob,...meta}=rec,bytes=await blob.arrayBuffer();
+    await store('readwrite',st=>st.put({...meta,bytes}));
+  }
+}
+async function loadSongs() {
+  const stamp=++loadStamp;
+  try {
+    const records=await store('readonly',s=>s.getAll())||[];
+    if(stamp!==loadStamp)return;
+    deviceSongs=records.map(readableTrack);songs=visibleSongs(deviceSongs);libraryWarning='';
+  }catch{
+    if(stamp!==loadStamp)return;
+    songs=visibleSongs(deviceSongs);
+    libraryWarning=tr('Music storage unavailable. Reopen the app outside private browsing.','No hay almacenamiento. Abra la aplicación fuera del modo privado.');
+  }
+  renderSongs();renderShared();
 }
 const curSong = () => queue[qIdx];
-async function usage() {
-  const tot = songs.reduce((a, x) => a + (x.size || 0), 0);
-  let txt = `${songs.length} song${songs.length === 1 ? '' : 's'} · ${(tot / 1048576).toFixed(0)} MB`;
-  try { const e = await navigator.storage.estimate(); if (e.quota) txt += ` · ${((e.quota - e.usage) / 1073741824).toFixed(1)} GB free`; } catch (e) {}
-  $('musicUse').textContent = txt;
-}
 // Save many songs at once, one at a time so the phone's memory isn't overloaded.
 let importing = false;
 $('addSongs').onchange = async e => {
@@ -1030,7 +1043,7 @@ $('addSongs').onchange = async e => {
     if (have.some(x => x.name === name && x.size === f.size)) { skip++; continue; }
     try {
       const blob = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' });
-      await store('readwrite', st => st.put({ id: 'm' + Date.now() + Math.random().toString(36).slice(2, 7), list, name, size: f.size, type: blob.type, at: Date.now() + i, blob }));
+      await saveAudioRecord({ id: 'm' + Date.now() + Math.random().toString(36).slice(2, 7), list, name, size: f.size, type: blob.type, at: Date.now() + i, blob });
       n++;
     } catch (err) { bad.push(name); }
   }
@@ -1045,7 +1058,7 @@ if (!Object.hasOwn(profiles, plist)) plist = 'captain';
 const apiRoot = 'https://api.github.com/repos/plw2026/herradura-fishing';
 const catalogKey = 'ff.songIndex.v1';
 let shared = LS.get(catalogKey, []);
-if (!Array.isArray(shared)) shared = [];
+if (!Array.isArray(shared) || !shared.length) shared = [{file:'HADES 66 - MILWAUKEE 2 ( OFFICIAL VIDEO ).mp3',name:'HADES 66 - MILWAUKEE 2 ( OFFICIAL VIDEO )',size:0,sha:''}];
 let catalogRequest = null, catalogOK = false, catalogAt = 0, shBusy = false;
 let deviceSongs = [];
 const profileName = () => profiles[plist];
@@ -1071,18 +1084,120 @@ function musicSummary() {
   const n = shared.filter(s=>sharedRecord(s)).length;
   return n+'/'+shared.length+' '+tr('saved','guardadas');
 }
-function renderShared() {
-  if (!$('songSummary')) return;
-  $('songSummary').textContent = (shared.length ? musicSummary() : tr('No published audio found','Sin audio publicado'))+
-    (catalogOK ? '' : tr(' · Last known list',' · Última lista conocida'));
-  const missing = shared.filter(s=>!sharedRecord(s));
-  $('songMissing').textContent = missing.length ? tr('Pending: ','Pendientes: ')+missing.slice(0,5).map(s=>s.name).join(' · ')+(missing.length>5?' …':'') : '';
-  if ($('statMusic') && !shBusy && !(dlRunning && stats.Music?.state==='bad')) {
-    const saved=shared.filter(s=>sharedRecord(s)).length;
-    if(shared.length)statusRow('Music',musicSummary()+(catalogOK?'':tr(' · Last list',' · Última lista')),saved===shared.length?'good':'bad');
-    else if(!stats.Music)statusRow('Music',tr('Check with Update','Use Actualizar'),'');
+/* The playlist lives in the offline app. Its video links never count as saved audio. */
+const boatTracks=[["MILWAUKEE 2 — Hades66","d2WoY1f3ej4"],["UN ERROR — Esteban Rojas & The Essence","R93LZVPCHWA"],["BRRR — Anuel AA","4gttn-m_Yqg"],["SUPERSTAR — Blessd & Los Money Makers","RH0W1kcijZk"],["Megvtron — YOVNGCHIMI","EybLkAWMjkA"],["El Bélico — El Fantasma","OkM6pGRaz8c"],["El Circo — El Fantasma","PuLKCxnWF8w"],["Cabrón y Vago (En Vivo) — El Fantasma & Los Dos Carnales","lk7hTtOWFPo"],["Drift — Teejay","Xj0BjCfMwTw"],["Soy Buen Amigo — El Fantasma","8tN0v4f1f4A"],["El Envidioso — Los Dos Carnales","QUv_VdNLrfU"],["Vida Ventajosa — Los Dos Carnales","1wOmhG-N3Kg"],["PRC — Peso Pluma & Natanael Cano","kJflWOiAc6I"],["A BAILAR — Miguel Gomez & MV Moore","fEhZdMxVT3g"],["Bogota Sonidito (Guaratech) — Mayestik / SBMUSIC","_si7EYXK3NY"],["No Fue Suerte, Fue Dios — Cristian Robles","glqkQynuP3Q"],["Top Shotter — DMX, Sean Paul & Mr. Vegas","fqCq-M9ML1g"],["We Can Get Gangsta — Project Pat","7UzwtVPSN_s"],["We Ain’t Scared Ho — Project Pat","JaoGWLgmNAQ"],["Mean Mug (feat. La Chat) — Three 6 Mafia","xm8WBV6mn6o"],["CAR AUDIO 2021 — Veneno de Serpiente — DJ Tito Pizarro","7UI1MZ7WG78"],["Another Love (Tiësto Remix) — Tiësto & Tom Odell","f3onSYwTsq4"],["In My Mind — Dynoro & Gigi D’Agostino","q0pdLCQy8l8"],["Instagram — Blessd","tNQIziAWwGA"],["Tu sin Mi — Dread Mar, Canserbero (Remix of Alberto Pzk)","pO0Jq3FDvFg"],["El Mayor De Los Ranas (Version VV) — Victor Valverde","oOl5vy6KiAs"],["El Mayor de los Ranas (En Vivo) — Grupo Marca Registrada & Victor Valverde","Eu1nHThYu5w"],["El Mejor — Chayín Rubio","11GoRwmmnyE"],["Frecuencia — Los Dareyes De La Sierra","-_cCsQjTSyM"],["Me Metí En El Ruedo — Luis R Conriquez","4yFWnwL2p94"],["Sígueme (Remix) — Feid & Sech","LTFAscJHmVY"],["Otro Trago — Sech & Darell","t_qn-f7XfJo"],["Relación (Remix) — Sech, Daddy Yankee, J Balvin, Rosalía & Farruko","XseIJg8Vyj0"],["Relación — Sech","c6D8v6DhKc4"],["AMISTA — BLESSD (REMIX IA) — Kristrak","i4t7jVDIWnE"],["Déjala Que Vuelva — Piso 21 & Manuel Turizo","EIqw-bnCu9Y"],["Burlao — Bryant Myers","sjqEJEUX0So"],["Borro Cassette — Maluma","Xk0wdDTTPA0"],["AMISTA — Blessd & Ovy On The Drums","z2XuBkOOhhw"],["Lejanía — Ryan Castro & Blessd","HCeFR_QvSbk"],["Like A Pimp (feat. Lil’ Flip) — David Banner","xgxRrFUgeDY"],["The Way I Am — Eminem","82lB-gI-uuQ"],["No Diggity (Official Music Video) — Blackstreet, Dr. Dre & Queen Pen","3KL9mRus19o"],["no tiene sentido — Beéle","4euOs3qqcmE"],["YOGURCITO — Blessd","do8wJXpm__I"],["Quien TV — Blessd","cuKSZMWJh58"],["Mírame — Blessd & Ovy On The Drums","EiJwi8ttzrM"],["Hustlin’ — Rick Ross","ew9o4gRbHWo"],["How We Do (feat. 50 Cent) — The Game","TaQwW5eQZeY"],["Whatever You Like — T.I.","nQJACVmankY"],["Back That Azz Up — Juvenile, Lil Wayne & Mannie Fresh","FYqmQPklI_0"],["Hate It Or Love It (feat. 50 Cent) — The Game","B_1moEBS4TE"],["God’s Plan — Drake (Official Video)","xpVfcZ0ZcFM"],["God’s Plan — Drake (Album Audio)","FrsOnNxIrg8"],["Panda — Desiigner","4NJlUribp3c"],["Got Money (feat. T-Pain) — Lil Wayne","FDjo3o-Dljk"],["99 Problems — JAY-Z","6uikJTnmtgw"],["The Way You Move (Official HD Video) — Outkast & Sleepy Brown","xI5NQ-0Ubfs"],["Knuck If You Buck (feat. Lil’ Scrappy) — Crime Mob","8PK-zz8KNcg"],["What’s Your Fantasy (feat. Shawnna) — Ludacris","RjJHa4Sbx1c"],["Good Times — Styles P","dhVmXaUz5z0"],["So Fresh, So Clean — Outkast","p0SNRDRSOLI"],["Day ’N’ Nite (Nightmare) — Kid Cudi","E_CVcXtCjnU"],["Still Tippin’ (feat. Paul Wall & Slim Thug) — Mike Jones","iLsLQeXyrhw"],["Int’l Players Anthem (I Choose You) (feat. Outkast) — UGK","yetGML1gWow"],["MATCHA — Los Dareyes De La Sierra","cU6UdB0y9n4"],["Todo Lo Fue — Lenin Ramirez","tdS3ijuqxW4"],["Ellos Saben — FREE CDOBLETA","ZHV6sfXXYdE"],["Happy Monday (W Sound 10) — Hades66, W Sound & Ovy On The Drums","LY0oG3LJ5zU"],["VVS Switch (Verso Hades) — AceOnTheBeat","RJ1TvIa4O-A"],["Pa Tripea — Lil Naay & Huan62","Vc1mCMHtjFM"],["Hot N*gga — Bobby Shmurda","vJwKKKd2ZYE"],["Gucci Gang — Lil Pump","9alXo1OXTec"],["Billete Grande — Fuerza Regida","B-FxjQjK5hA"],["Cabron Yo Puedo — Grupo Origen","xdDC24i8igg"],["Bad Boyz (feat. Barrington Levy) — Shyne","lmFPTqexVzE"],["Bookshelf — Beenie Man","jV3Lgw59xx8"],["No Limit REMIX — G-Eazy, A$AP Rocky, French Montana, Juicy J & Belly","bufrJ7sYGPo"],["Te Boté (Remix) — Nio García, Casper Mágico, Bad Bunny, Darell, Ozuna & Nicky Jam","9jI-z9QN6g8"],["rockstar (feat. 21 Savage) — Post Malone","4GFAZBKZVJY"],["Neva Eva — Trillville","nb5Q3cmxbAM"],["Ms. Fat Booty — Mos Def","aZvjiLbDQq8"],["LOS DIABLOS — Anuel AA, Cosculluela & Chris Jedi","j9zK2cWrDKE"]].map(([label,video],i)=>{
+  const parts=label.split(' — '),artist=parts.pop(),title=parts.join(' — ');
+  return {label,title,artist,video,order:i+1};
+});
+const titleKey=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  .replace(/(?:official|oficial)\s*(?:music\s*)?(?:video|audio)|video\s*(?:oficial|official)|visualizer|lyrics?/g,' ')
+  .replace(/[^a-z0-9]+/g,'');
+const trackKeys=new Map();
+for(const t of boatTracks){
+  for (const title of [t.label,t.title,t.artist+' '+t.title]){
+    const k=titleKey(title);
+    if(!k)continue;
+    if(!trackKeys.has(k))trackKeys.set(k,t.video);
+    else if(trackKeys.get(k)!==t.video)trackKeys.set(k,null);
   }
 }
+const fileTrack=s=>{
+  const name=s.name||'';
+  const ref=boatTracks.find(t=>name.includes(t.video));
+  if(ref)return ref.video;
+  const cleaned=name.replace(/^\s*\d{1,3}[.)]\s+/,'');
+  const k=titleKey(cleaned);
+  if(k==='hades66milwaukee2'||k==='milwaukee2hades66')return boatTracks[0].video;
+  if(k.includes('losdiablos')&&k.includes('anuelaa'))return boatTracks[82].video;
+  return trackKeys.get(k)||null;
+};
+let filterMode='all',searchFor='',libraryWarning='';
+function musicRows(){
+  const pending=new Map(shared.map(track=>[fileTrack(track),track]).filter(x=>x[0]));
+  const rows=boatTracks.map(track=>({track,idx:-1,remote:pending.get(track.video)}));
+  const videoRows=new Map(rows.map(r=>[r.track.video,r]));
+  songs.forEach((record,idx)=>{
+    const key=fileTrack(record);
+    const row=key&&videoRows.get(key);
+    if(row&&row.idx<0)row.idx=idx;
+    else rows.push({track:{title:record.name,artist:'',label:record.name},idx});
+  });
+  for(const song of shared){
+    if(!fileTrack(song)&&!sharedRecord(song))rows.push({track:{title:song.name,artist:'',label:song.name},remote:song,idx:-1});
+  }
+  return rows;
+}
+function playlistCounts(){
+  const rows=musicRows();
+  const saved=rows.filter(r=>r.idx>=0).length,online=rows.filter(r=>r.idx<0&&!r.remote).length;
+  return {total:rows.length,saved,online,pending:rows.length-saved-online};
+}
+function playlistLine(){
+  const {total,saved,online,pending}=playlistCounts();
+  return total+tr(' titles',' títulos')+' · '+saved+tr(' offline',' sin conexión')+
+    (online?' · '+online+tr(' YouTube only',' solo YouTube'):'')+
+    (pending?' · '+pending+tr(' pending',' pendientes'):'');
+}
+function renderSongs(){
+  const q=titleKey(searchFor);
+  const list=musicRows().filter(({track,idx,remote})=>{
+    if(filterMode==='saved'&&idx<0 || filterMode==='online'&&(idx>=0||remote))return false;
+    return !q||titleKey(track.label).includes(q)||String(track.order)===q;
+  });
+  $('songs').innerHTML=list.map(({track:t,idx:i,remote})=>{
+    const song=i>=0?songs[i]:null,on=!!song&&curSong()?.id===song.id,playing=on&&!audio.paused;
+    const state=song?tr('Offline','Sin conexión')+' · '+(song.size/1048576).toFixed(1)+' MB':
+      remote?tr('Download pending','Descarga pendiente'):tr('YouTube only','Solo YouTube');
+    const title='<div class="t"><b>'+esc(t.title)+'</b>'+(t.artist?'<span class="artName">'+esc(t.artist)+'</span>':'')+
+      '<span class="trackState '+(song?'ready':'')+'">'+state+'</span></div>';
+    const control=song?
+      '<button class="songPlay" data-p="'+i+'" aria-label="'+(playing?tr('Pause','Pausa'):tr('Play','Reproducir'))+' '+esc(t.title)+'">'+(playing?'Ⅱ':'▶')+'</button>'+
+      (isSharedTrack(song)?'':'<button data-x="'+i+'" aria-label="'+tr('Remove','Quitar')+' '+esc(t.title)+'">×</button>'):
+      remote?'<button class="syncSong">'+tr('Settings','Ajustes')+'</button>':
+      OFF()?'<span class="noSignal">'+tr('Online only','Requiere red')+'</span>':
+      '<a class="watchTrack" href="https://www.youtube.com/watch?v='+t.video+'" rel="noopener noreferrer" target="_blank" aria-label="'+esc(t.label)+' · YouTube">YouTube ↗</a>';
+    return '<li class="trackRow'+(on?' playing':'')+'"><span class="trackNum">'+(t.order||'♪')+'</span>'+title+control+'</li>';
+  }).join('')||'<li class="mute">'+tr('No matches. Try All or change your search.','Sin coincidencias. Pruebe Todas o cambie la búsqueda.')+'</li>';
+  $('songs').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.p);
+    if(curSong()?.id!==songs[i].id)play(i);else if(!audio.paused)audio.pause();else audio.play().catch(()=>toast(tr('Tap Play again','Toque Reproducir')));
+  });
+  $('songs').querySelectorAll('.syncSong').forEach(b=>b.onclick=()=>selectView('setup'));
+  $('songs').querySelectorAll('.watchTrack').forEach(b=>b.onclick=()=>audio.pause());
+  $('songs').querySelectorAll('[data-x]').forEach(b => b.onclick = async () => { const s = songs[+b.dataset.x]; if (curSong() && curSong().id === s.id) { audio.pause(); queue = []; qIdx = -1; $('nowTitle').textContent = 'Nothing playing'; $('nowList').textContent = ''; } await store('readwrite', st => st.delete(s.id)); loadSongs(); });
+  $('pShuf').classList.toggle('on',shuffle);
+  if($('musicUse'))$('musicUse').textContent=playlistLine();
+}
+function updateTrackLabels(){
+  const input=$('findTitle');if(!input)return;
+  input.placeholder=tr('Search 83 titles or artists','Buscar entre 83 títulos o artistas');
+  input.setAttribute('aria-label',input.placeholder);
+  for(const [key,en,es] of [['all','All','Todas'],['saved','Offline','Sin conexión'],['online','YouTube','YouTube']]){
+    const button=$('show_'+key);
+    button.textContent=tr(en,es);
+    button.setAttribute('aria-pressed',String(filterMode===key));
+  }
+}
+function renderShared(){
+  if(!$('songSummary'))return;
+  const {online,pending,saved,total}=playlistCounts();
+  $('songSummary').textContent=tr('Music library','Biblioteca')+' · '+total;
+  $('songMissing').textContent=libraryWarning||[
+    online?tr('YouTube songs need internet. Add audio files to play them offline.','Las canciones de YouTube requieren internet. Agregue archivos de audio para escucharlas sin conexión.'):'',
+    pending?tr('Use Download all to save available audio.','Use Descargar todo para guardar el audio disponible.'):'',
+    !online&&!pending?tr('All audio saved on this device.','Todo el audio está guardado en este dispositivo.'):''
+  ].filter(Boolean).join(' ');
+  if($('musicUse'))$('musicUse').textContent=playlistLine();
+  if($('statMusic')&&!shBusy&&!(dlRunning&&stats.Music?.state==='bad')){
+    statusRow('Music',playlistLine(),libraryWarning||pending?'bad':online?'':'good');
+  }
+  if($('packLibrary')){
+    $('packLibrary').textContent=libraryWarning||(online?tr('Playlist included. Only tracks with audio files can play offline.','Lista incluida. Solo las canciones con archivo de audio se reproducen sin conexión.'):'');
+    $('seeTracks').textContent=tr('Open Music','Ver música')+' · '+total;
+  }
+}
+
+
 async function catalog() {
   const sources = [
     apiRoot+'/contents/songs?ref=gh-pages',
@@ -1113,14 +1228,14 @@ function loadShared(force=false) {
   if(OFF()){renderShared();return Promise.resolve(false);}
   if(catalogRequest)return catalogRequest;
   if(!force && catalogOK && Date.now()-catalogAt<60000)return Promise.resolve(true);
-  catalogRequest=catalog().finally(()=>{catalogRequest=null;renderShared();});
+  catalogRequest=catalog().finally(()=>{catalogRequest=null;renderShared();renderSongs();});
   return catalogRequest;
 }
 async function syncAllSongs(report) {
   shBusy=true;
   try {
     const fresh=await loadShared(true);
-    const records=await store('readonly',s=>s.getAll())||[];
+    const records=((await store('readonly',s=>s.getAll()))||[]).map(readableTrack);
     let bad=0, ok=0;
     for (const s of shared) {
       if (stopSync) break;
@@ -1130,14 +1245,14 @@ async function syncAllSongs(report) {
         const blob=await shAudio(s);
         const id='device:'+s.file;
         const rec={id,list:'device',name:s.name,size:blob.size,sharedFile:s.file,sharedSHA:s.sha,at:Date.now(),type:blob.type,blob};
-        await store('readwrite',st=>st.put(rec));
-        const persisted=await store('readonly',st=>st.get(id));
+        await saveAudioRecord(rec);
+        const persisted=readableTrack(await store('readonly',st=>st.get(id)));
         if(!shMatch(persisted,s))throw Error('save');
         records.push(rec);ok++;
       } catch(err) {bad++; if(err.name==='QuotaExceededError'||OFF()) break;}
     }
     await loadSongs();
-    return [fresh && ok===shared.length, musicSummary()+(fresh?'':tr(' · Catalog unavailable',' · Catálogo sin conexión'))];
+    return [fresh && ok===shared.length && !libraryWarning && shared.every(s=>sharedRecord(s)), playlistLine()+(fresh?'':tr(' · Catalog unavailable',' · Catálogo sin conexión'))];
   } finally {shBusy=false;}
 }
 function refreshMusic() {
@@ -1180,7 +1295,7 @@ const PLAY_SVG = '<path d="M7 4v16l13-8z"/>', PAUSE_SVG = '<path d="M6 4h4v16H6z
 const fmtT = t => { if (!isFinite(t)) return '0:00'; t = Math.floor(t); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const listName = l => l==='device'?tr('Shared music','Música compartida'):(profiles[l]||profileName());
 function playFrom(list, i) {
-  if (!list[i]) return; queue = list.slice(); qIdx = i;
+  if (!list[i]) return; $('player').classList.add('hasTrack');queue = list.slice(); qIdx = i;
   const s = queue[i]; if (curURL) URL.revokeObjectURL(curURL);
   curURL = URL.createObjectURL(s.blob); audio.src = curURL;
   audio.play().catch(() => toast('Tap Play to start.'));
@@ -1235,7 +1350,7 @@ addEventListener('online', netPill); addEventListener('offline', netPill);
 
 /* ---------- views ---------- */
 function selectView(v) {
-  if(v==='music' && !$('v-music').classList.contains('show')) $('v-music').scrollTop=0;
+
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('show', s.id === 'v-' + v));
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
   if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 30);
@@ -1243,7 +1358,7 @@ function selectView(v) {
   if (v === 'spots') renderSpots();
   if (v === 'water') {waterView.scrollTop=0;renderWater();waterUpdate();}
   if (v === 'setup') {setup.scrollTop=0;checkSaved();loadSongs();loadShared();}
-  if (v === 'music') { loadSongs(); loadShared(); }
+  if (v === 'music') { musicView.scrollTop=0;renderSongs();loadSongs();loadShared(); }
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
 
@@ -1253,6 +1368,28 @@ addEventListener('resize', () => { if ($('v-fish').classList.contains('show')) r
 const setup=$('v-setup'), musicView=$('v-music');
 const localStyles=document.createElement('style');
 localStyles.textContent=`
+#musicUse{font-size:13px;color:#a9cbe4;flex:1 1 170px;line-height:1.45}
+#sharedCard{display:grid;grid-template-columns:1fr auto;column-gap:6px;align-items:center;margin:7px 0;padding:12px 14px}
+#songSummary{grid-column:1;grid-row:1}#toSettings{grid-column:2;grid-row:1;min-height:38px;font-size:13px}
+#songMissing,#findTitle,#trackFilters{grid-column:1/-1}
+#songMissing{margin:6px 0 10px}#findTitle{border-radius:12px;min-height:44px;background:#04142790;width:100%;min-width:0;padding:10px 12px;color:#e1f3ff;border:1px solid #85bbff35;font-size:16px}
+#findTitle::placeholder{color:#aac2d8}#trackFilters{display:grid;grid-template-columns:.75fr 1.25fr 1fr;gap:4px;margin-top:10px}
+#trackFilters button{font-size:13px;padding:4px 2px;border-radius:11px;min-height:40px}
+#trackFilters button[aria-pressed=true]{color:#8ffbeb;background:#18dbb621;border-color:#4dd7c38a}
+#localHint{margin:5px 0 9px}
+#songs .trackRow{gap:9px;padding:13px 0}#songs .trackNum{width:21px;flex:none;font-variant-numeric:tabular-nums;color:#7da7c7;font-size:12px;text-align:center}
+#songs .trackRow .t{flex:1;min-width:0;white-space:normal}
+#songs .trackRow b{white-space:normal;font-size:15px;line-height:1.3;display:block;overflow-wrap:anywhere}
+#songs .artName,#songs .trackState{display:block;white-space:normal;margin-top:3px;font-size:13px;color:#aec8df;line-height:1.35}
+#songs .trackState{font-size:11px;color:#98afc4}#songs .trackState.ready{color:#6ff2d4}
+#songs .watchTrack,#songs .noSignal,#songs .syncSong{font-size:12px;color:#9fd5ff;white-space:nowrap}
+#songs .watchTrack{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 7px;text-decoration:none;border:1px solid #a5dfff35;border-radius:12px;background:#a5dfff0a}
+#songs .songPlay{min-width:44px;border-radius:50%;color:#96ffed;background:#34cec621}
+#seeTracks{margin:3px 0;color:#a5fff3}
+#v-music #player{position:relative;bottom:auto;margin:12px auto}
+#v-music #player.hasTrack{position:sticky;bottom:0;z-index:10}
+@media(max-width:360px){#songs .trackRow{gap:5px}#songs .watchTrack{padding:0 4px;font-size:11px}#songs .trackRow b{font-size:14px}}
+
 [hidden]{display:none!important}
 nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{font-size:clamp(9px,2.65vw,12px);padding:6px 0;min-width:0;white-space:nowrap}
 #v-water,#v-setup,#v-music{padding:16px max(14px,calc((100% - 680px)/2)) 52px}
@@ -1311,14 +1448,15 @@ function renderProfiles(){
 }
 function useProfile(key){
   if(!Object.hasOwn(profiles,key)||importing)return;
+  filterMode='all';searchFor='';$('findTitle').value='';updateTrackLabels();
   $('photoFeedback').textContent='';
   if(plist!==key){
-    audio.pause();queue=[];qIdx=-1;audio.removeAttribute('src');audio.load();
+    audio.pause();$('player').classList.remove('hasTrack');queue=[];qIdx=-1;audio.removeAttribute('src');audio.load();
     if(curURL){URL.revokeObjectURL(curURL);curURL=null;}
     $('nowTitle').textContent='Nothing playing';$('nowList').textContent='';
     plist=key;LS.set('ff.plist',key);$('musicProg').textContent='';songs=[];
   }
-  renderProfiles();loadSongs();
+  songs=visibleSongs(deviceSongs);renderProfiles();renderSongs();renderShared();loadSongs();
 }
 function keepPhoto(key,src){
   const next={...photos};if(src)next[key]=src;else delete next[key];
@@ -1349,6 +1487,8 @@ setup.innerHTML=`<h2 id="settingsName"></h2>
   <div class="bar"><i id="dlBar"></i></div>
   <p class="small" role="status" id="packStatus"></p>
   <div id="packStats"></div>
+  <p class="small mute" id="packLibrary"></p>
+  <button id="seeTracks"></button>
   <button hidden id="stopPack"></button>
   <p class="small mute" id="storageRoom"></p>
 </div>
@@ -1372,6 +1512,10 @@ avatarButton.onclick=()=>{selectView('setup');$('profileCard').scrollIntoView({b
 musicView.querySelector('.seg').outerHTML='<div class="people"></div>';
 $('sharedCard').innerHTML='<div id="songSummary" class="ocean-label"></div><p id="songMissing" class="small mute"></p><button id="toSettings"></button>';
 $('sharedCard').nextElementSibling.id='localHint';
+$('sharedCard').innerHTML+='<input type="search" id="findTitle" autocomplete="off" maxlength="160"><div id="trackFilters"><button id="show_all"></button><button id="show_saved"></button><button id="show_online"></button></div>';
+$('findTitle').oninput=e=>{searchFor=e.target.value;renderSongs();};
+for(const key of ['all','saved','online'])$('show_'+key).onclick=()=>{filterMode=key;updateTrackLabels();renderSongs();};
+$('seeTracks').onclick=()=>{filterMode='all';searchFor='';$('findTitle').value='';updateTrackLabels();selectView('music');renderSongs();};
 $('toSettings').onclick=()=>selectView('setup');
 const setText=(id,en,es)=>{$(id).textContent=tr(en,es);};
 function paintLabels(){
@@ -1385,15 +1529,15 @@ function paintLabels(){
   setText('settingsName','Settings','Ajustes');
   setText('packTitle','Offline on this device','Sin conexión en este dispositivo');
   setText('dlBtn','Download all','Descargar todo');setText('updatePack','Update','Actualizar');setText('stopPack','Stop','Detener');
-  setText('packHint','Download once on Wi-Fi. Update checks every source for newer data and adds missing songs. Keep this screen open until it finishes.','Descargue una vez con wifi. Actualizar consulta todas las fuentes y agrega las canciones nuevas. Mantenga la pantalla abierta hasta terminar.');
+  setText('packHint','Download all saves maps, forecasts, the playlist and available audio on this device. Update checks for new files. Keep the app open on Wi-Fi.','Descargar todo guarda mapas, pronóstico, lista y audio disponible en este dispositivo. Actualizar busca nuevos archivos. Mantenga la aplicación abierta con wifi.');
   setText('profileTitle','Profiles','Perfiles');setText('removePhoto','Remove photo','Quitar foto');
-  setText('toSettings','Open download settings','Abrir ajustes de descarga');
-  setText('localHint','Add songs imports files for this profile. Published songs are saved for everyone on this device.','Agregar canciones importa archivos para este perfil. La música publicada se guarda para todos en este dispositivo.');
+  setText('toSettings','Settings','Ajustes');
+  setText('localHint','Add songs saves files to the selected profile.','Agregar canciones guarda los archivos en el perfil elegido.');
   setText('creditTitle','Map sources and limits','Fuentes y límites del mapa');setText('manageLabel','Manage map storage','Gestionar mapas');
   setText('cleanHint','Clears offline maps only. Your photos, songs and saved spots stay on this device.','Borra solo los mapas. Conserva las fotos, la música y los puntos guardados.');
   setText('dlClear','Delete maps','Borrar mapas');
   $('installTips').innerHTML='<b>'+tr('Before leaving shore','Antes de salir')+'</b><p class="small mute">'+tr('Install from Safari → Share → Add to Home Screen, or use Chrome → Install app. Open the home screen icon first and download there on each phone. Test in airplane mode. A different browser or private tab can have separate storage.','En Safari use Compartir → Agregar a inicio, o en Chrome → Instalar aplicación. Abra el ícono y descargue allí en cada teléfono. Pruebe en modo avión. Cada navegador puede guardar datos por separado.')+'</p>';
-  renderProfiles();renderShared();renderSaved();renderWater();
+  renderProfiles();updateTrackLabels();renderSongs();renderShared();renderSaved();renderWater();
 }
 
 
@@ -1648,10 +1792,10 @@ async function checkAppFiles() {
   if(!navigator.serviceWorker || !window.caches)return [false,tr('Use installed app','Abra la aplicación instalada')];
   const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('app')),20000))]);
   const keys=(await caches.keys()).filter(n=>n.startsWith('ff-shell-v')).sort((a,b)=>parseInt(b.slice(10))-parseInt(a.slice(10)));
-  const files=['index.html','app.js?v=17','i18n.js?v=17','leaflet.js','leaflet.css','manifest.webmanifest'];
+  const files=['index.html','app.js','i18n.js','leaflet.js','leaflet.css','manifest.webmanifest'];
   for(const k of keys){
     const c=await caches.open(k);
-    const found=await Promise.all(files.map(f=>c.match(f)));
+    const found=await Promise.all(files.map(f=>c.match(f,{ignoreSearch:true})));
     if(reg.active && found.every(r=>r?.ok))return [true,tr('Ready','Lista')];
   }
   return [false,tr('Reopen online','Abrir con internet')];
@@ -1700,7 +1844,7 @@ async function deviceSync(force) {
     const last={at:Date.now(),ok:success,failed};
     LS.set('ff.pack.last',last);LS.set('ff.device.sync',stats);
     $('packStatus').textContent=stopSync?tr('Stopped. Download all resumes missing files.','Detenido. Descargar todo reanuda lo pendiente.'):
-      success?tr('Saved offline · ','Guardado sin conexión · ')+seaStamp(last.at):
+      success?tr('Available files saved · ','Archivos disponibles guardados · ')+seaStamp(last.at):
       tr('Some items need another try. Saved copies were kept. ','Algunos elementos siguen pendientes. Conservamos las copias guardadas. ')+failed.map(k=>tr(...controlNames[k])).join(' · ');
   }finally{
     dlRunning=false;flagButtons(false);
@@ -1738,7 +1882,7 @@ function renderSaved(){
   if(!dlRunning&&!$('packStatus').textContent){
     const last=LS.get('ff.pack.last',null);
     if(last && last.ok)$('dlBar').style.width='100%';
-    $('packStatus').textContent=last?(last.ok?tr('Saved offline · ','Guardado · '):tr('Last attempt · ','Último intento · '))+seaStamp(last.at):tr('Ready for your first download.','Listo para descargar.');
+    $('packStatus').textContent=last?(last.ok?tr('Available files saved · ','Archivos disponibles guardados · '):tr('Last attempt · ','Último intento · '))+seaStamp(last.at):tr('Ready for your first download.','Listo para descargar.');
   }
 }
 async function checkSaved(){
@@ -1764,7 +1908,7 @@ async function checkSaved(){
 
 
 for (const e of ['online','offline']) addEventListener(e, () => {
-  netPill();renderSaved();if(map)setBase(opts.base);renderWater();
+  netPill();renderSaved();renderSongs();if(map)setBase(opts.base);renderWater();
   if(!OFF()&&waterView.classList.contains('show'))waterUpdate(true);
 });
 /* ---------- start ---------- */
