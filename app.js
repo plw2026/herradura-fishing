@@ -380,7 +380,7 @@ function initMap() {
   const Sat = L.TileLayer.extend({
     createTile(c, done) {
       const img = document.createElement('img'); img.alt = '';
-      cachedFetch(SAT(c.z, c.x, c.y), { mode: 'img', cacheOnly: OFF() }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { img.onload = () => done(null, img); img.onerror = () => done(null, img); img.src = URL.createObjectURL(bl); } else done(new Error('none'), img); }).catch(() => done(new Error('none'), img));
+      cachedFetch(SAT(c.z, c.x, c.y), { mode: 'img', cacheOnly: OFF() }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { const src=URL.createObjectURL(bl);img.onload=img.onerror=()=>{URL.revokeObjectURL(src);done(null,img);};img.src=src; } else done(new Error('none'), img); }).catch(() => done(new Error('none'), img));
       return img;
     }
   });
@@ -393,7 +393,7 @@ function initMap() {
   const Seam = L.TileLayer.extend({
     createTile(c, done) {
       const img = document.createElement('img'); img.alt = '';
-      cachedFetch(SEAM(c.z, c.x, c.y), { mode: 'img', cacheOnly: OFF() }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { img.onload = () => done(null, img); img.onerror = () => done(null, img); img.src = URL.createObjectURL(bl); } else done(null, img); }).catch(() => done(null, img));
+      cachedFetch(SEAM(c.z, c.x, c.y), { mode: 'img', cacheOnly: OFF() }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { const src=URL.createObjectURL(bl);img.onload=img.onerror=()=>{URL.revokeObjectURL(src);done(null,img);};img.src=src; } else done(null, img); }).catch(() => done(null, img));
       return img;
     }
   });
@@ -437,7 +437,7 @@ function drawRocks() {
       poly.on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(ev.latlng.lat, ev.latlng.lng, info); });
       rocksLayer.addLayer(poly);
     } else {
-      const m = L.marker([f.lat, f.lon], { icon: ROCK_ICON }); m.bindTooltip(esc(name), { className: 'tip', direction: 'top', offset: [0, -8] });
+      const m = /^(buoy|light|beacon)/.test(f.k)?L.circleMarker([f.lat,f.lon],{radius:5,color:'#082339',weight:2,fillColor:'#53ffea',fillOpacity:.95}):L.marker([f.lat, f.lon], { icon: ROCK_ICON }); m.bindTooltip(esc(name), { className: 'tip', direction: 'top', offset: [0, -8] });
       m.on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(f.lat, f.lon, info); });
       rocksLayer.addLayer(m);
     }
@@ -445,16 +445,26 @@ function drawRocks() {
 }
 async function fetchRocks() {
   const bb = `${BOX.s},${BOX.w},${BOX.n},${BOX.e}`;
-  const q = `[out:json][timeout:90];(node["natural"~"^(rock|bare_rock|stone|reef|shoal)$"](${bb});way["natural"~"^(reef|shoal|bare_rock|rock)$"](${bb});node["seamark:type"~"^(rock|wreck|obstruction|buoy_lateral|buoy_cardinal|buoy_special_purpose|light_major|light_minor|beacon_lateral|beacon_cardinal)$"](${bb});node["place"="islet"](${bb});way["place"="islet"](${bb}););out tags geom;`;
-  const r = await fetchT(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 25000);
-  if (!r.ok) throw new Error('overpass');
-  const j = await r.json(); const out = [];
+  const q = `[out:json][timeout:24];(node["natural"~"^(rock|bare_rock|stone|reef|shoal)$"](${bb});way["natural"~"^(reef|shoal|bare_rock|rock)$"](${bb});node["seamark:type"~"^(rock|wreck|obstruction|buoy_lateral|buoy_cardinal|buoy_special_purpose|light_major|light_minor|beacon_lateral|beacon_cardinal)$"](${bb});node["place"="islet"](${bb});way["place"="islet"](${bb}););out body geom;`;
+  let j=null;
+  for(const endpoint of ['https://overpass.private.coffee/api/interpreter',OVERPASS]){
+    if(OFF()||stopSync)break;
+    try{
+      const r=await fetchT(endpoint+'?data='+encodeURIComponent(q),{cache:'no-store'},29000);
+      if(!r.ok)continue;
+      const data=await r.json();
+      if(!data.remark&&data.elements?.some(el=>Number.isFinite(el.lat)||el.geometry?.length)){j=data;break;}
+    }catch{}
+  }
+  if(!j)throw Error('map service unavailable');
+  const out=[];
   for (const el of j.elements || []) {
     const t = el.tags || {}; const k = t.place === 'islet' ? 'islet' : t['seamark:type'] || t.natural || 'rock';
     const name = typeof t.name === 'string' ? t.name.slice(0, 60) : '';
     if (el.type === 'node' && typeof el.lat === 'number') out.push({ k, name, lat: +el.lat.toFixed(6), lon: +el.lon.toFixed(6) });
     else if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length) {
-      const g = el.geometry.filter(p => typeof p.lat === 'number').map(p => [+p.lat.toFixed(6), +p.lon.toFixed(6)]);
+      const g = el.geometry.filter(p => p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)).map(p => [+p.lat.toFixed(6), +p.lon.toFixed(6)]);
+      if(!g.length)continue;
       const lat = g.reduce((a, p) => a + p[0], 0) / g.length, lon = g.reduce((a, p) => a + p[1], 0) / g.length;
       out.push({ k, name, lat, lon, g: g.length > 400 ? g.filter((_, i) => i % Math.ceil(g.length / 400) === 0) : g });
     }
@@ -561,7 +571,7 @@ async function findStructure() {
 
 /* ---------- layers dialog ---------- */
 function layersDialog() {
-  const items = [['contours', 'Depth contour lines'], ['structure', 'Steep drop-offs in pink'], ['rocks', 'Charted rocks, reefs and islets'], ['seamarks', 'Sea marks (OpenSeaMap)'], ['rings', 'Distance rings 25, 50, 100 km']];
+  const items = [['contours', 'Depth contour lines'], ['structure', 'Steep drop-offs in pink'], ['rocks', 'Mapped rocks, reefs and sea marks'], ['seamarks', 'Sea marks (OpenSeaMap)'], ['rings', 'Distance rings 25, 50, 100 km']];
   const bases = [['bed',tr('Seafloor relief','Fondo marino'),tr('GEBCO and depth contours','GEBCO y curvas de profundidad')],['sat', 'Satellite + depths', 'Sharp photos when online, saved photos offline.'], ['sathd', 'Sharp satellite + depths', 'Needs internet. Shows rocks, docks and boats up close.'], ['chart', 'Depth chart only', 'Works offline. Depth colors on water, shaded hills on land.']];
   dialog(`<h3 style="margin-top:0">Map view</h3>${bases.map(([k, t, d]) => `<label class="row" style="gap:10px;min-height:44px;align-items:flex-start;margin-bottom:6px"><input type="radio" name="base" value="${k}" ${opts.base === k ? 'checked' : ''} style="width:24px;min-height:24px;margin-top:2px"><span><b>${t}</b><br><span class="small mute">${d}</span></span></label>`).join('')}
     <label class="small mute" for="alphaR">Water color strength over satellite</label><input type="range" id="alphaR" min="0" max="90" value="${Math.round(opts.alpha * 100)}" style="padding:0;min-height:32px">
@@ -781,7 +791,7 @@ function renderShared() {
     (catalogOK ? '' : tr(' · Last known list',' · Última lista conocida'));
   const missing = shared.filter(s=>!sharedRecord(s));
   $('songMissing').textContent = missing.length ? tr('Pending: ','Pendientes: ')+missing.slice(0,5).map(s=>s.name).join(' · ')+(missing.length>5?' …':'') : '';
-  if ($('statMusic') && !shBusy) {
+  if ($('statMusic') && !shBusy && !(dlRunning && stats.Music?.state==='bad')) {
     const saved=shared.filter(s=>sharedRecord(s)).length;
     if(shared.length)statusRow('Music',musicSummary()+(catalogOK?'':tr(' · Last list',' · Última lista')),saved===shared.length?'good':'bad');
     else if(!stats.Music)statusRow('Music',tr('Check with Update','Use Actualizar'),'');
@@ -939,12 +949,13 @@ addEventListener('online', netPill); addEventListener('offline', netPill);
 
 /* ---------- views ---------- */
 function selectView(v) {
+  if(v==='music' && !$('v-music').classList.contains('show')) $('v-music').scrollTop=0;
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('show', s.id === 'v-' + v));
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
   if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 30);
   if (v === 'fish') renderFish();
   if (v === 'spots') renderSpots();
-  if (v === 'water') {renderWater();waterUpdate();}
+  if (v === 'water') {waterView.scrollTop=0;renderWater();waterUpdate();}
   if (v === 'setup') {setup.scrollTop=0;checkSaved();loadSongs();loadShared();}
   if (v === 'music') { loadSongs(); loadShared(); }
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
@@ -1001,7 +1012,7 @@ function badge(key) {
   return '<span class="ava '+key+'">'+(typeof photo==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(photo)?'<img src="'+photo+'" alt=""/>':profiles[key][0])+'</span>';
 }
 function renderProfiles(){
-  const row=Object.keys(profiles).map(key=>'<button type="button" data-person="'+key+'" aria-pressed="'+(plist===key)+'">'+badge(key)+profiles[key]+'</button>').join('');
+  const row=Object.keys(profiles).map(key=>'<button type="button" aria-label="'+profiles[key]+'" data-person="'+key+'" aria-pressed="'+(plist===key)+'">'+badge(key)+profiles[key]+'</button>').join('');
   document.querySelectorAll('.people').forEach(box=>{
     box.innerHTML=row;
     box.querySelectorAll('button').forEach(btn=>btn.onclick=()=>useProfile(btn.dataset.person));
@@ -1014,6 +1025,7 @@ function renderProfiles(){
 }
 function useProfile(key){
   if(!Object.hasOwn(profiles,key)||importing)return;
+  $('photoFeedback').textContent='';
   if(plist!==key){
     audio.pause();queue=[];qIdx=-1;audio.removeAttribute('src');audio.load();
     if(curURL){URL.revokeObjectURL(curURL);curURL=null;}
@@ -1167,7 +1179,7 @@ function renderWater(){
   const wave=(title,key)=>metric(title,val(m(key+'_height'),'m'),dir(m(key+'_direction'))+' · '+val(m(key+'_period'),'s'));
   const age=[a,b].filter(Boolean).map(x=>x.at);
   const stale=!a||!b||age.some(x=>Date.now()-x>6*3600000)||waterProblems.length;
-  const status=fetchingWater?t('Checking forecasts…','Consultando pronóstico…'):OFF()?t('Offline · saved forecast','Sin conexión · pronóstico guardado'):stale?t('Partial or older forecast','Pronóstico parcial o anterior'):t('Model forecast','Pronóstico del modelo');
+  const status=fetchingWater?t('Checking forecasts…','Consultando pronóstico…'):OFF()?(stale?t('Offline · check dates','Sin conexión · revise las fechas'):t('Offline · saved forecast','Sin conexión · pronóstico guardado')):stale?t('Partial or older forecast','Pronóstico parcial o anterior'):t('Model forecast','Pronóstico del modelo');
   const zoneButtons=seaZones.map((z,i)=>'<button data-zone="'+i+'" aria-pressed="'+(i===waterZone)+'">'+zoneName(i)+'</button>').join('');
   const tide=tideExtremes(sec*1000,sec*1000+26*3600000).slice(0,4).map(x=>'<div class="row" style="justify-content:space-between;padding:5px 0"><span>'+seaStamp(x.t)+'</span><b>'+(x.hi?t('High','Alta'):t('Low','Baja'))+' · '+val(x.h,'m',2)+'</b></div>').join('');
   const rain=w('precipitation_probability'),temp=m('sea_surface_temperature');
@@ -1385,12 +1397,15 @@ async function deviceSync(force) {
       task('Music',syncAllSongs),task('App',checkAppFiles),
       task('Water',async()=>{const ok=await waterUpdate(true);return [ok,ok?seaStamp(Date.now()):tr('Partial · retry','Parcial · reintentar')];}),
       task('Bed',async()=>{const ok=await getBed(force);if(ok&&opts.base==='bed'&&!bedLayer)await drawBed();return [ok,ok?'GEBCO Latest':tr('Depth chart only','Solo profundidades')];}),
-      task('Rocks',async()=>{const n=await fetchRocks();return [true,String(n)+tr(' mapped',' en mapa')];}),
+      task('Rocks',async()=>{
+        try{const n=await fetchRocks();return [true,String(n)+tr(' mapped',' en mapa')];}
+        catch(err){const n=LS.get('ff.osmrocks',[]).length;return [false,n?n+tr(' saved · Retry',' guardados · Reintentar'):tr('No update · Retry','Sin datos · Reintentar')];}
+      }),
       task('Depth',fn=>transferTiles('Depth',force,fn)).then(()=>task('Sat',fn=>transferTiles('Sat',force,fn)))
     ]);
     for(const k of groups)if(steps[k]!==1){statusRow(k,tr('Pending','Pendiente'),'bad');if(!failed.includes(k))failed.push(k);}
     const success=!failed.length&&!stopSync;
-    const last={at:Date.now(),ok:success};
+    const last={at:Date.now(),ok:success,failed};
     LS.set('ff.pack.last',last);LS.set('ff.device.sync',stats);
     $('packStatus').textContent=stopSync?tr('Stopped. Download all resumes missing files.','Detenido. Descargar todo reanuda lo pendiente.'):
       success?tr('Saved offline · ','Guardado sin conexión · ')+seaStamp(last.at):
@@ -1430,6 +1445,7 @@ function renderSaved(){
   }
   if(!dlRunning&&!$('packStatus').textContent){
     const last=LS.get('ff.pack.last',null);
+    if(last && last.ok)$('dlBar').style.width='100%';
     $('packStatus').textContent=last?(last.ok?tr('Saved offline · ','Guardado · '):tr('Last attempt · ','Último intento · '))+seaStamp(last.at):tr('Ready for your first download.','Listo para descargar.');
   }
 }
@@ -1437,7 +1453,7 @@ async function checkSaved(){
   try{
     const c=await openCache();const keys=new Set(c?(await c.keys()).map(r=>r.url):[]);
     const count=k=>plan[k].reduce((n,u)=>n+Number(keys.has(u)),0);
-    const n=count('Depth');savedInfo={ok:n===plan.Depth.length};
+    const n=count('Depth');savedInfo={ok:n===plan.Depth.length && count('Sat')===plan.Sat.length};
     if(!dlRunning){
       for(const k of ['Depth','Sat']){
         const have=count(k);
@@ -1465,6 +1481,6 @@ try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }
 renderSpots(); checkSaved();
 const start=location.hash==='#settings'?'setup':(location.hash||'').slice(1); if (['map','water', 'fish', 'spots', 'music', 'setup'].includes(start)) selectView(start);
-setTimeout(() => { if (savedInfo && !savedInfo.ok && !OFF()) toast('On Wi-Fi, open Settings and tap Download all.'); }, 1500);
+setTimeout(() => { if (savedInfo && !savedInfo.ok && !OFF() && !dlRunning && !setup.classList.contains('show')) toast('On Wi-Fi, open Settings and tap Download all.'); }, 1500);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
