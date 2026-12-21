@@ -296,12 +296,12 @@ function paint(cv, g, z, y) {
     let c = water ? ramp(WATER, -e) : ramp(LAND, e);
     const m = water ? 0.55 + 0.6 * sh : 0.35 + 0.85 * sh;
     let r = c[0] * m, gg = c[1] * m, b = c[2] * m;
-    if (water && opts.structure) {
+    if (water && opts.structure && -e > 5 && -e < 250) {
       const sl = Math.hypot(ex, ey);
       if (sl > thr) { const a = Math.min(0.75, (sl - thr) / thr * 0.6 + 0.25); r = r * (1 - a) + 255 * a; gg = gg * (1 - a) + 61 * a; b = b * (1 - a) + 139 * a; }
     }
     const q = k * 4; d[q] = r; d[q + 1] = gg; d[q + 2] = b;
-    d[q + 3] = opts.base === 'chart' ? 255 : water ? Math.round(255 * Math.min(1, opts.alpha + Math.min(0.35, -e / 600))) : 0;
+    d[q + 3] = opts.base === 'chart' ? 255 : water ? Math.round(255 * Math.min(1, opts.alpha + Math.min(0.35, -e / 600)) * Math.min(1, Math.max(0, (-e - 1.5) / 12))) : 0;
   }
   ctx.putImageData(img, 0, 0);
   if (opts.contours) drawContours(ctx, g, levelsFor(z));
@@ -389,7 +389,7 @@ function initMap() {
 }
 function setBase(b) {
   opts.base = b;
-  if (b === 'sat') { map.removeLayer(satHDLayer); satLayer.addTo(map); }
+  if (b === 'sat') { satLayer.addTo(map); if (navigator.onLine) satHDLayer.addTo(map); else map.removeLayer(satHDLayer); }
   else if (b === 'sathd') { map.removeLayer(satLayer); satHDLayer.addTo(map); if (!navigator.onLine) toast('Sharp satellite needs internet. Offline, use Satellite instead.'); }
   else { map.removeLayer(satLayer); map.removeLayer(satHDLayer); }
   depthLayer && depthLayer.redraw();
@@ -527,7 +527,7 @@ async function findStructure() {
 /* ---------- layers dialog ---------- */
 function layersDialog() {
   const items = [['contours', 'Depth contour lines'], ['structure', 'Steep drop-offs in pink'], ['rocks', 'Charted rocks, reefs and islets'], ['seamarks', 'Sea marks (OpenSeaMap)'], ['rings', 'Distance rings 25, 50, 100 km']];
-  const bases = [['sat', 'Satellite + depths', 'Works offline. Land, beaches and the marina. Clear to about 10 m.'], ['sathd', 'Sharp satellite + depths', 'Needs internet. Shows rocks, docks and boats up close.'], ['chart', 'Depth chart only', 'Works offline. Depth colors on water, shaded hills on land.']];
+  const bases = [['sat', 'Satellite + depths', 'Sharp photos when online, saved photos offline.'], ['sathd', 'Sharp satellite + depths', 'Needs internet. Shows rocks, docks and boats up close.'], ['chart', 'Depth chart only', 'Works offline. Depth colors on water, shaded hills on land.']];
   dialog(`<h3 style="margin-top:0">Map view</h3>${bases.map(([k, t, d]) => `<label class="row" style="gap:10px;min-height:44px;align-items:flex-start;margin-bottom:6px"><input type="radio" name="base" value="${k}" ${opts.base === k ? 'checked' : ''} style="width:24px;min-height:24px;margin-top:2px"><span><b>${t}</b><br><span class="small mute">${d}</span></span></label>`).join('')}
     <label class="small mute" for="alphaR">Water color strength over satellite</label><input type="range" id="alphaR" min="0" max="90" value="${Math.round(opts.alpha * 100)}" style="padding:0;min-height:32px">
     <h3>Layers</h3>${items.map(([k, t]) => `<label class="row" style="gap:10px;min-height:44px"><input type="checkbox" data-k="${k}" ${opts[k] ? 'checked' : ''} style="width:24px;min-height:24px"> ${t}</label>`).join('')}<button class="primary" id="dDone" style="width:100%">Done</button>`);

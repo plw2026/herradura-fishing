@@ -79,7 +79,7 @@ const ES = {
   'Nothing yet. Download the maps, then tap "Find structure" on the map.': 'Nada todavía. Descargue los mapas y toque "Buscar estructura" en el mapa.',
   'High spot': 'Bajo', 'Drop-off': 'Caída', 'Found in the mapped depth data. Check with sonar.': 'Encontrado en los datos del mapa. Revise con sonar.',
   'Mapped in OpenStreetMap or OpenSeaMap. Check the position yourself.': 'Marcado en OpenStreetMap u OpenSeaMap. Verifique la posición usted mismo.',
-  'Map view': 'Vista del mapa', 'Satellite + depths': 'Satélite + profundidades', 'Works offline. Land, beaches and the marina. Clear to about 10 m.': 'Funciona sin señal. Tierra, playas y la marina. Claro hasta unos 10 m.',
+  'Map view': 'Vista del mapa', 'Satellite + depths': 'Satélite + profundidades', 'Works offline. Land, beaches and the marina. Clear to about 10 m.': 'Funciona sin señal. Tierra, playas y la marina. Claro hasta unos 10 m.', 'Sharp photos when online, saved photos offline.': 'Fotos nítidas con internet, fotos guardadas sin señal.',
   'Sharp satellite + depths': 'Satélite nítido + profundidades', 'Needs internet. Shows rocks, docks and boats up close.': 'Necesita internet. Muestra piedras, muelles y botes de cerca.',
   'Depth chart only': 'Solo carta de profundidad', 'Works offline. Depth colors on water, shaded hills on land.': 'Funciona sin señal. Colores de profundidad en el agua, relieve en tierra.',
   'Water color strength over satellite': 'Intensidad del color del agua sobre el satélite', 'Depth contour lines': 'Líneas de profundidad', 'Steep drop-offs in pink': 'Caídas fuertes en rosado',
