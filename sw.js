@@ -1,11 +1,11 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const V = '17';
+const V = '18';
 const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
 // Names must match what index.html asks for, so the offline copy is always the newest one.
 const FILES = ['./', 'index.html', 'app.js?v=17', 'i18n.js?v=17', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SHELL).then(c => Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (r.ok) return c.put(f, r); })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then(c => Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (r.ok) return c.put(f, r); if (!f.startsWith('bm/')) throw Error('Missing app file '+f); })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('ff-shell-') && k !== SHELL) || k === 'ff-tiles-v1').map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -20,13 +20,15 @@ self.addEventListener('fetch', e => {
       const saved = async () => (await c.match(req)) || (req.mode === 'navigate' ? (await c.match('index.html')) || (await c.match('./')) : null) || (await c.match(req, { ignoreSearch: true }));
       const net = new Promise(res => {
         const t = setTimeout(() => res(null), 4000);
-        fetch(req, { cache: 'no-cache' }).then(r => { clearTimeout(t); if (r.ok) c.put(req, r.clone()); res(r.ok ? r : null); }).catch(() => { clearTimeout(t); res(null); });
+        fetch(req, { cache: 'no-cache' }).then(r => { clearTimeout(t); if (r.ok) c.put(req, r.clone()).catch(() => {}); res(r.ok ? r : null); }).catch(() => { clearTimeout(t); res(null); });
       });
       return (await net) || (await saved()) || new Response('Offline', { status: 503 });
     }));
     return;
   }
   if (/elevation-tiles-prod|openseamap|tiles\.maps\.eox\.at/.test(url.href)) {
-    e.respondWith(caches.open(TILES).then(async c => (await c.match(req.url)) || fetch(req).then(r => { if (r.ok) c.put(req.url, r.clone()); return r; })));
+    // Update must reach the map source. The page validates each replacement first.
+    if (['no-cache','reload','no-store'].includes(req.cache)) return;
+    e.respondWith(caches.open(TILES).then(async c => (await c.match(req.url)) || fetch(req).then(r => { if (r.ok) c.put(req.url, r.clone()).catch(() => {}); return r; })));
   }
 });
