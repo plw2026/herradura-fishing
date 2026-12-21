@@ -71,6 +71,10 @@ const ES = {
   "FishingBooker's Los Sueños guide and charter reports, Wikipedia for island positions.": 'Guía de Los Sueños de FishingBooker y reportes de charters, Wikipedia para la posición de las islas.',
   'Version 1 · December 2026': 'Versión 1 · diciembre 2026',
   'Tárcoles river': 'Río Tárcoles', 'Caldera port': 'Puerto Caldera', 'Los Sueños Marina': 'Marina Los Sueños',
+  'Depth map saved. It works offline now.': 'Mapa de profundidad guardado. Ya funciona sin señal.',
+  'Depth map saved. It works offline now. Satellite photos could not be saved; the sharp satellite still shows when you have internet.': 'Mapa de profundidad guardado. Ya funciona sin señal. Las fotos satelitales no se pudieron guardar; el satélite nítido se ve cuando hay internet.',
+  'Depth map saved. It works offline now. Satellite photos could not be saved; the sharp satellite still shows when you have internet. Some sea marks could not be saved.': 'Mapa de profundidad guardado. Ya funciona sin señal. Las fotos satelitales no se pudieron guardar; el satélite nítido se ve cuando hay internet. Algunas señales no se pudieron guardar.',
+  'Depth map saved. It works offline now. Some sea marks could not be saved.': 'Mapa de profundidad guardado. Ya funciona sin señal. Algunas señales no se pudieron guardar.',
   // map and dialogs
   'Reading depth…': 'Leyendo profundidad…', 'No map data here yet. Download maps in Setup.': 'Todavía no hay mapa aquí. Descargue los mapas en Ajustes.', 'mapped, not measured': 'del mapa, no medido',
   'Save spot here': 'Guardar punto aquí', 'Close': 'Cerrar', 'Save spot': 'Guardar punto', 'Edit spot': 'Editar punto', 'Save': 'Guardar', 'Cancel': 'Cancelar', 'Delete': 'Borrar', 'Edit': 'Editar', 'Done': 'Listo',

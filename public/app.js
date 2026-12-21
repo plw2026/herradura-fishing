@@ -732,7 +732,8 @@ async function downloadMaps() {
     const [n] = dest(HOME.lat, HOME.lon, SAT_KM, 0), [s] = dest(HOME.lat, HOME.lon, SAT_KM, 180), [, e] = dest(HOME.lat, HOME.lon, SAT_KM, 90), [, w] = dest(HOME.lat, HOME.lon, SAT_KM, 270);
     sat = [...[8, 9, 10, 11, 12].flatMap(z => tilesFor(z, BOX)), ...[13, 14].flatMap(z => tilesFor(z, { n, s, e, w }))];
   }
-  const jobs = [...tiles.map(t => ({ url: TERR(...t), mode: 'cors' })), ...sat.map(t => ({ url: SAT(...t), mode: 'no-cors' })), ...seam.map(t => ({ url: SEAM(...t), mode: 'no-cors' }))];
+  const jobs = [...tiles.map(t => ({ url: TERR(...t), mode: 'cors', k: 'd' })), ...sat.map(t => ({ url: SAT(...t), mode: 'no-cors', k: 's' })), ...seam.map(t => ({ url: SEAM(...t), mode: 'no-cors', k: 'm' }))];
+  const bad = { d: 0, s: 0, m: 0 };
   let done = 0, failed = 0, bytes = 0, i = 0;
   const upd = () => { $('dlBar').style.width = (done / jobs.length * 100).toFixed(1) + '%'; $('dlTxt').textContent = `${done} of ${jobs.length} map pieces · ${(bytes / 1048576).toFixed(1)} MB${failed ? ` · ${failed} failed` : ''}`; };
   const worker = async () => {
@@ -740,21 +741,21 @@ async function downloadMaps() {
       const j = jobs[i++];
       try {
         let r = await c.match(j.url);
-        if (!r) { r = await fetchT(j.url, { mode: j.mode }); if (r.ok || r.type === 'opaque') await c.put(j.url, r.clone()); else failed++; }
+        if (!r) { r = await fetchT(j.url, { mode: j.mode }); if (r.ok || r.type === 'opaque') await c.put(j.url, r.clone()); else { failed++; bad[j.k]++; } }
         if (r && r.ok) { const b = await r.clone().blob(); bytes += b.size; }
-      } catch (e) { failed++; }
+      } catch (e) { failed++; bad[j.k]++; }
       done++; if (done % 3 === 0 || done === jobs.length) upd();
     }
   };
   upd();
   await Promise.all([1, 2, 3, 4, 5, 6].map(worker)); upd();
-  const tilesTxt = $('dlTxt').textContent;
-  try { $('dlTxt').textContent = tilesTxt + ' · Getting charted rocks and reefs…'; const n = await fetchRocks(); toast(`Saved ${n} charted rocks, reefs and islets.`); }
+  try { $('dlTxt').textContent += ' · Getting charted rocks and reefs…'; const n = await fetchRocks(); toast(`Saved ${n} charted rocks, reefs and islets.`); }
   catch (e) { toast('Could not get charted rocks right now. Everything else is saved.'); }
-  $('dlTxt').textContent = tilesTxt;
   LS.set('ff.z12', $('optZ12').checked); LS.set('ff.seamDl', $('optSeam').checked); LS.set('ff.satDl', $('optSat').checked);
-  if (!failed) { LS.set('ff.maps', { at: Date.now(), n: jobs.length, z12: $('optZ12').checked }); $('dlTxt').textContent += ' · Done. Maps work offline now.'; }
-  else $('dlTxt').textContent += ' · Some pieces failed. Tap Download maps again to finish.';
+  if (!bad.d) {
+    LS.set('ff.maps', { at: Date.now(), n: jobs.length, z12: $('optZ12').checked });
+    $('dlTxt').textContent = 'Depth map saved. It works offline now.' + (bad.s ? ' Satellite photos could not be saved; the sharp satellite still shows when you have internet.' : '') + (bad.m ? ' Some sea marks could not be saved.' : '');
+  } else $('dlTxt').textContent += ' · Some pieces failed. Tap Download maps again to finish.';
   dlRunning = false; $('dlBtn').disabled = false; depthLayer && depthLayer.redraw(); mapPill(); renderSpots();
 }
 $('dlBtn').onclick = downloadMaps;
