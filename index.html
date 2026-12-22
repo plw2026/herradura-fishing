@@ -400,7 +400,7 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 <section class="view" id="v-walkie">
   <div class="wk-head">
     <h2>Fleet Walkie</h2>
-    <div class="wk-conn" id="wkConn"><span class="dot"></span><span id="wkConnTxt">Mesh offline</span></div>
+    <div class="wk-conn" id="wkConn"><span class="dot"></span><span id="wkConnTxt">Walkie offline — enable audio to connect</span></div>
   </div>
   <div class="wk-card">
     <p class="wk-label">Channel</p>
@@ -412,26 +412,27 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
     </div>
     <div style="text-align:center"><p class="wk-label" style="margin-bottom:2px">Push to talk</p>
     <button class="wk-ptt" id="wkPtt"><span>Hold</span><small>transmit</small></button>
-    <div class="wk-status" id="wkStatus">Standby — listen before transmitting</div></div>
+    <div class="wk-status" id="wkStatus">Tap Enable walkie audio, then hold Transmit</div></div>
   </div>
   <div class="wk-card">
-    <p class="wk-label">Boats in range</p>
+    <p class="wk-label">Boats on this channel</p>
     <div class="wk-fleet" id="wkFleet"><div class="wk-boat"><span class="dot"></span><div>This boat<small>you</small></div></div></div>
   </div>
   <details>
     <summary>How boat-to-boat works</summary>
-    <p>No internet or cell service needed. Every phone already has two radios — <b>Bluetooth</b> and <b>Wi-Fi</b> — which can connect two phones directly. The app uses them to carry your voice between boats, iPhone and Android both support this.</p>
-    <p><b>Mesh networking:</b> five boats fishing near each other — your voice hops boat to boat, roughly 80 m per hop, so range grows with every boat that joins:</p>
-    <div class="wk-mesh"><span class="nd">You</span><span class="lk"></span><span class="nd">B2</span><span class="lk"></span><span class="nd">B3</span><span class="lk"></span><span class="nd">B4</span><span class="lk"></span><span class="nd">B5</span></div>
-    <p>Music playing on your boat automatically ducks (lowers) while someone is transmitting, then comes back — the Automatic Music Control feature.</p>
+    <p>This internet version uses encrypted WebRTC audio. Public relays introduce the phones, then voice travels directly between them whenever the networks allow. Internet or cell service is required; no account is needed.</p>
+    <p>Tap <b>Enable walkie audio</b> on each phone and select the same channel. The first transmission asks for microphone permission. Hold <b>Transmit</b> while talking and release it to listen.</p>
+    <p>Music playing on your boat automatically ducks while someone is transmitting, then comes back.</p>
   </details>
   <details>
     <summary>5–10 miles away?</summary>
-    <p>Yes, with additional radio equipment. The app can connect to a compatible marine <b>VHF radio</b> (Icom and others let a smartphone act as a wireless mic). Your phone becomes the microphone and control screen while the marine radio and antenna carry the voice. Integration depends on manufacturer support.</p>
+    <p>Yes, as long as both phones have internet or cell service. Distance does not limit the internet walkie.</p>
+    <p>The planned offline version will need native phone-to-phone networking or compatible marine VHF radio equipment. This internet version does not use Bluetooth mesh or VHF.</p>
   </details>
   <details>
     <summary>Connection indicator</summary>
-    <p>Gold — mesh active, boats can hear you. Grey — no boats in range right now. Open this app on a second device on the same channel to test the mesh.</p>
+    <p>Gold — connected to the internet walkie. Grey — not connected. The boat list shows actual online participants on your selected channel.</p>
+    <p>To test, open Kike World on a second phone, tap Enable walkie audio on both devices, and select the same channel.</p>
   </details>
 </section>
 <nav role="tablist">
@@ -471,44 +472,6 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 <script src="world.js?v=4"></script>
 <script src="app.js?v=24"></script>
 <script src="i18n.js?v=18"></script>
-<script>(function(){
-  if (window.__wkInit) return; window.__wkInit = 1;
-  var ch = 1, boats = {}, duckT = null;
-  var name = (function(){ try { return localStorage.getItem('wk.name') || ''; } catch(e){ return ''; } })();
-  if (!name) { name = 'Boat ' + Math.floor(100 + Math.random()*900); try { localStorage.setItem('wk.name', name); } catch(e){} }
-  var bc = ('BroadcastChannel' in window) ? new BroadcastChannel('kw-walkie') : null;
-  var $ = function(id){ return document.getElementById(id); };
-  var status = $('wkStatus'), conn = $('wkConn'), connTxt = $('wkConnTxt'), fleet = $('wkFleet'), ptt = $('wkPtt');
-  function setStatus(t){ if (status) status.textContent = t; }
-  function setConn(n){ if (!conn) return; conn.classList.toggle('off', !bc); connTxt.textContent = bc ? ('Mesh active — ' + n + ' boat' + (n===1?'':'s') + ' in range') : 'Mesh offline'; }
-  function duck(on){ var a = $('audio'); if (!a) return;
-    if (on) { if (a.__vol == null) a.__vol = a.volume; a.volume = Math.min(a.__vol, 0.12); }
-    else if (a.__vol != null) { a.volume = a.__vol; a.__vol = null; } }
-  function renderFleet(rxName){ if (!fleet) return; fleet.innerHTML = '';
-    var me = document.createElement('div'); me.className = 'wk-boat';
-    me.innerHTML = '<span class="dot"></span><div>' + name + '<small>you</small></div>'; fleet.appendChild(me);
-    Object.keys(boats).forEach(function(b){ if (Date.now() - boats[b] < 6000) {
-      var d = document.createElement('div'); d.className = 'wk-boat' + (b === rxName ? ' rx' : '');
-      d.innerHTML = '<span class="dot"></span><div>' + b + '<small>in range</small></div>'; fleet.appendChild(d); } }); }
-  function beat(){ if (bc) bc.postMessage({k:'hi', n:name, ch:ch}); }
-  setInterval(beat, 2500); beat();
-  setInterval(function(){ var n = Object.keys(boats).filter(function(b){ return Date.now() - boats[b] < 6000; }).length; setConn(n); }, 1500);
-  if (bc) bc.onmessage = function(e){ var m = e.data || {};
-    if (m.ch != null && m.ch !== ch) return;
-    if (m.k === 'hi') { boats[m.n] = Date.now(); renderFleet(); }
-    else if (m.k === 'tx') { boats[m.n] = Date.now(); renderFleet(m.n); duck(true);
-      setStatus('Receiving from ' + m.n + '…'); clearTimeout(duckT);
-      duckT = setTimeout(function(){ duck(false); setStatus('Standby — listen before transmitting'); renderFleet(); }, 1600); } };
-  var chans = $('wkChans');
-  if (chans) chans.addEventListener('click', function(e){ var b = e.target.closest('.wk-ch'); if (!b) return;
-    var xs = chans.querySelectorAll('.wk-ch'); for (var i=0;i<xs.length;i++) xs[i].classList.remove('on');
-    b.classList.add('on'); ch = +b.dataset.ch; setStatus('Channel ' + ch + ' — standby'); });
-  function tx(on){ if (!ptt) return; ptt.classList.toggle('tx', on);
-    if (on) { duck(true); setStatus('Transmitting on channel ' + ch + '…'); if (navigator.vibrate) navigator.vibrate(30);
-      if (bc) bc.postMessage({k:'tx', n:name, ch:ch}); }
-    else { duck(false); setStatus('Standby — listen before transmitting'); } }
-  if (ptt) { ptt.addEventListener('pointerdown', function(e){ e.preventDefault(); tx(true); });
-    ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ ptt.addEventListener(ev, function(){ tx(false); }); }); }
-})();</script>
+<script src="walkie.js?v=1"></script>
 </body>
 </html>
