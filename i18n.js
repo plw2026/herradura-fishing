@@ -212,6 +212,24 @@ const ES = {
   'I have permission to download these videos as MP3s.':'Tengo permiso para descargar estos videos como MP3.',
   'Include these links in the public transfer queue. I have permission to share them.':'Incluya estos enlaces en la cola pública de transferencias. Tengo permiso para compartirlos.',
   'I have permission to publicly share this batch. Publish matching MP3s as they finish.':'Tengo permiso para compartir públicamente este lote. Publique los MP3 coincidentes al terminar.'
+,
+  'Folder connected':'Carpeta conectada','1,000 songs':'1.000 canciones','Mac · Free':'Mac · Gratis',
+  'Paste YouTube links, one per line. Then tap ':'Pegue enlaces de YouTube, uno por línea. Luego toque ',
+  'Open the Mix 2 launcher on your Mac, then choose Connect Mac converter.':'Abra el iniciador de Mix 2 en su Mac y luego elija Conectar convertidor del Mac.',
+  '2. Connect Mac':'2. Conectar Mac','3. Publishing setup':'3. Configuración de publicación',
+  'Songs are matched, downloaded and uploaded automatically. Leave this page and Kike World Music open. Anything that needs your review appears below. Use only music you have permission to share.':'Las canciones se buscan, descargan y suben automáticamente. Deje abiertas esta página y Kike World Music. Todo lo que necesite revisión aparece abajo. Use solo música que tenga permiso para compartir.',
+  'Download Mac launcher for Mix 2':'Descargar iniciador de Mac para Mix 2','Review unsigned script':'Revisar script sin firma',
+  'Failed to fetch':'Error de conexión','Folder restored. Connect your Mac to continue.':'Carpeta restaurada. Conecte su Mac para continuar.',
+  'Open Kike World → Music':'Abrir Kike World → Música',
+  ' on your phone over Wi-Fi. New songs download automatically when automatic music saving is on.':' en su teléfono con Wi-Fi. Las canciones nuevas se descargan automáticamente cuando el guardado automático está activado.',
+  'LIVE':'EN VIVO','HOLD':'MANTENGA','TRANSMIT':'TRANSMITA','you':'usted',
+  'Open the updated Kike World Music.command on your Mac, then connect. Leave it open while converting or publishing through Keychain.':'Abra el Kike World Music.command actualizado en su Mac y conéctelo. Déjelo abierto mientras convierte o publica mediante Keychain.',
+  'Unzip the launcher, review the unsigned script and run only if you trust it. It uses Homebrew audio tools, stays on this Mac and works only while its window is open. Allow the connection when prompted.':'Descomprima el iniciador, revise el script sin firma y ejecútelo solo si confía en él. Usa herramientas de audio de Homebrew, permanece en este Mac y funciona solo mientras su ventana está abierta. Permita la conexión cuando se le solicite.',
+  'Choose My-Sounds-Bridge → songs in Chrome on your Mac. Keep this tab open during transfers.':'Elija My-Sounds-Bridge → songs en Chrome en su Mac. Mantenga esta pestaña abierta durante las transferencias.',
+  'Set this up once for future uploads. Store a dedicated, repository-only token in Mac Keychain. Renew it when it expires.':'Configúrelo una vez para futuras subidas. Guarde un token dedicado solo para este repositorio en Keychain del Mac. Renuévelo cuando venza.',
+  'Connect your Mac before setting up Keychain.':'Conecte su Mac antes de configurar Keychain.',
+  'Create a new fine-grained token with an expiration date for plw2026/herradura-fishing only. Select Contents → Read and write with the required metadata permission. Use Set up on Mac for automatic uploads. Enter the token in the Mac prompt. To stop access, revoke it in GitHub.':'Cree un token nuevo de acceso limitado con vencimiento solo para plw2026/herradura-fishing. Seleccione Contents → Read and write con el permiso de metadatos requerido. Use Configurar en Mac para subidas automáticas. Ingrese el token en el indicador del Mac. Para detener el acceso, revóquelo en GitHub.',
+  'Country':'Country','Electronic':'Electrónica','Latin dance':'Baile latino','Latin pop':'Pop latino','Latin trap':'Trap latino','Regional mexican':'Regional mexicano','Regional mexicano':'Regional mexicano','Southern rap':'Rap sureño'
 
 };
 const DAYS = { Sun: 'Dom', Mon: 'Lun', Tue: 'Mar', Wed: 'Mié', Thu: 'Jue', Fri: 'Vie', Sat: 'Sáb' };
@@ -219,6 +237,7 @@ const MONS = { Jan: 'ene', Feb: 'feb', Mar: 'mar', Apr: 'abr', May: 'may', Jun: 
 const tr = s => ES[s] || s;
 const list = s => s.split(', ').map(tr).join(', ');
 const PAT = [
+  [/^(\d+)–(\d+) of (\d+)$/, m => `${m[1]}–${m[2]} de ${m[3]}`],
   [/^(\d+) queued · (\d+) on Mac only · (\d+) published · (\d+) need review$/, m => `${m[1]} en cola · ${m[2]} solo en Mac · ${m[3]} publicadas · ${m[4]} necesitan revisión`],
   [/^(Saving|Matching) · (\d+) \/ (\d+) · (.*)$/, m => `${m[1]==='Saving'?'Guardando':'Buscando'} · ${m[2]} / ${m[3]} · ${m[4]}`],
   [/^Publishing · (.*)$/, m => `Publicando · ${m[1]}`],
