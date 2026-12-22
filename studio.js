@@ -357,7 +357,7 @@ $('rights').onchange=paintJobs;
 async function macRequest(action,video){
  let res;
  try{res=await fetch('http://127.0.0.1:43188/mp3/v1',{method:'POST',mode:'cors',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(video?1600000:120000),headers:{'Content-Type':'application/json','X-My-Sounds':'1'},body:JSON.stringify({action,video,session:paired,approved:!!video})})}
- catch{throw Error('Open Herradura Music.command and allow local access, then reconnect.')}
+ catch{throw Error('Open Kike World Music.command and allow local access, then reconnect.')}
  if(!res.ok){const err=Error((await res.json().catch(()=>({}))).error||'Mac connection failed.');err.status=res.status;throw err}
  if(action==='setup'||action==='library')return res.json();
  if(action==='connect')return (await res.json()).session;
@@ -404,7 +404,7 @@ async function runJobs(automatic){
     }
     row.state='done';if(row.public)extra.add(row.id);delete row.error;broken=0;
    }catch(e){
-    if([401,403,409,429,503,507].includes(e.status)||e.name==='NotAllowedError'||e.name==='QuotaExceededError'||e.message.startsWith('Open Herradura')){throw e}
+    if([401,403,409,429,503,507].includes(e.status)||e.name==='NotAllowedError'||e.name==='QuotaExceededError'||e.message.startsWith('Open Kike World')){throw e}
     row.state='failed';row.error=e.message;if(e.status!==422&&++broken>=3)throw Error('Three transfers failed. Check your Mac and retry.');
    }
    paintJobs();
@@ -416,5 +416,5 @@ async function runJobs(automatic){
  }catch(e){show('job',e.message,true)}
  finally{running=false;paintJobs()}
 };
-render();paintJobs();void restore();
+render();paintJobs();void restore();if(typeof KikeWorld!=='undefined')KikeWorld.rain();
 })();

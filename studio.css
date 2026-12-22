@@ -51,3 +51,11 @@ footer{text-align:center;padding:0 0 28px} [hidden]{display:none!important}
 #keyLine input{min-width:135px}
 .bottom{margin-top:2px}
 @media(min-width:751px){.left{position:sticky;top:14px}}
+
+:root{--mint:#94ffaf;--line:#acf9bc22;--muted:#a4c2b4;background:#040e09}
+body{background:radial-gradient(ellipse at 12% -15%,#14422a,transparent 55%),#050f0b}
+header{position:relative;isolation:isolate;background:#03120c}header .kwRain{position:absolute;pointer-events:none;inset:0;height:100%;width:100%;z-index:-1;opacity:.36}
+header a.home{font-style:italic;text-transform:uppercase;letter-spacing:-.04em;font-weight:900}
+a.home span{width:42px;height:42px;font-size:0;color:transparent;border-radius:12px;background:url(kw-small.png) center/cover}
+.card,#convert{background:linear-gradient(145deg,#122c20,#071710)}
+button,input,textarea{background:#06160e}button{background:#153924}button.primary{background:linear-gradient(120deg,#bdff82,#4dfca9)}

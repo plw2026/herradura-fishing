@@ -1,0 +1,74 @@
+:root{--ink:#edfff6;--bg:#030e0b;--bg2:#10251d;--green:#61fda2;--sky:#94ffbd;--teal:#4afaa2;--grad:linear-gradient(116deg,#c2ff76,#42ffc2);--mute:#9fbab2;--line:#b7ffdf20;--glass:#04110cf5;--glass2:#0c211cee}
+body{background:radial-gradient(86% 75% at 3% 0,#153e2d75,transparent 76%),#030e0b}
+.kwRain{position:absolute;pointer-events:none;inset:0;width:100%;height:100%;z-index:-1;opacity:.44}
+#lock,header,#deck{isolation:isolate}
+header{overflow:hidden;background:linear-gradient(115deg,#050e0a,#092519 55%,#030b07);border-bottom:1px solid #8dffb227;padding-block:calc(env(safe-area-inset-top) + 7px) 7px}
+header .kwRain{opacity:.41;mask-image:linear-gradient(90deg,#0003,#0002 15%,black 47%,#0001 95%)}
+.kwWord,#lock h1.kwWord,header h1.kwWord{font:950 italic 21px/1 system-ui,"Arial Black",sans-serif;letter-spacing:-.055em;text-transform:uppercase;white-space:nowrap;color:white;text-shadow:0 3px 13px #020b05}
+.kwWord em{color:#8cff94;font:inherit;letter-spacing:-.048em}
+header h1.kwWord{gap:5px;display:flex}
+header h1.kwWord:before{display:block;content:"";width:43px;height:43px;border-radius:13px;background:#03170e url("kw-small.png") center/cover;mask:none;-webkit-mask:none;box-shadow:0 0 0 1px #89ffae33,0 3px 24px #53ee881a;margin-right:5px}
+header #langBtn,header .pill{background:#08160ee6!important;color:#c2ddcf}
+#lock{background:radial-gradient(ellipse at 50% 25%,#144728,#010905 75%);overflow-y:auto;gap:clamp(9px,2.4dvh,21px)}
+#lock .kwRain{opacity:.57;mask-image:radial-gradient(ellipse at center,#0002,black)}
+#lock .logo{flex:none;width:min(42vw,20dvh,193px);height:min(42vw,20dvh,193px);border-radius:23%;background:transparent;box-shadow:0 8px 50px #59ff792b}
+#lock .logo img{display:block;width:100%;border-radius:inherit}
+#lock h1.kwWord{font-size:clamp(28px,8vw,40px);text-shadow:0 5px 26px #46ff8147}
+#lock p{margin:0;color:#acc9bd;font-size:14px}
+#pinDots{height:12px}#pinDots i{width:12px;height:12px}
+#pinPad{grid-template-columns:repeat(3,clamp(54px,8.7dvh,74px));gap:clamp(9px,1.7dvh,16px)}
+#pinPad button{width:clamp(54px,8.7dvh,74px);height:clamp(54px,8.7dvh,74px);background:#143123a6;border-color:#72f79940;font-size:26px}
+#pinMsg:empty{display:none}
+nav{background:#040f0bf7}
+nav button{color:#94ada4}
+nav button[aria-selected=true]{color:#94ffae;background:linear-gradient(#50ef7c20,#50ef7c05)}
+.card,.ocean-card{background:linear-gradient(145deg,#122a22,#091b15);border-color:var(--line)}
+#v-music.view{background:radial-gradient(80% 75% at 12% 0,#1234258c,transparent 90%),#050f0c;scrollbar-color:#26583b transparent}
+#deck{background:radial-gradient(95% 60% at 50% 25%,#0b5229,#071a11 75%,#07150f);box-shadow:0 18px 60px #01040285,inset 0 1px #baffc319;border-color:#89f9a928}
+#deck:before{display:none}
+#deck .kwRain{opacity:.55;mask-image:linear-gradient(#0004,#000 25%,#000b 53%,transparent 78%)}
+#deck .ribbon{color:#a6ffc1}
+#deck .ribbon small,#deck .timers,#trackArtist{color:#a9c8ba}
+#deck #toggleSong{color:#031b0c;box-shadow:0 0 35px #50fc7926}
+#deck button[aria-pressed=true],#getMusic{color:#8effad}
+#deck #vinyl{display:block;transform:none;background:#01120b;box-shadow:0 0 0 1px #8fff8924,0 22px 50px #01150e80;border-radius:20px}
+#vinyl img{width:100%;height:100%;display:block;object-fit:cover}
+#vinyl .kwWord{position:absolute;right:0;left:0;bottom:0;text-align:center;font-size:clamp(19px,2.3vw,30px);padding:22% 0 5%;background:linear-gradient(transparent,#040b07f7);text-shadow:0 2px 5px black}
+.kwGlint{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 7% 4% at 34% 36%,#edffb0 2%,#aaff0099 38%,transparent 90%),radial-gradient(ellipse 7% 4% at 66% 36%,#edffb0 2%,#aaff0099 38%,transparent 90%);mix-blend-mode:screen;animation:kwLight 4s ease-in-out infinite;opacity:.3}
+@keyframes kwLight{0%,85%,100%{opacity:.1}50%{opacity:.8}}
+#studioLink{color:#04250f;background:var(--grad)}
+#musicMenu .options{background:#0c2219}
+#deviceSummary,#browse #songs .rowPlay .artName{color:#a6beb6}
+#browse #songs .rowPlay .how.saved,#browse #songs .playing .rowPlay b{color:#8affb3}
+#browse .searchArea{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,32%);align-items:center;gap:9px;margin:13px 0 9px}
+#browse .searchArea #findTitle{margin:0;background-color:#e4fff407}
+#genres{border-radius:14px;border:1px solid #94ffb82e;height:46px;min-width:0;width:100%;color:#caffdc;font-weight:600;cursor:pointer;padding:0 9px;background:#0b2218;font-size:14px;text-overflow:ellipsis}
+#trackFilters button[aria-pressed=true]{background:#dbffe7;color:#0a2419}
+#browse #songs .playing .rowPlay{background:#69ff9112}
+#kwStorage{margin-bottom:12px}
+#kwStorage summary{min-height:39px;cursor:pointer;color:#b0fbcc;font-size:16px;font-weight:620}
+#clearMusic{font-size:13px}
+#browse .people{flex-wrap:wrap}
+#browse .people button{min-width:78px}
+.people button span:last-child{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#browse .people button span:last-child{max-width:calc(100% - 33px)}
+.addListener{display:flex;align-items:center;gap:7px;margin:14px 0}
+.addListener input{min-width:0;flex:1;padding:10px;border-radius:12px;font-size:16px;min-height:44px}
+.addListener button{color:#9dffbf;font-size:13px;padding:7px 10px;flex-shrink:0}
+#musicMenu .options{max-height:min(54dvh,540px);overflow:auto}
+#who .ava{box-shadow:0 0 0 1px #9bffa451}
+@media(max-width:740px){
+ header h1.kwWord{font-size:18px}
+ header h1.kwWord:before{width:38px;height:38px;border-radius:11px}
+ #deck{background:linear-gradient(110deg,#0e301d,#061b11 77%);box-shadow:0 9px 24px #030b0766}
+ #deck .kwRain{opacity:.38;mask-image:linear-gradient(90deg,black,#0002 46%,black)}
+ #deck #vinyl{border-radius:11px}
+ #vinyl .kwWord{display:none}
+ #browse .searchArea{gap:7px;margin-top:10px;grid-template-columns:minmax(0,1fr) 36%}
+ #browse .searchArea #findTitle{padding-left:36px;background-position:10px center;font-size:16px}
+ #genres{padding:0 6px;font-size:12px}
+}
+@media(max-width:435px){#netpill{display:none}header h1.kwWord{font-size:19px}}
+@media(max-width:350px){header h1.kwWord{font-size:15px}header h1.kwWord:before{height:31px;width:31px}}
+@media(max-height:550px){#lock{justify-content:flex-start}#lock .logo{width:65px;height:65px}}
+@media(prefers-reduced-motion:reduce){.kwGlint{animation:none}}

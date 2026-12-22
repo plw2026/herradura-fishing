@@ -1,4 +1,4 @@
-/* Herradura Fishing — offline fishing helper. Plain script, no build step. */
+/* Kike World — offline fishing helper. Plain script, no build step. */
 {
 'use strict';
 
@@ -1061,6 +1061,33 @@ $('addSongs').onchange = async e => {
 /* Public folder, one validated offline copy per device, private imports per profile. */
 const tr = (en, es) => document.documentElement.lang === 'es' ? es : en;
 const profiles = {kike:'Kike', captain:'Captain', ana:'Ana'};
+const userEntries=()=>Object.entries(LS.get('kw.listeners',{})||{}).filter(([k,n])=>/^u[a-f0-9]{16}$/.test(k)&&typeof n==='string'&&n.length<=64&&n.trim());
+for(const [k,n] of userEntries())profiles[k]=n;
+function createListener(input,where){
+ const n=input.value.normalize('NFC').replace(/[\x00-\x1f\x7f]/g,'').trim().replace(/\s+/g,' ');
+ if(!n||n.length>32||importing){input.focus();return}
+ const storeNames=Object.fromEntries(userEntries());
+ const all={...profiles,...storeNames};
+ let id=Object.keys(all).find(k=>all[k].toLowerCase()===n.toLowerCase());
+ if(!id){
+  id='u'+[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  storeNames[id]=n;
+  try{localStorage.setItem('kw.listeners',JSON.stringify(storeNames))}catch{toast(tr('No space to save your name.','Sin espacio para guardar el nombre.'));return}
+ }
+ Object.assign(profiles,storeNames);
+ input.value='';useProfile(id);$('musicMenu').open=false;
+ if(where==='settings')selectView('music');
+ toast(tr('Listening as ','Perfil activo · ')+profileName());
+}
+function addProfileTools(){
+ for(const [node,where] of [[$('profileCard'),'settings'],[$('musicMenu').querySelector('.options'),'music']]){
+  const f=document.createElement('form');f.className='addListener';
+  f.innerHTML='<input type="text" autocomplete="off" maxlength="32" required><button type="submit"></button>';
+  node.querySelector('.people').after(f);
+  f.onsubmit=e=>{e.preventDefault();createListener(f.querySelector('input'),where)};
+ }
+}
+
 if (!Object.hasOwn(profiles, plist)) plist = 'captain';
 const apiRoot = 'https://api.github.com/repos/plw2026/herradura-fishing';
 const catalogKey = 'ff.songIndex.v1';
@@ -1120,7 +1147,48 @@ const fileTrack=s=>{
   if(k.includes('losdiablos')&&k.includes('anuelaa'))return boatTracks[82].video;
   return trackKeys.get(k)||null;
 };
-let filterMode='all',searchFor='',libraryWarning='';
+let filterMode='all',searchFor='',libraryWarning='',genreChoice='all';
+const starList=()=>{
+ const v=LS.get('ff.favorites.'+plist,[]);
+ return new Set(Array.isArray(v)?v:[]);
+};
+function filteredTracks(){
+ const q=titleKey(searchFor),stars=starList();
+ return tracksNow().filter(r=>{
+  if(genreChoice!=='all'&&String(KikeWorld.genre(r.track))!==genreChoice)return false;
+  if(filterMode==='saved'&&!r.song||filterMode==='online'&&r.song||filterMode==='stars'&&!stars.has(r.key))return false;
+  return !q||titleKey(r.track.label).includes(q)||String(r.track.order)===q;
+ });
+}
+function activeQueue(item){
+ const all=filteredTracks(),available=all.filter(r=>r.song||!OFF()&&(r.remote||r.track.video));
+ if(item&&!available.some(r=>r.key===item.key))return [item];
+ // Keep MP3 playback continuous. A video-only entry opens only when chosen.
+ const list=available.filter(r=>r.song||r.remote||r.key===item?.key);
+ return list.length?list:available;
+}
+function markFavorite(){
+ const t=selected||firstAvailable();if(!t)return;
+ const stars=starList();if(stars.has(t.key))stars.delete(t.key);else stars.add(t.key);
+ LS.set('ff.favorites.'+plist,[...stars]);renderSongs();
+}
+function miniControls(){
+ const mini=newEl('div','miniControls');
+ mini.innerHTML='<button id="miniTitle"></button><button id="miniPlay"></button><button id="miniNext"></button>';
+ document.querySelector('header').prepend(mini);
+ $('miniTitle').onclick=()=>selectView('music');
+ $('miniPlay').onclick=togglePlay;$('miniNext').onclick=()=>step(1);
+ $('favoriteSong').onclick=markFavorite;
+}
+function updateMini(){
+ const mini=$('miniControls');if(!mini)return;
+ mini.hidden=musicView.classList.contains('show')||!selected||source!=='file';
+ if(mini.hidden)return;
+ $('miniTitle').textContent=selected.track.title;
+ $('miniTitle').title=selected.track.label;
+ buttonIcon('miniPlay',started?'pause':'play',started?tr('Pause','Pausa'):tr('Play','Reproducir'));
+ buttonIcon('miniNext','next',tr('Next song','Siguiente'));
+}
 const taggedTrack=name=>name?.match(/\[([\w-]{11})\]$/)?.[1];
 function libraryTrack(s,order){
  const video=taggedTrack(s.name);
@@ -1147,7 +1215,8 @@ function musicRows(){
   if(row&&sameAudioFile(r,songs[row.idx]))return;
   rows.push({track:libraryTrack(r,rows.length+1),idx});
  });
- return [...rows.filter(r=>r.remote?.media&&!boatTracks.includes(r.track)),...rows.filter(r=>!r.remote?.media||boatTracks.includes(r.track))].map((r,i)=>({...r,track:{...r.track,order:i+1}}));
+ const newer=r=>r.remote?.media&&!boatTracks.includes(r.track);
+ return [...rows.filter(newer),...rows.filter(r=>!newer(r)&&(r.remote||r.idx>=0)),...rows.filter(r=>!r.remote&&r.idx<0)].map((r,i)=>({...r,track:{...r.track,order:i+1}}));
 }
 function playlistCounts(){
   const rows=musicRows();
@@ -1161,11 +1230,16 @@ function playlistLine(){
     (pending?' · '+pending+tr(' pending',' pendientes'):'');
 }
 function renderSongs(){
-  const q=titleKey(searchFor);
-  const list=musicRows().filter(({track,idx,remote})=>{
-    if(filterMode==='saved'&&idx<0 || filterMode==='online'&&idx>=0)return false;
-    return !q||titleKey(track.label).includes(q)||String(track.order)===q;
-  }).map(entryFor);
+  const list=filteredTracks(),stars=starList();
+  const genres=$('genres');
+  if(genres){
+   const counts=KikeWorld.groupNames.map(()=>0);
+   for(const row of musicRows())counts[KikeWorld.genre(row.track)]++;
+   const gTitle=tr('All genres','Todos los géneros');
+   const genreMarkup='<option value="all">'+gTitle+'</option>'+counts.map((n,i)=>n||genreChoice===String(i)?'<option value="'+i+'">'+KikeWorld.label(i,document.documentElement.lang==='es')+' · '+n+'</option>':'').join('');
+   if(genres.dataset.last!==genreMarkup){genres.innerHTML=genreMarkup;genres.dataset.last=genreMarkup;genres.value=genreChoice}
+   genres.setAttribute('aria-label',tr('Genre','Género'));
+  }
   $('songs').innerHTML=list.map((row,i)=>{
     const {track:t,song,key}=row;
     const active=started&&selected?.key===key;
@@ -1173,11 +1247,11 @@ function renderSongs(){
     const ready=!!song||!!(row.remote||t.video)&&!OFF();
     const hue=(t.order||i)*137.5%360;
     return '<li class="trackRow'+(active?' playing':'')+'"><button class="rowPlay" data-mix="'+i+'" data-play-key="'+esc(key)+'" aria-label="'+tr('Play ','Reproducir ')+esc(t.label)+'" '+(!ready?'disabled':'')+'>'+
-      '<span class="thumb" aria-hidden="true" style="--h:'+hue+';--sun:'+ (28+(i*13)%45)+'%"></span>'+
+      '<span class="thumb'+(stars.has(key)?' liked':'')+'" aria-hidden="true" style="--h:'+hue+';--sun:'+ (28+(i*13)%45)+'%"></span>'+
       '<span class="t"><b>'+esc(t.title)+'</b><span class="artName">'+esc(t.artist||profileName())+'</span></span>'+
       '<span class="how '+(song?'saved':'')+'">'+st+' '+(ready?glyph(active?'pause':'play'):'')+'</span></button>'+
       (song&&!isSharedTrack(song)?'<button data-x="'+i+'" aria-label="'+tr('Remove','Quitar')+' '+esc(t.title)+'">×</button>':'')+'</li>';
-  }).join('')||'<li class="mute">'+tr('No matches. Try All or change your search.','Sin coincidencias. Pruebe Todas o cambie la búsqueda.')+'</li>';
+  }).join('')||'<li class="mute">'+(filterMode==='stars'?tr('Tap the heart on the player to save a favorite.','Toca el corazón en el reproductor para guardar una favorita.'):tr('No matches. Try All or change your search.','Sin coincidencias. Pruebe Todas o cambie la búsqueda.'))+'</li>';
   $('songs').querySelectorAll('[data-mix]').forEach(b=>b.onclick=()=>chooseItem(list[+b.dataset.mix]));
   $('songs').querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{
     const row=list[+b.dataset.x];if(selected?.key===row.key)closeMix();
@@ -1191,7 +1265,7 @@ function updateTrackLabels(){
   const input=$('findTitle');if(!input)return;
   input.placeholder=tr('Search by song or artist','Buscar canción o artista');
   input.setAttribute('aria-label',input.placeholder);
-  for(const [key,en,es] of [['all','All','Todas'],['saved','Offline','Sin conexión'],['online','Not saved','Sin guardar']]){
+  for(const [key,en,es] of [['all','All','Todas'],['saved','Offline','Sin conexión'],['stars','Favorites','Favoritas'],['online','Not saved','Sin guardar']]){
     const button=$('show_'+key);
     button.textContent=tr(en,es);
     button.setAttribute('aria-pressed',String(filterMode===key));
@@ -1324,6 +1398,7 @@ async function shAudio(s) {
 let lineup=[],atSong=-1,selected=null,source='',repeat=LS.get('ff.repeat','all'),muted=false,doingSeek=false;
 let videoPlayer=null,videoFrame=0,playerLoader=null,started=false;
 const mixIcons={
+ star:'<path stroke="currentColor" stroke-width="1.7" d="M12 20.8 3.9 13a6.1 6.1 0 1 1 8.1-9 6.1 6.1 0 1 1 8.1 9Z"/>',
  play:'<path fill="currentColor" d="M7 4v16l13-8z"/>',pause:'<path fill="currentColor" d="M6 5h4v14H6zM15 5h4v14h-4z"/>',
  prev:'<path d="M5 5v14"/><path fill="currentColor" d="M19 5v14L8 12z"/>',
  next:'<path d="M19 5v14"/><path fill="currentColor" d="M5 5v14l11-7z"/>',
@@ -1338,13 +1413,11 @@ const fmtT=x=>{const s=Math.max(0,Math.floor(x||0));return Math.floor(s/60)+':'+
 const entryFor=r=>({track:r.track,remote:r.remote,song:r.idx>=0?songs[r.idx]:null,key:r.track.video||songs[r.idx]?.id||r.track.label});
 const tracksNow=()=>musicRows().map(entryFor);
 function firstAvailable(){
-  const all=tracksNow();
-  return all.find(x=>x.song)||all[0];
+  const all=filteredTracks();
+  return all.find(x=>x.song)||all[0]||tracksNow().find(x=>x.song)||tracksNow()[0];
 }
 function artMarkup(){
- return '<svg viewBox="0 0 360 360" aria-hidden="true"><defs><linearGradient id="sunset" x2="0" y2="1"><stop stop-color="#0a3751"/><stop offset=".48" stop-color="#438d97"/><stop offset=".71" stop-color="#e39b6b"/><stop offset="1" stop-color="#fad999"/></linearGradient><linearGradient id="ocean" x2=".25" y2="1"><stop stop-color="#227a85"/><stop offset="1" stop-color="#052235"/></linearGradient><clipPath id="circleSun"><circle cx="225" cy="154" r="76"/></clipPath></defs><rect width="360" height="360" fill="url(#sunset)"/><circle cx="225" cy="154" r="76" fill="#ffdb98"/><path d="M0 186l53-26 24 3 39 15 19-5 70 23 30 1 37-21 16 3 41-23 31-6v97H0" fill="#22505e"/><path d="M0 163l27 14 19 16 29 1 18 14 48 2 22 15H0M360 162l-36 17-9 17-39 4-19 22h103" fill="#123947"/><path d="M0 210q110-5 212 0t148 0v150H0" fill="url(#ocean)"/>'+
- Array.from({length:43},(_,i)=>'<path d="M'+(202+Math.sin(i*17)*(18+i*.8))+' '+(213+i*2.8)+'l'+(10+(i%11)*4)+' 0" stroke="#ffd186" stroke-width="'+(i%3+.5)+'" opacity="'+(.72-i*.014)+'"/>').join('')+
- '<path d="M0 252Q76 214 188 274T360 255V360H0" fill="#18616f" opacity=".86"/><path d="M0 275Q93 329 201 269T360 274V360H0" fill="#103d52"/><path d="M0 306Q121 269 228 314T360 301V360H0" fill="#082838"/><g fill="none" stroke="#c2fcea" opacity=".55"><path d="M0 250Q76 212 188 272T360 253"/><path d="M0 303Q121 266 228 311T360 298"/></g><path d="M69 118q7-4 13 5 8-6 15-3m-50 26q5-4 10 2 5-3 12-2" fill="none" stroke="#112c3e" stroke-width="2"/><g font-family="system-ui" fill="white"><text x="25" y="38" font-size="11" letter-spacing="4">HERRADURA</text><text x="24" y="329" font-size="19" font-weight="800" letter-spacing="3">PACÍFICO</text><text x="330" y="327" text-anchor="end" font-size="10" letter-spacing="1">COSTA RICA</text></g></svg>';
+ return '<img src="kw-jaguar.webp" alt="Kike World"><span class="kwGlint"></span><div class="kwWord" aria-hidden="true">KIKE <em>WORLD</em></div>';
 }
 function buttonIcon(id,icon,label,on){
  const b=$(id);
@@ -1353,6 +1426,7 @@ function buttonIcon(id,icon,label,on){
  if(on!==undefined)b.setAttribute('aria-pressed',String(!!on));
 }
 function playerLabels(){
+ updateMini();
  if(!$('deck'))return;
  const item=selected||firstAvailable();
  if(!item)return;
@@ -1366,13 +1440,21 @@ function playerLabels(){
  buttonIcon('toggleSong',started?'pause':'play',started?tr('Pause','Pausa'):tr('Play','Reproducir'));
  buttonIcon('prevSong','prev',tr('Previous song','Anterior'));
  buttonIcon('nextSong','next',tr('Next song','Siguiente'));
+ const liked=starList().has(item.key);
+ buttonIcon('favoriteSong','star',liked?tr('Remove from favorites','Quitar de favoritas'):tr('Add to favorites','Agregar a favoritas'),liked);
  buttonIcon('muteSong',muted?'silent':'mute',muted?tr('Unmute','Activar sonido'):tr('Mute','Silenciar'),muted);
  buttonIcon('mixShuffle','shuffle',tr('Shuffle','Aleatorio'),shuffle);
  buttonIcon('mixRepeat',repeat==='one'?'one':'repeat',tr('Repeat ','Repetir ')+repeat,repeat!=='off');
 }
 function updateState(on) {
  started=on;$('deck').classList.toggle('isPlaying',on);playerLabels();
- document.querySelectorAll('#songs [data-play-key]').forEach(b=>b.closest('li').classList.toggle('playing',on&&b.dataset.playKey===selected?.key));
+ document.querySelectorAll('#songs [data-play-key]').forEach(b=>{
+  const active=on&&b.dataset.playKey===selected?.key;
+  const changed=b.closest('li').classList.contains('playing')!==active;if(!changed)return;
+  b.closest('li').classList.toggle('playing',active);
+  const icon=b.querySelector('.how svg');
+  if(icon)icon.innerHTML=mixIcons[active?'pause':'play'];
+ });
  if(source==='file'&&'mediaSession' in navigator)try{navigator.mediaSession.playbackState=on?'playing':'paused';}catch{}
 }
 function clockValues(){
@@ -1458,32 +1540,33 @@ function startItem(item){
  if(!item.song)musicView.scrollTop=0;
  if(item.song){
    source='file';curURL=URL.createObjectURL(item.song.blob);audio.src=curURL;audio.muted=muted;
-   if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:item.track.title,artist:item.track.artist||profileName(),album:'Herradura Fishing'});}catch{}
+   if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:item.track.title,artist:item.track.artist||profileName(),album:'Kike World',artwork:[{src:'icon-512.png?v=kw1',sizes:'512x512',type:'image/png'}]});}catch{}
    audio.play().catch(()=>{if(source==='file'&&selected===item)hint('Tap Play or add a compatible recording.','Toque Reproducir o agregue un archivo compatible.');});
  }else{source='video';void embed(item);}
 }
 function chooseItem(item){
  if(selected?.key===item.key&&source&&(source==='file'||!item.song)){if(source==='video')musicView.scrollTop=0;togglePlay();return;}
- lineup=tracksNow().filter(x=>x.song||((x.remote||x.track.video)&&!OFF()&&filterMode!=='saved'));
- if(filterMode==='online')lineup=lineup.filter(x=>!x.song);
+ lineup=activeQueue(item);
  atSong=lineup.findIndex(x=>x.key===item.key);
  if(atSong>=0)startItem(lineup[atSong]);
 }
 function togglePlay(){
  if(started){pauseMix();return;}
- if(!selected||!source){const chosen=selected||firstAvailable();if(chosen){if(chosen.song&&filterMode==='online')filterMode='all';chooseItem(chosen);}return;}
+ if(!selected||!source){const chosen=selected||firstAvailable();if(chosen){if(chosen.song&&filterMode==='online'){filterMode='all';updateTrackLabels();renderSongs()}chooseItem(chosen);}return;}
  if(source==='file'){audio.play().catch(()=>hint('Audio unavailable.','Audio no disponible.'));return;}
  if(videoPlayer?.playVideo)videoPlayer.playVideo();else startItem(selected);
 }
 function step(dir,auto=false){
   if(!lineup.length){
-    lineup=tracksNow().filter(x=>x.song||(x.remote||x.track.video)&&!OFF()&&filterMode!=='saved');
+    lineup=activeQueue();
     if(!lineup.length)return;
-    atSong=Math.max(0,lineup.findIndex(x=>x.song));
+    atSong=selected?lineup.findIndex(x=>x.key===selected.key):Math.max(0,lineup.findIndex(x=>x.song));if(atSong===-1&&dir<0)atSong=0;
   }
- if(auto&&repeat==='one'){startItem(lineup[atSong]);return;}
+ if(auto&&repeat==='one'){startItem(selected||lineup[atSong]);return;}
  let next=atSong;
- const options=lineup.map((x,i)=>x.song||!OFF()&&(x.remote||x.track.video)?i:-1).filter(i=>i>=0);
+ const current=new Map(tracksNow().map(x=>[x.key,x]));
+ lineup=lineup.map(x=>current.get(x.key)||x);
+ const options=lineup.map((x,i)=>x.song||!OFF()&&(x.remote||!auto&&x.track.video)?i:-1).filter(i=>i>=0);
  if(!options.length){pauseMix();return;}
  if(shuffle&&options.length>1){const pool=options.filter(i=>i!==atSong);next=pool[Math.floor(Math.random()*pool.length)];}
  else for(let n=0;n<lineup.length;n++){
@@ -1495,9 +1578,62 @@ function step(dir,auto=false){
  atSong=next;startItem(latest||upcoming);
 }
 const autoEnabled=()=>LS.get('ff.music.enabled',!!LS.get('ff.pack.last',null)||deviceSongs.some(isSharedTrack));
+function storageControls(){
+ const block=newEl('details','kwStorage');
+ block.innerHTML='<summary id="kwStorageName"></summary><p class="small mute" id="cacheCount"></p><button id="clearMusic"></button><p class="small" id="cacheResult" role="status"></p>';
+ $('profileCard').after(block);block.className='card';
+ const candidates=()=>{
+  const index=new Map(shared.map(s=>[s.file,s]));
+  return deviceSongs.filter(r=>r.list==='device'&&r.id==='device:'+r.sharedFile&&index.has(r.sharedFile)&&r.sharedSHA&&shMatch(r,index.get(r.sharedFile)));
+ };
+ const stats=()=>{
+  const copies=candidates(),size=copies.reduce((n,r)=>n+r.size,0);
+  const first=Math.min(...copies.map(r=>r.at));
+  $('kwStorageName').textContent=tr('Offline music storage','Espacio de música sin conexión');
+  $('cacheCount').textContent=copies.length+tr(' downloaded copies',' copias descargadas')+' · '+Math.round(size/1048576)+' MB'+(Number.isFinite(first)?tr(' · Oldest copy ',' · Primera copia ')+new Date(first).toLocaleString():'');
+  $('clearMusic').textContent=tr('Remove downloaded copies from this browser','Quitar copias descargadas de este navegador');
+  $('clearMusic').disabled=dlRunning||shBusy||importing||!copies.length;
+ };
+ block.ontoggle=stats;stats();
+ $('clearMusic').onclick=async()=>{
+  if(dlRunning||shBusy||importing||OFF()||fetchingSongs.size)return;
+  $('clearMusic').disabled=true;
+  try{
+   const copies=candidates(),index=new Map(copies.map(r=>[r.id,r]));
+   if(!copies.length||!await loadShared(true)||shBusy||dlRunning||importing)throw Error('check');
+   const remote=new Map(shared.map(s=>[s.file,s]));
+   if(!copies.every(r=>remote.has(r.sharedFile)&&shMatch(r,remote.get(r.sharedFile))))throw Error('changed');
+   if(!confirm(tr('Remove '+copies.length+' shared MP3 copies from this browser and turn off automatic saving here? Originals, maps, personal files and other devices are unchanged.','¿Quitar '+copies.length+' copias de música compartida y pausar el guardado automático en este navegador? Tus archivos, mapas y otros dispositivos se conservan.')))return;
+   LS.set('ff.music.enabled',false);closeMix();lineup=[];atSong=-1;
+   const database=await db();
+   let removed=0;
+   await new Promise((ok,bad)=>{
+    const tx=database.transaction('songs','readwrite'),st=tx.objectStore('songs');
+    tx.oncomplete=ok;tx.onabort=tx.onerror=()=>bad(tx.error);
+    const cur=st.openCursor();
+    cur.onsuccess=()=>{
+     const ptr=cur.result;if(!ptr)return;
+     const r=ptr.value,saved=index.get(r.id);
+     if(saved&&r.list==='device'&&r.sharedFile===saved.sharedFile&&r.sharedSHA===saved.sharedSHA&&r.at===saved.at&&r.size===saved.size){
+      ptr.delete();removed++;
+     }
+     ptr.continue();
+    };
+   });
+   deviceSongs=[];songs=[];await loadSongs();
+   $('cacheResult').textContent=removed+tr(' offline copies removed. Automatic saving is off on this device.',' copias eliminadas. Guardado automático desactivado aquí.');
+  }catch{$('cacheResult').textContent=tr('Could not confirm the published library. Retry when online.','No se pudo comprobar la biblioteca. Inténtalo de nuevo con conexión.')}
+  finally{stats()}
+ };
+}
+
 function libraryTools(){
  const panel=newEl('div','libraryTools');
  panel.innerHTML='<div class="syncTop"><span id="deviceSummary"></span><button id="getMusic"></button></div><progress id="deviceProgress" max="100" value="0"></progress><p id="musicFeedback" role="status"></p>';
+ const genres=newEl('select','genres');
+ const search=newEl('div','searchArea');
+ $('findTitle').before(search);search.append($('findTitle'),genres);
+ genres.onchange=()=>{genreChoice=genres.value;lineup=[];atSong=-1;renderSongs();musicView.scrollTop=0};
  const menu=newEl('details','musicMenu');
  menu.innerHTML='<summary id="moreMusic"></summary><div class="options"><label class="autoLabel"><input type="checkbox" id="autoMusic"><span id="autoName"></span></label><p id="autoHint"></p><div id="localTools"></div></div>';
  const studioLink=newEl('a','studioLink');studioLink.href='studio.html';studioLink.target='_blank';studioLink.rel='noopener';
@@ -1545,7 +1681,7 @@ function paintTools(){
  $('moreMusic').textContent=tr('Options','Opciones');
  $('autoMusic').checked=autoEnabled();
  $('autoName').textContent=tr('Automatically save new MP3s','Guardar los nuevos MP3 automáticamente');
- $('autoHint').textContent=tr('Keep Herradura open on Wi-Fi. Downloads can use mobile data. Personal files stay on this device.','Mantén Herradura abierta con wifi. Las descargas pueden usar datos móviles. Tus archivos privados se quedan aquí.');
+ $('autoHint').textContent=tr('Keep Kike World open on Wi-Fi. Downloads can use mobile data. Personal files stay on this device.','Mantén Kike World abierta con wifi. Las descargas pueden usar datos móviles. Tus archivos privados se quedan aquí.');
  $('addSongs').closest('label').firstChild.nodeValue=tr('Add private files','Agregar archivos privados');
 }
 const fetchingSongs=new Map();
@@ -1582,7 +1718,7 @@ async function playRemote(item){
 function mountDeck(){
  const studio=newEl('div','studio'),deck=newEl('div','deck'),list=newEl('div','browse');
  const add=$('addSongs').closest('label'),person=musicView.querySelector('.people');
- deck.innerHTML='<div class="ribbon"><span id="mixSource"></span><small id="mixNo"></small></div><div id="artWrap"><div id="vinyl">'+artMarkup()+'</div><div id="ytBox" hidden></div></div><div class="trackHead"><div id="mixMeta"><b id="trackName"></b><span id="trackArtist"></span></div><button id="muteSong"></button></div><div><input type="range" min="0" max="1000" step="1" value="0" id="mixRange"><div class="timers"><span id="mixNow">0:00</span><span id="mixEnd">0:00</span></div></div><div class="mixcontrols"><button id="mixShuffle"></button><button id="prevSong"></button><button id="toggleSong"></button><button id="nextSong"></button><button id="mixRepeat"></button></div><p id="mixHint" role="status"></p>';
+ deck.innerHTML='<canvas class="kwRain" aria-hidden="true"></canvas><div class="ribbon"><span id="mixSource"></span><small id="mixNo"></small></div><div id="artWrap"><div id="vinyl">'+artMarkup()+'</div><div id="ytBox" hidden></div></div><div class="trackHead"><div id="mixMeta"><b id="trackName"></b><span id="trackArtist"></span></div><button id="favoriteSong"></button><button id="muteSong"></button></div><div><input type="range" min="0" max="1000" step="1" value="0" id="mixRange"><div class="timers"><span id="mixNow">0:00</span><span id="mixEnd">0:00</span></div></div><div class="mixcontrols"><button id="mixShuffle"></button><button id="prevSong"></button><button id="toggleSong"></button><button id="nextSong"></button><button id="mixRepeat"></button></div><p id="mixHint" role="status"></p>';
  const bar=newEl('div','catalogBar','catalogBar');bar.innerHTML='<strong id="libraryName"></strong>';
  bar.append(add,$('toSettings'));
  list.append(bar,person,$('musicUse'),$('musicProg'),$('songMissing'),$('findTitle'),$('trackFilters'),$('songs'));
@@ -1616,6 +1752,7 @@ function selectView(v) {
   if(v!=='music'&&source==='video')pauseMix();
 
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('show', s.id === 'v-' + v));
+  updateMini();
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
   if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 30);
   if (v === 'fish') renderFish();
@@ -1852,8 +1989,25 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible,l
 @media(prefers-reduced-motion:reduce){#deck *,#deck *:before{animation:none!important;transition:none!important}}
 header h1:before{display:block;background:var(--grad);border-radius:0;box-shadow:none;-webkit-mask:url("data:image/svg+xml,%3Csvg width='36' height='36' viewBox='0 0 36 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M17 2v17L4 21zM20 6l11 14-11-1zM2 24h32l-6 5H8zM1 33q4-3 8-1t9 0 9 0 8 0v3H1z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg width='36' height='36' viewBox='0 0 36 36' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M17 2v17L4 21zM20 6l11 14-11-1zM2 24h32l-6 5H8zM1 33q4-3 8-1t9 0 9 0 8 0v3H1z'/%3E%3C/svg%3E") center/contain no-repeat}
 @media(max-width:400px){header h1:before{display:none}}
+#deck #favoriteSong[aria-pressed=true] svg{fill:#ffb095;color:#ffb095}
+#deck .trackHead{gap:3px}
+#browse .thumb.liked{outline:2px solid #ffb095;outline-offset:1px}
+#miniControls{display:flex;align-items:center;gap:5px;min-width:0;flex:1}
+#miniControls button{display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 9px;border:0;background:transparent;color:var(--teal)}
+#miniControls button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-width:1.6}
+#miniControls #miniTitle{display:block;padding:0 4px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px}
+#miniControls #miniTitle:before{content:"♫";margin-right:9px}
+header:has(#miniControls:not([hidden])) h1{display:none}
+@media(max-width:740px){
+ #deck .trackHead button{min-width:34px}
+ #deck .trackHead button svg{width:20px}
+ #browse #trackFilters{gap:4px;justify-content:space-between}
+ #trackFilters button{flex:auto;font-size:12px;padding:4px 9px}
+}
+@media(max-width:390px){#trackFilters button{font-size:11px;padding:3px 6px}}
+@media(max-width:355px){#deck #muteSong{display:none}#trackFilters button{font-size:10px;padding:4px}}
 `;
-document.head.appendChild(localStyles);
+document.head.appendChild(localStyles);document.head.appendChild($('worldStyle'));
 const newEl=(tag,id,cls)=>{const el=document.createElement(tag);el.id=id;if(cls)el.className=cls;return el;};
 const waterView=newEl('section','v-water','view');
 $('v-map').after(waterView);
@@ -1867,10 +2021,14 @@ document.querySelector('header').appendChild(avatarButton);
 const photos=LS.get('ff.profile.photos',{})||{};
 function badge(key) {
   const photo=photos[key];
-  return '<span class="ava '+key+'">'+(typeof photo==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(photo)?'<img src="'+photo+'" alt=""/>':profiles[key][0])+'</span>';
+  return '<span class="ava '+key+'">'+(typeof photo==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(photo)?'<img src="'+photo+'" alt=""/>':esc(Array.from(profiles[key])[0].toUpperCase()))+'</span>';
 }
 function renderProfiles(){
-  const row=Object.keys(profiles).map(key=>'<button type="button" aria-label="'+profiles[key]+'" data-person="'+key+'" aria-pressed="'+(plist===key)+'">'+badge(key)+profiles[key]+'</button>').join('');
+  document.querySelectorAll('.addListener').forEach(f=>{
+   const i=f.querySelector('input');i.placeholder=tr('Your name','Tu nombre');i.setAttribute('aria-label',i.placeholder);
+   f.querySelector('button').textContent=tr('Create profile','Crear perfil');
+  });
+  const row=Object.keys(profiles).map(key=>'<button type="button" aria-label="'+esc(profiles[key])+'" data-person="'+key+'" aria-pressed="'+(plist===key)+'">'+badge(key)+'<span>'+esc(profiles[key])+'</span></button>').join('');
   document.querySelectorAll('.people').forEach(box=>{
     box.innerHTML=row;
     box.querySelectorAll('button').forEach(btn=>btn.onclick=()=>useProfile(btn.dataset.person));
@@ -1879,11 +2037,11 @@ function renderProfiles(){
   avatarButton.setAttribute('aria-label',profileName()+' · '+tr('Profiles and settings','Perfiles y ajustes'));
   $('photoLabel').textContent=tr('Choose photo for ','Elegir foto para ')+profileName();
   $('removePhoto').hidden=!photos[plist];
-  $('profileHelp').textContent=tr('Photos and personal songs stay on this device. The shared library is available to all three profiles.','Las fotos y canciones personales se guardan en este dispositivo. Los tres perfiles tienen acceso a la biblioteca compartida.');
+  $('profileHelp').textContent=tr('Photos and personal songs stay on this device. All profiles can save the full shared library once per device.','Las fotos y canciones personales se guardan en este dispositivo. Todos los perfiles pueden guardar toda la biblioteca una vez por dispositivo.');
 }
 function useProfile(key){
   if(!Object.hasOwn(profiles,key)||importing)return;
-  filterMode='all';searchFor='';$('findTitle').value='';updateTrackLabels();
+  genreChoice='all';if($('genres'))$('genres').value='all';filterMode='all';searchFor='';$('findTitle').value='';updateTrackLabels();
   $('photoFeedback').textContent='';
   if(plist!==key){
     closeMix();
@@ -1945,10 +2103,10 @@ avatarButton.onclick=()=>{selectView('setup');$('profileCard').scrollIntoView({b
 musicView.querySelector('.seg').outerHTML='<div class="people"></div>';
 $('sharedCard').innerHTML='<div id="songSummary" class="ocean-label"></div><p id="songMissing" class="small mute"></p><button id="toSettings"></button>';
 $('sharedCard').nextElementSibling.id='localHint';
-$('sharedCard').innerHTML+='<input type="search" id="findTitle" autocomplete="off" maxlength="160"><div id="trackFilters"><button id="show_all"></button><button id="show_saved"></button><button id="show_online"></button></div>';
+$('sharedCard').innerHTML+='<input type="search" id="findTitle" autocomplete="off" maxlength="160"><div id="trackFilters"><button id="show_all"></button><button id="show_saved"></button><button id="show_stars"></button><button id="show_online"></button></div>';
 $('findTitle').oninput=e=>{searchFor=e.target.value;renderSongs();};
-for(const key of ['all','saved','online'])$('show_'+key).onclick=()=>{filterMode=key;updateTrackLabels();renderSongs();};
-$('seeTracks').onclick=()=>{filterMode='all';searchFor='';$('findTitle').value='';updateTrackLabels();selectView('music');renderSongs();};
+for(const key of ['all','saved','stars','online'])$('show_'+key).onclick=()=>{filterMode=key;lineup=[];atSong=-1;updateTrackLabels();renderSongs();};
+$('seeTracks').onclick=()=>{genreChoice='all';if($('genres'))$('genres').value='all';filterMode='all';searchFor='';$('findTitle').value='';updateTrackLabels();selectView('music');renderSongs();};
 $('toSettings').onclick=()=>selectView('setup');
 const setText=(id,en,es)=>{$(id).textContent=tr(en,es);};
 function paintLabels(){
@@ -2346,7 +2504,7 @@ for (const e of ['online','offline']) addEventListener(e, () => {
 });
 /* ---------- start ---------- */
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => selectView(b.dataset.v));
-mountDeck();libraryTools();netPill(); paintLabels();loadSongs();setTimeout(syncNewAudio,1800);
+mountDeck();KikeWorld.rain();miniControls();libraryTools();addProfileTools();storageControls();netPill(); paintLabels();loadSongs();setTimeout(syncNewAudio,1800);
 new MutationObserver(paintLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The map could not start.</p>'; }
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }

@@ -2,7 +2,7 @@
 {
 'use strict';
 const ES = {
-  'Herradura Fishing': 'Pesca Herradura', 'Online': 'En línea', 'Offline': 'Sin señal', 'Maps saved': 'Mapas guardados', 'Maps: not saved': 'Mapas: sin guardar',
+  'Kike World': 'Kike World', 'Online': 'En línea', 'Offline': 'Sin señal', 'Maps saved': 'Mapas guardados', 'Maps: not saved': 'Mapas: sin guardar',
   'Layers': 'Capas', 'Find structure': 'Buscar estructura', 'Home': 'Inicio', 'Depth (m)': 'Profundidad (m)', 'Scanning…': 'Buscando…',
   'Best times': 'Mejores horas', 'Today': 'Hoy', 'Moon major': 'Luna mayor', 'Moon minor': 'Luna menor', 'Best window': 'Mejor rato',
   'Next 14 days': 'Próximos 14 días', 'What bites when': 'Qué pica y cuándo', 'Fish guide': 'Guía de peces',

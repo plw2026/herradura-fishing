@@ -6,16 +6,16 @@
 <meta name="theme-color" content="#071b27">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com http://127.0.0.1:43188; media-src blob:; base-uri 'none'; object-src 'none'; form-action 'none'; worker-src 'none'">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="studio.css?v=2">
-<title>Music Studio · Herradura Fishing</title>
+<link rel="icon" href="icon-192.png?v=kw1">
+<link rel="stylesheet" href="studio.css?v=3">
+<title>Music Studio · Kike World</title>
 </head>
 <body>
-<header><a href="./#music" target="_blank" rel="noopener" class="home"><span>‹</span> Herradura Fishing</a><span class="tag">Music Studio</span></header>
+<header><canvas aria-hidden="true" class="kwRain"></canvas><a href="./#music" target="_blank" rel="noopener" class="home"><span>‹</span> Kike World</a><span class="tag">Music Studio</span></header>
 <main>
 <section class="hero">
-<div><div class="label">HERRADURA &nbsp; / &nbsp; COSTA RICA</div><h1>Music Studio</h1>
-<p>Add songs on your Mac. Open Herradura on your phone to save them for the boat.</p></div>
+<div><div class="label">KIKE WORLD &nbsp; / &nbsp; COSTA RICA</div><h1>Music Studio</h1>
+<p>Add songs on your Mac. Open Kike World on your phone to save them for the boat.</p></div>
 <div id="session"><span id="lamp"></span><span id="signal">Mac folder disconnected</span></div>
 </section>
 <div class="grid">
@@ -36,8 +36,8 @@
 <div class="actions"><button id="run" class="primary">Convert remaining</button></div></div><div class="actions"><button id="halt" hidden>Pause conversion</button><button id="again" hidden>Requeue failed songs</button></div>
 <p id="job" role="status"></p><ul id="jobs"></ul></div>
 </section>
-</div><div class="right"><section class="card"><div class="row"><h2>Mac connection</h2><span class="number">01</span></div><p id="setupHint">Open <b>Herradura Music.command</b> on your Mac, then connect. Leave it open while converting or publishing through Keychain.</p>
-<button id="pair">Connect Mac converter</button><details><summary>One-time Mac setup</summary><p>Unzip the launcher, review the unsigned script and run only if you trust it. It uses Homebrew audio tools, stays on this Mac and works only while its window is open. Allow the connection when prompted.</p><a href="Herradura-Music-Mac.zip?v=2" download>Download Mac launcher</a> · <a href="launcher.txt?v=2" target="_blank" rel="noopener">Review script</a></details>
+</div><div class="right"><section class="card"><div class="row"><h2>Mac connection</h2><span class="number">01</span></div><p id="setupHint">Open <b>Kike World Music.command</b> on your Mac, then connect. Leave it open while converting or publishing through Keychain.</p>
+<button id="pair">Connect Mac converter</button><details><summary>One-time Mac setup</summary><p>Unzip the launcher, review the unsigned script and run only if you trust it. It uses Homebrew audio tools, stays on this Mac and works only while its window is open. Allow the connection when prompted.</p><a href="Kike-World-Mac.zip?v=1" download>Download Mac launcher</a> · <a href="launcher.txt?v=3" target="_blank" rel="noopener">Review script</a></details>
 </section><section class="card">
 <div class="row"><h2>Your MP3 folder</h2><span class="number">02</span></div>
 <p id="folderDesc">Choose <b>My-Sounds-Bridge → songs</b> in Chrome on your Mac. Keep this tab open during transfers.</p>
@@ -52,7 +52,7 @@
 <div id="keyLine"><input type="password" placeholder="Paste a fine-grained token" autocomplete="off" spellcheck="false" id="key"><button id="authorize">Connect</button></div>
 </details><p id="keyNote" role="status">Connect your Mac before setting up Keychain.</p>
 <div id="locked" hidden><button id="forget">Disconnect GitHub</button></div>
-<details><summary>How to connect GitHub</summary><p>Create a new fine-grained token with an expiration date for <b>plw2026/herradura-fishing</b> only. Select <b>Contents → Read and write</b> with the required metadata permission. Use Set up on Mac for automatic uploads. Enter the token in the Mac prompt. To stop access, revoke it in GitHub.</p><a href="https://github.com/settings/personal-access-tokens/new?name=Herradura%20music%20publisher&amp;target_name=plw2026&amp;expires_in=30&amp;contents=write" target="_blank" rel="noopener noreferrer">GitHub token settings ↗</a></details>
+<details><summary>How to connect GitHub</summary><p>Create a new fine-grained token with an expiration date for <b>plw2026/herradura-fishing</b> only. Select <b>Contents → Read and write</b> with the required metadata permission. Use Set up on Mac for automatic uploads. Enter the token in the Mac prompt. To stop access, revoke it in GitHub.</p><a href="https://github.com/settings/personal-access-tokens/new?name=Kike%20World%20music%20publisher&amp;target_name=plw2026&amp;expires_in=30&amp;contents=write" target="_blank" rel="noopener noreferrer">GitHub token settings ↗</a></details>
 </section>
 </div>
 </div><div class="bottom"><section class="card active">
@@ -70,7 +70,7 @@
 </section>
 
 </div>
-<footer>Open <a href="./#music" target="_blank" rel="noopener">Music</a> on your phone over Wi-Fi. Choose Download music once. Keep Herradura open until the songs show Offline.</footer>
+<footer>Open <a href="./#music" target="_blank" rel="noopener">Music</a> on your phone over Wi-Fi. Choose Download music once. Keep Kike World open until the songs show Offline.</footer>
 </main>
-<script src="playlist.js?v=1"></script><script src="studio.js?v=2"></script>
+<script src="world.js?v=1"></script><script src="playlist.js?v=1"></script><script src="studio.js?v=3"></script>
 </body></html>

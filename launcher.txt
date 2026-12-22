@@ -1,18 +1,18 @@
 #!/bin/zsh -f
-# Herradura Music for macOS. Foreground only. Does not install a browser extension or a login item.
+# Kike World Music for macOS. Foreground only. Does not install a browser extension or a login item.
 set -eu
 umask 077
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 cd "$HOME"
-printf '\n  HERRADURA MUSIC   /   On this Mac\n\n'
+printf '\n  KIKE WORLD MUSIC   /   On this Mac\n\n'
 if [[ "$(uname -s)" != Darwin ]]; then
   echo 'Please launch on macOS.'
   exit 1
 fi
 if ! command -v brew >/dev/null; then
-  echo "Herradura Music uses Homebrew to install its free audio tools."
-  echo "On brew.sh, use the official .pkg installer. When it finishes, reopen Herradura Music.command."
-  if /usr/bin/osascript -e 'display dialog "Homebrew is needed once. Get the official .pkg installer from brew.sh, install it, then reopen Herradura Music.command." buttons {"Cancel","Open brew.sh"} default button "Open brew.sh" cancel button "Cancel" with title "Herradura Music"' >/dev/null; then
+  echo "Kike World Music uses Homebrew to install its free audio tools."
+  echo "On brew.sh, use the official .pkg installer. When it finishes, reopen Kike World Music.command."
+  if /usr/bin/osascript -e 'display dialog "Homebrew is needed once. Get the official .pkg installer from brew.sh, install it, then reopen Kike World Music.command." buttons {"Cancel","Open brew.sh"} default button "Open brew.sh" cancel button "Cancel" with title "Kike World Music"' >/dev/null; then
     /usr/bin/open 'https://brew.sh/'
   fi
   exit 0
@@ -26,11 +26,11 @@ packages=()
 [[ -x "$brewdir/bin/python3" ]] || packages+=(python)
 if (( $#packages )); then
   echo "Missing Homebrew tools — $packages"
-  if ! /usr/bin/osascript -e 'display dialog "Install the missing audio tools with Homebrew? Herradura Music uses yt-dlp, FFmpeg, Deno and Python. This can take a few minutes and requires internet access." buttons {"Cancel","Install"} default button "Install" cancel button "Cancel" with title "Herradura Music"' >/dev/null; then
+  if ! /usr/bin/osascript -e 'display dialog "Install the missing audio tools with Homebrew? Kike World Music uses yt-dlp, FFmpeg, Deno and Python. This can take a few minutes and requires internet access." buttons {"Cancel","Install"} default button "Install" cancel button "Cancel" with title "Kike World Music"' >/dev/null; then
     exit 0
   fi
   if ! brew install "${packages[@]}"; then
-    printf '\nSetup paused. Check the Homebrew message above, then reopen Herradura Music.command.\n'
+    printf '\nSetup paused. Check the Homebrew message above, then reopen Kike World Music.command.\n'
     exit 1
   fi
 fi
@@ -39,7 +39,7 @@ if [[ ! -x "$brewdir/bin/python3" ]]; then
   exit 1
 fi
 exec "$brewdir/bin/python3" -I -u - <<'MY_SOUNDS_PYTHON'
-"""Local companion for Herradura Music. Converts locally, optionally publishes selected MP3s to the configured public GitHub library."""
+"""Local companion for Kike World Music. Converts locally, optionally publishes selected MP3s to the configured public GitHub library."""
 import json
 import os
 from pathlib import Path
@@ -66,9 +66,9 @@ class Failure(Exception):
 
 
 def confirm():
-    text = ('display dialog "Allow Herradura Fishing (plw2026.github.io) to use this Mac for local MP3 conversions? '
-            'Connect only from Herradura Music Studio. If you set up publishing, this also allows new MP3 uploads to your public library." '
-            'with title "Herradura Music" buttons {"Cancel", "Connect"} default button "Connect" '
+    text = ('display dialog "Allow Kike World (plw2026.github.io) to use this Mac for local MP3 conversions? '
+            'Connect only from Kike World Music Studio. If you set up publishing, this also allows new MP3 uploads to your public library." '
+            'with title "Kike World Music" buttons {"Cancel", "Connect"} default button "Connect" '
             'cancel button "Cancel" giving up after 90')
     result = sp.run(['/usr/bin/osascript', '-e', text], capture_output=True, timeout=100)
     return result.returncode == 0 and b'button returned:Connect' in result.stdout
@@ -151,7 +151,7 @@ from contextlib import closing
 
 REPOSITORY = 'plw2026/herradura-fishing'
 BRANCH = 'music-library'
-SERVICE = b'Herradura Fishing - Music Studio'
+SERVICE = b'Kike World - Music Studio'
 ACCOUNT = REPOSITORY.encode('ascii')
 MAX_PUBLISH = 92 * 1024**2
 PUBLISH = threading.Lock()
@@ -189,7 +189,7 @@ def github(key, endpoint='', payload=None):
     if not isinstance(key, str) or not re.fullmatch(r'github_pat_[a-zA-Z0-9_]{35,250}', key):
         raise Failure(401, 'Connect publishing on your Mac first.')
     headers = {'Authorization': 'Bearer ' + key, 'Accept': 'application/vnd.github+json',
-               'User-Agent': 'Herradura-Music-Mac/2'}
+               'User-Agent': 'Kike-World-Mac/2'}
     if payload:
         headers['Content-Type'] = 'application/json'
     with closing(http.HTTPSConnection('api.github.com', timeout=105)) as client:
@@ -210,7 +210,7 @@ def connect_publishing(setup):
             dialog = ('text returned of (display dialog "Enter a NEW fine-grained token limited to '
                       'plw2026/herradura-fishing with Contents read and write. Save it in your login Keychain '
                       'for automatic public uploads from Add & publish. Only proceed if you chose this in Music Studio." '
-                      'default answer "" with hidden answer with title "Herradura Music" buttons {"Cancel", "Save in Keychain"} '
+                      'default answer "" with hidden answer with title "Kike World Music" buttons {"Cancel", "Save in Keychain"} '
                       'default button "Save in Keychain" cancel button "Cancel" giving up after 100)')
             result = sp.run(['/usr/bin/osascript', '-e', dialog], capture_output=True, timeout=105)
             if result.returncode or not result.stdout.strip():
@@ -313,7 +313,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self.valid() or self.headers.get('X-My-Sounds') != '1':
-            return self.answer(403, error='Open Herradura Music in Chrome.')
+            return self.answer(403, error='Open Kike World Music in Chrome.')
         if self.path == '/mp3/publish':
             return music_transfer(self)
         if self.headers.get_content_type() != 'application/json' or self.headers.get('Transfer-Encoding'):
@@ -376,7 +376,7 @@ def main():
     os.umask(0o077)
     for program in ('yt-dlp', 'ffmpeg', 'ffprobe', 'deno'):
         if not shutil.which(program):
-            raise SystemExit(f'{program} is missing. Reopen Herradura Music.command.')
+            raise SystemExit(f'{program} is missing. Reopen Kike World Music.command.')
     try:
         sp.run(['yt-dlp', '--ignore-config', '--no-plugin-dirs', '--version'], check=True, timeout=25)
     except (sp.SubprocessError, OSError):
@@ -384,17 +384,17 @@ def main():
     try:
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError:
-        raise SystemExit('The Mac port is in use. If Herradura Music is already running, use its existing window.')
+        raise SystemExit('The Mac port is in use. If Kike World Music is already running, use its existing window.')
     with server:
-        print('\nHerradura Music is ready. Keep this window open while converting.')
-        print('In Herradura Music Studio click Connect Mac converter. Press Control-C here to quit.')
+        print('\nKike World Music is ready. Keep this window open while converting.')
+        print('In Kike World Music Studio click Connect Mac converter. Press Control-C here to quit.')
         print(ORIGIN + '/herradura-fishing/studio.html', flush=True)
         sp.run(['/usr/bin/open', '-a', 'Google Chrome', ORIGIN + '/herradura-fishing/studio.html'], check=False)
 
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            print('Herradura Music stopped.')
+            print('Kike World Music stopped.')
 
 
 if __name__ == '__main__':
