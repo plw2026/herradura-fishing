@@ -34,6 +34,8 @@
     ptt.parentNode.insertBefore(enable, ptt);
   }
   ptt.disabled = true;
+  ptt.setAttribute('aria-pressed', 'false');
+  chans.querySelectorAll('.wk-ch').forEach(function (b) { b.setAttribute('aria-pressed', b.classList.contains('on') ? 'true' : 'false'); });
 
   function setStatus(text) { status.textContent = text; }
   function setConn(text, off) {
@@ -260,6 +262,7 @@
     txWanted = false;
     txSerial++;
     txActive = false;
+    ptt.setAttribute('aria-pressed', 'false');
     ptt.classList.remove('tx');
     duck(Object.keys(remote).length > 0);
     var r = room, stream = mic;
@@ -275,10 +278,20 @@
     e.preventDefault();
     try { ptt.setPointerCapture(e.pointerId); } catch (err) {}
     txWanted = true;
+    ptt.setAttribute('aria-pressed', 'true');
     startTx(++txSerial);
   });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (eventName) {
     ptt.addEventListener(eventName, function () { if (txWanted || txActive) stopTx(); });
+  });
+  ptt.addEventListener('keydown', function (e) {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+      e.preventDefault();
+      if (connected && !txWanted) { txWanted = true; ptt.setAttribute('aria-pressed', 'true'); startTx(++txSerial); }
+    }
+  });
+  ptt.addEventListener('keyup', function (e) {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (txWanted || txActive) stopTx(); }
   });
   ptt.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('blur', function () { if (txWanted || txActive) stopTx(); });
@@ -291,8 +304,9 @@
     var b = e.target.closest('.wk-ch');
     if (!b) return;
     var buttons = chans.querySelectorAll('.wk-ch');
-    for (var i = 0; i < buttons.length; i++) buttons[i].classList.remove('on');
+    for (var i = 0; i < buttons.length; i++) { buttons[i].classList.remove('on'); buttons[i].setAttribute('aria-pressed', 'false'); }
     b.classList.add('on');
+    b.setAttribute('aria-pressed', 'true');
     channel = +b.dataset.ch;
     if (!connected) {
       setStatus(channelNames[channel] + ' — tap Enable walkie audio to connect');
