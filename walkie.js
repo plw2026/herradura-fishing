@@ -302,7 +302,7 @@
     await stopTx();
     setStatus('Switching to ' + channelNames[channel] + '…');
     try { await joinChannel(); } catch (err) { setStatus('Channel connection failed. Check the internet and try again.'); }
-    ptt.disabled = connected;
+    ptt.disabled = !connected;
   });
 
   setConn('Walkie offline — enable audio to connect', true);
