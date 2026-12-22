@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com http://127.0.0.1:43188; media-src blob:; base-uri 'none'; object-src 'none'; form-action 'none'; worker-src 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon-192.png?v=kw1">
-<link rel="stylesheet" href="studio.css?v=5">
+<link rel="stylesheet" href="studio.css?v=6">
 <title>Music Studio · Kike World</title>
 </head>
 <body>
@@ -15,17 +15,17 @@
 <main>
 <section class="hero">
 <div><div class="label">KIKE WORLD &nbsp; / &nbsp; COSTA RICA</div><h1>Music Studio</h1>
-<p>Add songs on your Mac. Open Kike World on your phone to save them for the boat.</p></div>
+<p>Add music here. Finished songs appear automatically in Kike World on your phone.</p></div>
 <div id="session"><span id="lamp"></span><span id="signal">Mac folder disconnected</span></div>
 </section>
 <section class="card" id="mix2" aria-labelledby="mixTitle">
- <div class="row"><h2 id="mixTitle">Mix 2 <small>1,000 songs</small></h2><span class="free">Mac · Free</span></div>
+ <div class="row"><h2 id="mixTitle">Bulk music queue <small>1,000 songs</small></h2><span class="free">Mac · Free</span></div>
  <p id="mixSummary" role="status">Loading the download queue…</p>
  <progress id="mixProgress" max="1000" value="0" aria-label="Mix 2 saved or published"></progress>
- <div class="actions"><button class="primary" id="mixStart">Match, save &amp; publish</button><button id="mixLocal">Save on Mac only</button><button id="mixPause" hidden>Pause after this song</button></div>
+ <div class="actions"><button class="primary" id="mixStart">Download &amp; Upload All</button><button id="mixLocal">Download to Mac only</button><button id="mixPause" hidden>Pause after this song</button></div>
  <p class="status" id="mixStatus" role="status"></p>
- <div id="mixConnect" class="actions"><button id="readyFolder">Connect songs folder · 02</button><button id="readyMac">Connect Mac converter · 01</button><a id="readyPublic" href="#linkedState">Publishing setup ↘</a></div>
- <p id="mixHelp">YouTube searches are queued by artist and title. Only close matches from artist channels convert. Publishing makes those recordings public. Use only with permission. Leave this tab and the Mac launcher open.</p>
+ <div id="mixConnect" class="actions"><button id="readyFolder">1. Choose songs folder</button><button id="readyMac">2. Connect Mac</button><a id="readyPublic" href="#linkedState">3. Publishing setup</a></div>
+ <p id="mixHelp">Songs are matched, downloaded and uploaded automatically. Leave this page and Kike World Music open. Anything that needs your review appears below. Use only music you have permission to share.</p>
  <p id="mixSetup"><a href="Kike-World-Mac.zip?v=2" download>Download Mac launcher for Mix 2</a> · <a href="launcher.txt?v=4" target="_blank" rel="noopener">Review unsigned script</a></p>
  <div class="mixFilters"><input id="mixSearch" type="search" placeholder="Find an artist or song" aria-label="Find an artist or song"><select id="mixGenre" aria-label="Mix 2 genre"><option value="">All genres</option></select><select id="mixFilter" aria-label="Download status"><option value="">All statuses</option><option value="waiting">Queued</option><option value="review">Needs review</option><option value="saved">On Mac</option><option value="live">Published</option></select></div>
  <div class="row"><small id="mixPage"></small><div class="mixNav"><button id="mixBack" aria-label="Previous songs">‹</button><button id="mixNext" aria-label="Next songs">›</button></div></div>
@@ -33,11 +33,11 @@
 </section>
 <div class="grid">
 <div class="left"><section class="card" id="convert">
-<div class="row"><h2>Add to the library</h2><span class="free">Mac · Free</span></div>
-<p>Paste direct YouTube video links, one per line. Your 1,000 Mix 2 searches are already queued above.</p>
-<textarea id="links" rows="4" aria-label="YouTube links" placeholder="Song — Artist https://youtu.be/…"></textarea><p id="searchInfo" role="status" hidden></p>
-<div class="actions"><button class="primary" id="instant">Add &amp; publish</button><button id="sendFiles">Publish MP3 files</button><input type="file" id="publicFiles" accept="audio/mpeg,.mp3" multiple hidden></div>
-<p class="notice">These songs will be public. Only add recordings you have permission to download and share.</p>
+<div class="row"><h2>Add music</h2><span class="free">Automatic</span></div>
+<p>Paste YouTube links, one per line. Then tap <b>Download &amp; Upload</b>.</p><ol class="easySteps" aria-label="Three easy steps"><li>Paste links</li><li>Download &amp; Upload</li><li>Play in Kike World</li></ol>
+<textarea id="links" rows="6" aria-label="YouTube links" placeholder="Paste YouTube links here — one per line"></textarea><p id="searchInfo" role="status" hidden></p>
+<div class="actions"><button class="primary bigAction" id="instant">Download &amp; Upload</button><button id="sendFiles">Upload MP3 files</button><input type="file" id="publicFiles" accept="audio/mpeg,.mp3" multiple hidden></div>
+<p class="notice">Only upload music you have permission to share. Finished songs appear automatically in Kike World while it is open on Wi-Fi.</p>
 <p id="autoReady" role="status"></p>
 <button id="resumePublic" hidden>Resume publishing my queue</button>
 <p id="pairStatus" role="status"></p>
@@ -69,7 +69,7 @@
 </section>
 </div>
 </div><div class="bottom"><section class="card active">
-<div class="row"><h2>Transfer queue</h2><span class="number">MP3</span></div>
+<div class="row"><h2>Upload progress</h2><span class="number">Live</span></div>
 <div class="stats"><div><strong id="available">—</strong>On this Mac</div><div><strong id="uploaded">—</strong>Published</div><div><strong id="waiting">—</strong>To publish</div></div>
 <progress id="progress" max="1" value="0"></progress>
 <p id="status" role="status">Connect your folder to find new tracks.</p>
@@ -83,7 +83,7 @@
 </section>
 
 </div>
-<footer>Open <a href="./#music" target="_blank" rel="noopener">Music</a> on your phone over Wi-Fi. Choose Download music once. Keep Kike World open until the songs show Offline.</footer>
+<footer>Open <a href="./#music" target="_blank" rel="noopener">Kike World → Music</a> on your phone over Wi-Fi. New songs download automatically when automatic music saving is on.</footer>
 </main>
-<script src="mix2.js?v=1"></script><script src="world.js?v=4"></script><script src="playlist.js?v=1"></script><script src="studio.js?v=5"></script>
+<script src="mix2.js?v=1"></script><script src="world.js?v=4"></script><script src="playlist.js?v=1"></script><script src="studio.js?v=6"></script>
 </body></html>
