@@ -72,3 +72,7 @@ nav button[aria-selected=true]{color:#94ffae;background:linear-gradient(#50ef7c2
 @media(max-width:350px){header h1.kwWord{font-size:15px}header h1.kwWord:before{height:31px;width:31px}}
 @media(max-height:550px){#lock{justify-content:flex-start}#lock .logo{width:65px;height:65px}}
 @media(prefers-reduced-motion:reduce){.kwGlint{animation:none}}
+
+#who .listenerName{display:none}
+@media(min-width:741px){header #who{display:flex;align-items:center;gap:8px;max-width:22%}#who .listenerName{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--ink)}}
+@media(max-width:740px){#genres{font-size:13px}#browse .searchArea #findTitle{padding-right:5px}}
