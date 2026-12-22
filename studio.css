@@ -100,3 +100,33 @@ button,input,textarea{background:#06160e}button{background:#153924}button.primar
  #convert .actions{flex-direction:column}
  .bigAction{width:100%}
 }
+
+/* Premium black & gold Studio */
+:root{--mint:#f7d474;--muted:#c8bda6;--line:#f7d47430;background:#080602;color:#fffaf0}
+html,body{max-width:100%;overflow-x:hidden}
+body{background:radial-gradient(80% 55% at 10% 0,#44300d66,transparent 75%),#080602}
+header{background:#0c0903ee;border-color:var(--line);padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+main{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+a{color:#f7d474}
+.home span{box-shadow:0 0 0 1px #f7d47444,0 5px 22px #d5a73822}
+.card,#convert,#mix2{background:linear-gradient(145deg,#251b09,#0e0a03);border:1px solid #f7d47430;box-shadow:0 18px 55px #0006}
+#convert{border-color:#f7d47466}
+button,input,textarea{background:#0d0a04;border-color:#f7d47438;color:#fffaf0}
+button{background:#241a09}
+button.primary{background:linear-gradient(135deg,#fff0a6,#e7b93f 52%,#a87414);color:#211704;border-color:#f9db7c;box-shadow:0 7px 22px #c28c2530}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline-color:#f7d474}
+h1,h2{color:#fff5db}
+#session,.free,.tag,.number,.label{color:#f7d474}
+#session{background:#f7d4740b;border-color:#f7d47438}
+#lamp.ready{background:#f7d474;box-shadow:0 0 10px #f7d47480}
+.easySteps li{background:#f7d47408;border-color:#f7d47426}
+.easySteps li::before{background:linear-gradient(135deg,#fff0a6,#d9a92b);color:#211704}
+#advancedSetup{background:#0d0903;border-color:#f7d47430}
+progress{accent-color:#f7d474}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#a87414,#f7d474)}
+#status,#job,#mix2 #mixStatus,#searchInfo,#autoReady,#mix2 h2 small,#mixPage{color:#f7d474}
+#mixRows li{border-color:#f7d4741f}
+#mixRows [data-state=live] strong,#mixRows [data-state=saved] strong{color:#f7d474}
+.mixFilters input,.mixFilters select{background:#0d0a04;border-color:#f7d47438;color:#fff5db}
+footer{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+@media(max-width:750px){main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}header{padding-left:max(13px,env(safe-area-inset-left));padding-right:max(13px,env(safe-area-inset-right))}}
