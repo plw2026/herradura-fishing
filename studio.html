@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com http://127.0.0.1:43188; media-src blob:; base-uri 'none'; object-src 'none'; form-action 'none'; worker-src 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon-192.png?v=kw1">
-<link rel="stylesheet" href="studio.css?v=4">
+<link rel="stylesheet" href="studio.css?v=5">
 <title>Music Studio · Kike World</title>
 </head>
 <body>
@@ -24,6 +24,7 @@
  <progress id="mixProgress" max="1000" value="0" aria-label="Mix 2 saved or published"></progress>
  <div class="actions"><button class="primary" id="mixStart">Match, save &amp; publish</button><button id="mixLocal">Save on Mac only</button><button id="mixPause" hidden>Pause after this song</button></div>
  <p class="status" id="mixStatus" role="status"></p>
+ <div id="mixConnect" class="actions"><button id="readyFolder">Connect songs folder · 02</button><button id="readyMac">Connect Mac converter · 01</button><a id="readyPublic" href="#linkedState">Publishing setup ↘</a></div>
  <p id="mixHelp">YouTube searches are queued by artist and title. Only close matches from artist channels convert. Publishing makes those recordings public. Use only with permission. Leave this tab and the Mac launcher open.</p>
  <p id="mixSetup"><a href="Kike-World-Mac.zip?v=2" download>Download Mac launcher for Mix 2</a> · <a href="launcher.txt?v=4" target="_blank" rel="noopener">Review unsigned script</a></p>
  <div class="mixFilters"><input id="mixSearch" type="search" placeholder="Find an artist or song" aria-label="Find an artist or song"><select id="mixGenre" aria-label="Mix 2 genre"><option value="">All genres</option></select><select id="mixFilter" aria-label="Download status"><option value="">All statuses</option><option value="waiting">Queued</option><option value="review">Needs review</option><option value="saved">On Mac</option><option value="live">Published</option></select></div>
@@ -33,8 +34,8 @@
 <div class="grid">
 <div class="left"><section class="card" id="convert">
 <div class="row"><h2>Add to the library</h2><span class="free">Mac · Free</span></div>
-<p>Paste YouTube links, one per line. Add a title and artist before each link if you like.</p>
-<textarea id="links" rows="4" aria-label="YouTube links" placeholder="Song — Artist https://youtu.be/…"></textarea>
+<p>Paste direct YouTube video links, one per line. Your 1,000 Mix 2 searches are already queued above.</p>
+<textarea id="links" rows="4" aria-label="YouTube links" placeholder="Song — Artist https://youtu.be/…"></textarea><p id="searchInfo" role="status" hidden></p>
 <div class="actions"><button class="primary" id="instant">Add &amp; publish</button><button id="sendFiles">Publish MP3 files</button><input type="file" id="publicFiles" accept="audio/mpeg,.mp3" multiple hidden></div>
 <p class="notice">These songs will be public. Only add recordings you have permission to download and share.</p>
 <p id="autoReady" role="status"></p>
@@ -84,5 +85,5 @@
 </div>
 <footer>Open <a href="./#music" target="_blank" rel="noopener">Music</a> on your phone over Wi-Fi. Choose Download music once. Keep Kike World open until the songs show Offline.</footer>
 </main>
-<script src="mix2.js?v=1"></script><script src="world.js?v=3"></script><script src="playlist.js?v=1"></script><script src="studio.js?v=4"></script>
+<script src="mix2.js?v=1"></script><script src="world.js?v=3"></script><script src="playlist.js?v=1"></script><script src="studio.js?v=5"></script>
 </body></html>

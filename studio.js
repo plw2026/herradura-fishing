@@ -81,7 +81,7 @@ async function startAutomatic(){
 $('instant').onclick=async()=>{
  if(running||handling)return;
  const picked=parseLinks($('links').value);
- if(!picked.length){show('pairStatus','Paste one or more new YouTube links. Duplicates and headings are skipped.');return}
+ if(!picked.length){show('pairStatus',$('searchInfo')&&!$('searchInfo').hidden?'Search links cannot be converted directly. Use Mix 2 above for matching.':'Paste one or more new direct YouTube links. Duplicates and headings are skipped.');return}
  if(!paired||!folder||!linked()){show('pairStatus','Connect your songs folder, Mac and publishing first. Your links are still here.',true);return}
  handling=true;render();
  try{
@@ -242,9 +242,13 @@ $('folder').onclick=async()=>{
   if(previousFolder&&!folder&&await previousFolder.requestPermission({mode:'readwrite'})==='granted')d=previousFolder;
   else d=await window.showDirectoryPicker({id:'herradura-music',mode:'readwrite',startIn:'downloads'});
   if(d.name!=='songs'&&d.name.startsWith('My-Sounds-Bridge'))d=await d.getDirectoryHandle('songs');
+  if($('mixStatus')){show('mixStatus','');delete $('mixStatus').dataset.result}
   folder=d;previousFolder=d;void rememberFolder(d).catch(()=>{});includeOriginal=false;extra.clear();failed.clear();$('consent').checked=false;await scan();paintJobs();
   show('status',linked()?'Ready for new songs.':'Connect publishing to share songs.');
- }catch(e){if(e.name!=='AbortError')show('folderStatus',e.message,true)}
+ }catch(e){
+  const notice=e.name==='AbortError'?'No folder selected. Choose the songs folder inside My-Sounds-Bridge.':e.message;
+  show('folderStatus',notice,true);show('mixStatus',notice,true);
+ }
 };
 $('authorize').onclick=async()=>{
  if($('authorize').disabled)return;
@@ -369,11 +373,11 @@ async function macRequest(action,video){
 }
 $('pair').onclick=async()=>{
  $('pair').disabled=true;show('pairStatus','Confirm the connection on your Mac…');
- try{paired=await macRequest('connect');if(!/^[\w-]{43}$/.test(paired))throw Error('Connection failed.');await macRequest('test');show('pairStatus','Mac ready · zero cloud credits');
+ try{paired=await macRequest('connect');if(!/^[\w-]{43}$/.test(paired))throw Error('Connection failed.');await macRequest('test');show('pairStatus','Mac ready · zero cloud credits');if($('mixStatus')){show('mixStatus','');delete $('mixStatus').dataset.result}
  $('pair').textContent='Mac ready · Test again';
  if(!token){try{await connectNative('library')}catch(e){show('keyNote',e.message,true)}}
  }
- catch(e){paired='';native=false;show('pairStatus',e.message,true)}
+ catch(e){paired='';native=false;show('pairStatus',e.message,true);if($('mixStatus'))show('mixStatus',e.message+' Check section 01 below.',true)}
  finally{paintJobs()}
 };
 $('halt').onclick=()=>{abortAfter=true;show('job','Finishing the current file…')};
@@ -425,6 +429,8 @@ async function runJobs(automatic){
 };
 // A search is never passed to the video-only converter. Keep this queue apart from direct links.
 if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
+ $('readyFolder').onclick=()=>$('folder').click();
+ $('readyMac').onclick=()=>$('pair').click();
  const stateKey='kw:mix2:queue:v1',pageSize=30;
  const norm=str=>String(str).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
  const entries=KikeMix.map(([title,artist,genre],i)=>{
@@ -491,7 +497,11 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
   $('mixPause').hidden=!busyMix;$('mixStart').hidden=$('mixLocal').hidden=busyMix;
   $('mixStart').disabled=handling||running||!(totals.waiting+totals.saved);
   $('mixLocal').disabled=handling||running||!totals.waiting;
-  $('mixSetup').hidden=paired&&canSearch;
+  $('mixSetup').hidden=!!paired&&canSearch;
+  $('readyMac').hidden=!!paired&&canSearch;$('readyMac').disabled=$('pair').disabled;
+  $('readyFolder').hidden=!!folder;$('readyFolder').disabled=$('folder').disabled;
+  $('readyPublic').hidden=linked();
+  $('mixConnect').hidden=!!paired&&canSearch&&linked()&&!!folder;
   const progress=totals.live+totals.saved+totals.review;
   $('mixStart').textContent=progress?'Resume & publish':'Match, save & publish';
   $('mixLocal').textContent=progress?'Resume on Mac only':'Save on Mac only';
@@ -516,6 +526,18 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
   }
   $('mixRows').replaceChildren(frag);
  }
+ const mixQueries=new Set(entries.map(r=>norm(r.query)));
+ $('links').oninput=()=>{
+  const searches=[...$('links').value.matchAll(/https?:\/\/(?:www\.|m\.)?youtube\.com\/results\?[^\s<>"]+/ig)];
+  $('searchInfo').hidden=!searches.length;
+  if(!searches.length)return;
+  const found=new Set();
+  for(const m of searches){try{const q=norm(new URL(m[0]).searchParams.get('search_query')||'');if(mixQueries.has(q))found.add(q)}catch{}}
+  const note=$('searchInfo');
+  note.textContent=found.size?found.size+' already in the Mix 2 queue. ':'';
+  if(searches.length>found.size)note.append('For other searches, choose the recording on YouTube and paste its direct video link. ');
+  const link=column('a','View Mix 2 ↑');link.href='#mix2';note.append(link);
+ };
  refreshMix=draw;
  function updatePage(n){page=n;$('mixRows').scrollTop=0;draw()}
  $('mixNext').onclick=()=>updatePage(page+1);$('mixBack').onclick=()=>updatePage(Math.max(0,page-1));

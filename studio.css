@@ -79,3 +79,5 @@ button,input,textarea{background:#06160e}button{background:#153924}button.primar
 .mixNav{display:flex;gap:6px}.mixNav button{min-height:35px;min-width:38px;padding:0 10px;font-size:20px}
 #mixPage{color:#acd2b5}#mix2 [hidden]{display:none!important}
 @media(max-width:610px){.mixFilters{grid-template-columns:1fr 1fr}.mixFilters input{grid-column:1/-1}#mixRows li{grid-template-columns:26px minmax(0,1fr) 80px;gap:4px 8px}#mixRows em{grid-column:2;font-size:12px}#mixRows strong{grid-column:3;grid-row:1/3}#mix2 .actions button{width:100%}}
+
+#mixConnect{font-size:13px;margin:8px 0}#mixConnect button{font-size:13px;padding:7px 12px;background:#102c21;min-height:38px}#mixConnect [hidden]{display:none!important}#searchInfo{color:#aff7be}#folder,#linkedState,#pair{scroll-margin-top:24vh}
