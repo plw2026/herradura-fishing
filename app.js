@@ -1446,7 +1446,7 @@ function playerLabels(){
  buttonIcon('favoriteSong','star',liked?tr('Remove from favorites','Quitar de favoritas'):tr('Add to favorites','Agregar a favoritas'),liked);
  buttonIcon('muteSong',muted?'silent':'mute',muted?tr('Unmute','Activar sonido'):tr('Mute','Silenciar'),muted);
  buttonIcon('mixShuffle','shuffle',tr('Shuffle','Aleatorio'),shuffle);
- buttonIcon('mixRepeat',repeat==='one'?'one':'repeat',tr('Repeat ','Repetir ')+repeat,repeat!=='off');
+ buttonIcon('mixRepeat',repeat==='one'?'one':'repeat',tr('Repeat ','Repetir ')+tr(repeat==='off'?'off':repeat==='all'?'all':'one',repeat==='off'?'desactivado':repeat==='all'?'todo':'una'),repeat!=='off');
 }
 function updateState(on) {
  started=on;$('deck').classList.toggle('isPlaying',on);playerLabels();
@@ -2218,7 +2218,7 @@ function renderWater(){
   for(let j=0;j<72;j+=3){
     const at=hSec()+3600*j,mo=seaAt(a,at),sk=seaAt(b,at);
     if(![a,b].some(d=>d?.h?.time?.includes(at)))continue;
-    rows+='<tr><td>'+seaStamp(at*1000)+'</td><td>'+val(mo('wave_height'),'m')+'</td><td>'+val(mo('wave_period'),'s')+'</td><td>'+wind(sk('wind_speed_10m'))+'</td><td>'+seaSpeed(mo('ocean_current_velocity'))+'</td><td>'+val(sk('precipitation_probability'),'%',0)+'</td></tr>';
+    rows+='<tr><td data-label="'+t('Time','Hora')+'">'+seaStamp(at*1000)+'</td><td data-label="'+t('Wave','Ola')+'">'+val(mo('wave_height'),'m')+'</td><td data-label="'+t('Period','Período')+'">'+val(mo('wave_period'),'s')+'</td><td data-label="'+t('Wind','Viento')+'">'+wind(sk('wind_speed_10m'))+'</td><td data-label="'+t('Current','Corriente')+'">'+seaSpeed(mo('ocean_current_velocity'))+'</td><td data-label="'+t('Rain','Lluvia')+'">'+val(sk('precipitation_probability'),'%',0)+'</td></tr>';
   }
   waterView.innerHTML='<h2>'+t('Water','Mar')+'</h2><div id="zoneBar" class="seg" style="grid-template-columns:1fr 1fr 1fr">'+zoneButtons+'</div>'+
     '<div class="card ocean-card"><div class="ocean-label">'+status+'</div><h3 style="margin:9px 0 2px">'+zoneName(waterZone)+' · '+seaStamp(sec*1000)+'</h3>'+
@@ -2517,7 +2517,7 @@ try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }
 renderSpots(); checkSaved();
 const landing=location.hash;
-const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(landing||'#music').slice(1); if (['map','water', 'fish', 'spots', 'music', 'setup'].includes(start)) selectView(start);
+const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(landing||'#music').slice(1); if (['map','water', 'fish', 'spots', 'music', 'setup', 'walkie'].includes(start)) selectView(start);
 if(landing==='#storage'||landing==='#profiles'){
  const showTools=()=>{
   if(!$('lock').classList.contains('hide'))return;
