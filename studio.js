@@ -625,9 +625,9 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
 function simpleStudio(){
  const main=document.querySelector('main'),convert=$('convert'),bulk=$('mix2');
  if(!main||!convert||!bulk)return;
+ const left=convert.closest('.left');
  main.insertBefore(convert,bulk);
- const empty=convert.parentElement;
- if(empty&&empty.classList.contains('left')&&!empty.children.length)empty.remove();
+ if(left&&!left.children.length)left.remove();
  const grid=main.querySelector(':scope > .grid');
  if(grid){
   const details=document.createElement('details');details.id='advancedSetup';
