@@ -19,6 +19,7 @@ function list(id,lines){
 }
 let token='',folder=null,files=new Map(),sent=new Map(),failed=new Map(),publishing=false,scanning=false,running=false,abortAfter=false,paired='',extra=new Set(),snapshot=null;
 let native=false,handling=false,previousFolder=null;
+let indexPublicTree=()=>{},canSearch=false,freeMiB=0,refreshMix=()=>{},mixRunning=false;
 const linked=()=>!!token||native;
 const chosen=t=>(includeOriginal&&t.batch)||extra.has(t.id);
 let includeOriginal=false;
@@ -181,7 +182,7 @@ function updateSent(data){
   if(!r.path.startsWith('tracks/')||!r.size)continue;
   const t=parseName(r.path.slice(7));if(t)known.set(t.id,r.sha);
  }
- sent=known;
+ sent=known;indexPublicTree(data.tree);
 }
 function render(){
  const chosen=[...files.values()].filter(t=>(includeOriginal&&t.batch)||extra.has(t.id));
@@ -217,6 +218,7 @@ function render(){
  $('authorize').disabled=linked()||handling;
  $('setupHint').hidden=!!paired;
  $('autoReady').textContent=paired&&folder&&linked()?'Ready · auto-publish on':!folder?'Connect your songs folder':!paired?'Connect your Mac':'Connect publishing';
+ refreshMix();
  list('matches',chosen.map(r=>(sent.has(r.id)?'✓  ':'•  ')+r.title));
  list('errors',[...failed.entries()].map(([id,e])=>(files.get(id)?.title||id)+' — '+e));
 }
@@ -312,7 +314,7 @@ $('start').onclick=async()=>{
  publishing=true;render();show('status','Checking published songs…');
  try{await refreshRemote();await watch()}catch(e){publishing=false;render();show('status',e.message,true)}
 };
-$('stop').onclick=()=>{publishing=false;show('status','Paused. Resume to check for new songs.');render()};
+$('stop').onclick=()=>{publishing=false;if(mixRunning)abortAfter=true;show('status','Paused. Resume to check for new songs.');render()};
 $('retry').onclick=()=>{failed.clear();render();if(publishing)watch();else if(linked()&&folder)void startAutomatic();else show('status','Reconnect publishing to retry.')};
 $('consent').onchange=()=>{includeOriginal=$('consent').checked;render()};setInterval(watch,20000);
 window.addEventListener('beforeunload',e=>{if(running||publishing||scanning||handling){e.preventDefault();e.returnValue=''}});
@@ -359,8 +361,8 @@ async function macRequest(action,video){
  try{res=await fetch('http://127.0.0.1:43188/mp3/v1',{method:'POST',mode:'cors',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(video?1600000:120000),headers:{'Content-Type':'application/json','X-My-Sounds':'1'},body:JSON.stringify({action,video,session:paired,approved:!!video})})}
  catch{throw Error('Open Kike World Music.command and allow local access, then reconnect.')}
  if(!res.ok){const err=Error((await res.json().catch(()=>({}))).error||'Mac connection failed.');err.status=res.status;throw err}
- if(action==='setup'||action==='library')return res.json();
- if(action==='connect')return (await res.json()).session;
+ if(action==='setup'||action==='library'||action==='resolve')return res.json();
+ if(action==='connect'){const info=await res.json();canSearch=info.search===true;freeMiB=+info.freeMiB||0;return info.session}
  const audio=await res.blob();if(audio.type!=='audio/mpeg'||audio.size!==Number(res.headers.get('content-length')))throw Error('Interrupted audio transfer.');
  if(video){try{audio.trackName=clean(decodeURIComponent(res.headers.get('X-Herradura-Title')||''))}catch{}}
  await checkMp3(audio);return audio;
@@ -377,19 +379,7 @@ $('pair').onclick=async()=>{
 $('halt').onclick=()=>{abortAfter=true;show('job','Finishing the current file…')};
 $('again').onclick=()=>{for(const j of jobs)if(j.state==='failed'){j.state='pending';delete j.error}paintJobs()};
 $('run').onclick=async()=>{if($('rights').checked)await runJobs(false)};
-async function runJobs(automatic){
- if(running||!paired||!folder)return;
- const todo=jobs.filter(x=>x.state==='pending'&&!!x.public===automatic);if(!todo.length)return;
- if(!automatic&&$('shareNew').checked){
-  if(!await startAutomatic()){show('pairStatus','Connect publishing before sharing.',true);return}
-  for(const item of todo)item.public=true;
- }
- running=true;abortAfter=false;paintJobs();let broken=0;
- const loop=async()=>{
-  await scan();
-  for(let i=0;i<todo.length&&!abortAfter;i++){
-   const row=todo[i];show('job',(i+1)+' / '+todo.length+' · '+row.name);
-   try{
+async function saveRecording(row){
     if(files.has(row.id))await checkMp3(await files.get(row.id).handle.getFile());
     else{
      const blob=await macRequest('convert',row.id);
@@ -401,7 +391,24 @@ async function runJobs(automatic){
      const w=await handle.createWritable();try{await w.write(blob);await w.close()}catch(e){await w.abort().catch(()=>{});throw e}
      const f=await handle.getFile();
      if(f.size!==blob.size||await digest(f)!==await digest(blob))throw Error('Saved file did not match.');
+     files.set(row.id,{...parseName(path),handle,batch:titleSet.has(clean(row.name))||origIds.has(row.id)});
     }
+
+}
+async function runJobs(automatic){
+ if(running||handling&&!automatic||!paired||!folder)return;
+ const todo=jobs.filter(x=>x.state==='pending'&&!!x.public===automatic);if(!todo.length)return;
+ if(!automatic&&$('shareNew').checked){
+  if(!await startAutomatic()){show('pairStatus','Connect publishing before sharing.',true);return}
+  for(const item of todo)item.public=true;
+ }
+ running=true;abortAfter=false;paintJobs();let broken=0;
+ const loop=async()=>{
+  await scan();
+  for(let i=0;i<todo.length&&!abortAfter;i++){
+   const row=todo[i];show('job',(i+1)+' / '+todo.length+' · '+row.name);
+   try{
+    await saveRecording(row);
     row.state='done';if(row.public)extra.add(row.id);delete row.error;broken=0;
    }catch(e){
     if([401,403,409,429,503,507].includes(e.status)||e.name==='NotAllowedError'||e.name==='QuotaExceededError'||e.message.startsWith('Open Kike World')){throw e}
@@ -416,5 +423,182 @@ async function runJobs(automatic){
  }catch(e){show('job',e.message,true)}
  finally{running=false;paintJobs()}
 };
+// A search is never passed to the video-only converter. Keep this queue apart from direct links.
+if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
+ const stateKey='kw:mix2:queue:v1',pageSize=30;
+ const norm=str=>String(str).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const entries=KikeMix.map(([title,artist,genre],i)=>{
+  const name=title+' — '+artist;
+  return {i,title,artist,genre,name,key:norm(safeLabel(name,'')),label:KikeWorld.label(genre,false),query:artist+' '+title+' official audio'};
+ });
+ let info={},page=0,current=null,publicIndex=new Map(),localIndex=new Map(),lastFiles,preview=new Set(),busyMix=false;
+ function restoreInfo(){
+  try{const saved=JSON.parse(localStorage.getItem(stateKey)||'{}');if(saved&&typeof saved==='object')info=saved}catch{}
+ }
+ restoreInfo();
+ function persist(){localStorage.setItem(stateKey,JSON.stringify(info))}
+ const column=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el};
+ const stateName={live:'Published',saved:'On Mac',review:'Needs review',waiting:'Queued'};
+ const counts=new Map();
+ for(const r of entries)counts.set(r.label,(counts.get(r.label)||0)+1);
+ for(const [name,n] of [...counts].sort((a,b)=>a[0].localeCompare(b[0]))){
+  const op=column('option',name+' · '+n);op.value=name;$('mixGenre').append(op)
+ }
+ function indexLocal(){
+  if(files===lastFiles)return;
+  lastFiles=files;localIndex=new Map();
+  for(const f of files.values())localIndex.set(norm(f.title),f.id)
+ }
+ function record(r){return info[r.i]?.key===r.key?info[r.i]:{}}
+ function recording(r){
+  const id=record(r).id||publicIndex.get(r.key)||localIndex.get(r.key);
+  return videoRE.test(id||'')?id:'';
+ }
+ function state(r){
+  const rec=record(r),id=recording(r);
+  if(id&&(sent.has(id)||preview.has(id)))return 'live';
+  if(rec.review)return 'review';
+  if(id&&rec.saved&&files.has(id))return 'saved';
+  return 'waiting';
+ }
+ function reviewLink(row,item){
+  const form=column('div','');form.className='choice';
+  const a=column('a','Check on YouTube ↗');a.href='https://www.youtube.com/results?search_query='+encodeURIComponent(row.query);a.rel='noopener noreferrer';a.target='_blank';
+  const input=column('input','');input.type='url';input.placeholder='Paste the correct YouTube video';input.setAttribute('aria-label','Video for '+row.title);
+  const submit=column('button','Queue this version');submit.disabled=busyMix;
+  submit.onclick=()=>{
+   if(busyMix)return;
+   const hits=parseLinks(input.value);
+   if(hits.length!==1||hits[0].id===undefined||entries.some(other=>other!==row&&recording(other)===hits[0].id)){
+    show('mixStatus','Choose one direct video link that is not already queued.',true);return
+   }
+   info[row.i]={key:row.key,id:hits[0].id,manual:true};persist();draw();
+   show('mixStatus','Version selected. Resume the queue to save it.');
+  };
+  form.append(a,input,submit);item.append(form);
+ }
+ function draw(){
+  indexLocal();
+  const totals={waiting:0,saved:0,review:0,live:0};
+  const query=norm($('mixSearch').value),filter=$('mixFilter').value,genre=$('mixGenre').value;
+  const visible=entries.filter(row=>{
+   row.state=state(row);totals[row.state]++;
+   return (!filter||row.state===filter)&&(!genre||genre===row.label)&&(!query||norm(row.name).includes(query)||String(row.i+1)===query)
+  });
+  const status=totals.waiting+' queued · '+totals.saved+' on Mac only · '+totals.live+' published · '+totals.review+' need review';
+  if($('mixSummary').textContent!==status)show('mixSummary',status);
+  $('mixProgress').value=totals.saved+totals.live;
+  $('mixPause').hidden=!busyMix;$('mixStart').hidden=$('mixLocal').hidden=busyMix;
+  $('mixStart').disabled=handling||running||!(totals.waiting+totals.saved);
+  $('mixLocal').disabled=handling||running||!totals.waiting;
+  $('mixSetup').hidden=paired&&canSearch;
+  const progress=totals.live+totals.saved+totals.review;
+  $('mixStart').textContent=progress?'Resume & publish':'Match, save & publish';
+  $('mixLocal').textContent=progress?'Resume on Mac only':'Save on Mac only';
+  if(!busyMix&&!$('mixStatus').classList.contains('warning')&&!$('mixStatus').dataset.result){
+   const msg=!paired||!canSearch?'Open the Mix 2 launcher on your Mac, then choose Connect Mac converter.':!folder?'Connect your songs folder to start.':!linked()?'Ready for local downloads. Connect publishing to share.':'Ready to match and publish.';
+   show('mixStatus',msg+(paired&&canSearch?' · '+(freeMiB/1024).toFixed(1)+' GB free when connected':''));
+  }
+  page=Math.min(page,Math.max(0,Math.ceil(visible.length/pageSize)-1));
+  const start=page*pageSize;
+  $('mixBack').disabled=!page;$('mixNext').disabled=start+pageSize>=visible.length;
+  $('mixPage').textContent=visible.length?(start+1)+'–'+Math.min(start+pageSize,visible.length)+' of '+visible.length:'No matching songs';
+  if($('mixRows').contains(document.activeElement))return;
+  const frag=document.createDocumentFragment();
+  for(const r of visible.slice(start,start+pageSize)){
+   const item=column('li','');item.dataset.state=r.state;
+   const title=column('b',r.title);title.append(column('small',r.artist));
+   const note=record(r).review;
+   if(note)title.append(column('small',note));
+   item.append(column('span',String(r.i+1)),title,column('em',r.label),column('strong',r===current?'Working…':stateName[r.state]));
+   if(r.state==='review')reviewLink(r,item);
+   frag.append(item)
+  }
+  $('mixRows').replaceChildren(frag);
+ }
+ refreshMix=draw;
+ function updatePage(n){page=n;$('mixRows').scrollTop=0;draw()}
+ $('mixNext').onclick=()=>updatePage(page+1);$('mixBack').onclick=()=>updatePage(Math.max(0,page-1));
+ for(const id of ['mixSearch','mixGenre','mixFilter'])$(id).oninput=()=>updatePage(0);
+ $('mixPause').onclick=()=>{abortAfter=true;show('mixStatus','Pausing after the current step…')};
+ function indexTree(tree){
+  for(const item of tree){
+   if(!item.path?.startsWith('tracks/')||!item.size)continue;
+   const parsed=parseName(item.path.slice(7));
+   if(parsed){publicIndex.set(norm(parsed.title),parsed.id);preview.add(parsed.id)}
+  }
+ }
+ async function previewPublic(){
+  try{
+   const r=await fetch(root+'/git/trees/'+branch+'?recursive=1',{credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+   if(!r.ok)return;
+   const data=await r.json();if(!data.truncated&&Array.isArray(data.tree)){indexTree(data.tree);draw()}
+  }catch{}
+ }
+ function hold(row,reason){info[row.i]={key:row.key,review:reason};persist()}
+ async function processMix(share){
+  if(running||handling||busyMix)return;
+  const message=(text,bad=false)=>show('mixStatus',text,bad);
+  if(!folder||!paired||!canSearch||share&&!linked()){
+   message(!canSearch||!paired?'Connect the updated Kike World Music.command for Mix 2.':!folder?'Choose Connect songs folder first.':'Connect publishing first or choose Save on Mac only.',true);return;
+  }
+  busyMix=true;handling=true;mixRunning=true;abortAfter=false;draw();
+  const work=async()=>{
+   restoreInfo();persist();await scan();indexLocal();
+   if(share&&!await startAutomatic())throw Error('Publishing is paused. Check the transfer queue below.');
+   running=true;paintJobs();
+   const used=new Map();
+   for(const row of entries){const id=recording(row);if(id)used.set(id,row.i)}
+   let broken=0;
+   for(const row of entries){
+    if(abortAfter)break;
+    if(share&&!publishing)throw Error('Publishing stopped. Reconnect and resume this queue.');
+    const status=state(row);
+    if(status==='live'||status==='review'||status==='saved'&&!share)continue;
+    current=row;
+    const progress=(row.i+1)+' / '+entries.length+' · '+row.name;
+    message('Matching · '+progress);draw();
+    let id=recording(row);
+    try{
+     if(!id){
+      const result=await macRequest('resolve',{title:row.title,artist:row.artist});
+      if(!result.id||!videoRE.test(result.id)){hold(row,'No unique artist-channel match.');continue}
+      id=result.id;
+      if(used.has(id)&&used.get(id)!==row.i){hold(row,'This video matches another entry.');continue}
+      info[row.i]={key:row.key,id};persist();
+     }
+     used.set(id,row.i);
+     if(abortAfter)break;
+     if(sent.has(id)||preview.has(id))continue;
+     if(files.has(id)&&norm(files.get(id).title)!==row.key){hold(row,'Existing file has another name. Check this version.');continue}
+     message('Saving · '+progress);
+     await saveRecording({id,name:row.name});
+     info[row.i]={key:row.key,id,saved:true};persist();
+     if(share){extra.add(id);failed.delete(id)}
+     broken=0;
+    }catch(e){
+     if(e.status===422){hold(row,'Unavailable or restricted. Choose a permitted file.');continue}
+     if([400,401,403,409,429,503,504,507].includes(e.status)||/Quota|NotAllowed|Security/.test(e.name)||/Open Kike World|storage|disk|space|write|folder/i.test(e.message))throw e;
+     if(++broken>=3)throw Error('Three transfers failed. Check the Mac and resume.');
+     hold(row,e.message);
+    }finally{
+     current=null;draw();
+     if(!abortAfter)await new Promise(ok=>setTimeout(ok,2200));
+    }
+   }
+   await scan();
+   if(share&&!scanning)void watch();
+   message(abortAfter?'Paused. Resume here when ready.':share?'Matching finished. Keep this tab open for any pending uploads.':'Local queue checked. Review uncertain versions below.');
+  };
+  try{
+   if(navigator.locks)await navigator.locks.request('herradura-mp3',{ifAvailable:true},lock=>{if(!lock)throw Error('A queue is running in another Studio tab.');return work()});else await work();
+  }catch(e){message(e.message,true)}
+  finally{current=null;running=handling=busyMix=mixRunning=false;$('mixStatus').dataset.result='1';paintJobs()}
+ }
+ $('mixStart').onclick=()=>processMix(true);$('mixLocal').onclick=()=>processMix(false);
+ indexPublicTree=indexTree;
+ void previewPublic();
+}
+
 render();paintJobs();void restore();if(typeof KikeWorld!=='undefined')KikeWorld.rain();
 })();

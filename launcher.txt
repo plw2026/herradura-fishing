@@ -66,7 +66,7 @@ class Failure(Exception):
 
 
 def confirm():
-    text = ('display dialog "Allow Kike World (plw2026.github.io) to use this Mac for local MP3 conversions? '
+    text = ('display dialog "Allow Kike World (plw2026.github.io) to use this Mac to search for song titles on YouTube and convert public videos to MP3? '
             'Connect only from Kike World Music Studio. If you set up publishing, this also allows new MP3 uploads to your public library." '
             'with title "Kike World Music" buttons {"Cancel", "Connect"} default button "Connect" '
             'cancel button "Cancel" giving up after 90')
@@ -99,6 +99,82 @@ def run(args, folder, timeout):
                         raise Failure(503, 'Your Mac could not reach YouTube. Check the connection.')
                     raise Failure(422, 'This video is unavailable or restricted. Try a permitted source file.')
                 raise Failure(503, 'The Mac audio tools could not finish. Check FFmpeg and available storage.')
+
+
+import unicodedata
+
+def normalized(value):
+    return ' '.join(re.findall('[a-z0-9]+', ''.join(ch for ch in unicodedata.normalize('NFKD',value.lower()) if not unicodedata.combining(ch))))
+
+def match_recording(title, artist, entries):
+    """Require an artist channel, an exact title and all credited artists. Decline ambiguous versions."""
+    credits = re.split(r'(?i),\s+| & | featuring | feat\.? | x | with ',artist)
+    lead=normalized(credits[0])
+    if not lead:
+        return {}
+    def compact(s):
+        return normalized(s).replace(' ','')
+    def has(txt, phrase):
+        return ' '+normalized(phrase)+' ' in ' '+normalized(txt)+' '
+    requested = normalized(title)
+    core = normalized(re.split(r'(?i)\s*[(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+', title)[0])
+    guests = re.findall(r'(?i)[(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)',title)
+    for group in guests:
+        credits.extend(re.split(r',\s+| & | and ',group))
+    if not core:
+        return {}
+    matches={}
+    for row in entries[:6]:
+        if not isinstance(row,dict):continue
+        v=row.get('id') or ''
+        name=row.get('title') or ''
+        artist_channel=row.get('channel') or row.get('uploader') or ''
+        if not all(isinstance(x,str) for x in (v,name,artist_channel)) or not re.fullmatch(r'[\w-]{11}', v,re.ASCII):continue
+        if row.get('availability') not in (None,'public') or row.get('live_status') not in (None,'not_live') or row.get('is_live'):continue
+        if not isinstance(row.get('duration'),(float,int)) or not 30<=row['duration']<=900:continue
+        topic=bool(re.search(r' - Topic$',artist_channel,re.I))
+        vevo=bool(re.search(r'VEVO$',artist_channel,re.I))
+        channel=re.sub(r'(?i)(?: - topic|vevo| official| oficial)$','',artist_channel)
+        if compact(channel) not in {compact(lead),compact(artist)}:continue
+        if not (topic or vevo or row.get('channel_is_verified') is True):continue
+        if any(has(name,x) and not has(title+' '+artist,x) for x in
+               ('live','en vivo','concert','cover','tribute','karaoke','instrumental','remix','mashup','sped up','slowed','reverb','acoustic','acustico','version','clean','edit','nightcore','shorts','reaccion','reaction','tutorial','8d','remaster','remastered','unplugged','freestyle','extended','medley')):continue
+        if any(not has(name+' '+channel,c) and compact(c)!=compact(channel) for c in credits[1:]):continue
+        text=re.sub(r'(?i)(?:[\s\-|()\[\]•]*\b(?:official (?:music |lyric )?(?:video|audio|visualizer)|(?:video|audio) (?:musical )?(?:oficial|official)|letra|lyrics?|visuali[zs]er|lyric video|audio|video musical|vídeo oficial|official video|4k|hd)\b[)\]\s]*)+$','',name).strip()
+        pieces=re.split(r'\s+[-–—|]\s+',text)
+        if len(pieces)>1 and (has(pieces[0],lead) or compact(pieces[0])==compact(lead)):
+            text=' - '.join(pieces[1:])
+        elif len(pieces)>1 and (has(pieces[-1],lead) or compact(pieces[-1])==compact(lead)):
+            text=' - '.join(pieces[:-1])
+        if normalized(text)!=requested:
+            if not guests or normalized(re.split(r'(?i)\s+[\[(]?(?:feat\.?|ft\.?|featuring|with)\s+',text)[0])!=core:continue
+        # Do not accept an unrequested remix or a guest version of a different song.
+        if len(core.replace(' ',''))<3 and not topic:continue
+        matches[v]=(2 if topic else 1,{'id':v,'title':name[:240],'channel':artist_channel[:160]})
+    if not matches:return {}
+    top=max(r[0] for r in matches.values())
+    best=[r[1] for r in matches.values() if r[0]==top]
+    return best[0] if len(best)==1 else {}
+
+def resolve_search(spec):
+    if not isinstance(spec,dict):raise Failure(400,'Invalid search.')
+    title,artist=spec.get('title'),spec.get('artist')
+    if not all(isinstance(v,str) and v.strip() and len(v)<=180 and not re.search(r'[\x00-\x1f]|://',v) for v in (title,artist)):
+        raise Failure(400,'Use a song title and artist.')
+    if shutil.disk_usage(tempfile.gettempdir()).free<1024**3:
+        raise Failure(507,'Keep at least 1 GB free on your Mac.')
+    query='ytsearch6:'+artist+' '+title+' official audio'
+    p=sp.run(['yt-dlp','--ignore-config','--no-plugin-dirs','--no-cache-dir','--no-cookies','--no-cookies-from-browser',
+              '--flat-playlist','--dump-single-json','--skip-download','--no-progress','--socket-timeout','20','--retries','1','--',query],
+             capture_output=True,stdin=sp.DEVNULL,timeout=80)
+    if any(t in p.stderr.lower() for t in (b'429',b'too many requests',b'rate limit',b'sign in to confirm',b'not a bot',b'captcha')):
+        raise Failure(429,'YouTube paused search access. Try again later.')
+    if p.returncode or not p.stdout or len(p.stdout)>6*1024*1024:
+        raise Failure(503,'Could not search YouTube. Check the connection and resume.')
+    data=json.loads(p.stdout)
+    if not isinstance(data,dict) or not isinstance(data.get('entries'),list):
+        raise Failure(503,'YouTube did not return a search list. Resume later.')
+    return match_recording(title,artist,data['entries'])
 
 
 def source(video, folder):
@@ -320,7 +396,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(415, error='Unsupported request type.')
         try:
             n = int(self.headers.get('Content-Length', '0'))
-            if not 0 < n <= 512:
+            if not 0 < n <= 3072:
                 raise ValueError()
             body = json.loads(self.rfile.read(n))
             if not isinstance(body, dict):
@@ -328,14 +404,14 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError):
             return self.answer(400, error='Invalid request.')
         action = body.get('action')
-        if action not in ('connect', 'test', 'convert', 'setup', 'library'):
+        if action not in ('connect', 'test', 'convert', 'resolve', 'setup', 'library'):
             return self.answer(400, error='Unknown mode.')
         received = body.get('session')
         authorized = (isinstance(received, str) and received.isascii()
                       and secrets.compare_digest(received, AUTH))
         if action != 'connect' and not authorized:
             return self.answer(401, error='Reconnect to the Mac converter.')
-        if action == 'convert' and body.get('approved') is not True:
+        if action in ('resolve','convert') and body.get('approved') is not True:
             return self.answer(403, error='Confirm permission before converting.')
         if action in ('setup','library'):
             try:
@@ -350,7 +426,9 @@ class Handler(BaseHTTPRequestHandler):
             if action == 'connect':
                 if not authorized and not confirm():
                     return self.answer(403, error='Connection canceled on your Mac.')
-                return self.answer(200, session=AUTH)
+                return self.answer(200, session=AUTH, search=True, freeMiB=shutil.disk_usage(tempfile.gettempdir()).free//1048576)
+            if action=='resolve':
+                return self.answer(200, **resolve_search(body.get('video')))
             with tempfile.TemporaryDirectory(prefix='mysounds-') as tmp:
                 folder = Path(tmp)
                 recording = source(body.get('video'), folder) if action == 'convert' else None
@@ -388,8 +466,8 @@ def main():
     with server:
         print('\nKike World Music is ready. Keep this window open while converting.')
         print('In Kike World Music Studio click Connect Mac converter. Press Control-C here to quit.')
-        print(ORIGIN + '/herradura-fishing/studio.html', flush=True)
-        sp.run(['/usr/bin/open', '-a', 'Google Chrome', ORIGIN + '/herradura-fishing/studio.html'], check=False)
+        print(ORIGIN + '/herradura-fishing/studio.html#mix2', flush=True)
+        sp.run(['/usr/bin/open', '-a', 'Google Chrome', ORIGIN + '/herradura-fishing/studio.html#mix2'], check=False)
 
         try:
             server.serve_forever()

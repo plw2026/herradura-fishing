@@ -1230,6 +1230,7 @@ function playlistLine(){
     (online?' · '+online+tr(' need audio',' sin archivo de audio'):'')+
     (pending?' · '+pending+tr(' pending',' pendientes'):'');
 }
+const genreName=t=>KikeWorld.label(KikeWorld.genre(t),document.documentElement.lang==='es');
 function renderSongs(){
   const list=filteredTracks(),stars=starList();
   const genres=$('genres');
@@ -1249,7 +1250,7 @@ function renderSongs(){
     const hue=(t.order||i)*137.5%360;
     return '<li class="trackRow'+(active?' playing':'')+'"><button class="rowPlay" data-mix="'+i+'" data-play-key="'+esc(key)+'" aria-label="'+tr('Play ','Reproducir ')+esc(t.label)+'" '+(!ready?'disabled':'')+'>'+
       '<span class="thumb'+(stars.has(key)?' liked':'')+'" aria-hidden="true" style="--h:'+hue+';--sun:'+ (28+(i*13)%45)+'%"></span>'+
-      '<span class="t"><b>'+esc(t.title)+'</b><span class="artName">'+esc(t.artist||profileName())+'</span></span>'+
+      '<span class="t"><b>'+esc(t.title)+'</b><span class="artName">'+esc(t.artist||profileName())+'</span><span class="kwGenre">'+esc(genreName(t))+'</span></span>'+
       '<span class="how '+(song?'saved':'')+'">'+st+' '+(ready?glyph(active?'pause':'play'):'')+'</span></button>'+
       (song&&!isSharedTrack(song)?'<button data-x="'+i+'" aria-label="'+tr('Remove','Quitar')+' '+esc(t.title)+'">×</button>':'')+'</li>';
   }).join('')||'<li class="mute">'+(filterMode==='stars'?tr('Tap the heart on the player to save a favorite.','Toca el corazón en el reproductor para guardar una favorita.'):tr('No matches. Try All or change your search.','Sin coincidencias. Pruebe Todas o cambie la búsqueda.'))+'</li>';
@@ -1433,7 +1434,7 @@ function playerLabels(){
  if(!item)return;
  const t=item.track;
  $('vinyl').style.setProperty('--tone',(((t.order||1)-1)*19%88-16)+'deg');
- $('trackName').textContent=t.title;$('trackArtist').textContent=t.artist||profileName();
+ $('trackName').textContent=t.title;$('trackArtist').textContent=(t.artist||profileName())+' · '+genreName(t);
  $('mixSource').textContent=(item.song?tr('Offline audio','Audio sin conexión'):item.remote?tr('Listen & save','Escuchar y guardar'):tr('YouTube · Internet required','YouTube · Requiere internet'));
  $('mixNo').textContent=(t.order||'♪')+' / '+musicRows().length;
  $('mixRange').setAttribute('aria-label',tr('Song position','Posición'));
@@ -1641,6 +1642,8 @@ function libraryTools(){
  const studioLink=newEl('a','studioLink');studioLink.href='studio.html';studioLink.target='_blank';studioLink.rel='noopener';
  const bar=$('catalogBar'),add=$('addSongs').closest('label'),person=$('browse').querySelector('.people');
  bar.append(studioLink,menu);
+ const batch=newEl('a','mixShortcut');batch.href='studio.html#mix2';batch.target='_blank';batch.rel='noopener';
+ panel.append(batch);
  document.addEventListener('click',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;$('moreMusic').focus()}});
  $('localTools').append(add,$('toSettings'));
@@ -1680,6 +1683,7 @@ function paintTools(){
  $('getMusic').textContent=shBusy?(dlRunning?tr('Saving…','Guardando…'):stopSync?tr('Pausing…','Pausando…'):tr('Pause','Pausa')):OFF()?tr('Offline','Sin señal'):remaining.length?(tr('Download music','Descargar música')+(mb?' · '+mb+' MB':'')):tr('Check for new music','Buscar música nueva');
  $('getMusic').disabled=dlRunning||importing||OFF()||shBusy&&stopSync;
  $('studioLink').textContent=tr('＋ Add music','＋ Agregar');
+ $('mixShortcut').textContent=tr('Mix 2 · 1,000 songs · View download queue ↗','Mix 2 · 1.000 canciones · Ver cola de descargas ↗');
  $('studioLink').title=tr('Music Studio · convert and publish from Mac','Estudio de música · convertir y publicar desde Mac');
  $('moreMusic').textContent=tr('Options','Opciones');
  $('autoMusic').checked=autoEnabled();

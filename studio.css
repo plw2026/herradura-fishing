@@ -59,3 +59,23 @@ header a.home{font-style:italic;text-transform:uppercase;letter-spacing:-.04em;f
 a.home span{width:42px;height:42px;font-size:0;color:transparent;border-radius:12px;background:url(kw-small.png) center/cover}
 .card,#convert{background:linear-gradient(145deg,#122c20,#071710)}
 button,input,textarea{background:#06160e}button{background:#153924}button.primary{background:linear-gradient(120deg,#bdff82,#4dfca9)}
+
+#mix2{margin:0 0 18px;scroll-margin-top:12px;background:radial-gradient(ellipse at right top,#15422d88,transparent 52%),linear-gradient(145deg,#0c2118,#06140d);border:1px solid #8ef8a63b}
+#mix2 h2{font-size:23px;letter-spacing:-.04em}#mix2 h2 small{color:#acd7b8;font:550 14px system-ui;letter-spacing:0;margin-left:8px}
+#mix2 progress{width:100%;margin:0 0 13px;height:5px;accent-color:var(--mint)}
+#mixSummary{color:#d4f2dc;font-variant-numeric:tabular-nums}#mix2 #mixStatus{color:var(--mint);font-weight:600;overflow-wrap:anywhere}
+#mix2 #mixStatus.warning{color:#ffca84}#mix2 .actions{justify-content:flex-start;flex-wrap:wrap}
+.mixFilters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:9px;margin:20px 0 10px}
+.mixFilters input,.mixFilters select{width:100%;border:1px solid #abdcb130;min-height:42px;padding:8px 10px;border-radius:12px;color:#e9fff3;background:#06150c;font-size:15px}
+#mixRows{padding:0;margin:5px 0 0;max-height:330px;overflow:auto;scrollbar-color:#316b4a #09170f}
+#mixRows li{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(92px,20%) 106px;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line);font-size:13px;list-style:none}
+#mixRows span{font-variant-numeric:tabular-nums;color:#83a98e}#mixRows b{display:block;overflow-wrap:anywhere;color:#f0ffef;font-size:14px}
+#mixRows small{font-weight:450;display:block;color:#adc6b6;font-size:12px;line-height:1.5}
+#mixRows em{color:#9ae9ae;font-style:normal}#mixRows strong{font-size:12px;text-align:right;color:#adc2b2}
+#mixRows [data-state=live] strong,#mixRows [data-state=saved] strong{color:#83ffad}
+#mixRows [data-state=review] strong{color:#ffcf82}#mixRows a{margin-right:10px;font-size:12px}
+#mixRows button{font-size:12px;min-height:32px;padding:4px 8px}#mixRows .choice{grid-column:2/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#mixRows .choice input{width:min(300px,100%);padding:8px;font-size:14px}
+.mixNav{display:flex;gap:6px}.mixNav button{min-height:35px;min-width:38px;padding:0 10px;font-size:20px}
+#mixPage{color:#acd2b5}#mix2 [hidden]{display:none!important}
+@media(max-width:610px){.mixFilters{grid-template-columns:1fr 1fr}.mixFilters input{grid-column:1/-1}#mixRows li{grid-template-columns:26px minmax(0,1fr) 80px;gap:4px 8px}#mixRows em{grid-column:2;font-size:12px}#mixRows strong{grid-column:3;grid-row:1/3}#mix2 .actions button{width:100%}}
