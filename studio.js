@@ -298,7 +298,7 @@ async function watch(){
    if(!publishing)break;
    if(!chosen(t)||sent.has(t.id)||failed.has(t.id))continue;
    show('status','Publishing · '+t.title);
-   try{if(await upload(t)){render();await new Promise(r=>setTimeout(r,1200))}}
+   try{if(await upload(t)){render();await new Promise(r=>setTimeout(r,400))}}
    catch(e){
     if([409,422].includes(e.status)){await refreshRemote();if(sent.has(t.id))continue}
     failed.set(t.id,e.message);render();
@@ -605,7 +605,7 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
      hold(row,e.message);
     }finally{
      current=null;draw();
-     if(!abortAfter)await new Promise(ok=>setTimeout(ok,2200));
+     if(!abortAfter)await new Promise(ok=>setTimeout(ok,800));
     }
    }
    await scan();
@@ -622,5 +622,28 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
  void previewPublic();
 }
 
-render();paintJobs();void restore();if(typeof KikeWorld!=='undefined')KikeWorld.rain();
+function simpleStudio(){
+ const main=document.querySelector('main'),convert=$('convert'),bulk=$('mix2');
+ if(!main||!convert||!bulk)return;
+ main.insertBefore(convert,bulk);
+ const empty=convert.parentElement;
+ if(empty&&empty.classList.contains('left')&&!empty.children.length)empty.remove();
+ const grid=main.querySelector(':scope > .grid');
+ if(grid){
+  const details=document.createElement('details');details.id='advancedSetup';
+  const summary=document.createElement('summary');summary.textContent='Advanced setup & connection details';
+  grid.parentNode.insertBefore(details,grid);details.append(summary,grid);
+ }
+ const links=$('links'),instant=$('instant');
+ const updateCount=()=>{
+  const count=parseLinks(links.value).length;
+  instant.textContent=count?'Download & Upload '+count+(count===1?' song':' songs'):'Download & Upload';
+ };
+ links.addEventListener('input',updateCount);
+ links.addEventListener('keydown',event=>{if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();instant.click()}});
+ const advanced=$('advancedSetup'),pairStatus=$('pairStatus');
+ if(advanced&&pairStatus)new MutationObserver(()=>{if(/Connect (?:your|publishing)|Connection failed|Check section 01/i.test(pairStatus.textContent))advanced.open=true}).observe(pairStatus,{childList:true,subtree:true,characterData:true});
+ updateCount();
+}
+simpleStudio();render();paintJobs();void restore();if(typeof KikeWorld!=='undefined')KikeWorld.rain();
 })();
