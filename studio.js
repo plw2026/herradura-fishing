@@ -17,12 +17,112 @@ function list(id,lines){
  for(const txt of lines){const li=document.createElement('li');li.textContent=txt;frag.append(li)}
  $(id).replaceChildren(frag);
 }
-let token='',folder=null,files=new Map(),sent=new Map(),failed=new Map(),publishing=false,scanning=false,running=false,abortAfter=false,paired='',extra=new Set(),snapshot=null;
+let token='',folder=null,files=new Map(),sent=new Map(),failed=new Map(),publishing=false,scanning=false,running=false,abortAfter=false,extra=new Set(),snapshot=null;
 let native=false,handling=false,previousFolder=null;
 let indexPublicTree=()=>{},canSearch=false,freeMiB=0,refreshMix=()=>{},mixRunning=false,turboWorkers=1;
+let resumeMix=async()=>false,mixPublicWork=()=>false,mixHasReview=()=>false;
+const pairedKey='herradura:mac-session:v1',autoKey='herradura:studio-autopilot:v1';
+let paired='',autoPilot=true,autoSuppressed=false,autoResumeBusy=false,reconnecting=false,initializing=false;
+let autoDelay=5000,nextAutoTry=0,retryUntil=0,wakeLock=null,wakeLockPending=false;
+try{const saved=localStorage.getItem(pairedKey);if(/^[\w-]{43}$/.test(saved||''))paired=saved}catch{}
+try{const saved=localStorage.getItem(autoKey);if(saved!==null)autoPilot=saved==='true'}catch{}
 const linked=()=>!!token||native;
 const chosen=t=>(includeOriginal&&t.batch)||extra.has(t.id);
 let includeOriginal=false;
+function savePaired(){try{localStorage.setItem(pairedKey,paired)}catch{}}
+function clearPaired(){paired='';canSearch=false;try{localStorage.removeItem(pairedKey)}catch{}}
+function saveAutoPilot(){try{localStorage.setItem(autoKey,String(autoPilot))}catch{}}
+function transient(e){return [408,429,500,502,503,504].includes(e?.status)||/^(Connection interrupted|Open Kike World|Interrupted audio transfer)/.test(e?.message||'')}
+function noteAutoProgress(){autoDelay=5000;nextAutoTry=0;retryUntil=0;updateAutoStatus()}
+function noteAutoFailure(){
+ if(!autoPilot||autoSuppressed||abortAfter)return;
+ retryUntil=0;nextAutoTry=Date.now()+autoDelay;autoDelay=Math.min(300000,autoDelay*2);updateAutoStatus();
+}
+function updateAutoStatus(){
+ const el=$('autoReady'),button=$('studioAutopilot'),now=Date.now();
+ if(el){
+  const wait=Math.max(retryUntil,nextAutoTry),seconds=Math.max(1,Math.ceil((wait-now)/1000));
+  let text='Auto-pilot on · Turbo '+turboWorkers;
+  if(!autoPilot)text='Auto-pilot paused';
+  else if(autoSuppressed)text='Auto-pilot · paused until Resume';
+  else if(previousFolder&&!folder)text='Reconnect songs folder · Auto-pilot waiting';
+  else if(!paired)text='Connect Mac · Auto-pilot waiting';
+  else if(wait>now)text='Auto-pilot · reconnect/backoff '+seconds+'s · Turbo '+turboWorkers;
+  else if(mixRunning||running)text='Auto-pilot · Turbo '+turboWorkers+' active';
+  else if(reconnecting)text='Auto-pilot · reconnecting · Turbo '+turboWorkers;
+  else if(autoResumeBusy)text='Auto-pilot · resuming · Turbo '+turboWorkers;
+  else if(!mixPublicWork()&&!directPublicWork()&&mixHasReview())text='Auto-pilot · waiting for review · Turbo '+turboWorkers;
+  el.textContent=text;
+ }
+ if(button){button.textContent=autoPilot&&!autoSuppressed?'Pause auto-pilot':'Resume auto-pilot';button.setAttribute('aria-pressed',String(autoPilot&&!autoSuppressed))}
+}
+async function syncWakeLock(){
+ const studio=$('studioMain'),wanted=autoPilot&&!autoSuppressed&&!document.hidden&&!!studio&&!!studio.getClientRects().length&&!!navigator.wakeLock;
+ if(!wanted){
+  const lock=wakeLock;wakeLock=null;if(lock)await lock.release().catch(()=>{});return;
+ }
+ if(wakeLock||wakeLockPending)return;
+ wakeLockPending=true;
+ try{
+  const lock=await navigator.wakeLock.request('screen');
+  if(!autoPilot||autoSuppressed||document.hidden||!studio.getClientRects().length)await lock.release().catch(()=>{});
+  else{wakeLock=lock;lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null;if(autoPilot&&!autoSuppressed&&!document.hidden)setTimeout(syncWakeLock,0)},{once:true})}
+ }catch{}finally{wakeLockPending=false}
+}
+function installAutoPilot(){
+ const anchor=$('mixLocal')||$('mixStart')||$('autoReady');if(!anchor||$('studioAutopilot'))return;
+ const button=document.createElement('button');button.id='studioAutopilot';button.type='button';button.style.margin='.5rem .5rem .5rem 0';
+ button.onclick=()=>{
+  if(autoPilot&&!autoSuppressed){autoPilot=false;autoSuppressed=true;abortAfter=true;publishing=false;show('status','Auto-pilot paused.')}
+  else{autoPilot=true;autoSuppressed=false;abortAfter=false;noteAutoProgress();show('status','Auto-pilot resumed. Keep this tab open.');setTimeout(autoResume,250)}
+  saveAutoPilot();render();void syncWakeLock();if(autoPilot)setTimeout(autoResume,500);
+ };
+ anchor.insertAdjacentElement('afterend',button);updateAutoStatus();
+}
+function enableFromStart(){autoPilot=true;autoSuppressed=false;abortAfter=false;noteAutoProgress();saveAutoPilot();void syncWakeLock();updateAutoStatus()}
+function allowManualResume(){autoSuppressed=false;abortAfter=false;noteAutoProgress();void syncWakeLock();updateAutoStatus()}
+function restorePublicWork(){
+ for(const job of jobs){
+  if(job.public&&job.state==='done')extra.add(job.id);
+  if(job.public&&job.state==='failed'&&transient({status:job.status,message:job.error})){job.state='pending';delete job.error;delete job.status}
+ }
+ paintJobs();
+}
+function directPublicWork(){return jobs.some(j=>j.public&&(j.state==='pending'||j.state==='failed'&&transient({status:j.status,message:j.error})||j.state==='done'&&!sent.has(j.id)&&files.has(j.id)))}
+async function restoreSavedSession(){
+ if(!paired||reconnecting)return false;
+ reconnecting=true;updateAutoStatus();
+ try{
+  const session=await macRequest('connect');if(!/^[\w-]{43}$/.test(session))throw Error('Connection failed.');
+  paired=session;savePaired();if($('pair'))$('pair').textContent='Mac ready · Test again';
+  if(!linked()&&!await connectNative('library'))return false;
+  noteAutoProgress();paintJobs();return true;
+ }finally{reconnecting=false;updateAutoStatus()}
+}
+async function autoResume(){
+ if(!autoPilot||autoSuppressed||document.hidden||!folder||!paired||autoResumeBusy||reconnecting||running||handling||mixRunning||scanning||Date.now()<nextAutoTry)return;
+ if(!mixPublicWork()&&!directPublicWork()){updateAutoStatus();return}
+ autoResumeBusy=true;updateAutoStatus();
+ try{
+  if((!canSearch||!linked())&&!await restoreSavedSession())throw Error('Reconnect Mac publishing.');
+  if(!folder||!paired||!canSearch||!linked())throw Error('Connect the updated Mac companion and publishing.');
+  restorePublicWork();
+  if(directPublicWork()){
+   if(!await startAutomatic())throw Error('Publishing is reconnecting.');
+   await runJobs(true);if(!scanning&&publishing)void watch();
+  }else if(mixPublicWork())await resumeMix(true);
+ }catch(e){if(!abortAfter)noteAutoFailure(e)}finally{autoResumeBusy=false;updateAutoStatus()}
+}
+async function initializeAutoPilot(){
+ if(initializing)return;initializing=true;installAutoPilot();updateAutoStatus();void syncWakeLock();
+ try{
+  await restore();
+  if(autoPilot&&paired&&(!canSearch||!linked())){
+   try{await restoreSavedSession()}catch(e){if(!abortAfter)noteAutoFailure(e);if($('pairStatus'))show('pairStatus',e.message,true)}
+  }
+ }catch(e){if(autoPilot&&!autoSuppressed)noteAutoFailure(e)}
+ finally{initializing=false;updateAutoStatus();setTimeout(autoResume,250)}
+}
 function rememberFolder(next){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open('herradura-studio',1);
@@ -46,7 +146,7 @@ async function restore(){
    if(folder)return;
    folder=previousFolder;await scan();paintJobs();
    show('status','Folder restored. Connect your Mac to continue.');
-  }else{$('folder').textContent='Reconnect songs folder';show('folderStatus','Chrome needs access to '+previousFolder.name+'.')}
+  }else{$('folder').textContent='Reconnect songs folder';show('folderStatus','Reconnect songs folder: Chrome needs permission for '+previousFolder.name+'.');updateAutoStatus()}
  }catch{}
 }
 async function connectNative(action){
@@ -58,6 +158,7 @@ async function connectNative(action){
 }
 $('setupMac').onclick=async()=>{
  if(!paired||linked())return;
+ if(!running)abortAfter=false;
  $('setupMac').disabled=true;show('keyNote','Follow the prompt on your Mac. Keep your token out of chat.');
  try{await connectNative('setup')}catch(e){show('keyNote',e.message,true)}finally{render()}
 };
@@ -66,8 +167,8 @@ async function nativeUpload(t,f){
  try{
   r=await fetch('http://127.0.0.1:43188/mp3/publish',{method:'POST',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(145000),headers:{'Content-Type':'audio/mpeg','X-My-Sounds':'1','X-Herradura-Session':paired,'X-Herradura-File':encodeURIComponent(t.file)},body:f});
  }catch{throw Error('Connection interrupted. Reconnect and check your library.')}
- const result=await r.json();
- if(!r.ok){const e=Error(result.error||'Upload failed.');e.status=r.status;throw e}
+ const result=await r.json().catch(()=>({}));
+ if(!r.ok){const e=Error(result.error||'Upload failed.');e.status=r.status;if(r.status===401){clearPaired();native=false}throw e}
  return result;
 }
 async function startAutomatic(){
@@ -80,6 +181,7 @@ async function startAutomatic(){
 }
 $('instant').onclick=async()=>{
  if(running||handling)return;
+ allowManualResume();
  const picked=parseLinks($('links').value);
  if(!picked.length){show('pairStatus',$('searchInfo')&&!$('searchInfo').hidden?'Search links cannot be converted directly. Use Mix 2 above for matching.':'Paste one or more new direct YouTube links. Duplicates and headings are skipped.');return}
  if(!paired||!folder||!linked()){show('pairStatus','Connect your songs folder, Mac and publishing first. Your links are still here.',true);return}
@@ -98,12 +200,12 @@ $('instant').onclick=async()=>{
 };
 $('resumePublic').onclick=async()=>{
  if(running||handling)return;
- handling=true;render();
+ allowManualResume();handling=true;render();
  try{
   if(!paired||!folder||!linked()){show('pairStatus','Connect your Mac, publishing and songs folder first.',true);return}
   if(!await startAutomatic())return;
   failed.clear();
-  for(const job of jobs)if(job.public&&job.state==='done')extra.add(job.id);
+  restorePublicWork();
   await runJobs(true);if(!scanning)void watch()
  }finally{handling=false;paintJobs()}
 };
@@ -195,7 +297,7 @@ function render(){
  $('start').hidden=publishing;$('stop').hidden=!publishing;
  $('consent').disabled=publishing;$('folder').disabled=publishing||running||scanning;
  $('forget').disabled=publishing;$('keyLine').hidden=!!token;$('locked').hidden=!token;
- $('folder').textContent=folder?'Change folder':'Connect songs folder';
+ $('folder').textContent=folder?'Change folder':previousFolder?'Reconnect songs folder':'Connect songs folder';
  $('lamp').classList.toggle('ready',!!folder);
  $('signal').textContent=publishing?'Watching songs folder':folder?'Folder connected':'Mac folder disconnected';
  $('failed').hidden=!failed.size;
@@ -217,7 +319,7 @@ function render(){
  $('linkedState').textContent=linked()?'Publishing connected':'Publishing setup';
  $('authorize').disabled=linked()||handling;
  $('setupHint').hidden=!!paired;
- $('autoReady').textContent=paired&&folder&&linked()?'Ready · auto-publish on':!folder?'Connect your songs folder':!paired?'Connect your Mac':'Connect publishing';
+ updateAutoStatus();
  refreshMix();
  list('matches',chosen.map(r=>(sent.has(r.id)?'✓  ':'•  ')+r.title));
  list('errors',[...failed.entries()].map(([id,e])=>(files.get(id)?.title||id)+' — '+e));
@@ -244,7 +346,7 @@ $('folder').onclick=async()=>{
   if(d.name!=='songs'&&d.name.startsWith('My-Sounds-Bridge'))d=await d.getDirectoryHandle('songs');
   if($('mixStatus')){show('mixStatus','');delete $('mixStatus').dataset.result}
   folder=d;previousFolder=d;void rememberFolder(d).catch(()=>{});includeOriginal=false;extra.clear();failed.clear();$('consent').checked=false;await scan();paintJobs();
-  show('status',linked()?'Ready for new songs.':'Connect publishing to share songs.');
+  show('status',linked()?'Ready for new songs.':'Connect publishing to share songs.');if(autoPilot)setTimeout(autoResume,500);
  }catch(e){
   const notice=e.name==='AbortError'?'No folder selected. Choose the songs folder inside My-Sounds-Bridge.':e.message;
   show('folderStatus',notice,true);show('mixStatus',notice,true);
@@ -262,7 +364,7 @@ $('authorize').onclick=async()=>{
  }catch(e){token='';show('keyNote',e.message,true)}
  finally{$('authorize').disabled=false;render()}
 };
-$('forget').onclick=()=>{if(publishing||scanning)return;token='';if(native){native=false;paired=''}sent.clear();extra.clear();includeOriginal=false;$('consent').checked=false;show('keyNote','Disconnected. Revoke access in GitHub to disable the credential.');render()};
+$('forget').onclick=()=>{if(publishing||scanning)return;token='';if(native){native=false;clearPaired()}sent.clear();extra.clear();includeOriginal=false;$('consent').checked=false;show('keyNote','Disconnected. Revoke access in GitHub to disable the credential.');render()};
 function bytesToBase64(blob){
  return new Promise((ok,bad)=>{let reader=new FileReader();reader.onload=()=>ok(reader.result.split(',')[1]);reader.onerror=()=>bad(Error('Could not read MP3.'));reader.readAsDataURL(blob)});
 }
@@ -298,31 +400,33 @@ async function watch(){
    if(!publishing)break;
    if(!chosen(t)||sent.has(t.id)||failed.has(t.id))continue;
    show('status','Publishing · '+t.title);
-   try{if(await upload(t)){render();await new Promise(r=>setTimeout(r,400))}}
+   try{if(await upload(t)){noteAutoProgress();render();await new Promise(r=>setTimeout(r,400))}}
    catch(e){
     if([409,422].includes(e.status)){await refreshRemote();if(sent.has(t.id))continue}
+    if(transient(e)&&autoPilot){failed.delete(t.id);throw e}
     failed.set(t.id,e.message);render();
     if(e.status===401||e.status===403||e.status===429||e.message.startsWith('Connection')){
-     if(native&&e.status===401){native=false;show('keyNote','Reconnect publishing or renew your token.',true)}
+     if(native&&e.status===401){clearPaired();native=false;show('keyNote','Reconnect publishing or renew your token.',true)}
      throw e;
     }
    }
   }
   if(publishing)show('status',failed.size?'Watching for new files · '+failed.size+' need attention.':'Watching for new MP3s · checks every 20 seconds.',!!failed.size);
- }catch(e){publishing=false;show('status',e.message,true)}
+ }catch(e){publishing=false;show('status',e.message,true);if(autoPilot&&!autoSuppressed)noteAutoFailure(e)}
  finally{scanning=false;render()}
 }
 $('start').onclick=async()=>{
  if(!linked()||!folder||!$('consent').checked||publishing||scanning)return;
- includeOriginal=true;
+ allowManualResume();includeOriginal=true;
  publishing=true;render();show('status','Checking published songs…');
  try{await refreshRemote();await watch()}catch(e){publishing=false;render();show('status',e.message,true)}
 };
-$('stop').onclick=()=>{publishing=false;if(mixRunning)abortAfter=true;show('status','Paused. Resume to check for new songs.');render()};
+$('stop').onclick=()=>{autoSuppressed=true;abortAfter=true;publishing=false;show('status','Paused. Resume to check for new songs.');render();void syncWakeLock()};
 $('retry').onclick=()=>{failed.clear();render();if(publishing)watch();else if(linked()&&folder)void startAutomatic();else show('status','Reconnect publishing to retry.')};
 $('consent').onchange=()=>{includeOriginal=$('consent').checked;render()};setInterval(watch,20000);
 window.addEventListener('beforeunload',e=>{if(running||publishing||scanning||handling){e.preventDefault();e.returnValue=''}});
-window.addEventListener('pagehide',()=>{token='';native=false;paired='';publishing=false;$('key').value='';render()});
+window.addEventListener('pagehide',()=>{token='';native=false;publishing=false;$('key').value='';render()});
+window.addEventListener('pageshow',e=>{if(e.persisted)void initializeAutoPilot()});
 function parseLinks(text){
  const found=[],seen=new Set(jobs.map(j=>j.id));
  let previous='';
@@ -364,7 +468,7 @@ async function macRequestOnce(action,video){
  let res;
  try{res=await fetch('http://127.0.0.1:43188/mp3/v1',{method:'POST',mode:'cors',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(video?1600000:120000),headers:{'Content-Type':'application/json','X-My-Sounds':'1'},body:JSON.stringify({action,video,session:paired,approved:!!video})})}
  catch{throw Error('Open Kike World Music.command and allow local access, then reconnect.')}
- if(!res.ok){const data=await res.json().catch(()=>({}));const err=Error(data.error||'Mac connection failed.');err.status=res.status;err.retryAfter=+data.retryAfter||0;err.admission=data.admission===true;err.capacity=+data.capacity||0;throw err}
+ if(!res.ok){const data=await res.json().catch(()=>({}));const err=Error(data.error||'Mac connection failed.');err.status=res.status;err.retryAfter=+data.retryAfter||0;err.admission=data.admission===true;err.capacity=+data.capacity||0;if(res.status===401&&paired){clearPaired();native=false}throw err}
  if(action==='setup'||action==='library'||action==='resolve')return res.json();
  if(action==='connect'){const info=await res.json();canSearch=info.search===true;freeMiB=+info.freeMiB||0;turboWorkers=info.turbo===true?Math.max(1,Math.min(10,+info.capacity||10)):1;return info.session}
  const audio=await res.blob();if(audio.type!=='audio/mpeg'||audio.size!==Number(res.headers.get('content-length')))throw Error('Interrupted audio transfer.');
@@ -373,29 +477,33 @@ async function macRequestOnce(action,video){
 }
 async function macRequest(action,video){
  for(let attempt=0;;attempt++){
-  try{return await macRequestOnce(action,video)}
+  if(abortAfter)throw Error('Paused. Resume here when ready.');
+  try{const result=await macRequestOnce(action,video);retryUntil=0;return result}
   catch(e){
-   if(![429,503,504].includes(e.status)||attempt>=20)throw e;
+   if(![429,503,504].includes(e.status)||!autoPilot&&attempt>=20)throw e;
+   if(abortAfter)throw Error('Paused. Resume here when ready.');
    if(e.capacity)turboWorkers=Math.max(1,Math.min(10,e.capacity));
    const seconds=e.retryAfter||(e.status===429?30:Math.min(30,3+attempt*2));
-   if($('mixStatus'))show('mixStatus','Turbo adjusting automatically · retry '+(attempt+1)+' · '+Math.round(seconds)+'s');
-   await new Promise(ok=>setTimeout(ok,seconds*1000+Math.random()*1200));
-   if(abortAfter)throw Error('Paused. Resume here when ready.');
+   const delay=seconds*1000+Math.random()*1200;retryUntil=Date.now()+delay;updateAutoStatus();
+   if($('mixStatus'))show('mixStatus','Turbo '+turboWorkers+' · retry '+(attempt+1)+' in '+Math.round(delay/1000)+'s');
+   const end=Date.now()+delay;
+   while(Date.now()<end){if(abortAfter){retryUntil=0;throw Error('Paused. Resume here when ready.')}await new Promise(ok=>setTimeout(ok,Math.min(1000,end-Date.now())))}
+   retryUntil=0;updateAutoStatus();
   }
  }
 }
 $('pair').onclick=async()=>{
- $('pair').disabled=true;show('pairStatus','Confirm the connection on your Mac…');
- try{paired=await macRequest('connect');if(!/^[\w-]{43}$/.test(paired))throw Error('Connection failed.');await macRequest('test');show('pairStatus','Mac ready · zero cloud credits');if($('mixStatus')){show('mixStatus','');delete $('mixStatus').dataset.result}
+ if(!running)abortAfter=false;$('pair').disabled=true;show('pairStatus',paired?'Reconnecting the saved Mac session…':'Confirm the connection on your Mac…');
+ try{const session=await macRequest('connect');if(!/^[\w-]{43}$/.test(session))throw Error('Connection failed.');paired=session;savePaired();await macRequest('test');noteAutoProgress();show('pairStatus','Mac ready · zero cloud credits');if($('mixStatus')){show('mixStatus','');delete $('mixStatus').dataset.result}
  $('pair').textContent='Mac ready · Test again';
  if(!token){try{await connectNative('library')}catch(e){show('keyNote',e.message,true)}}
  }
- catch(e){paired='';native=false;show('pairStatus',e.message,true);if($('mixStatus'))show('mixStatus',e.message+' Check section 01 below.',true)}
- finally{paintJobs()}
+ catch(e){native=false;show('pairStatus',e.message,true);if($('mixStatus'))show('mixStatus',e.message+' Check section 01 below.',true)}
+ finally{paintJobs();if(autoPilot)setTimeout(autoResume,500)}
 };
-$('halt').onclick=()=>{abortAfter=true;show('job','Finishing the current file…')};
-$('again').onclick=()=>{for(const j of jobs)if(j.state==='failed'){j.state='pending';delete j.error}paintJobs()};
-$('run').onclick=async()=>{if($('rights').checked)await runJobs(false)};
+$('halt').onclick=()=>{autoSuppressed=true;abortAfter=true;show('job','Finishing the current file…');updateAutoStatus();void syncWakeLock()};
+$('again').onclick=()=>{for(const j of jobs)if(j.state==='failed'){j.state='pending';delete j.error;delete j.status}paintJobs()};
+$('run').onclick=async()=>{allowManualResume();if($('rights').checked)await runJobs(false)};
 async function saveRecording(row){
     if(files.has(row.id))await checkMp3(await files.get(row.id).handle.getFile());
     else{
@@ -426,18 +534,22 @@ async function runJobs(automatic){
    const row=todo[i];show('job',(i+1)+' / '+todo.length+' · '+row.name);
    try{
     await saveRecording(row);
-    row.state='done';if(row.public)extra.add(row.id);delete row.error;broken=0;
+    row.state='done';if(row.public)extra.add(row.id);delete row.error;delete row.status;broken=0;noteAutoProgress();
    }catch(e){
-    if([401,403,409,429,503,507].includes(e.status)||e.name==='NotAllowedError'||e.name==='QuotaExceededError'||e.message.startsWith('Open Kike World')){throw e}
-    row.state='failed';row.error=e.message;if(e.status!==422&&++broken>=3)throw Error('Three transfers failed. Check your Mac and retry.');
+    row.status=e.status;
+    if(abortAfter)throw e;
+    if([401,403,409,429,503,504,507].includes(e.status)||e.name==='NotAllowedError'||e.name==='QuotaExceededError'||e.message.startsWith('Open Kike World')){
+     if(transient(e)){row.state='failed';row.error=e.message;paintJobs()}throw e;
+    }
+    row.state='failed';row.error=e.message;if(!autoPilot&&e.status!==422&&++broken>=3)throw Error('Three transfers failed. Check your Mac and retry.');
    }
    paintJobs();
   }
  };
  try{
-  if(navigator.locks)await navigator.locks.request('herradura-mp3',loop);else await loop();
+  if(navigator.locks)await navigator.locks.request('herradura-mp3',{ifAvailable:true},lock=>{if(!lock)throw Error('A queue is running in another Studio tab.');return loop()});else await loop();
   show('job',abortAfter?'Paused. Your progress is saved.':'Finished checking this batch.');await scan();
- }catch(e){show('job',e.message,true)}
+ }catch(e){show('job',e.message,true);if(automatic&&autoPilot&&!autoSuppressed)noteAutoFailure(e)}
  finally{running=false;paintJobs()}
 };
 // A search is never passed to the video-only converter. Keep this queue apart from direct links.
@@ -480,6 +592,8 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
   if(id&&rec.saved&&files.has(id))return 'saved';
   return 'waiting';
  }
+ mixPublicWork=()=>entries.some(row=>{const status=state(row);return status==='waiting'||status==='saved'});
+ mixHasReview=()=>entries.some(row=>state(row)==='review');
  function reviewLink(row,item){
   const form=column('div','');form.className='choice';
   const a=column('a','Check on YouTube ↗');a.href='https://www.youtube.com/results?search_query='+encodeURIComponent(row.query);a.rel='noopener noreferrer';a.target='_blank';
@@ -537,7 +651,7 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
    if(r.state==='review')reviewLink(r,item);
    frag.append(item)
   }
-  $('mixRows').replaceChildren(frag);
+  $('mixRows').replaceChildren(frag);updateAutoStatus();
  }
  const mixQueries=new Set(entries.map(r=>norm(r.query)));
  $('links').oninput=()=>{
@@ -555,7 +669,7 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
  function updatePage(n){page=n;$('mixRows').scrollTop=0;draw()}
  $('mixNext').onclick=()=>updatePage(page+1);$('mixBack').onclick=()=>updatePage(Math.max(0,page-1));
  for(const id of ['mixSearch','mixGenre','mixFilter'])$(id).oninput=()=>updatePage(0);
- $('mixPause').onclick=()=>{abortAfter=true;show('mixStatus','Pausing after the current step…')};
+ $('mixPause').onclick=()=>{autoSuppressed=true;abortAfter=true;show('mixStatus','Paused after the current step. Resume to continue.');updateAutoStatus();void syncWakeLock()};
  function indexTree(tree){
   for(const item of tree){
    if(!item.path?.startsWith('tracks/')||!item.size)continue;
@@ -572,7 +686,7 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
  }
  function hold(row,reason){info[row.i]={key:row.key,review:reason};persist()}
  async function processMix(share){
- if(running||handling||busyMix)return;
+ if(running||handling||busyMix)return false;
  const message=(text,bad=false)=>show('mixStatus',text,bad);
  if(!folder||!paired||!canSearch||share&&!linked()){
   message(!canSearch||!paired?'Connect the updated Kike World Music.command for Mix 2.':!folder?'Choose Connect songs folder first.':'Connect publishing first or choose Save on Mac only.',true);return;
@@ -605,7 +719,7 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
     if(files.has(id)&&norm(files.get(id).title)!==row.key){hold(row,'Existing file has another name. Check this version.');return}
     message((turboWorkers>1?'Turbo '+turboWorkers+' · ':'')+'Saving · '+progress);
     await saveRecording({id,name:row.name});
-    info[row.i]={key:row.key,id,saved:true};persist();
+    info[row.i]={key:row.key,id,saved:true};persist();noteAutoProgress();
     if(share){extra.add(id);failed.delete(id)}
    }catch(e){
     if(e.status===422){hold(row,'Unavailable or restricted. Choose a permitted file.');return}
@@ -628,10 +742,12 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
  };
  try{
   if(navigator.locks)await navigator.locks.request('herradura-mp3',{ifAvailable:true},lock=>{if(!lock)throw Error('A queue is running in another Studio tab.');return work()});else await work();
- }catch(e){message(e.message,true)}
+ }catch(e){message(e.message,true);if(share&&autoPilot&&!autoSuppressed)noteAutoFailure(e)}
  finally{current=null;running=handling=busyMix=mixRunning=false;$('mixStatus').dataset.result='1';paintJobs()}
+ return true;
 }
- $('mixStart').onclick=()=>processMix(true);$('mixLocal').onclick=()=>processMix(false);
+ resumeMix=processMix;
+ $('mixStart').onclick=()=>{enableFromStart();return processMix(true)};$('mixLocal').onclick=()=>{enableFromStart();return processMix(false)};
  indexPublicTree=indexTree;
  void previewPublic();
 }
@@ -659,5 +775,8 @@ function simpleStudio(){
  if(advanced&&pairStatus)new MutationObserver(()=>{if(/Connect (?:your|publishing)|Connection failed|Check section 01/i.test(pairStatus.textContent))advanced.open=true}).observe(pairStatus,{childList:true,subtree:true,characterData:true});
  updateCount();
 }
-simpleStudio();render();paintJobs();void restore();if(!document.getElementById('app')&&typeof KikeWorld!=='undefined')KikeWorld.rain();
+setInterval(()=>{updateAutoStatus();void syncWakeLock();if(!document.hidden)void autoResume()},15000);
+window.addEventListener('online',()=>{nextAutoTry=0;autoDelay=5000;updateAutoStatus();void autoResume()});
+document.addEventListener('visibilitychange',()=>{void syncWakeLock();updateAutoStatus();if(!document.hidden)void autoResume()});
+simpleStudio();render();paintJobs();void initializeAutoPilot();if(!document.getElementById('app')&&typeof KikeWorld!=='undefined')KikeWorld.rain();
 })();
