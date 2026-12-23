@@ -4,10 +4,10 @@ import { mergeVertices, mergeGeometries } from './vendor/BufferGeometryUtils.js'
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const rnd = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-const canvasTex = (w, h, f, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+export const canvasTex = (w, h, f, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 /* ---------- head ---------- */
-const R = .46, bump = (d, x, y, z, w) => { const l = Math.hypot(x, y, z), a = d.x - x / l, b = d.y - y / l, c = d.z - z / l; return Math.exp(-(a * a + b * b + c * c) / (w * w)); };
+export const R = .46, bump = (d, x, y, z, w) => { const l = Math.hypot(x, y, z), a = d.x - x / l, b = d.y - y / l, c = d.z - z / l; return Math.exp(-(a * a + b * b + c * c) / (w * w)); };
 function headPoint(d, extra = 0) {
   let r = 1 + .12 * (bump(d, .66, -.52, .56, .46) + bump(d, -.66, -.52, .56, .46)) + .035 * bump(d, 0, .55, .83, .5) + .05 * bump(d, 0, -.76, .62, .22) + .085 * bump(d, 0, -.17, .985, .095) + .036 * (bump(d, .075, -.2, .98, .062) + bump(d, -.075, -.2, .98, .062)) + .022 * bump(d, 0, -.04, 1, .12) - .045 * (bump(d, .38, .04, .92, .2) + bump(d, -.38, .04, .92, .2)) + .05 * bump(d, 0, .15, -1, .8) + .03 * bump(d, 0, -.44, .9, .19);
   r = r * R + extra; const jaw = 1 - .04 * ss(-.5, -1, d.y); return V(d.x * r * .97 * jaw, d.y * r * (d.y < 0 ? .9 : .99), d.z * r * .93);
@@ -26,7 +26,7 @@ const flow = (phi, th) => PART.clone().multiplyScalar(Math.cos(th)).addScaledVec
 let edge = null;
 function hairEdge(phi) { if (!edge) { const N = 360, e = []; for (let i = 0; i < N; i++) { let th = .1; const a = i / N * Math.PI * 2; for (; th < 3; th += .012) { const d = flow(a, th); if (Math.asin(clamp(d.y, -1, 1)) < hairline(Math.atan2(d.x, d.z))) break; } e.push(th); } edge = e.map((_, i) => { let s = 0; for (let k = -5; k <= 5; k++) s += e[(i + k + N) % N]; return s / 11; }); } const f = ((phi / (Math.PI * 2)) % 1 + 1) % 1 * 360, i = Math.floor(f); return lerp(edge[i % 360], edge[(i + 1) % 360], f - i); }
 let shared = null;
-function assets() {
+export function assets() {
   if (shared) return shared;
   const strands = canvasTex(1024, 256, (k, w, h) => { k.fillStyle = '#24150f'; k.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { const x = rnd(i) * w, l = rnd(i + 9e3), a = .1 + rnd(i + 5e3) * .22; k.strokeStyle = l > .62 ? `rgba(104,66,44,${a})` : l > .3 ? `rgba(70,42,30,${a})` : `rgba(12,6,5,${a})`; k.lineWidth = .6 + rnd(i + 77) * 1.8; k.beginPath(); k.moveTo(x, -4); k.bezierCurveTo(x + (rnd(i + 1) - .5) * 14, h * .3, x + (rnd(i + 2) - .5) * 14, h * .7, x + (rnd(i + 3) - .5) * 20, h + 4); k.stroke(); } const g = k.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.25)'); g.addColorStop(.28, 'rgba(170,112,74,.2)'); g.addColorStop(.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.3)'); k.fillStyle = g; k.fillRect(0, 0, w, h); }); strands.wrapS = T.RepeatWrapping; strands.repeat.set(2, 1);
   const iris = canvasTex(16, 256, (k, w, h) => { const g = k.createLinearGradient(0, 0, 0, h); for (const [a, c] of [[0, '#050304'], [.44, '#070405'], [.5, '#1c0f0b'], [.68, '#4a2a1b'], [.84, '#6d4028'], [.93, '#2a150e'], [1, '#120908']]) g.addColorStop(a, c); k.fillStyle = g; k.fillRect(0, 0, w, h); });
@@ -35,20 +35,20 @@ function assets() {
 }
 export const OUTFITS = { green: { name: ['Green flowers', 'Flores verdes'], base: '#189068', trim: 0xfffaf0, css: '#1a8f62' }, coral: { name: ['Coral daisies', 'Margaritas coral'], base: '#f2806b', trim: 0xfff6e8, css: '#f2806b' }, sky: { name: ['Sky dress', 'Vestido cielo'], base: '#5aa9e0', trim: 0xffffff, css: '#5aa9e0' }, sun: { name: ['Sunshine', 'Solecito'], base: '#f2b63c', trim: 0xffffff, css: '#f2b63c' }, lilac: { name: ['Lilac', 'Lila'], base: '#a583d8', trim: 0xfff7ff, css: '#a583d8' }, swim: { name: ['Swimsuit', 'Traje de baño'], base: '#ffbf3f', trim: 0xffffff, css: '#ffbf3f', swim: true }, pajama: { name: ['Moon pajamas', 'Pijama lunita'], base: '#4d63a8', trim: 0xfff1c4, css: '#4d63a8', petal: '#ffe9a0', sleeves: true } };
 
-function skinMat(color = 0xeeb48c) { const m = new T.MeshPhysicalMaterial({ color, roughness: .56, metalness: 0, sheen: .5, sheenRoughness: .5, sheenColor: new T.Color(0xff9c7a) }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rimV=pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),2.6);outgoingLight+=vec3(.95,.3,.16)*rimV*.1+diffuseColor.rgb*vec3(.09,.025,.01);\n#include <opaque_fragment>'); }; return m; }
-const cloth = (color, o = {}) => new T.MeshPhysicalMaterial({ color, roughness: .88, sheen: .8, sheenRoughness: .6, sheenColor: new T.Color(0xffffff).multiplyScalar(.5), ...o });
-const put = (g, m, p, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
-const ball = new T.SphereGeometry(1, 32, 24);
+export function skinMat(color = 0xeeb48c) { const m = new T.MeshPhysicalMaterial({ color, roughness: .56, metalness: 0, sheen: .5, sheenRoughness: .5, sheenColor: new T.Color(0xff9c7a) }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rimV=pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),2.6);outgoingLight+=vec3(.95,.3,.16)*rimV*.1+diffuseColor.rgb*vec3(.09,.025,.01);\n#include <opaque_fragment>'); }; return m; }
+export const cloth = (color, o = {}) => new T.MeshPhysicalMaterial({ color, roughness: .88, sheen: .8, sheenRoughness: .6, sheenColor: new T.Color(0xffffff).multiplyScalar(.5), ...o });
+export const put = (g, m, p, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+export const ball = new T.SphereGeometry(1, 32, 24);
 
 /* smooth two-bone limb: one skin, no visible joints */
-function limb(l1, l2, prof, material) {
+export function limb(l1, l2, prof, material) {
   const L = l1 + l2, rings = 26, seg = 20, pos = [], idx = [], si = [], sw = [], uv = [];
   for (let i = 0; i <= rings; i++) { const t = i / rings, y = -t * L, r = prof(t), w = ss(l1 - .055, l1 + .055, t * L); for (let j = 0; j <= seg; j++) { const a = j / seg * Math.PI * 2; pos.push(Math.cos(a) * r, y, Math.sin(a) * r); uv.push(j / seg, t); si.push(0, 1, 0, 0); sw.push(1 - w, w, 0, 0); if (i < rings && j < seg) { const n = i * (seg + 1) + j; idx.push(n, n + 1, n + seg + 1, n + 1, n + seg + 2, n + seg + 1); } } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4)); g.setIndex(idx); g.computeVertexNormals();
   const a = new T.Bone(), b = new T.Bone(), end = new T.Object3D(); b.position.y = -l1; end.position.y = -l2; a.add(b); b.add(end); const m = new T.SkinnedMesh(g, material); m.add(a); m.bind(new T.Skeleton([a, b])); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; put(ball, material, a, 0, 0, 0, prof(0) * 1.0); return { mesh: m, a, b, end, l1, l2 };
 }
 const M4 = new T.Matrix4(), Q = new T.Quaternion();
-function solve(L, target, pole) { // target in the limb's parent space
+export function solve(L, target, pole) { // target in the limb's parent space
   const v = target.clone().sub(L.mesh.position), far = clamp(v.length() / (L.l1 + L.l2), 1, L.hand ? 2 : 1); L.mesh.scale.setScalar(far); if (L.hand) L.hand.scale.setScalar(1 / Math.pow(far, .75)); v.divideScalar(far); const d = clamp(v.length(), Math.abs(L.l1 - L.l2) + .02, L.l1 + L.l2 - .001), n = v.lengthSq() ? v.normalize() : V(0, -1, 0), ca = clamp((L.l1 * L.l1 + d * d - L.l2 * L.l2) / (2 * L.l1 * d), -1, 1), p = pole.clone().addScaledVector(n, -pole.dot(n)); if (p.lengthSq() < 1e-6) p.set(0, 0, 1); p.normalize();
   const u = n.clone().multiplyScalar(ca).addScaledVector(p, Math.sqrt(1 - ca * ca)), w = n.clone().multiplyScalar(d).addScaledVector(u, -L.l1).normalize(), z = w.clone().addScaledVector(u, -w.dot(u)); if (z.lengthSq() < 1e-6) z.copy(p).negate(); z.normalize(); const y = u.clone().negate(); M4.makeBasis(V().crossVectors(y, z), y, z); L.a.quaternion.setFromRotationMatrix(M4); L.b.quaternion.setFromAxisAngle(V(1, 0, 0), -Math.acos(clamp(u.dot(w), -1, 1)));
 }

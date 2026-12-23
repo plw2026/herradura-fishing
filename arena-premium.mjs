@@ -2,8 +2,10 @@
    Pure presentation: match rules, damage, collision and networking stay in enzo-mathias.js. */
 import * as T from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
-import { clone as cloneSkinned } from './vendor/SkeletonUtils.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
+import { KID, loadKids, kidModel, hipScale, animateFace, setExpr } from './kids-3d.mjs?v=1';
+import { createGun, animateGun, GUN, Fx, BLASTERS, BLASTER_KEYS } from './blasters.mjs?v=1';
+export { KID, createGun, animateGun, GUN, Fx, BLASTERS, BLASTER_KEYS };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -104,85 +106,25 @@ export class Post {
   }
 }
 
-/* ---------- weapons: bevelled silhouettes, forward = -Z, metres, origin at the trigger ---------- */
+/* bevelled silhouettes for props */
 function ext(pts, width, material, parent, bevel = .004, holes = []) { const s = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))); holes.forEach(h => s.holes.push(new T.Path(h.map(p => new T.Vector2(p[0], p[1]))))); const g = new T.ExtrudeGeometry(s, { depth: Math.max(.001, width - bevel * 2), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 6 }); g.translate(0, 0, -width / 2 + bevel); g.rotateY(Math.PI / 2); const m = new T.Mesh(g, material); parent.add(m); return m; }
 const rect = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
-export const GUN = {
-  rifle: { sight: .112, len: .62, hold: .34, stock: -.27 }, smg: { sight: .105, len: .4, hold: .24, stock: -.2 }, pistol: { sight: .058, len: .2, hold: .035, stock: 0 }, shotgun: { sight: .066, len: .7, hold: .36, stock: -.3 }, sniper: { sight: .108, len: .95, hold: .34, stock: -.31 }
-};
-let gunMats = null;
-export function createGun(type, accentColor) {
-  const G = GUN[type], g = new T.Group();
-  gunMats ||= { body: () => std(0x59636c, .5, .5, { normalMap: surfaceMaps('metal').normalMap }), poly: () => std(0x2b3035, .7, .08), steel: () => std(0x8c959c, .26, .95), dark: () => std(0x1b1f23, .4, .7) };
-  const body = gunMats.body(), poly = gunMats.poly(), steel = gunMats.steel(), dark = gunMats.dark(), paint = std(accentColor, .32, .35), led = glow(accentColor, 2.4);
-  const E = (p, w, m, b, h) => ext(p, w, m, g, b, h), tube = (r, a, b, y, m, r2 = r, seg = 18) => { const c = new T.Mesh(new T.CylinderGeometry(r2, r, b - a, seg), m); c.rotation.x = -Math.PI / 2; c.position.set(0, y, -(a + b) / 2); g.add(c); return c; };
-  const rail = (a, b, y) => { E(rect(a, y, b, y + .006), .021, dark, .001); const geo = []; for (let x = a + .006; x < b; x += .012) { const q = new T.BoxGeometry(.023, .005, .0062); q.translate(0, y + .009, -x); geo.push(q); } g.add(new T.Mesh(mergeGeometries(geo), dark)); };
-  const slots = (a, b, y, w, n, h = .012) => { const geo = []; for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const q = new T.CapsuleGeometry(h / 2, (b - a) / n * .45, 3, 8); q.rotateX(Math.PI / 2); q.scale(.25, 1, 1); q.translate(s * w / 2, y, -(a + (i + .5) * (b - a) / n)); geo.push(q); } g.add(new T.Mesh(mergeGeometries(geo), dark)); };
-  const guard = (a, b) => { E([[a, -.012], [a + .004, -.044], [a + .016, -.052], [b - .008, -.052], [b, -.04], [b, -.012]], .012, poly, .002, [[[a + .007, -.012], [a + .01, -.04], [a + .018, -.045], [b - .011, -.045], [b - .007, -.038], [b - .007, -.012]]]); E([[.018, -.008], [.026, -.008], [.024, -.024], [.03, -.038], [.024, -.037], [.017, -.024]], .007, steel, .001); };
-  const grip = (x = 0) => E([[x + .01, -.004], [x - .012, -.05], [x - .036, -.112], [x - .072, -.108], [x - .058, -.05], [x - .046, -.004]], .031, poly, .007);
-  const holo = (x, y) => { E(rect(x - .035, y, x + .035, y + .012), .034, dark, .003); const f = E([[x + .012, y + .01], [x + .012, y + .058], [x + .026, y + .058], [x + .03, y + .01]], .046, dark, .003); f.visible = false; for (const s of [-1, 1]) { const p = E([[x - .012, y + .01], [x - .004, y + .054], [x + .026, y + .054], [x + .032, y + .01]], .004, dark, .001); p.position.x = s * .022; } E(rect(x - .003, y + .051, x + .026, y + .055), .046, dark, .001); const gl = new T.Mesh(new T.PlaneGeometry(.04, .042), new T.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: .1, roughness: .05, metalness: .2, depthWrite: false })); gl.position.set(0, y + .032, -(x + .012)); g.add(gl); const tx = cv('reticle', 64, k => { k.strokeStyle = k.fillStyle = '#fff'; k.lineWidth = 3; k.beginPath(); k.arc(32, 32, 21, 0, 7); k.stroke(); k.beginPath(); k.arc(32, 32, 3, 0, 7); k.fill(); }); const re = new T.Mesh(new T.PlaneGeometry(.022, .022), new T.MeshBasicMaterial({ map: tx, color: new T.Color(4, .35, .25), transparent: true, blending: T.AdditiveBlending, depthWrite: false })); re.position.set(0, G.sight, -(x + .0125)); re.renderOrder = 5; g.add(re); };
-  let mag, bolt, pump, magX = .09;
-  if (type === 'rifle') {
-    E([[-.055, -.01], [-.055, .028], [.2, .028], [.2, -.004], [.13, -.018], [.062, -.018], [.05, -.01]], .038, body, .004); E([[-.06, .026], [-.06, .058], [-.045, .066], [.2, .066], [.21, .058], [.21, .026]], .042, body, .006);
-    E([[.21, .008], [.21, .062], [.43, .06], [.44, .05], [.44, .02], [.43, .01]], .044, poly, .008); slots(.225, .43, .037, .046, 5); rail(-.05, .43, .066); E(rect(.22, .004, .4, .0085), .02, dark, .001);
-    tube(.0085, .44, .56, .04, steel); tube(.0125, .555, .62, .04, dark, .0115); slots(.57, .612, .04, .025, 2, .006); tube(.014, -.15, -.055, .042, dark);
-    E([[-.14, .062], [-.14, .012], [-.19, -.004], [-.262, -.056], [-.274, -.054], [-.274, .066], [-.26, .07]], .036, poly, .007, [[[-.18, .03], [-.2, .012], [-.245, -.018], [-.248, .036]]]); E(rect(-.284, -.056, -.274, .07), .036, dark, .004);
-    grip(); guard(-.002, .062); holo(.06, .078); mag = E([[.07, 0], [.122, 0], [.134, -.07], [.158, -.15], [.106, -.166], [.084, -.08]], .024, poly, .004); magX = .096;
-    bolt = E(rect(.06, .04, .115, .054), .0445, steel, .001); E(rect(.12, .034, .195, .0385), .0435, led, .0005); E([[-.04, .004], [-.04, .02], [.0, .02], [.012, .004]], .0405, paint, .001); E(rect(.23, .052, .3, .058), .0455, paint, .001);
-  } else if (type === 'smg') {
-    E([[-.07, -.01], [-.07, .05], [-.055, .06], [.19, .06], [.2, .05], [.2, -.002], [.12, -.014], [.05, -.012]], .044, body, .007); E([[.2, .006], [.2, .056], [.3, .054], [.31, .044], [.31, .014], [.3, .008]], .04, poly, .008); slots(.21, .3, .032, .042, 3); rail(-.05, .19, .06);
-    tube(.015, .3, .4, .033, dark, .014); tube(.008, .4, .405, .033, steel); for (const s of [-1, 1]) { const q = E(rect(-.2, .036, -.06, .042), .005, steel, .001); q.position.x = s * .02; } E([[-.214, .05], [-.214, -.05], [-.2, -.05], [-.198, .05]], .044, poly, .005);
-    grip(); guard(-.002, .058); holo(.06, .071); mag = E([[.066, 0], [.1, 0], [.108, -.09], [.12, -.18], [.086, -.184], [.074, -.09]], .022, dark, .003); magX = .084; bolt = E(rect(.06, .036, .11, .048), .0465, steel, .001); E(rect(.115, .03, .185, .0345), .0455, led, .0005); E(rect(-.055, .008, .0, .02), .0455, paint, .001);
-  } else if (type === 'pistol') {
-    E([[-.05, .012], [-.05, .036], [-.044, .042], [.145, .042], [.152, .034], [.152, .012]], .027, steel, .004); const se = []; for (let i = 0; i < 7; i++) { const q = new T.BoxGeometry(.0285, .022, .0022); q.translate(0, .027, .042 - i * .005); se.push(q); } g.add(new T.Mesh(mergeGeometries(se), dark)); E([[-.045, -.008], [-.045, .012], [.148, .012], [.144, -.002], [.05, -.008]], .025, poly, .003); tube(.006, .15, .164, .028, dark); E([[.075, -.02], [.075, -.004], [.13, -.004], [.13, -.016]], .018, dark, .003); tube(.005, .13, .134, -.011, led);
-    grip(-.004); guard(-.004, .05); bolt = E(rect(.03, .028, .07, .038), .0285, dark, .001); E(rect(.075, .021, .135, .0245), .0282, led, .0005); for (const s of [-1, 1]) { const q = E(rect(-.042, .042, -.034, .058), .005, dark, .001); q.position.x = s * .006; } E(rect(.136, .042, .143, .058), .003, led, .0005); mag = E([[-.05, -.09], [-.012, -.09], [-.02, -.12], [-.074, -.116]], .026, dark, .003); magX = -.04;
-  } else if (type === 'shotgun') {
-    E([[-.06, -.01], [-.07, .02], [-.05, .052], [.19, .052], [.2, .044], [.2, -.004], [.06, -.012]], .04, body, .006); tube(.0115, .2, .7, .04, steel); tube(.0125, .2, .6, .012, dark); E(rect(.58, .0, .595, .05), .026, dark, .003); rail(-.04, .18, .052);
-    pump = tube(.022, .28, .44, .014, poly, .022, 10); const ri = []; for (let i = 0; i < 7; i++) { const q = new T.TorusGeometry(.0222, .0018, 5, 10); q.rotateX(Math.PI / 2); q.translate(0, -.06 + i * .02, 0); ri.push(q); } pump.add(new T.Mesh(mergeGeometries(ri), dark));
-    E([[-.055, .034], [-.052, -.006], [-.1, -.03], [-.29, -.068], [-.302, -.066], [-.302, .036], [-.29, .042]], .036, std(0x4b2b17, .5, .02, { normalMap: surfaceMaps('wood').normalMap }), .009); E(rect(-.314, -.068, -.302, .042), .036, dark, .004); grip(-.006); guard(-.002, .06);
-    bolt = E(rect(.07, .024, .14, .04), .0425, steel, .001); E(rect(.02, .006, .05, .018), .0425, paint, .001); E(rect(.145, .014, .19, .018), .0425, led, .0005); const sh = []; for (let i = 0; i < 4; i++) { const q = new T.CylinderGeometry(.0095, .0095, .05, 10); q.translate(-.032, .02, -(.04 + i * .024)); sh.push(q); } g.add(new T.Mesh(mergeGeometries(sh), paint)); const bead = new T.Mesh(new T.SphereGeometry(.0045, 8, 8), led); bead.position.set(0, .0605, -.69); g.add(bead); E(rect(.02, .062, .028, .066), .02, dark, .001); mag = pump; magX = .3;
-  } else {
-    E([[-.06, -.012], [-.06, .04], [-.045, .052], [.24, .05], [.25, .04], [.25, .004], [.13, -.016]], .042, body, .006); E([[.25, .006], [.25, .044], [.5, .038], [.5, .014]], .036, poly, .007); slots(.27, .49, .026, .038, 6, .009); tube(.0135, .5, .84, .034, steel, .0105); tube(.0175, .84, .95, .034, dark, .0165); slots(.85, .94, .034, .035, 3, .007); rail(-.04, .22, .05);
-    E([[-.05, .034], [-.05, -.006], [-.1, -.012], [-.17, -.014], [-.2, -.05], [-.3, -.062], [-.312, -.058], [-.312, .046], [-.3, .05], [-.13, .05]], .038, poly, .008, [[[-.12, .012], [-.17, .006], [-.2, -.022], [-.16, -.0], [-.12, .002]]]); E(rect(-.324, -.06, -.312, .05), .036, dark, .004); E([[-.26, .05], [-.26, .064], [-.12, .064], [-.11, .05]], .03, poly, .005);
-    grip(); guard(-.002, .06); tube(.0165, -.03, .2, G.sight, dark); tube(.0165, .2, .25, G.sight, dark, .026); tube(.026, .25, .3, G.sight, dark, .026); tube(.021, -.08, -.03, G.sight, dark, .0165); for (const x of [.03, .15]) E(rect(x, .056, x + .022, G.sight), .03, dark, .003); const kn = tube(.012, .08, .104, G.sight + .022, dark); kn.rotation.x = 0; for (const [z, r] of [[-.3005, .0235], [.0805, .019]]) { const l = new T.Mesh(new T.CircleGeometry(r, 24), new T.MeshStandardMaterial({ color: 0x3a1a66, roughness: .03, metalness: 1, emissive: accentColor, emissiveIntensity: .12 })); l.position.set(0, G.sight, z); if (z < 0) l.rotation.y = Math.PI; g.add(l); }
-    mag = E([[.08, 0], [.15, 0], [.154, -.066], [.086, -.07]], .028, dark, .004); magX = .115; bolt = new T.Mesh(new T.CapsuleGeometry(.0055, .045, 4, 8), steel); bolt.position.set(.044, .02, -.04); bolt.rotation.z = .9; g.add(bolt); E(rect(.16, .02, .235, .0245), .0435, led, .0005); for (const s of [-1, 1]) { const l = new T.Mesh(new T.CylinderGeometry(.005, .004, .2, 8), dark); l.position.set(s * .024, .006, -.4); l.rotation.x = Math.PI / 2 - .05; g.add(l); }
-  }
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  const muzzle = new T.Object3D(); muzzle.position.set(0, type === 'pistol' ? .028 : type === 'smg' ? .033 : .038, -G.len); g.add(muzzle);
-  // Hand sockets: position, finger direction, palm normal (weapon space).
-  const two = type === 'pistol';
-  Object.assign(g.userData, { type, muzzle, magazine: mag, bolt, pump, sightY: G.sight, magX, baseMagY: mag.position.y,
-    handR: { p: V(.012, -.032, .05), f: V(-.12, -.32, -1), n: V(-1, -.05, .1) }, handL: two ? { p: V(-.022, -.05, .048), f: V(.35, -.3, -1), n: V(1, .1, 0) } : { p: V(-.03, type === 'shotgun' ? -.022 : -.018, -G.hold + .06), f: V(.42, .12, -1), n: V(.75, 1, .1) } });
-  return g;
-}
 
 /* ---------- fighters: motion-captured body, procedural aim, two-bone hand IK ---------- */
 let rig = null;
 export async function loadFighter() {
   if (rig) return rig;
-  const url = new URL('./arena/fighter.glb', import.meta.url).href; let g, err;
+  const url = new URL('./arena/moves.glb', import.meta.url).href; let g, err;
   for (let i = 0; i < 3 && !g; i++) try { g = await new GLTFLoader().loadAsync(url); } catch (e) { err = e; await new Promise(r => setTimeout(r, 1200)); }
   if (!g) throw err;
   g.scene.traverse(o => { o.name = o.name.replace(/^mixamorig:?/, ''); });
-  g.animations.forEach(a => { a.tracks.forEach(t => { t.name = t.name.replace(/mixamorig:?/, ''); }); a.tracks = a.tracks.filter(t => !/Thumb|Index|Middle|Ring|Pinky/.test(t.name)); });
-  g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.geometry) o.geometry.userData.persistent = true; }); const wrap = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI), rest = {}, curl = {};
+  g.scene.updateMatrixWorld(true); const wrap = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI), rest = {}, curl = {};
   for (const s of ['Left', 'Right']) { const q = g.scene.getObjectByName(s + 'Hand').getWorldQuaternion(new T.Quaternion()); rest[s] = wrap.clone().multiply(q); const sx = s === 'Left' ? 1 : -1, axis = V(sx, 0, 0).cross(V(0, -1, 0)).applyQuaternion(wrap.clone().invert()); g.scene.traverse(b => { const m = b.name.match(new RegExp('^' + s + 'Hand(Thumb|Index|Middle|Ring|Pinky)([123])')); if (m) { const a = axis.clone(); if (m[1] === 'Thumb') a.set(.85, sx * .5, 0).applyQuaternion(wrap.clone().invert()).normalize(); curl[b.name] = { q: b.quaternion.clone(), axis: a.applyQuaternion(b.getWorldQuaternion(new T.Quaternion()).invert()), k: m[1] === 'Thumb' ? .5 : m[2] === '1' ? .75 : 1.05 }; } }); }
-  return rig = { scene: g.scene, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), rest, curl, skins: {} };
+  await loadKids(g.scene); const k = hipScale();
+  g.animations.forEach(a => a.tracks.forEach(t => { t.name = t.name.replace(/mixamorig:?/, ''); if (/Hips\.position/.test(t.name)) for (let i = 0; i < t.values.length; i++) t.values[i] *= k; }));
+  return rig = { scene: g.scene, clips: Object.fromEntries(g.animations.map(a => [a.name, a])), rest, curl };
 }
-const TEAM = { Enzo: { armor: [205, 222, 238], accent: [22, 150, 255], suit: [24, 38, 62], glow: 0x22c4ff }, Mathias: { armor: [188, 56, 42], accent: [255, 206, 74], suit: [38, 34, 40], glow: 0xff7a3c } };
-export const teamGlow = n => TEAM[n]?.glow || TEAM.Enzo.glow;
-function teamSkin(name) {
-  if (rig.skins[name]) return rig.skins[name]; const src = rig.scene.getObjectByName('vanguard_Mesh').material, im = src.map.image, N = im.width, c = document.createElement('canvas'); c.width = c.height = N; const k = c.getContext('2d', { willReadFrequently: true }); k.drawImage(im, 0, 0, N, N); const d = k.getImageData(0, 0, N, N), p = d.data, orm = new Uint8Array(N * N * 4), P = TEAM[name] || TEAM.Enzo;
-  for (let i = 0; i < p.length; i += 4) { const r = p[i], g = p[i + 1], b = p[i + 2], mx = Math.max(r, g, b); let ro = .85, me = 0;
-    if (mx > 6) { if (r > g * 1.75 && r > 70) { const l = r / 175; p[i] = clamp(P.accent[0] * l, 0, 255); p[i + 1] = clamp(P.accent[1] * l, 0, 255); p[i + 2] = clamp(P.accent[2] * l, 0, 255); ro = .3; me = .2; }
-      else if (r > 84 && r > b * 1.22) { const l = (r * .5 + g * .5) / 188, w = clamp((l - .45) * 3, 0, 1); p[i] = clamp(P.armor[0] * l, 0, 255); p[i + 1] = clamp(P.armor[1] * l, 0, 255); p[i + 2] = clamp(P.armor[2] * l, 0, 255); ro = lerp(.55, .3, w); me = lerp(.7, .28, w); }
-      else if (b > r * 1.1) { const l = mx / 110; p[i] = clamp(96 * l, 0, 255); p[i + 1] = clamp(106 * l, 0, 255); p[i + 2] = clamp(118 * l, 0, 255); ro = .3; me = .92; }
-      else { const l = mx / 62; p[i] = clamp(P.suit[0] * l, 0, 255); p[i + 1] = clamp(P.suit[1] * l, 0, 255); p[i + 2] = clamp(P.suit[2] * l, 0, 255); } }
-    orm[i] = 255; orm[i + 1] = ro * 255; orm[i + 2] = me * 255; orm[i + 3] = 255; }
-  k.putImageData(d, 0, 0); const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.flipY = false; map.anisotropy = 8; const om = new T.DataTexture(orm, N, N); om.magFilter = T.LinearFilter; om.minFilter = T.LinearMipmapLinearFilter; om.generateMipmaps = true; om.needsUpdate = true; src.normalMap.userData.persistent = map.userData.persistent = om.userData.persistent = true;
-  return rig.skins[name] = { map, om, normal: src.normalMap };
-}
-function dressBody(root, name) { const s = teamSkin(name), body = new T.MeshStandardMaterial({ map: s.map, normalMap: s.normal, roughnessMap: s.om, metalnessMap: s.om, roughness: 1, metalness: 1 }), visor = new T.MeshStandardMaterial({ color: 0x05080c, roughness: .08, metalness: .9, emissive: teamGlow(name), emissiveIntensity: .2 }); root.traverse(o => { if (o.isSkinnedMesh) { o.material = o.name.includes('visor') ? visor : body; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.raycast = () => {}; } }); }
+export const teamGlow = n => (KID[n] || KID.Enzo).glow;
 const qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion(), m4 = new T.Matrix4(), m5 = new T.Matrix4();
 function setWorldQ(b, q) { b.parent.getWorldQuaternion(qc).invert(); b.quaternion.copy(qc.multiply(q)); b.updateMatrixWorld(true); }
 function swing(b, from, to) { qa.setFromUnitVectors(from.normalize(), to.normalize()); b.getWorldQuaternion(qb); setWorldQ(b, qa.multiply(qb)); }
@@ -197,67 +139,81 @@ function reach(B, side, p, q, pole) {
 const bonesOf = r => { const B = {}; r.traverse(o => { if (o.isBone) B[o.name] = o; }); return B; };
 function curlHands(B, amount = 1) { for (const n in rig.curl) if (B[n]) { const c = rig.curl[n]; B[n].quaternion.copy(c.q).multiply(qa.setFromAxisAngle(c.axis, c.k * amount * (/RightHandIndex/.test(n) ? .55 : 1))); } }
 function socket(gun, side) { const s = gun.userData['hand' + side[0]], q = gun.getWorldQuaternion(new T.Quaternion()); return { p: gun.localToWorld(s.p.clone()), f: s.f.clone().applyQuaternion(q), n: s.n.clone().applyQuaternion(q) }; }
-function grab(B, side, gun, pole, override) { const s = socket(gun, side); if (override) s.p.copy(override); const back = s.f.clone().normalize(); reach(B, side, s.p.addScaledVector(back, -.085), handQ(side, s.f, s.n), pole); }
+function grab(B, side, gun, pole, override) { const s = socket(gun, side); if (override) s.p.copy(override); const back = s.f.clone().normalize(); reach(B, side, s.p.addScaledVector(back, -.066), handQ(side, s.f, s.n), pole); }
 
+const bubbleMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: timeU, k: { value: 0 }, c: { value: new T.Color(0x4fd8ff) } }, vertexShader: 'varying vec3 n,v,p;void main(){p=position;vec4 m=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec3 n,v,p;uniform float t,k;uniform vec3 c;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),2.2);float h=smoothstep(.9,1.,sin(p.y*26.-t*5.)*.5+.5)*.35;gl_FragColor=vec4(c*(f*1.7+h*.5+.05)*k,1.);}' });
 export function createFighter(name, gun) {
-  const g = new T.Group(), holder = new T.Group(), model = cloneSkinned(rig.scene); g.name = name; holder.rotation.y = Math.PI; holder.add(model); g.add(holder); dressBody(model, name); g.add(gun);
+  const g = new T.Group(), holder = new T.Group(), model = kidModel(name); g.name = name; holder.rotation.y = Math.PI; holder.add(model); g.add(holder); g.add(gun); const size = KID[name].size;
   const mx = new T.AnimationMixer(model), act = {}; for (const n of ['Idle', 'Walk', 'Run']) { act[n] = mx.clipAction(rig.clips[n]); act[n].play(); act[n].setEffectiveWeight(n === 'Idle' ? 1 : 0); }
-  const B = bonesOf(model); curlHands(B);
+  const B = bonesOf(model); curlHands(B); const mats = []; model.traverse(o => { if (o.isMesh && o.material.emissive && /^kid_(skin|cloth|hair|shoe)/.test(o.name)) mats.push(o.material); });
   // Simple invisible capsules keep hit detection exact and cheap; the detailed skin is never ray-tested.
-  const hm = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); for (const [r, h, y, z] of [[.17, .04, 1.68, .03], [.29, .34, 1.2, 0], [.23, .42, .5, 0]]) { const h2 = new T.Mesh(new T.CapsuleGeometry(r, h, 3, 8), hm); h2.position.set(0, y, z); h2.userData.fighter = name; h2.userData.hitbox = true; g.add(h2); }
-  const halo = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), new T.MeshBasicMaterial({ map: softTex(), color: 0, transparent: true, opacity: .55, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = .035; halo.renderOrder = 1; g.add(halo);
-  g.userData = { character: name, fighter: name, parts: { gun, body: holder }, P: { mx, act, B, holder, model, halo, phase: Math.random(), last: null, vel: V(), prev: null, hip: 0, aim: 0, kick: 0, down: 0, seed: Math.random() * 9 }, motion: { pitch: 0, aim: 1, down: false, victory: false } };
+  const hm = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); for (const [r, h, y, head] of [[.235, .02, 1.42, true], [.225, .28, .98], [.2, .36, .42]]) { const h2 = new T.Mesh(new T.CapsuleGeometry(r, h, 3, 8), hm); h2.position.set(0, y * size, .02); h2.userData.fighter = name; h2.userData.hitbox = true; h2.userData.head = !!head; g.add(h2); }
+  const halo = new T.Mesh(new T.PlaneGeometry(1.2, 1.2), new T.MeshBasicMaterial({ map: softTex(), color: 0, transparent: true, opacity: .55, depthWrite: false })); halo.rotation.x = -Math.PI / 2; halo.position.y = .03; halo.renderOrder = 1; g.add(halo);
+  const bubble = new T.Mesh(new T.SphereGeometry(1, 32, 20), bubbleMat()); bubble.scale.set(.72, .98, .72); bubble.position.y = .86; bubble.visible = false; bubble.raycast = () => {}; g.add(bubble);
+  g.userData = { character: name, fighter: name, parts: { gun, body: holder }, status: { ice: 0, fire: 0, shield: 0, power: 0 }, P: { mx, act, B, holder, model, halo, bubble, mats, face: model.userData.face, size, k: KID[name], phase: Math.random(), last: null, vel: V(), prev: null, hip: 0, aim: 0, kick: 0, down: 0, hit: 0, seed: Math.random() * 9 }, motion: { pitch: 0, aim: 1, down: false, victory: false } };
   animateFighter(g, 0); return g;
 }
+/** Quick reaction to being hit; e is the expression. */
+export function flinch(g, k = 1) { const S = g?.userData.P; if (S) { S.hit = Math.min(1.4, S.hit + k); setExpr(S.face, 'oh', S.last || 0, .45); } }
+export const express = (g, e, hold = 1) => { const S = g?.userData.P; if (S) setExpr(S.face, e, S.last || 0, hold); };
+const legTo = (B, s, a, b, k) => { for (const [n, m, d] of [['UpLeg', 'Leg', a], ['Leg', 'Foot', b]]) { const p = wp(B[s + n]), q = wp(B[s + m]).sub(p).normalize(); swing(B[s + n], q.clone(), q.clone().lerp(d, k)); } };
 export function animateFighter(g, t) {
-  const S = g.userData.P, M = g.userData.motion; if (!S) return; const dt = S.last === null ? 0 : clamp(t - S.last, 0, .1); S.last = t; const { act, B, holder } = S, gun = g.userData.parts.gun;
+  const S = g.userData.P, M = g.userData.motion, X = g.userData.status; if (!S) return; const dt = S.last === null ? 0 : clamp(t - S.last, 0, .1); S.last = t; const { act, B, holder, size, k: K } = S, gun = g.userData.parts.gun;
   if (S.prev && dt > 0) { const v = g.position.clone().sub(S.prev); v.y = 0; if (v.length() < 2) S.vel.lerp(v.divideScalar(dt), 1 - Math.exp(-10 * dt)); else S.vel.set(0, 0, 0); } (S.prev ||= V()).copy(g.position);
   const spd = S.vel.length(), yaw = g.rotation.y, lz = S.vel.x * Math.sin(yaw) + S.vel.z * Math.cos(yaw), lx = S.vel.x * Math.cos(yaw) - S.vel.z * Math.sin(yaw), back = lz < -.35 * spd;
   let hip = spd > .3 ? Math.atan2(back ? -lx : lx, Math.abs(lz)) : 0; S.hip = damp(S.hip, clamp(hip, -1.25, 1.25), 9, dt);
-  const mv = clamp(spd / 1.1, 0, 1), run = clamp((spd - 1.9) / 1.9, 0, 1), stride = lerp(1.55, 3.3, run); S.phase = (((S.phase + dt * spd / stride * (back ? -1 : 1)) % 1) + 1) % 1;
-  act.Idle.setEffectiveWeight(1 - mv); act.Walk.setEffectiveWeight(mv * (1 - run)); act.Run.setEffectiveWeight(mv * run); act.Idle.time = (t + S.seed) % rig.clips.Idle.duration; act.Walk.time = S.phase * rig.clips.Walk.duration; act.Run.time = S.phase * rig.clips.Run.duration; S.mx.update(0);
-  S.down = damp(S.down, M.down ? 1 : 0, M.down ? 5 : 30, dt); const D = S.down, crouch = M.crouch ? 1 : 0; S.cr = damp(S.cr || 0, crouch, 10, dt); const lean = clamp(-lx * .012, -.09, .09);
-  holder.rotation.set(-D * 1.45, Math.PI + S.hip, lean, 'YXZ'); holder.position.set(0, D * .16 - S.cr * .42, -D * .1); S.halo.material.opacity = .55 * (1 - D * .4);
+  const mv = clamp(spd / 1.1, 0, 1), run = clamp((spd - 1.9) / 1.9, 0, 1), stride = lerp(1.22, 2.75, run) * size; S.phase = (((S.phase + dt * spd / stride * (back ? -1 : 1)) % 1) + 1) % 1;
+  act.Idle.setEffectiveWeight(1 - mv); act.Walk.setEffectiveWeight(mv * (1 - run)); act.Run.setEffectiveWeight(mv * run); act.Idle.time = ((t * K.tempo) + S.seed) % rig.clips.Idle.duration; act.Walk.time = S.phase * rig.clips.Walk.duration; act.Run.time = S.phase * rig.clips.Run.duration; S.mx.update(0);
+  S.down = damp(S.down, M.down ? 1 : 0, M.down ? 6 : 14, dt); const D = S.down, crouch = M.crouch ? 1 : 0; S.cr = damp(S.cr || 0, crouch, 10, dt); S.hit = damp(S.hit, 0, 7, dt); const lean = clamp(-lx * .016, -.12, .12), W = Math.sin;
+  // Each boy moves his own way: Enzo springs on his toes, Mathias rolls his shoulders.
+  const hop = (Math.abs(W(S.phase * Math.PI * 2)) * .055 * mv * lerp(.5, 1, run) + Math.max(0, W(t * 4.4 + S.seed)) * .016 * (1 - mv)) * K.bounce * (1 - D), roll = (W(S.phase * Math.PI * 2) * .055 * mv + W(t * 1.5 + S.seed) * .02 * (1 - mv)) * K.sway * (1 - D);
+  holder.rotation.set(-S.hit * .13 * (1 - D), Math.PI + S.hip, lean + roll * .6, 'YXZ'); holder.position.set(0, hop - S.cr * .3 - D * .6 * size, 0); S.halo.material.opacity = .55 - hop * 2; S.halo.scale.setScalar(1 + D * .35);
   if (S.cr > .02 && D < .5) for (const s of ['Left', 'Right']) { B[s + 'UpLeg'].rotateX(-S.cr * 1.05); B[s + 'Leg'].rotateX(-S.cr * -1.75); B[s + 'Foot'].rotateX(-S.cr * .7); }
-  g.updateMatrixWorld(true); const gq = g.getWorldQuaternion(new T.Quaternion()), rx = V(1, 0, 0).applyQuaternion(gq), up = V(0, 1, 0).applyQuaternion(gq), fw = V(0, 0, 1).applyQuaternion(gq);
+  g.updateMatrixWorld(true); const gq = g.getWorldQuaternion(new T.Quaternion()), rx = V(1, 0, 0).applyQuaternion(gq), up = V(0, 1, 0).applyQuaternion(gq), fw = V(0, 0, 1).applyQuaternion(gq), at = (x, y, z) => rx.clone().multiplyScalar(x).addScaledVector(up, y).addScaledVector(fw, z);
   const turn = (b, ax, a) => { b.getWorldQuaternion(qb); setWorldQ(b, qa.setFromAxisAngle(ax, a).multiply(qb)); };
-  if (M.victory) { S.kick = 0; const w = Math.sin(t * 4) * .5 + .5; gun.visible = true; gun.position.set(-.34, .98, .1); gun.rotation.set(1.05, Math.PI - .15, 0); curlHands(B, 1); g.updateMatrixWorld(true); reach(B, 'Left', g.localToWorld(V(.34, 1.98 + w * .1, .06)), handQ('Left', V(0, 1, .1).applyQuaternion(gq), V(0, 0, 1).applyQuaternion(gq)), V(.6, -.6, -.4).applyQuaternion(gq)); grab(B, 'Right', gun, V(-.7, -.5, -.5).applyQuaternion(gq)); turn(B.Head, rx, -.16); return; }
+  // status glow
+  { const f = X.ice > 0 ? [.05, .32, .6] : X.fire > 0 ? [.75 + .3 * W(t * 22), .2, .02] : X.power > 0 ? [.35, .22, .02] : null, h = S.hit > .5 ? (S.hit - .5) * .8 : 0; for (const m of S.mats) if (f) m.emissive.setRGB(...f); else m.emissive.setRGB(h, h, h); const bk = damp(S.bk || 0, X.shield > 0 ? 1 : 0, 12, dt); S.bk = bk; S.bubble.visible = bk > .02; S.bubble.material.uniforms.k.value = bk * (.85 + .15 * W(t * 9)); for (const n in X) X[n] = Math.max(0, X[n] - dt); }
+  animateGun(gun, t, dt); animateFace(S.face, t, dt, { down: M.down && D > .3, wide: spd > 5.5 || S.hit > .4, squint: S.kick * .35 * (S.aim > .6 ? 1 : 0), expr: M.victory ? 'open' : M.expr || (S.kick > .2 && S.aim > .6 ? 'grit' : run > .7 ? 'grin' : undefined), lookX: (M.lookX || 0), lookY: M.pitch * .4 });
+  if (M.victory) {
+    S.kick = 0; const e = K.bounce > 1, b = Math.abs(W(t * 5.2)), side = W(t * 2.6); holder.position.y = e ? b * .24 : b * .035; g.updateMatrixWorld(true);
+    if (e) { gun.visible = false; if (b > .25) for (const s of ['Left', 'Right']) legTo(B, s, at(s === 'Left' ? .3 : -.3, -.8, .45).normalize(), at(s === 'Left' ? .2 : -.2, -.75, -.75).normalize(), clamp(b, 0, .85)); curlHands(B, 1); for (const s of ['Left', 'Right']) { const x = s === 'Left' ? 1 : -1; reach(B, s, g.localToWorld(V(x * (.34 + side * x * .05), (1.52 + b * .3) * size, .1)), handQ(s, at(0, 1, .1), at(0, 0, 1)), at(x * .9, -.4, -.1)); } turn(B.Head, rx, -.14); turn(B.Head, fw, side * .12); }
+    else { gun.visible = true; turn(B.Spine1, fw, side * .1); turn(B.Spine1, up, side * .16); turn(B.Head, rx, .06 + b * .12); turn(B.Head, fw, -side * .1); const sh = g.worldToLocal(wp(B.RightArm)); gun.position.set(sh.x - .06, sh.y + .02, sh.z + .06); gun.rotation.set(1.15, Math.PI + .2, 0, 'YXZ'); gun.updateMatrixWorld(true); grab(B, 'Right', gun, at(-.8, -.6, .1)); curlHands(B, 1); reach(B, 'Left', g.localToWorld(V(.3, (1.36 + b * .09) * size, .22)), handQ('Left', at(0, 1, .1), at(-.2, 0, 1)), at(.8, -.6, -.1)); }
+    return;
+  }
+  gun.visible = true;
+  if (D > .02) { // sits down, dizzy, with stars going round
+    for (const s of ['Left', 'Right']) { const x = s === 'Left' ? 1 : -1; legTo(B, s, at(x * .38, .16, 1).normalize(), at(x * .12, -.3, 1).normalize(), D); const f = wp(B[s + 'Foot']), q = wp(B[s + 'ToeBase']).sub(f).normalize(); swing(B[s + 'Foot'], q.clone(), q.clone().lerp(at(x * .25, .85, .45).normalize(), D)); }
+    turn(B.Spine, fw, W(t * 2.6) * .14 * D); turn(B.Spine, rx, (Math.cos(t * 2.6) * .1 - .06) * D); turn(B.Head, fw, W(t * 2.6 - .7) * .22 * D); turn(B.Head, rx, (.1 + Math.cos(t * 2.6 - .7) * .12) * D); g.updateMatrixWorld(true);
+    const hd = wp(B.Head).addScaledVector(up, .26 * size), L = wp(B.LeftHand).lerp(hd.clone().addScaledVector(rx, .2 * size).addScaledVector(fw, .05), D), Rr = wp(B.RightHand).lerp(g.localToWorld(V(-.32, .07, -.12)), D); reach(B, 'Left', L, handQ('Left', at(-.7, .5, 0), at(-.5, -.7, 0)), at(1, .1, -.1)); reach(B, 'Right', Rr, handQ('Right', at(-.5, -.1, -.6), at(0, -1, 0)), at(-.8, .2, -.8)); curlHands(B, .35);
+    gun.position.set(lerp(gun.position.x, -.55, clamp(D * 2, 0, 1)), lerp(gun.position.y, .06, D), lerp(gun.position.z, .35, D)); gun.rotation.set(0, Math.PI + 1.1, D * 1.45, 'YXZ'); if (D > .5) return;
+  }
   S.aim = damp(S.aim, M.aim, 7, dt || .016); S.kick = damp(S.kick, 0, 16, dt); const pitch = M.pitch * S.aim, A = S.aim;
-  if (D < .05) { turn(B.Spine, up, -S.hip * .6 - .16 * A); turn(B.Spine1, up, -S.hip * .4 - .12 * A); turn(B.Spine1, rx, -pitch * .4 + .06 * A); turn(B.Spine2, rx, -pitch * .35); turn(B.Neck, up, .16 * A); turn(B.Head, up, .1 * A); turn(B.Head, rx, -pitch * .2 + .04); }
-  // Weapon rides the right shoulder pocket: low-ready when relaxed, eye line when engaged.
-  const sh = g.worldToLocal(wp(B.RightArm)), breath = Math.sin(t * 1.7 + S.seed) * .004, type = gun.userData.type, pis = type === 'pistol', st = GUN[type].stock; const px = lerp(-.1, sh.x * .52, A), py = lerp(sh.y - .3, sh.y + .03, A) + breath, pz = lerp(sh.z + .34, sh.z + (pis ? .44 : .06 - st), A) - S.kick * .05;
-  gun.position.set(px, py + Math.sin(pitch) * .22, pz - Math.abs(Math.sin(pitch)) * .04); gun.rotation.set(lerp(-.62, 0, A) + pitch + S.kick * .05, Math.PI + lerp(.62, 0, A), 0, 'YXZ'); if (D > .02) { gun.position.y = lerp(gun.position.y, .1, D); gun.position.z += D * .5; gun.rotation.z = D * 1.4; }
-  gun.updateMatrixWorld(true); if (D < .3) { grab(B, 'Right', gun, rx.clone().multiplyScalar(-.55).addScaledVector(up, -1).addScaledVector(fw, -.3)); grab(B, 'Left', gun, rx.clone().multiplyScalar(.45).addScaledVector(up, -1)); }
+  if (D < .05) { turn(B.Spine, up, -S.hip * .6 - .16 * A); turn(B.Spine1, up, -S.hip * .4 - .12 * A); turn(B.Spine1, rx, -pitch * .4 + .05 * A); turn(B.Spine2, rx, -pitch * .35); turn(B.Neck, up, .16 * A); turn(B.Head, up, .1 * A); turn(B.Head, rx, -pitch * .2 + K.chin); turn(B.Head, fw, W(t * .9 + S.seed) * .05 * K.sway * (1 - A * .7)); }
+  // Blaster rides the right shoulder: low-ready when relaxed, eye line when engaged.
+  const sh = g.worldToLocal(wp(B.RightArm)), breath = W(t * 1.7 + S.seed) * .004, type = gun.userData.type, pis = type === 'spark', st = GUN[type].stock; const px = lerp(-.07, sh.x * .55, A), py = lerp(sh.y - .27, sh.y + .02, A) + breath, pz = lerp(sh.z + .27, sh.z + (pis ? .33 : .1 - st), A) - S.kick * .05;
+  gun.position.set(px, py + Math.sin(pitch) * .2, pz - Math.abs(Math.sin(pitch)) * .04); gun.rotation.set(lerp(-.5, 0, A) + pitch + S.kick * .07, Math.PI + lerp(.6, 0, A), 0, 'YXZ');
+  gun.updateMatrixWorld(true); grab(B, 'Right', gun, rx.clone().multiplyScalar(-.55).addScaledVector(up, -1).addScaledVector(fw, -.3)); grab(B, 'Left', gun, rx.clone().multiplyScalar(.45).addScaledVector(up, -1)); curlHands(B, 1);
 }
 
 /* first-person arms cut from the same body so sleeves and gloves match the fighter */
 export function viewPatch(material, U) { material.onBeforeCompile = s => { s.uniforms.uVM = U; s.vertexShader = 'uniform float uVM;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.xy*=uVM;gl_Position.z=mix(-gl_Position.w,gl_Position.z,.06);'); }; material.customProgramCacheKey = () => 'vm'; return material; }
 export function createArms(name) {
   const out = { group: new T.Group() };
-  for (const side of ['Left', 'Right']) { const model = cloneSkinned(rig.scene), h = new T.Group(); h.rotation.y = Math.PI; h.add(model); const w = new T.Group(); w.rotation.y = Math.PI; w.add(h); out.group.add(w); dressBody(model, name); model.traverse(o => { if (!o.isSkinnedMesh) return; o.material.color.set(0x9aa6b2); if (o.name.includes('visor')) { o.visible = false; return; } const done = (rig.armGeo ||= {})[side + o.name]; if (done) { o.geometry = done; return; } const G = o.geometry, si = G.attributes.skinIndex, sw = G.attributes.skinWeight, ok = o.skeleton.bones.map(b => b.name.startsWith(side) && /Arm|Hand/.test(b.name)), dom = i => { let k = 0, m = -1; for (let j = 0; j < 4; j++) { const x = sw.getComponent(i, j); if (x > m) { m = x; k = si.getComponent(i, j); } } return ok[k]; }; const ix = G.index, keep = []; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if (dom(a) && dom(b) && dom(c)) keep.push(a, b, c); } const n = new T.BufferGeometry(); for (const k in G.attributes) n.setAttribute(k, G.attributes[k]); n.setIndex(keep); n.userData.persistent = true; rig.armGeo[side + o.name] = n; o.geometry = n; }); const B = bonesOf(model); curlHands(B); out[side] = { w, B }; }
+  for (const side of ['Left', 'Right']) { const model = kidModel(name), h = new T.Group(); h.rotation.y = Math.PI; h.add(model); const w = new T.Group(); w.rotation.y = Math.PI; w.add(h); w.scale.setScalar(1.32 / KID[name].size); out.group.add(w); const drop = []; model.traverse(o => { if (o.name === 'face') drop.push(o); if (!o.isSkinnedMesh) return; const key = name + side + o.name, done = (rig.armGeo ||= {})[key]; if (done === 0) { drop.push(o); return; } if (done) { o.geometry = done; return; } const G = o.geometry, si = G.attributes.skinIndex, sw = G.attributes.skinWeight, ok = o.skeleton.bones.map(b => b.name.startsWith(side) && /Arm|Hand/.test(b.name)), dom = i => { let k = 0, m = -1; for (let j = 0; j < 4; j++) { const x = sw.getComponent(i, j); if (x > m) { m = x; k = si.getComponent(i, j); } } return ok[k]; }; const ix = G.index, keep = []; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if (dom(a) && dom(b) && dom(c)) keep.push(a, b, c); } if (!keep.length) { rig.armGeo[key] = 0; drop.push(o); return; } const n = new T.BufferGeometry(); for (const k in G.attributes) n.setAttribute(k, G.attributes[k]); n.setIndex(keep); n.userData.persistent = true; rig.armGeo[key] = n; o.geometry = n; }); drop.forEach(o => o.parent.remove(o)); const B = bonesOf(model); curlHands(B); out[side] = { w, B }; }
   return out;
 }
-const SHO = { Left: V(-.2, -.4, -.12), Right: V(.27, -.36, .06) };
+const SHO = { Left: V(-.2, -.36, -.12), Right: V(.25, -.35, .02) };
 export function poseArms(arms, gun, rigGroup, leftOverride) {
   rigGroup.updateWorldMatrix(true, true); const q = rigGroup.getWorldQuaternion(new T.Quaternion());
-  for (const side of ['Left', 'Right']) { const { w, B } = arms[side]; w.position.set(0, 0, 0); w.updateMatrixWorld(true); const at = rigGroup.worldToLocal(wp(B[side + 'Arm'])); w.position.copy(SHO[side]).sub(at); w.updateMatrixWorld(true); grab(B, side, gun, (side === 'Left' ? V(-.8, -1, .1) : V(.8, -1, .2)).applyQuaternion(q), side === 'Left' ? leftOverride : null); }
+  for (const side of ['Left', 'Right']) { const { w, B } = arms[side]; w.position.set(0, 0, 0); w.updateMatrixWorld(true); const at = rigGroup.worldToLocal(wp(B[side + 'Arm'])); w.position.copy(SHO[side]).sub(at); w.updateMatrixWorld(true); grab(B, side, gun, (side === 'Left' ? V(-.8, -1, .1) : V(.8, -1, .2)).applyQuaternion(q), side === 'Left' ? leftOverride : null); curlHands(B, 1); }
 }
 
 /* ---------- textures for effects ---------- */
 const fxTex = {}; function cv(k, n, f) { return fxTex[k] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.userData.persistent = true; return t; })(); }
 export const softTex = () => cv('soft', 64, (k, n) => { const g = k.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, n, n); });
-const flashTex = () => cv('flash', 128, (k, n) => { k.translate(64, 64); for (let i = 0; i < 9; i++) { k.save(); k.rotate(i * .7 + hash(i, 1, 1)); const l = 28 + hash(i, 2, 1) * 34, g = k.createLinearGradient(0, 0, l, 0); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,190,90,0)'); k.fillStyle = g; k.beginPath(); k.moveTo(0, -8); k.lineTo(l, 0); k.lineTo(0, 8); k.fill(); k.restore(); } const g = k.createRadialGradient(0, 0, 0, 0, 0, 30); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,210,140,0)'); k.fillStyle = g; k.fillRect(-64, -64, n, n); });
 const smokeTex = () => cv('smoke', 128, (k, n) => { const d = k.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.hypot(x - 64, y - 64) / 64, a = clamp((1 - r) * 1.7, 0, 1) * clamp(fbm(x / n, y / n, 5, 4, 77) * 2 - .55, 0, 1), i = (y * n + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = a * 255; } k.putImageData(d, 0, 0); });
-const holeTex = () => cv('hole', 64, k => { const g = k.createRadialGradient(32, 32, 0, 32, 32, 30); g.addColorStop(0, 'rgba(4,4,5,1)'); g.addColorStop(.2, 'rgba(10,9,8,.95)'); g.addColorStop(.34, 'rgba(70,62,54,.6)'); g.addColorStop(1, 'rgba(40,34,30,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64); });
 const add = o => new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, ...o });
-export function muzzleFlash() { const g = new T.Group(), m = add({ map: flashTex(), color: new T.Color(5, 3.2, 1.5), side: T.DoubleSide }); const a = new T.Mesh(new T.PlaneGeometry(.24, .24), m); g.add(a); for (const r of [0, Math.PI / 2]) { const b = new T.Mesh(new T.PlaneGeometry(.34, .11), m); b.rotation.set(0, Math.PI / 2, 0); b.rotateX(r); b.position.z = -.11; g.add(b); } return g; }
-const boxG = new T.BoxGeometry(1, 1, 1), sparkM = {}, planeG = new T.PlaneGeometry(1, 1);
-export const FX = {
-  tracer(a, b, color) { const l = a.distanceTo(b), m = new T.Mesh(boxG, add({ color: new T.Color(color).multiplyScalar(5), opacity: .85 })); m.position.copy(a).lerp(b, .5); m.lookAt(b); m.scale.set(.012, .012, l); return m; },
-  spark(color) { const m = new T.Mesh(boxG, sparkM[color] ||= add({ color: new T.Color(color).multiplyScalar(4) })); const s = .008 + Math.random() * .012; m.scale.set(s, s, s * 5); return m; },
-  puff(color, size, opacity = .5) { const s = new T.Sprite(new T.SpriteMaterial({ map: smokeTex(), color, transparent: true, opacity, depthWrite: false, rotation: Math.random() * 6 })); s.scale.setScalar(size); s.raycast = () => {}; return s; },
-  hole(hit) { const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld), m = new T.Mesh(planeG, new T.MeshBasicMaterial({ map: holeTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); m.position.copy(hit.point).addScaledVector(n, .008); m.lookAt(hit.point.clone().add(n)); m.rotateZ(Math.random() * 6); m.scale.setScalar(.09 + Math.random() * .05); return m; }
-};
+export const FX = { puff(color, size, opacity = .5) { const s = new T.Sprite(new T.SpriteMaterial({ map: smokeTex(), color, transparent: true, opacity, depthWrite: false, rotation: Math.random() * 6 })); s.scale.setScalar(size); s.raycast = () => {}; return s; } };
 
 /* ---------- world dressing ---------- */
 const bakeMerge = (list, material, parent, shadow = true) => { if (!list.length) return null; const m = new T.Mesh(mergeGeometries(list.map(g => g.index ? g.toNonIndexed() : g)), material); m.castShadow = shadow; m.receiveShadow = true; m.raycast = () => {}; parent.add(m); return m; };
@@ -343,10 +299,10 @@ export function buildScenery({ world, scene, boxes, quality, solid }) {
 }
 function boxProject(g, tile) { const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (Math.abs(n.getX(i)) > Math.abs(n.getZ(i)) ? p.getZ(i) : p.getX(i)) / tile, p.getY(i) / tile); }
 
-/** Head-and-shoulders picture of the real 3D fighter for the scoreboard and menus. */
+/** Head-and-shoulders picture of the real 3D character for the scoreboard and menus. */
 export function portrait(renderer, post, name) {
-  const w = 240, h = 280, sc = new T.Scene(), cam = new T.PerspectiveCamera(24, w / h, .1, 20), f = createFighter(name, createGun('rifle', teamGlow(name))), rgb = teamGlow(name); sc.background = new T.Color(name === 'Enzo' ? 0x0b2a48 : 0x3a1410); sc.environment = bakeSky(renderer, 'studio').env; f.userData.parts.gun.visible = false; f.rotation.y = name === 'Enzo' ? -.35 : .35; sc.add(f);
-  const k = new T.DirectionalLight(0xffffff, 3); k.position.set(1.5, 2.6, 3); const e = new T.PointLight(rgb, 14, 6); e.position.set(name === 'Enzo' ? -1 : 1, 2, -.8); sc.add(k, e); cam.position.set(0, 1.62, 1.75); cam.lookAt(0, 1.55, 0);
+  const w = 300, h = 340, sc = new T.Scene(), cam = new T.PerspectiveCamera(22, w / h, .1, 20), f = createFighter(name, createGun('spark')), E = name === 'Enzo', z = KID[name].size; const bg = document.createElement('canvas'); bg.width = 64; bg.height = 72; const bk = bg.getContext('2d'), gr = bk.createRadialGradient(32, 30, 4, 32, 36, 48); gr.addColorStop(0, E ? '#3fb4f5' : '#ffa04a'); gr.addColorStop(1, E ? '#0c3f8f' : '#a1341a'); bk.fillStyle = gr; bk.fillRect(0, 0, 64, 72); const bt = new T.CanvasTexture(bg); bt.colorSpace = T.SRGBColorSpace; sc.background = bt; sc.environment = bakeSky(renderer, 'day').env; sc.environmentIntensity = .7; f.userData.parts.gun.visible = false; f.rotation.y = E ? -.22 : .22; f.userData.motion.aim = 0; sc.add(f); f.userData.motion.expr = 'grin'; animateFighter(f, 1); animateFighter(f, 1.05); f.userData.parts.gun.visible = false;
+  const k = new T.DirectionalLight(0xfff1de, 2.6); k.position.set(1.2, 2.6, 3); const e = new T.PointLight(teamGlow(name), 9, 6); e.position.set(E ? -1 : 1, 1.8, -.8); sc.add(k, e); cam.position.set(0, 1.4 * z, 1.9); cam.lookAt(0, 1.33 * z, 0);
   const a = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: 4 }), b = new T.WebGLRenderTarget(w, h), blank = new T.DataTexture(new Uint8Array(4), 1, 1), old = renderer.getRenderTarget(); blank.needsUpdate = true; renderer.setRenderTarget(a); renderer.render(sc, cam); renderer.setRenderTarget(old);
-  const u = post.out.uniforms; u.t.value = a.texture; u.b.value = blank; u.hurt.value = 0; u.exposure.value = 1.15; u.p.value.set(1 / w, 1 / h); blit(renderer, post.out, b); const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(b, 0, 0, w, h, px); const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), d = x.createImageData(w, h); for (let y = 0; y < h; y++) d.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); x.putImageData(d, 0, 0); a.dispose(); b.dispose(); blank.dispose(); return c.toDataURL('image/jpeg', .9);
+  const u = post.out.uniforms; u.t.value = a.texture; u.b.value = blank; u.hurt.value = 0; u.exposure.value = 1.1; u.p.value.set(1 / w, 1 / h); blit(renderer, post.out, b); const px = new Uint8Array(w * h * 4); renderer.readRenderTargetPixels(b, 0, 0, w, h, px); const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), d = x.createImageData(w, h); for (let y = 0; y < h; y++) d.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); x.putImageData(d, 0, 0); a.dispose(); b.dispose(); blank.dispose(); bt.dispose(); return c.toDataURL('image/jpeg', .9);
 }
