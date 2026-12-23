@@ -1,9 +1,9 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const V = '35';
+const V = '36';
 const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
 // Names must match what index.html asks for, so the offline copy is always the newest one.
-const FILES = ['./', 'index.html', 'app.js?v=26', 'i18n.js?v=20', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png?v=kw1','icon-512.png?v=kw1','apple-touch-icon.png?v=kw1','kw-small.png','kw-jaguar.webp','kw.css?v=6','mix2.js?v=1','world.js?v=4','playlist.js?v=1', 'doll-game.js?v=1', 'enzo-mathias.js?v=2','studio.css?v=8','studio.js?v=9','walkie.js?v=2', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
+const FILES = ['./', 'index.html', 'app.js?v=26', 'i18n.js?v=20', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png?v=kw1','icon-512.png?v=kw1','apple-touch-icon.png?v=kw1','kw-small.png','kw-jaguar.webp','kw.css?v=6','mix2.js?v=1','world.js?v=4','playlist.js?v=1', 'doll-game.js?v=1', 'enzo-mathias.js?v=3','arena-premium.mjs?v=1','vendor/three.module.js','vendor/GLTFLoader.js','vendor/BufferGeometryUtils.js','vendor/SkeletonUtils.js','arena/fighter.glb','studio.css?v=8','studio.js?v=9','walkie.js?v=2', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (r.ok) return c.put(f, r); if (!f.startsWith('bm/')) throw Error('Missing app file '+f); })))).then(() => self.skipWaiting()));
 });
@@ -18,11 +18,12 @@ self.addEventListener('fetch', e => {
     // app files: newest copy when online (4 s limit), else the saved one
     e.respondWith(caches.open(SHELL).then(async c => {
       const saved = async () => (await c.match(req)) || (req.mode === 'navigate' ? (await c.match('index.html')) || (await c.match('./')) : null) || (await c.match(req, { ignoreSearch: true }));
-      const net = new Promise(res => {
+      let late; const net = new Promise(res => {
         const t = setTimeout(() => res(null), 4000);
-        fetch(req, { cache: 'no-cache' }).then(r => { clearTimeout(t); if (r.ok) c.put(req, r.clone()).catch(() => {}); res(r.ok ? r : null); }).catch(() => { clearTimeout(t); res(null); });
+        late = fetch(req, { cache: 'no-cache' }); late.then(r => { clearTimeout(t); if (r.ok) c.put(req, r.clone()).catch(() => {}); res(r.ok ? r : null); }).catch(() => { clearTimeout(t); res(null); });
       });
-      return (await net) || (await saved()) || new Response('Offline', { status: 503 });
+      // Large files on a slow connection: wait for the download instead of reporting offline.
+      return (await net) || (await saved()) || (await late.then(r => r.clone()).catch(() => null)) || new Response('Offline', { status: 503 });
     }));
     return;
   }
