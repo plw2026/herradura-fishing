@@ -1,9 +1,9 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const V = '34';
+const V = '35';
 const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
 // Names must match what index.html asks for, so the offline copy is always the newest one.
-const FILES = ['./', 'index.html', 'app.js?v=26', 'i18n.js?v=20', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png?v=kw1','icon-512.png?v=kw1','apple-touch-icon.png?v=kw1','kw-small.png','kw-jaguar.webp','kw.css?v=6','mix2.js?v=1','world.js?v=4','playlist.js?v=1', 'game.js?v=1', 'game-plus.js?v=1', 'kitty-audio.js?v=1', 'enzo-mathias.js?v=2','studio.css?v=8','studio.js?v=9','walkie.js?v=2', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
+const FILES = ['./', 'index.html', 'app.js?v=26', 'i18n.js?v=20', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png?v=kw1','icon-512.png?v=kw1','apple-touch-icon.png?v=kw1','kw-small.png','kw-jaguar.webp','kw.css?v=6','mix2.js?v=1','world.js?v=4','playlist.js?v=1', 'doll-game.js?v=1', 'enzo-mathias.js?v=2','studio.css?v=8','studio.js?v=9','walkie.js?v=2', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (r.ok) return c.put(f, r); if (!f.startsWith('bm/')) throw Error('Missing app file '+f); })))).then(() => self.skipWaiting()));
 });
