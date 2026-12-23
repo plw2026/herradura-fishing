@@ -414,6 +414,7 @@ function initMap() {
   $('b-gps').onclick = toggleGPS; $('b-layers').onclick = layersDialog; $('b-find').onclick = findStructure;
   $('ramp').innerHTML = [0, 5, 10, 20, 35, 50, 75, 100, 150, 200, 500, 1000].map(v => { const c = ramp(WATER, v); return `<i style="background:rgb(${c.map(Math.round)})"></i>`; }).join('');
 }
+new MutationObserver(() => renderSpots()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 function mapExtras() {
   // one short credit line that opens in full with a tap
   const at = map.attributionControl.getContainer(); at.setAttribute('role', 'button'); at.tabIndex = 0; at.onclick = e => { if (e.target.tagName !== 'A') at.classList.toggle('open'); };
@@ -791,7 +792,7 @@ async function showPoint(lat, lon, spot) {
   const km = hav(HOME.lat, HOME.lon, lat, lon), bb = brg(HOME.lat, HOME.lon, lat, lon);
   const wet = d && !d.shore && d.elev < 0, deep = wet ? Math.round(-d.elev) : 0, rgb = wet ? ramp(WATER, deep).map(Math.round).join(',') : '', ESW = x => document.documentElement.lang === 'es' ? x.replace(/W/g, 'O') : x;
   const go = (label, dist, deg) => `<li><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(deg)}deg)"><path d="M12 3l6.500 17-6.500-4-6.500 4z" fill="currentColor"/></svg><span><small>${label}</small><b>${fmtDist(dist)}</b> <em>${ESW(compass(deg))} · ${Math.round(deg)}°</em></span></li>`;
-  const depthTxt = !d ? `<p class="mute">${tr('No map data here yet. Use Settings, Download all.', 'Todavía no hay mapa aquí. Use Ajustes, Descargar todo.')}</p>` : d.shore ? `<p>${tr('Shallow water near shore. The map has no depth here.', 'Agua baja cerca de la orilla. El mapa no tiene profundidad aquí.')}</p>` : d.elev >= 0 ? `<p>${tr('Land, about ' + Math.round(d.elev) + ' m high', 'Tierra, unos ' + Math.round(d.elev) + ' m de altura')}</p>` : `<div class="mpDeep" style="--w:rgb(${rgb})"><i></i><div><b>${deep} m</b><small>${tr('deep on the map, check with sonar', 'de profundidad en el mapa, confirme con el sonar')}</small></div></div>`;
+  const depthTxt = !d ? `<p class="mute">${tr('No map data here yet. Use Settings, Download all.', 'Todavía no hay mapa aquí. Use Ajustes, Descargar todo.')}</p>` : d.shore ? `<p>${tr('Shallow water near shore. The map has no depth here.', 'Agua baja cerca de la orilla. El mapa no tiene profundidad aquí.')}</p>` : d.elev >= 0 && spot ? '' : d.elev >= 0 ? `<p>${tr('Land, about ' + Math.round(d.elev) + ' m high', 'Tierra, unos ' + Math.round(d.elev) + ' m de altura')}</p>` : `<div class="mpDeep" style="--w:rgb(${rgb})"><i></i><div><b>${deep} m</b><small>${tr('deep on the map, check with sonar', 'de profundidad en el mapa, confirme con el sonar')}</small></div></div>`;
   let fromMe = ''; if (lastFix) fromMe = go(tr('From you', 'Desde usted'), hav(lastFix.lat, lastFix.lon, lat, lon), brg(lastFix.lat, lastFix.lon, lat, lon));
   box.innerHTML = `<div class="mpHead"><div>${spot ? `<b>${esc(spot.n)}</b>${spot.sp ? `<span>${esc(spot.sp)}</span>` : ''}` : `<b>${tr('This point', 'Este punto')}</b><span>${fmtLL(lat, lon)}</span>`}</div><button id="iClose" aria-label="${tr('Close', 'Cerrar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     ${depthTxt}${wet ? '<div id="depthTransect"></div>' : ''}
@@ -908,18 +909,18 @@ function spotDialog(s) {
   };
   if (edit) $('spDel').onclick = () => { setSpots(getSpots().filter(x => x.id !== s.id)); closeDialog(); };
 }
-function rowFor(s, extra) {
+function rowFor(s, extra, kind = 'known') {
   const km = s.lat != null ? hav(HOME.lat, HOME.lon, s.lat, s.lon) : null;
-  return `<li><div class="t"><b>${esc(s.n)}</b><span class="small">${esc(s.sp || '')}</span>${km != null ? `<div class="small mute">${fmtDist(km)} from marina${s.depth != null ? ` · ${s.depth} m mapped` : ''}${s.ap ? ' · position ≈' : ''}</div>` : ''}${s.t ? `<div class="small mute">${esc(s.t)}</div>` : ''}${s.note ? `<div class="small mute">${esc(s.note)}</div>` : ''}</div>${extra || ''}</li>`;
+  return `<li><i class="spPin mpPin ${kind}" aria-hidden="true">${pinIcon(kind).options.html}</i><div class="t"><b>${esc(s.n)}</b>${s.sp ? `<span class="spFish">${esc(s.sp)}</span>` : ''}${km != null ? `<div class="spTags"><span>${fmtDist(km)}</span>${s.depth != null ? `<span>${s.depth} m ${tr('deep', 'de fondo')}</span>` : ''}${s.ap ? `<span>${tr('approximate', 'aproximado')}</span>` : ''}</div>` : ''}${s.t ? `<div class="small mute">${esc(s.t)}</div>` : ''}${s.note ? `<div class="small mute">${esc(s.note)}</div>` : ''}${extra ? `<div class="spBtns">${extra}</div>` : ''}</div></li>`;
 }
 function goTo(lat, lon) { selectView('map'); setTimeout(() => { map.invalidateSize(); map.setView([lat, lon], 13); showPoint(lat, lon); }, 50); }
 async function renderSpots() {
   const mine = getSpots();
-  $('mySpots').innerHTML = mine.length ? mine.map((s, i) => rowFor(s, `<button data-go="${i}">Map</button><button data-ed="${i}">Edit</button>`)).join('') : '<li class="mute">No saved spots yet. Tap the map, or use "Save my position" at sea.</li>';
+  $('mySpots').innerHTML = mine.length ? mine.map((s, i) => rowFor(s, `<button data-go="${i}">${tr('See on the map', 'Ver en el mapa')}</button><button data-ed="${i}">Edit</button>`, 'mine')).join('') : '<li class="mute">No saved spots yet. Tap the map, or use "Save my position" at sea.</li>';
   $('mySpots').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const s = mine[b.dataset.go]; goTo(s.lat, s.lon); });
   $('mySpots').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => spotDialog(mine[b.dataset.ed]));
   const known = await Promise.all(KNOWN.map(async s => { if (s.lat == null) return s; const d = await depthAt(s.lat, s.lon).catch(() => null); return { ...s, depth: d && d.elev < 0 ? Math.round(-d.elev) : null }; }));
-  $('knownSpots').innerHTML = known.map((s, i) => rowFor(s, s.lat != null ? `<button data-k="${i}">Map</button>` : '')).join('');
+  $('knownSpots').innerHTML = known.map((s, i) => rowFor(s, s.lat != null ? `<button data-k="${i}">${tr('See on the map', 'Ver en el mapa')}</button>` : '')).join('');
   $('knownSpots').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const s = KNOWN[b.dataset.k]; goTo(s.lat, s.lon); });
   const found = LS.get('ff.found', []);
   $('foundSpots').innerHTML = found.length ? found.slice(0, 60).map((f, i) => `<li><div class="t"><b>${f.k === 'hump' ? 'High spot' : 'Drop-off'}</b><div class="small mute">${f.k === 'hump' ? `Rises about ${Math.round(f.p)} m above the bottom around it` : `About ${Math.round(f.p)} m depth change over 300 m`} · ${fmtDist(hav(HOME.lat, HOME.lon, f.lat, f.lon))} from marina</div></div><button data-f="${i}">Map</button></li>`).join('') : '<li class="mute">Nothing yet. Download the maps, then tap "Find rocks and drop-offs" on the map.</li>';
