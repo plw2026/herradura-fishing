@@ -60,11 +60,6 @@ const TIDE = {
     [0.11574 * 0.33, 350.170, 14.9589314]    // P1 tied to K1
   ]
 };
-const SEASON = [
-  ['Roosterfish', 'All year (catch and release)'], ['Snook', 'All year'],
-  ['Sailfish and marlin', 'Best December to May'], ['Cubera snapper', 'May to November'],
-  ['Dorado (mahi mahi)', 'May to September'], ['Yellowfin tuna', 'Peak August to October']
-];
 
 /* ---------- small helpers ---------- */
 function hav(a, b, c, d) { const dl = (c - a) * R, dn = (d - b) * R; const x = Math.sin(dl / 2) ** 2 + Math.cos(a * R) * Math.cos(c * R) * Math.sin(dn / 2) ** 2; return 6371 * 2 * Math.asin(Math.sqrt(x)); }
@@ -932,58 +927,9 @@ $('spBackup').onclick = () => {
 };
 
 /* ---------- fishing view ---------- */
-let dayT0 = null;
+let dayT0 = null; Object.defineProperty(window, 'ffDay', { get: () => dayT0 });
 function setDay(t0) { dayT0 = t0; const p = crParts(t0 + 3600e3); $('dPick').value = `${p.y}-${String(p.m + 1).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`; renderFish(); }
-function stars(n) { return `<span class="stars" aria-label="${n} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}</span>`; }
-const ratingWord = n => ['', 'Slow', 'Fair', 'Good', 'Very good', 'Excellent'][n];
-function renderFish() {
-  const a = analyzeDay(dayT0); const p = crParts(dayT0 + 3600e3);
-  const isToday = todayKey() === $('dPick').value;
-  $('fishTitle').textContent = isToday ? 'Today' : `${DAYN[p.wd]} ${p.d} ${MON[p.m]}`;
-  // now card
-  let now = '';
-  if (isToday) {
-    const t = Date.now(), h = tideAt(t), rising = tideAt(t + 600e3) > h;
-    const nx = tideExtremes(t, t + 14 * 3600e3)[0];
-    const nb = a.best.find(w => w.b > t);
-    now = `<div class="card"><div class="grid2"><div><div class="lbl">Tide now</div><div class="big">${h.toFixed(1)} m</div><div class="small">${rising ? 'Rising' : 'Falling'}${nx ? `, ${nx.hi ? 'high' : 'low'} ${fmtTime(nx.t)}` : ''}</div></div>
-      <div><div class="lbl">Next best window</div><div class="big">${nb ? fmtTime(Math.max(nb.a, t)) : '—'}</div><div class="small">${nb ? 'until ' + fmtTime(nb.b) : 'None left today'}</div></div></div></div>`;
-  }
-  $('fishNow').innerHTML = now;
-  drawChart(a, isToday);
-  $('fishDay').innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><div><div class="lbl">Day rating</div><div style="font-size:20px;font-weight:700">${stars(a.rating)} ${ratingWord(a.rating)}</div></div><div style="text-align:right"><div class="lbl">Moon</div><div>${moonPhaseName(a.age)}</div></div></div></div>
-   <div class="card"><div class="lbl">Best windows</div><ul class="list">${a.best.length ? a.best.map(w => `<li><div class="t"><b>${fmtTime(w.a)} to ${fmtTime(w.b)}</b><span class="small mute">${esc(w.why.join(', '))}</span></div><span class="tag">${w.max >= 6 ? 'Top' : 'Good'}</span></li>`).join('') : '<li class="mute">No strong windows. Fish the moving tide.</li>'}</ul></div>
-   <div class="card grid2"><div><div class="lbl">Tides</div>${a.dayT.map(x => `<div>${x.hi ? 'High' : 'Low'} ${fmtTime(x.t)} <span class="mute">${x.h.toFixed(1)} m</span></div>`).join('')}</div>
-   <div><div class="lbl">Sun and moon</div><div>Sunrise ${a.rise ? fmtTime(a.rise.t) : '—'}</div><div>Sunset ${a.set ? fmtTime(a.set.t) : '—'}</div>${a.majors.filter(m => m.c >= a.t0 && m.c < a.t1).map(m => `<div>${m.kind} ${fmtTime(m.c)}</div>`).join('')}${a.minors.filter(m => m.c >= a.t0 && m.c < a.t1).map(m => `<div>${m.kind} ${fmtTime(m.c)}</div>`).join('')}</div></div>`;
-}
-function drawChart(a, isToday) {
-  const svg = $('tidechart'), W = svg.clientWidth || 340, H = 210, top = 16, bot = 26, pl = 30, pr = 6;
-  const X = t => pl + (t - a.t0) / 86400e3 * (W - pl - pr), Y = h => top + (3.4 - h) / 3.9 * (H - top - bot);
-  let s = '';
-  const nightA = a.rise ? a.rise.t : a.t0, nightB = a.set ? a.set.t : a.t1;
-  s += `<rect x="${pl}" y="${top}" width="${X(nightA) - pl}" height="${H - top - bot}" fill="rgba(0,0,0,.35)"/><rect x="${X(nightB)}" y="${top}" width="${W - pr - X(nightB)}" height="${H - top - bot}" fill="rgba(0,0,0,.35)"/>`;
-  const clip = (u, v) => [Math.max(u, a.t0), Math.min(v, a.t1)];
-  for (const m of a.majors) { const [u, v] = clip(m.a, m.b); if (v > u) s += `<rect x="${X(u)}" y="${top}" width="${X(v) - X(u)}" height="${H - top - bot}" fill="rgba(255,195,77,.32)"/>`; }
-  for (const m of a.minors) { const [u, v] = clip(m.a, m.b); if (v > u) s += `<rect x="${X(u)}" y="${top}" width="${X(v) - X(u)}" height="${H - top - bot}" fill="rgba(255,195,77,.15)"/>`; }
-  for (const w of a.best) s += `<rect x="${X(w.a)}" y="${top + 1}" width="${X(w.b) - X(w.a)}" height="${H - top - bot - 2}" fill="none" stroke="#2fd39a" stroke-width="2.2" rx="3"/>`;
-  for (const h of [0, 1, 2, 3]) s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(h)}" y2="${Y(h)}" stroke="rgba(255,255,255,.12)"/><text x="${pl - 5}" y="${Y(h) + 4}" font-size="11" text-anchor="end" fill="#c2b69c">${h}m</text>`;
-  let path = ''; for (let i = 0; i <= 144; i++) { const t = a.t0 + i * 600e3; path += (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(tideAt(t)).toFixed(1); }
-  s += `<path d="${path} L${X(a.t1)} ${H - bot} L${pl} ${H - bot}Z" fill="rgba(244,201,93,.13)"/><path d="${path}" fill="none" stroke="#ffe2a0" stroke-width="2.5"/>`;
-  for (const x of a.dayT) s += `<circle cx="${X(x.t)}" cy="${Y(x.h)}" r="3.5" fill="#fff"/><text x="${Math.min(W - 30, Math.max(pl + 20, X(x.t)))}" y="${x.hi ? Y(x.h) - 7 : Y(x.h) + 16}" font-size="11" text-anchor="middle" fill="#fff">${fmtTime(x.t).replace(' ', '')}</text>`;
-  for (let hr = 0; hr <= 24; hr += 3) s += `<text x="${X(a.t0 + hr * 3600e3)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#c2b69c">${hr === 0 || hr === 24 ? '12a' : hr === 12 ? '12p' : hr < 12 ? hr + 'a' : (hr - 12) + 'p'}</text>`;
-  if (isToday) { const x = X(Date.now()); s += `<line x1="${x}" x2="${x}" y1="${top}" y2="${H - bot}" stroke="#2fd39a" stroke-width="2.2" stroke-dasharray="3 3"/>`; }
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
-}
-function renderWeek() {
-  const p = crParts(Date.now()); const t0 = crMidnight(p.y, p.m, p.d); let h = '';
-  for (let i = 0; i < 14; i++) {
-    const a = analyzeDay(t0 + i * 86400e3), q = crParts(a.t0 + 3600e3);
-    h += `<li><div class="t"><b>${i === 0 ? 'Today' : DAYN[q.wd] + ' ' + q.d + ' ' + MON[q.m]}</b><span class="small mute">${moonPhaseName(a.age)}${a.best[0] ? ' · best ' + fmtTime(a.best[0].a) : ''}</span></div>${stars(a.rating)}<button data-d="${a.t0}">Open</button></li>`;
-  }
-  $('fishWeek').innerHTML = h;
-  $('fishWeek').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { setDay(+b.dataset.d); $('v-fish').scrollTo({ top: 0, behavior: 'smooth' }); });
-  $('season').innerHTML = `<ul class="list">${SEASON.map(([f, w]) => `<li><div class="t"><b>${f}</b><span class="small mute">${w}</span></div></li>`).join('')}</ul>`;
-}
+// drawing of this screen: fishing.js
 $('dPick').onchange = () => { const [y, m, d] = $('dPick').value.split('-').map(Number); if (y) setDay(crMidnight(y, m - 1, d)); };
 $('dPrev').onclick = () => setDay(dayT0 - 86400e3); $('dNext').onclick = () => setDay(dayT0 + 86400e3);
 $('dToday').onclick = () => { const p = crParts(Date.now()); setDay(crMidnight(p.y, p.m, p.d)); };

@@ -4,7 +4,7 @@
 const ES = {
   'Kike World': 'Kike World', 'Online': 'En línea', 'Offline': 'Sin señal', 'Maps saved': 'Mapas guardados', 'Maps: not saved': 'Mapas: sin guardar',
   'Layers': 'Capas', 'Find structure': 'Buscar estructura', 'Home': 'Inicio', 'Depth (m)': 'Profundidad (m)', 'Scanning…': 'Buscando…',
-  'Best times': 'Mejores horas', 'Today': 'Hoy', 'Moon major': 'Luna mayor', 'Moon minor': 'Luna menor', 'Best window': 'Mejor rato',
+  'Best times': 'Mejores horas', 'The whole day': 'El día completo', 'Slide your finger to see any hour.': 'Deslice el dedo para ver cualquier hora.', 'What is biting this month': 'Qué pica este mes', 'Pick a day': 'Elegir un día', 'Tide and fishing quality for every hour of the day': 'Marea y calidad de pesca de cada hora del día', 'Today': 'Hoy', 'Moon major': 'Luna mayor', 'Moon minor': 'Luna menor', 'Best window': 'Mejor rato',
   'Next 14 days': 'Próximos 14 días', 'What bites when': 'Qué pica y cuándo', 'Fish guide': 'Guía de peces',
   'General guidance for this coast. Use your saved spots and sonar to find the exact rocks.': 'Guía general para esta costa. Use sus puntos guardados y el sonar para encontrar las piedras exactas.',
   'Roosterfish': 'Pez gallo', 'Where: Rocky points, beaches and islands, 3 to 20 m': 'Dónde: puntas rocosas, playas e islas, 3 a 20 m',

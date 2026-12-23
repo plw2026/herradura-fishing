@@ -188,6 +188,7 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 </style>
 <link id="worldStyle" rel="stylesheet" href="kw.css?v=6">
 <link id="shellStyle" rel="stylesheet" href="shell.css?v=1">
+<link rel="stylesheet" href="outdoors.css?v=1">
 <style id="walkieCss">
 #v-walkie{padding:14px 16px 96px;max-width:640px;margin:0 auto;color:#f5eddc}
 #v-walkie .wk-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
@@ -264,32 +265,23 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
   </section>
 
   <section class="view" id="v-fish">
-    <h2 id="fishTitle">Best times</h2>
-    <div class="row" style="margin-bottom:12px">
-      <button id="dPrev" aria-label="Previous day">‹</button>
-      <input type="date" id="dPick" style="flex:1;width:auto">
-      <button id="dNext" aria-label="Next day">›</button>
-      <button id="dToday">Today</button>
-    </div>
+    <div class="fxTop"><button id="dPrev" aria-label="Previous day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <label class="fxDate"><b id="fishTitle">Today</b><span id="fishSub"></span><input type="date" id="dPick" aria-label="Pick a day"></label>
+      <button id="dNext" aria-label="Next day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="dToday" hidden>Today</button></div>
+    <div class="fxDays" id="fishWeek" role="group" aria-label="Next 14 days"></div>
     <div id="fishNow"></div>
-    <div class="card">
-      <svg id="tidechart" role="img" aria-label="Tide curve with best fishing windows"></svg>
-      <div class="row small mute" style="margin-top:6px">
-        <span><span style="display:inline-block;width:12px;height:12px;background:rgba(255,195,77,.55);border-radius:2px;vertical-align:-1px"></span> Moon major</span>
-        <span><span style="display:inline-block;width:12px;height:12px;background:rgba(255,195,77,.25);border-radius:2px;vertical-align:-1px"></span> Moon minor</span>
-        <span><span style="display:inline-block;width:12px;height:12px;border:2px solid var(--jade);border-radius:2px;vertical-align:-1px"></span> Best window</span>
-      </div>
-    </div>
+    <div class="card fxChart"><h3>The whole day</h3><p class="fxRead" id="fishRead" aria-live="polite"></p>
+      <svg id="tidechart" role="img" aria-label="Tide and fishing quality for every hour of the day"></svg>
+      <div class="fxKey" id="fxKey"></div>
+      <p class="fxTip">Slide your finger to see any hour.</p></div>
     <div id="fishDay"></div>
-    <h3>Next 14 days</h3>
-    <div class="card"><ul class="list" id="fishWeek"></ul></div>
-    <h3>What bites when</h3>
-    <div class="card" id="season"></div>
-    <h3>Fish guide</h3>
+    <div class="card fxBite"><h3>What is biting this month</h3><div id="season"></div></div>
+    <details class="card fxMore"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V20"/></svg><span>Fish guide</span></summary>
     <p class="small mute">General guidance for this coast. Use your saved spots and sonar to find the exact rocks.</p>
-    <div class="card"><ul class="list"><li><div class="t"><b>Roosterfish</b><span class="small">Where: Rocky points, beaches and islands, 3 to 20 m</span><div class="small">How: Slow-troll live bait (blue runner, sardine) or cast poppers</div><div class="small mute">When: Early morning, moving tide</div><div class='small' style='color:#ff8aa8'>Catch and release by law</div></div></li><li><div class="t"><b>Snapper (cubera, rock, dogtooth)</b><span class="small">Where: Rocks and reefs, 10 to 60 m</span><div class="small">How: Live bait or chunks on the bottom, vertical jigs</div><div class="small mute">When: Dawn, dusk and night, around the tide change</div></div></li><li><div class="t"><b>Grouper</b><span class="small">Where: Rocky structure and drop-offs, 15 to 60 m</span><div class="small">How: Live bait on heavy tackle, pull them out of the rocks fast</div><div class="small mute">When: Slack to slow tide</div></div></li><li><div class="t"><b>Snook</b><span class="small">Where: River mouths and beaches (Tárcoles, Jacó)</span><div class="small">How: Live shrimp or sardine, swim baits</div><div class="small mute">When: Falling tide, dawn and dusk</div></div></li><li><div class="t"><b>Jacks</b><span class="small">Where: Rocky points and bait schools</span><div class="small">How: Poppers, spoons, live bait</div><div class="small mute">When: Any moving tide</div></div></li><li><div class="t"><b>Sierra mackerel</b><span class="small">Where: Bays and points, near the surface</span><div class="small">How: Small spoons and plugs trolled fast</div><div class="small mute">When: Morning</div></div></li><li><div class="t"><b>Dorado (mahi mahi)</b><span class="small">Where: Offshore, floating logs, weed lines</span><div class="small">How: Troll lures or ballyhoo, then cast live bait</div><div class="small mute">When: Day, best May to September</div></div></li><li><div class="t"><b>Yellowfin tuna</b><span class="small">Where: Offshore with dolphins and diving birds</span><div class="small">How: Troll lures, chunk or live bait near the school</div><div class="small mute">When: Day, peak August to October</div></div></li><li><div class="t"><b>Sailfish and marlin</b><span class="small">Where: Past the shelf edge, 20 to 40 km out</span><div class="small">How: Troll teasers with ballyhoo or live bait on circle hooks</div><div class="small mute">When: Best December to May</div><div class='small' style='color:#ff8aa8'>Catch and release by law, keep them in the water</div></div></li></ul></div>
-    <h3>Rules in Costa Rica</h3>
-    <div class="card small">
+    <div><ul class="list"><li><div class="t"><b>Roosterfish</b><span class="small">Where: Rocky points, beaches and islands, 3 to 20 m</span><div class="small">How: Slow-troll live bait (blue runner, sardine) or cast poppers</div><div class="small mute">When: Early morning, moving tide</div><div class='small' style='color:#ff8aa8'>Catch and release by law</div></div></li><li><div class="t"><b>Snapper (cubera, rock, dogtooth)</b><span class="small">Where: Rocks and reefs, 10 to 60 m</span><div class="small">How: Live bait or chunks on the bottom, vertical jigs</div><div class="small mute">When: Dawn, dusk and night, around the tide change</div></div></li><li><div class="t"><b>Grouper</b><span class="small">Where: Rocky structure and drop-offs, 15 to 60 m</span><div class="small">How: Live bait on heavy tackle, pull them out of the rocks fast</div><div class="small mute">When: Slack to slow tide</div></div></li><li><div class="t"><b>Snook</b><span class="small">Where: River mouths and beaches (Tárcoles, Jacó)</span><div class="small">How: Live shrimp or sardine, swim baits</div><div class="small mute">When: Falling tide, dawn and dusk</div></div></li><li><div class="t"><b>Jacks</b><span class="small">Where: Rocky points and bait schools</span><div class="small">How: Poppers, spoons, live bait</div><div class="small mute">When: Any moving tide</div></div></li><li><div class="t"><b>Sierra mackerel</b><span class="small">Where: Bays and points, near the surface</span><div class="small">How: Small spoons and plugs trolled fast</div><div class="small mute">When: Morning</div></div></li><li><div class="t"><b>Dorado (mahi mahi)</b><span class="small">Where: Offshore, floating logs, weed lines</span><div class="small">How: Troll lures or ballyhoo, then cast live bait</div><div class="small mute">When: Day, best May to September</div></div></li><li><div class="t"><b>Yellowfin tuna</b><span class="small">Where: Offshore with dolphins and diving birds</span><div class="small">How: Troll lures, chunk or live bait near the school</div><div class="small mute">When: Day, peak August to October</div></div></li><li><div class="t"><b>Sailfish and marlin</b><span class="small">Where: Past the shelf edge, 20 to 40 km out</span><div class="small">How: Troll teasers with ballyhoo or live bait on circle hooks</div><div class="small mute">When: Best December to May</div><div class='small' style='color:#ff8aa8'>Catch and release by law, keep them in the water</div></div></li></ul></div>
+    </details>
+    <details class="card fxMore"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5.500c0 5-3.400 8.300-8 9.500-4.600-1.200-8-4.500-8-9.500V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg><span>Rules in Costa Rica</span></summary>
+    <div class="small">
       <ul class="list">
         <li><div class="t">Every angler needs a fishing license, and the captain keeps it on board. The Coast Guard may check.</div></li>
         <li><div class="t">Sailfish, marlin and roosterfish are catch and release by law. Lifting a billfish out of the water for photos can be fined.</div></li>
@@ -299,6 +291,7 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
       </ul>
       <p class="mute" style="margin-top:8px">Source: FishCostaRica.org sustainable fishing checklist. Rules change, so confirm with INCOPESCA.</p>
     </div>
+    </details>
     <p class="small mute">Tide times are estimates for Playa Herradura (Pacific time, UTC−6, heights above lowest low water). Best times use the traditional sun and moon method plus tide movement. Neither is a guarantee.</p>
   </section>
 
@@ -557,8 +550,9 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 <script src="playlist.js?v=1"></script>
 <script src="doll-game.js?v=4"></script>
 <script src="enzo-mathias.js?v=12"></script>
-<script src="app.js?v=27"></script>
-<script src="i18n.js?v=21"></script>
+<script src="fishing.js?v=1"></script>
+<script src="app.js?v=28"></script>
+<script src="i18n.js?v=22"></script>
 <script src="studio.js?v=9"></script>
 <script src="walkie.js?v=3"></script>
 <script src="shell.js?v=2"></script>
