@@ -83,16 +83,16 @@ export function applySky(renderer, scene, kind) {
 
 /* ---------- post: HDR, bloom, filmic grade ---------- */
 export class Post {
-  constructor(r) { this.r = r; this.hurt = 0; this.w = 0;
+  constructor(r) { this.r = r; this.hurt = 0; this.w = 0; this.bloom = .2;
     const s = (f, u) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, vertexShader: FS, fragmentShader: 'varying vec2 vUv;' + f, uniforms: u });
     this.down = s('uniform sampler2D t;uniform vec2 p;uniform float first;void main(){vec3 c=texture2D(t,vUv).rgb*4.;c+=texture2D(t,vUv+p).rgb+texture2D(t,vUv-p).rgb+texture2D(t,vUv+vec2(p.x,-p.y)).rgb+texture2D(t,vUv+vec2(-p.x,p.y)).rgb;c*=.125;if(first>.5){c=min(c,vec3(12.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(.95,2.2,l);}gl_FragColor=vec4(c,1.);}', { t: { value: null }, p: { value: new T.Vector2() }, first: { value: 0 } });
     this.up = s('uniform sampler2D t;uniform vec2 p;void main(){vec3 c=(texture2D(t,vUv+p).rgb+texture2D(t,vUv-p).rgb+texture2D(t,vUv+vec2(p.x,-p.y)).rgb+texture2D(t,vUv+vec2(-p.x,p.y)).rgb)*.166;c+=(texture2D(t,vUv+vec2(p.x*2.,0.)).rgb+texture2D(t,vUv-vec2(p.x*2.,0.)).rgb+texture2D(t,vUv+vec2(0.,p.y*2.)).rgb+texture2D(t,vUv-vec2(0.,p.y*2.)).rgb)*.084;gl_FragColor=vec4(c,1.);}', { t: { value: null }, p: { value: new T.Vector2() } }); this.up.blending = T.AdditiveBlending; this.up.transparent = true;
-    this.out = s(`uniform sampler2D t,b;uniform float time,hurt,exposure;uniform vec2 p;
+    this.out = s(`uniform sampler2D t,b;uniform float time,hurt,exposure,kb;uniform vec2 p;
       vec3 aces(vec3 v){const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);v=A*v;v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081);return clamp(B*v,0.,1.);}
       void main(){vec2 q=vUv-.5;float r=dot(q,q);vec2 ca=q*r*.003;vec3 c=vec3(texture2D(t,vUv+ca).r,texture2D(t,vUv).g,texture2D(t,vUv-ca).b);
         vec3 bl=(texture2D(t,vUv+vec2(p.x,0.)).rgb+texture2D(t,vUv-vec2(p.x,0.)).rgb+texture2D(t,vUv+vec2(0.,p.y)).rgb+texture2D(t,vUv-vec2(0.,p.y)).rgb)*.25;c=max(c+clamp(c-bl,-.08,.08)*.35,0.);
-        c+=texture2D(b,vUv).rgb*.2;c=aces(c*exposure);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);c=mix(c*vec3(.95,1.,1.07),c*vec3(1.04,1.005,.95),smoothstep(.15,.8,l));c*=1.-smoothstep(.16,.62,r)*.42;c=mix(c,vec3(l*.9,l*.12,l*.1),hurt*smoothstep(.05,.5,r)*.8);
-        c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));c+=(fract(sin(dot(vUv+fract(time),vec2(12.9898,78.233)))*43758.545)-.5)*.014;gl_FragColor=vec4(c,1.);}`, { t: { value: null }, b: { value: null }, time: { value: 0 }, hurt: { value: 0 }, exposure: { value: 1 }, p: { value: new T.Vector2() } });
+        c+=texture2D(b,vUv).rgb*kb;c=aces(c*exposure);float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);c=mix(c*vec3(.95,1.,1.07),c*vec3(1.04,1.005,.95),smoothstep(.15,.8,l));c*=1.-smoothstep(.16,.62,r)*.42;c=mix(c,vec3(l*.9,l*.12,l*.1),hurt*smoothstep(.05,.5,r)*.8);
+        c=mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));c+=(fract(sin(dot(vUv+fract(time),vec2(12.9898,78.233)))*43758.545)-.5)*.014;gl_FragColor=vec4(c,1.);}`, { t: { value: null }, b: { value: null }, time: { value: 0 }, hurt: { value: 0 }, exposure: { value: 1 }, kb: { value: .2 }, p: { value: new T.Vector2() } });
   }
   size(w, h, samples) { if (this.w === w && this.h === h && this.s === samples) return; this.free(); this.w = w; this.h = h; this.s = samples; const o = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }; this.main = new T.WebGLRenderTarget(w, h, { ...o, samples }); this.mips = []; for (let i = 0, a = w, b = h; i < 5; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.mips.push(new T.WebGLRenderTarget(a, b, { ...o, depthBuffer: false })); } }
   free() { this.main?.dispose(); this.mips?.forEach(m => m.dispose()); this.w = 0; }
@@ -100,7 +100,7 @@ export class Post {
     const r = this.r, v = r.getDrawingBufferSize(new T.Vector2()); this.size(v.x, v.y, samples); const ac = r.autoClear; r.setRenderTarget(this.main); r.render(scene, camera); r.setRenderTarget(null);
     let src = this.main; this.mips.forEach((m, i) => { const u = this.down.uniforms; u.t.value = src.texture; u.p.value.set(1 / src.width, 1 / src.height); u.first.value = i ? 0 : 1; blit(r, this.down, m); src = m; });
     r.autoClear = false; for (let i = 4; i > 0; i--) { const u = this.up.uniforms; u.t.value = this.mips[i].texture; u.p.value.set(.75 / this.mips[i].width, .75 / this.mips[i].height); blit(r, this.up, this.mips[i - 1]); } r.autoClear = ac;
-    const u = this.out.uniforms; u.t.value = this.main.texture; u.b.value = this.mips[0].texture; u.time.value = time % 10; u.hurt.value = this.hurt; u.exposure.value = exposure; u.p.value.set(1 / v.x, 1 / v.y); blit(r, this.out, null);
+    const u = this.out.uniforms; u.t.value = this.main.texture; u.b.value = this.mips[0].texture; u.time.value = time % 10; u.hurt.value = this.hurt; u.kb.value = this.bloom; u.exposure.value = exposure; u.p.value.set(1 / v.x, 1 / v.y); blit(r, this.out, null);
   }
 }
 

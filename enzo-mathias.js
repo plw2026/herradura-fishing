@@ -139,6 +139,7 @@
   #v-arena #em-mobile .em-mbuttons .fire{width:88px;height:88px;right:4px;bottom:46px;font-size:14px;background:radial-gradient(circle at 40% 35%,#ff7a5ad9,#c02b2bd0);border:2px solid #ffc9b880;box-shadow:0 0 22px #ff4d3a55}#v-arena #em-mobile .em-mbuttons .aim{width:62px;height:62px;right:100px;bottom:92px;font-size:11px;background:#167da3b8}#em-mobile [data-mobile=jump]{right:20px;bottom:146px}#em-mobile [data-mobile=reload]{right:84px;bottom:160px}#em-mobile [data-hold=sprint]{right:162px;bottom:56px}#em-mobile [data-mobile=crouch]{right:102px;bottom:28px}#em-mobile [data-mobile=use]{right:162px;bottom:122px;width:44px!important;height:44px!important}}
   @media(pointer:coarse) and (orientation:portrait){.em-hud-bottom{bottom:178px!important;left:12px!important;right:12px!important}.em-ammo{margin-bottom:104px}}
   @media(pointer:coarse) and (orientation:landscape){.em-hud-bottom{left:50%!important;right:auto!important;bottom:52px!important;transform:translateX(-50%);gap:8px;align-items:stretch}.em-health,.em-ammo{min-width:118px;padding:6px 11px;font-size:22px!important}#em-mobile .em-mbuttons{bottom:max(14px,env(safe-area-inset-bottom))!important}#v-arena[data-state=game] #em-quick-mute{top:12px;bottom:auto}#em-radar{width:92px;height:92px}#em-feed{top:50px!important;right:12px!important;width:190px!important;font-size:9px!important}}
+  #v-arena #em-pause-btn{display:none;position:absolute;z-index:46;min-height:32px;height:32px;width:38px;padding:0;border-radius:9px;font-size:12px;letter-spacing:.1em;background:#04101ab8;border:1px solid #a9dcff2e;color:#cfe8f7}@media(pointer:coarse){#v-arena[data-state=game] #em-pause-btn{display:block;right:calc(max(12px,env(safe-area-inset-right)) + 92px);top:calc(max(8px,env(safe-area-inset-top)) + 74px)}}@media(pointer:coarse) and (orientation:landscape){#v-arena[data-state=game] #em-pause-btn{top:12px}}
   @media(pointer:fine) and (min-width:701px) and (max-width:1150px){#em-feed{top:104px!important}}
   @media(pointer:fine){#em-mobile{display:none}}@media(prefers-reduced-motion:reduce){#v-arena *{transition:none!important}}
   `;
@@ -150,13 +151,13 @@
     <button class="em-btn primary" data-action="multiplayer">Play 1v1</button><button class="em-btn" data-action="computer">Practice · AI only</button><button class="em-btn" data-action="characters">Customize</button><button class="em-btn" data-action="friends">Friends Online</button><button class="em-btn" data-action="weapons">Weapon Stats</button><button class="em-btn" data-action="stats">Statistics</button><button class="em-btn" data-action="settings">Settings</button><button class="em-btn danger" data-action="exit">Exit Game</button></div><div class="em-version">REAL-TIME 3D · LOCAL + REAL P2P · PHASE 1</div></div></div>
     <div class="em-screen" id="em-panel" hidden><div class="em-panel" id="em-panel-body"></div></div>
     <div class="em-hud" id="em-hud" hidden><div class="em-hud-top"><div class="em-profile" id="em-p1"><span class="em-avatar">E</span><div><b>ENZO</b><div class="em-hpbar"><i></i></div></div></div><div class="em-score"><b id="em-score">0 — 0</b><small id="em-round">ROUND 1 · BEST OF 3</small></div><div class="em-profile red" id="em-p2"><span class="em-avatar">M</span><div><b>MATHIAS</b><div class="em-hpbar"><i></i></div></div></div></div><div id="em-timer">02:00</div><div class="em-hud-bottom"><div class="em-health"><small>HEALTH</small><span id="em-health">100</span><div class="em-life"><i id="em-life"></i></div></div><div class="em-ammo"><span id="em-mag">30</span> <small id="em-reserve">/ 120</small><label id="em-weapon">AR-4 RIFLE</label><div class="em-pips"><i id="em-pips"></i></div></div></div><div id="em-cross"><i></i><i></i><i></i><i></i><u></u></div><div id="em-hitfrom"></div><canvas id="em-radar" width="260" height="260" aria-hidden="true"></canvas><div id="em-lock-hint" hidden>Click to capture mouse · drag to look · WASD always works</div><div id="em-feed"></div></div>
-    <div id="em-count" hidden></div><div id="em-message" hidden></div><div id="em-headshot" role="status" aria-live="polite" hidden>HEADSHOT</div><button id="em-quick-mute" data-action="quick-mute" aria-label="Quick mute">SOUND ON</button><button id="em-skip-replay" data-action="skip-replay" hidden>Skip replay</button><div id="em-damage"></div><div id="em-scope" hidden><i></i><b></b></div><div id="em-cine-title" hidden></div><div class="em-result" id="em-result" hidden></div>
+    <div id="em-count" hidden></div><div id="em-message" hidden></div><div id="em-headshot" role="status" aria-live="polite" hidden>HEADSHOT</div><button id="em-pause-btn" data-action="pause" aria-label="Pause">II</button><button id="em-quick-mute" data-action="quick-mute" aria-label="Quick mute">SOUND ON</button><button id="em-skip-replay" data-action="skip-replay" hidden>Skip replay</button><div id="em-damage"></div><div id="em-scope" hidden><i></i><b></b></div><div id="em-cine-title" hidden></div><div class="em-result" id="em-result" hidden></div>
     <div class="em-pause" id="em-pause" hidden><div class="em-panel"><div class="em-kicker">MATCH SUSPENDED</div><h2>PAUSED</h2><p>Pointer released. Your match is still here.</p><div class="row"><button class="em-btn primary" data-action="resume">Resume</button><button class="em-btn" data-action="pause-settings">Settings</button><button class="em-btn danger" data-action="main-menu">Main Menu</button></div></div></div>
     <div id="em-mobile" hidden><div id="em-look"></div><div id="em-stick"><div id="em-knob"></div></div><div id="em-weapons">${weaponKeys.map((w,i)=>`<button data-weapon="${w}" aria-label="Select ${weapons[w].name}">${i+1}</button>`).join('')}</div><div class="em-mbuttons"><button class="fire" data-hold="fire" aria-label="Fire weapon">Fire</button><button class="aim" data-hold="aim">Aim</button><button data-mobile="jump">Jump</button><button data-mobile="crouch">Crouch</button><button data-mobile="reload">Reload</button><button data-hold="sprint">Sprint</button><button data-mobile="use">Use</button></div></div>
     <div id="em-toast" role="status" aria-live="polite" hidden></div><div id="em-error" hidden><div><h2>3D ENGINE UNAVAILABLE</h2><p id="em-error-text"></p><button data-action="retry">Retry 3D Engine</button><button class="em-back" data-action="exit">Return to Music</button></div></div></div>`;
   const main = $('main') || $('#app'); const walkieView = $('#v-walkie');
   if (walkieView) walkieView.before(section); else main.appendChild(section);
-  const nav = $('nav');
+  const nav = $('#mainNav');
   if (nav && !nav.querySelector('[data-v="arena"]')) {
     const b = document.createElement('button'); b.dataset.v = 'arena'; b.setAttribute('aria-label','Arena'); b.setAttribute('aria-selected','false');
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v9a4 4 0 0 1-7 2l-1-1-1 1a4 4 0 0 1-7-2z"/><path d="M7 12v4M5 14h4M16 13h.01M18 15h.01M9 8V5h6v3"/></svg>Arena';
@@ -288,7 +289,7 @@
     if(enginePromise&&!force)return enginePromise;
     $('#em-error',section).hidden=true;
     enginePromise=(async()=>{try{
-      if(!PX){const kit=await import('./arena-premium.mjs?v=1');await kit.loadFighter();THREE=kit.THREE;PX=kit;}
+      if(!PX){const kit=await import('./arena-premium.mjs?v=2');await kit.loadFighter();THREE=kit.THREE;PX=kit;}
       if(!renderer){
         renderer=new THREE.WebGLRenderer({antialias:options.quality==='Low',alpha:false,powerPreference:'high-performance'});
         renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;post=new PX.Post(renderer);for(const n of ['Enzo','Mathias'])try{shots[n]=PX.portrait(renderer,post,n);}catch(e){console.warn('Arena portrait',e);}
@@ -555,7 +556,7 @@
   function mainMenu(){document.exitPointerLock?.();if(mode==='multiplayer'&&(state==='game'||state==='cinematic'))cleanupRoom();clearHeldInputs();paused=false;state='menu';setPresenceStatus('Available');$('#em-shade',section).style.background='';buildMenuWorld();audio.music('menu');}
   function resumeGame(){panel.hidden=true;pauseEl.hidden=true;paused=false;lastTime=performance.now();updateLockHint();if(!touch)requestLock();audio.music('battle');syncCamera();}
   function pauseGame(){if(state!=='game')return;paused=true;clearHeldInputs();pauseEl.hidden=false;panel.hidden=true;updateLockHint();document.exitPointerLock?.();}
-  function exitGame(){cleanupRoom();clearHeldInputs();paused=false;document.exitPointerLock?.();audio.stopHidden();document.body.classList.remove('arena-open');dispatchEvent(new CustomEvent('kike:arena',{detail:{active:false}}));const music=$('nav [data-v="music"]');if(music)music.click();else{section.classList.remove('show');$$('nav button').forEach(b=>b.setAttribute('aria-selected','false'));}}
+  function exitGame(){cleanupRoom();clearHeldInputs();paused=false;document.exitPointerLock?.();audio.stopHidden();document.body.classList.remove('arena-open');dispatchEvent(new CustomEvent('kike:arena',{detail:{active:false}}));if(window.KWShell){KWShell.go('games');return;}const music=$('#mainNav [data-v="music"]');if(music)music.click();else{section.classList.remove('show');$$('#mainNav button').forEach(b=>b.setAttribute('aria-selected','false'));}}
 
   section.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b)return;const a=b.dataset.action;await audio.unlock();audio.apply();
@@ -585,7 +586,7 @@
       case'quick-mute':options.muted=!options.muted;saveOptions();audio.apply();if(options.muted)audio.stopMusic();else audio.music(state==='game'?'battle':'menu');b.textContent=options.muted?'MUTED':'SOUND ON';b.setAttribute('aria-pressed',String(options.muted));break;
       case'skip-replay':skipLocalReplay();break;
       case'main-menu':mainMenu();break;
-      case'resume':resumeGame();break;
+      case'pause':pauseGame();break;case'resume':resumeGame();break;
       case'pause-settings':showSettings(true);break;
       case'back-pause':panel.hidden=true;pauseEl.hidden=false;break;
       case'host-room':{const code=new Uint32Array(1);crypto.getRandomValues(code);const c=code[0].toString(36).toUpperCase().padStart(6,'0').slice(0,6);joinMultiplayer(true,c);break;}
@@ -640,6 +641,6 @@
   }
   updateWeaponButtons();
   // app.js attaches its generic data-v handlers after this file; deep link only after that initialization.
-  const openArena=()=>{if(location.hash==='#arena'&&!section.classList.contains('show'))$('nav [data-v="arena"]')?.click();};setTimeout(()=>{openArena();setTimeout(openArena,120);},0);
+  const openArena=()=>{if(location.hash==='#arena'&&!section.classList.contains('show'))$('#mainNav [data-v="arena"]')?.click();};setTimeout(()=>{openArena();setTimeout(openArena,120);},0);
   addEventListener('beforeunload',()=>{cleanupRoom();try{renderer?.dispose();}catch(_){}});
 })();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kike World</title>
 <meta name="description" content="Kike World · Your music, maps, fishing spots and tides for the Pacific coast of Costa Rica.">
-<meta name="theme-color" content="#030e0c">
+<meta name="theme-color" content="#0b0906">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -187,6 +187,7 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <link id="worldStyle" rel="stylesheet" href="kw.css?v=6">
+<link id="shellStyle" rel="stylesheet" href="shell.css?v=1">
 <style id="walkieCss">
 #v-walkie{padding:14px 16px 96px;max-width:640px;margin:0 auto;color:#f5eddc}
 #v-walkie .wk-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
@@ -238,6 +239,8 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
   <span id="mappill" class="pill">Maps: …</span>
 </header>
 <main>
+  <section class="view" id="v-home"></section>
+  <section class="view" id="v-games"></section>
   <section class="view" id="v-map">
     <div id="map"></div>
     <div class="mapctl" id="ctlL">
@@ -274,7 +277,7 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
       <div class="row small mute" style="margin-top:6px">
         <span><span style="display:inline-block;width:12px;height:12px;background:rgba(255,195,77,.55);border-radius:2px;vertical-align:-1px"></span> Moon major</span>
         <span><span style="display:inline-block;width:12px;height:12px;background:rgba(255,195,77,.25);border-radius:2px;vertical-align:-1px"></span> Moon minor</span>
-        <span><span style="display:inline-block;width:12px;height:12px;border:2px solid var(--pink);border-radius:2px;vertical-align:-1px"></span> Best window</span>
+        <span><span style="display:inline-block;width:12px;height:12px;border:2px solid var(--jade);border-radius:2px;vertical-align:-1px"></span> Best window</span>
       </div>
     </div>
     <div id="fishDay"></div>
@@ -515,7 +518,8 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 
 </main>
 
-<nav role="tablist">
+<nav id="mainNav" role="tablist">
+  <button data-v="home">Home</button><button data-v="games">Games</button><button data-v="studio">Add music</button>
   <button data-v="map" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
   <button data-v="fish"><svg viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2z"/><circle cx="8" cy="11" r="1"/></svg>Best times</button>
   <button data-v="spots"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Spots</button>
@@ -551,11 +555,12 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 <script src="mix2.js?v=1"></script>
 <script src="world.js?v=4"></script>
 <script src="playlist.js?v=1"></script>
-<script src="doll-game.js?v=1"></script>
-<script src="enzo-mathias.js?v=4"></script>
-<script src="app.js?v=26"></script>
-<script src="i18n.js?v=20"></script>
+<script src="doll-game.js?v=2"></script>
+<script src="enzo-mathias.js?v=5"></script>
+<script src="app.js?v=27"></script>
+<script src="i18n.js?v=21"></script>
 <script src="studio.js?v=9"></script>
 <script src="walkie.js?v=2"></script>
+<script src="shell.js?v=1"></script>
 </body>
 </html>

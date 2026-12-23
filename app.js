@@ -878,7 +878,7 @@ function closeDialog() { $('dlg').classList.remove('show'); }
 $('dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDialog(); });
 let toastT;
 function toast(msg) {
-  let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 60px);z-index:3000;background:#0e3156;border:1px solid #8fd3ff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5)'; document.body.appendChild(t); }
+  let t = $('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);bottom:calc(env(safe-area-inset-bottom) + 88px);z-index:3000;background:#241b0df7;color:#fff9ec;border:1px solid #f4c95d66;border-radius:18px;padding:12px 18px;font-size:15px;box-shadow:0 12px 40px rgba(0,0,0,.6)'; document.body.appendChild(t); }
   t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 5000);
 }
 
@@ -965,13 +965,13 @@ function drawChart(a, isToday) {
   const clip = (u, v) => [Math.max(u, a.t0), Math.min(v, a.t1)];
   for (const m of a.majors) { const [u, v] = clip(m.a, m.b); if (v > u) s += `<rect x="${X(u)}" y="${top}" width="${X(v) - X(u)}" height="${H - top - bot}" fill="rgba(255,195,77,.32)"/>`; }
   for (const m of a.minors) { const [u, v] = clip(m.a, m.b); if (v > u) s += `<rect x="${X(u)}" y="${top}" width="${X(v) - X(u)}" height="${H - top - bot}" fill="rgba(255,195,77,.15)"/>`; }
-  for (const w of a.best) s += `<rect x="${X(w.a)}" y="${top + 1}" width="${X(w.b) - X(w.a)}" height="${H - top - bot - 2}" fill="none" stroke="#ff5c8a" stroke-width="2" rx="3"/>`;
-  for (const h of [0, 1, 2, 3]) s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(h)}" y2="${Y(h)}" stroke="rgba(255,255,255,.12)"/><text x="${pl - 5}" y="${Y(h) + 4}" font-size="11" text-anchor="end" fill="#a9c4de">${h}m</text>`;
+  for (const w of a.best) s += `<rect x="${X(w.a)}" y="${top + 1}" width="${X(w.b) - X(w.a)}" height="${H - top - bot - 2}" fill="none" stroke="#2fd39a" stroke-width="2.2" rx="3"/>`;
+  for (const h of [0, 1, 2, 3]) s += `<line x1="${pl}" x2="${W - pr}" y1="${Y(h)}" y2="${Y(h)}" stroke="rgba(255,255,255,.12)"/><text x="${pl - 5}" y="${Y(h) + 4}" font-size="11" text-anchor="end" fill="#c2b69c">${h}m</text>`;
   let path = ''; for (let i = 0; i <= 144; i++) { const t = a.t0 + i * 600e3; path += (i ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(tideAt(t)).toFixed(1); }
-  s += `<path d="${path} L${X(a.t1)} ${H - bot} L${pl} ${H - bot}Z" fill="rgba(143,211,255,.18)"/><path d="${path}" fill="none" stroke="#8fd3ff" stroke-width="2.5"/>`;
+  s += `<path d="${path} L${X(a.t1)} ${H - bot} L${pl} ${H - bot}Z" fill="rgba(244,201,93,.13)"/><path d="${path}" fill="none" stroke="#ffe2a0" stroke-width="2.5"/>`;
   for (const x of a.dayT) s += `<circle cx="${X(x.t)}" cy="${Y(x.h)}" r="3.5" fill="#fff"/><text x="${Math.min(W - 30, Math.max(pl + 20, X(x.t)))}" y="${x.hi ? Y(x.h) - 7 : Y(x.h) + 16}" font-size="11" text-anchor="middle" fill="#fff">${fmtTime(x.t).replace(' ', '')}</text>`;
-  for (let hr = 0; hr <= 24; hr += 3) s += `<text x="${X(a.t0 + hr * 3600e3)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#a9c4de">${hr === 0 || hr === 24 ? '12a' : hr === 12 ? '12p' : hr < 12 ? hr + 'a' : (hr - 12) + 'p'}</text>`;
-  if (isToday) { const x = X(Date.now()); s += `<line x1="${x}" x2="${x}" y1="${top}" y2="${H - bot}" stroke="#ff5c8a" stroke-width="2" stroke-dasharray="3 3"/>`; }
+  for (let hr = 0; hr <= 24; hr += 3) s += `<text x="${X(a.t0 + hr * 3600e3)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#c2b69c">${hr === 0 || hr === 24 ? '12a' : hr === 12 ? '12p' : hr < 12 ? hr + 'a' : (hr - 12) + 'p'}</text>`;
+  if (isToday) { const x = X(Date.now()); s += `<line x1="${x}" x2="${x}" y1="${top}" y2="${H - bot}" stroke="#2fd39a" stroke-width="2.2" stroke-dasharray="3 3"/>`; }
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = s;
 }
 function renderWeek() {
@@ -1176,7 +1176,7 @@ function markFavorite(){
 function miniControls(){
  const mini=newEl('div','miniControls');
  mini.innerHTML='<button id="miniTitle"></button><button id="miniPlay"></button><button id="miniNext"></button>';
- document.querySelector('header').prepend(mini);
+ document.querySelector('#app>header').prepend(mini);
  $('miniTitle').onclick=()=>selectView('music');
  $('miniPlay').onclick=togglePlay;$('miniNext').onclick=()=>step(1);
  $('favoriteSong').onclick=markFavorite;
@@ -1760,7 +1760,7 @@ function selectView(v) {
 
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('show', s.id === 'v-' + v));
   updateMini();
-  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === (v === 'studio' ? 'music' : v)));
+  document.querySelectorAll('#mainNav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
   if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 30);
   if (v === 'fish') renderFish();
   if (v === 'spots') renderSpots();
@@ -2019,13 +2019,13 @@ document.head.appendChild(localStyles);document.head.appendChild($('worldStyle')
 const newEl=(tag,id,cls)=>{const el=document.createElement(tag);el.id=id;if(cls)el.className=cls;return el;};
 const waterView=newEl('section','v-water','view');
 $('v-map').after(waterView);
-document.querySelector('nav').prepend(document.querySelector('nav [data-v=music]'));
+document.querySelector('#mainNav').prepend(document.querySelector('#mainNav [data-v=music]'));
 const waterButton=document.createElement('button');
 waterButton.dataset.v='water';
 waterButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6q3 -3 6 0t6 0t8 0M2 12q3 -3 6 0t6 0t8 0M2 18q3 -3 6 0t6 0t8 0"/></svg><span></span>';
-document.querySelector('nav [data-v=map]').after(waterButton);
+document.querySelector('#mainNav [data-v=map]').after(waterButton);
 const avatarButton=newEl('button','who');
-document.querySelector('header').appendChild(avatarButton);
+document.querySelector('#app>header').appendChild(avatarButton);
 const photos=LS.get('ff.profile.photos',{})||{};
 function badge(key) {
   const photo=photos[key];
@@ -2118,7 +2118,7 @@ $('seeTracks').onclick=()=>{genreChoice='all';if($('genres'))$('genres').value='
 $('toSettings').onclick=()=>selectView('setup');
 const setText=(id,en,es)=>{$(id).textContent=tr(en,es);};
 function paintLabels(){
-  const nav=document.querySelector('nav');
+  const nav=document.querySelector('#mainNav');
   for(const [k,en,es] of [['setup','Settings','Ajustes'],['fish','Times','Horas']]){
     const el=nav.querySelector('[data-v='+k+']');
     const t=el.lastChild;
@@ -2511,16 +2511,16 @@ for (const e of ['online','offline']) addEventListener(e, () => {
   if(!OFF()&&waterView.classList.contains('show'))waterUpdate(true);
 });
 /* ---------- start ---------- */
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => selectView(b.dataset.v));
+document.querySelectorAll('#mainNav button').forEach(b => b.onclick = () => selectView(b.dataset.v));
 $('studioBack').onclick=()=>selectView('music');
 $('studioMusicLink').onclick=e=>{e.preventDefault();selectView('music')};
-mountDeck();KikeWorld.rain();miniControls();libraryTools();addProfileTools();storageControls();netPill(); paintLabels();loadSongs();setTimeout(syncNewAudio,1800);
+mountDeck();KikeWorld.rain();miniControls();window.KWApp={song:()=>selected?.track||songs[0]&&libraryTrack(songs[0],0)||null,playing:()=>!!started,toggle:()=>togglePlay(),profile:()=>profileName()};libraryTools();addProfileTools();storageControls();netPill(); paintLabels();loadSongs();setTimeout(syncNewAudio,1800);
 new MutationObserver(paintLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The map could not start.</p>'; }
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }
 renderSpots(); checkSaved();
 const landing=location.hash;
-const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(['#mix2','#linkedState'].includes(landing)?'studio':(landing||'#music').slice(1)); if (['map','water', 'fish', 'spots', 'music', 'studio', 'setup', 'walkie'].includes(start)) selectView(start);
+const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(['#mix2','#linkedState'].includes(landing)?'studio':(landing||'#home').slice(1)); if (['home','games','map','water', 'fish', 'spots', 'music', 'studio', 'setup', 'walkie'].includes(start)) selectView(start); else if(!['arena','game'].includes(start)) selectView('home');
 if(landing==='#storage'||landing==='#profiles'){
  const showTools=()=>{
   if(!$('lock').classList.contains('hide'))return;
@@ -2532,6 +2532,6 @@ if(landing==='#storage'||landing==='#profiles'){
  const observeTools=new MutationObserver(showTools);observeTools.observe($('lock'),{attributes:true,attributeFilter:['class']});
  showTools();
 }
-setTimeout(() => { if (savedInfo && !savedInfo.ok && !OFF() && !dlRunning && !setup.classList.contains('show')&&!musicView.classList.contains('show')) toast('On Wi-Fi, open Settings and tap Download all.'); }, 1500);
+setTimeout(() => { if (savedInfo && !savedInfo.ok && !OFF() && !dlRunning && $('v-map').classList.contains('show')) toast('On Wi-Fi, open Settings and tap Download all.'); }, 1500);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
