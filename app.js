@@ -1022,6 +1022,8 @@ const tr = (en, es) => document.documentElement.lang === 'es' ? es : en;
 const profiles = {kike:'Kike', captain:'Captain', ana:'Ana'};
 const userEntries=()=>Object.entries(LS.get('kw.listeners',{})||{}).filter(([k,n])=>/^u[a-f0-9]{16}$/.test(k)&&typeof n==='string'&&n.length<=64&&n.trim());
 for(const [k,n] of userEntries())profiles[k]=n;
+for(const [k,n] of Object.entries(LS.get('kw.names',{})||{}))if(Object.hasOwn(profiles,k)&&typeof n==='string'&&n.trim())profiles[k]=n.trim().slice(0,32);
+for(const k of LS.get('kw.gone',[])||[])if(Object.keys(profiles).length>1)delete profiles[k];
 function createListener(input,where){
  const n=input.value.normalize('NFC').replace(/[\x00-\x1f\x7f]/g,'').trim().replace(/\s+/g,' ');
  if(!n||n.length>32||importing){input.focus();return}
@@ -1047,7 +1049,7 @@ function addProfileTools(){
  }
 }
 
-if (!Object.hasOwn(profiles, plist)) plist = 'captain';
+if (!Object.hasOwn(profiles, plist)) plist = Object.keys(profiles)[0];
 const apiRoot = 'https://api.github.com/repos/plw2026/herradura-fishing';
 const catalogKey = 'ff.songIndex.v1';
 const baseMusic=[{"file":"99 Problems — JAY-Z [6uikJTnmtgw].mp3","name":"99 Problems — JAY-Z [6uikJTnmtgw]","size":6176644,"sha":"da83f6ef21a8512153cb11aba6d9a8fa890dc14a"},{"file":"A BAILAR — Miguel Gomez & MV Moore [fEhZdMxVT3g].mp3","name":"A BAILAR — Miguel Gomez & MV Moore [fEhZdMxVT3g]","size":4093954,"sha":"728f12fe3db2508bad481c4ddb2d1793e5d92b3d"},{"file":"AMISTA — BLESSD (REMIX IA) — Kristrak [i4t7jVDIWnE].mp3","name":"AMISTA — BLESSD (REMIX IA) — Kristrak [i4t7jVDIWnE]","size":5203009,"sha":"07798fed4a92ab81bb3f709f43d0215d8aee51bb"},{"file":"AMISTA — Blessd & Ovy On The Drums [z2XuBkOOhhw].mp3","name":"AMISTA — Blessd & Ovy On The Drums [z2XuBkOOhhw]","size":4270751,"sha":"4364223dbc31b0a5e9895afb1797bdba7a1a2d91"},{"file":"Another Love (Tiësto Remix) — Tiësto & Tom Odell [f3onSYwTsq4].mp3","name":"Another Love (Tiësto Remix) — Tiësto & Tom Odell [f3onSYwTsq4]","size":4450682,"sha":"55cc89baeeadd70a3f48b8b066212ae956e53a3d"},{"file":"BRRR — Anuel AA [4gttn-m_Yqg].mp3","name":"BRRR — Anuel AA [4gttn-m_Yqg]","size":5181066,"sha":"b11402ebbf7d20731e8f38fc6524c40df4ef4bce"},{"file":"Bad Boyz (feat. Barrington Levy) — Shyne [lmFPTqexVzE].mp3","name":"Bad Boyz (feat. Barrington Levy) — Shyne [lmFPTqexVzE]","size":5495162,"sha":"2c09a52da9a3b3345eddbcea96e725f97980ff09"},{"file":"Billete Grande — Fuerza Regida [B-FxjQjK5hA].mp3","name":"Billete Grande — Fuerza Regida [B-FxjQjK5hA]","size":3939727,"sha":"cd95c7e0485cf9e7d09dbb5c01a39ee47f0e7c22"},{"file":"Bogota Sonidito (Guaratech) — Mayestik SBMUSIC [_si7EYXK3NY].mp3","name":"Bogota Sonidito (Guaratech) — Mayestik SBMUSIC [_si7EYXK3NY]","size":3889572,"sha":"205ef2487ddfc2439a70ec9a1d2650da982755ce"},{"file":"Bookshelf — Beenie Man [jV3Lgw59xx8].mp3","name":"Bookshelf — Beenie Man [jV3Lgw59xx8]","size":4562277,"sha":"fedf50de1a0a57fe4c3ee6648ec9f24d511c2f59"},{"file":"Borro Cassette — Maluma [Xk0wdDTTPA0].mp3","name":"Borro Cassette — Maluma [Xk0wdDTTPA0]","size":5947185,"sha":"9d07f6ff491585729e919eea945c3e782c420955"},{"file":"Burlao — Bryant Myers [sjqEJEUX0So].mp3","name":"Burlao — Bryant Myers [sjqEJEUX0So]","size":4459459,"sha":"b978689e320bef3b26360722c186e026fb731d11"},{"file":"CAR AUDIO 2021 — Veneno de Serpiente — DJ Tito Pizarro [7UI1MZ7WG78].mp3","name":"CAR AUDIO 2021 — Veneno de Serpiente — DJ Tito Pizarro [7UI1MZ7WG78]","size":4369180,"sha":"9250ff421104b029f3eb0b1c44fc5095ebb3d977"},{"file":"Cabron Yo Puedo — Grupo Origen [xdDC24i8igg].mp3","name":"Cabron Yo Puedo — Grupo Origen [xdDC24i8igg]","size":4703338,"sha":"0c139a5e12de8f403f6820b86cb5df1156759daa"},{"file":"Cabrón y Vago (En Vivo) — El Fantasma & Los Dos Carnales [lk7hTtOWFPo].mp3","name":"Cabrón y Vago (En Vivo) — El Fantasma & Los Dos Carnales [lk7hTtOWFPo]","size":3041324,"sha":"e5aacb01a85e14dd268e116a6115ef341fa96c1e"},{"file":"Drift — Teejay [Xj0BjCfMwTw].mp3","name":"Drift — Teejay [Xj0BjCfMwTw]","size":3918411,"sha":"b945f09ddda733bb04f708953f515c78b2682e0c"},{"file":"Déjala Que Vuelva — Piso 21 & Manuel Turizo [EIqw-bnCu9Y].mp3","name":"Déjala Que Vuelva — Piso 21 & Manuel Turizo [EIqw-bnCu9Y]","size":5284511,"sha":"bcc8472890396750d3110ee59bc73cde63871148"},{"file":"El Bélico — El Fantasma [OkM6pGRaz8c].mp3","name":"El Bélico — El Fantasma [OkM6pGRaz8c]","size":3021262,"sha":"1f6bfe2c81c2cb3cb74d0041cce90a208a3f3f53"},{"file":"El Circo — El Fantasma [PuLKCxnWF8w].mp3","name":"El Circo — El Fantasma [PuLKCxnWF8w]","size":4021229,"sha":"901bf337197e850b2a23eac15b5630bb85ba579b"},{"file":"El Envidioso — Los Dos Carnales [QUv_VdNLrfU].mp3","name":"El Envidioso — Los Dos Carnales [QUv_VdNLrfU]","size":4916497,"sha":"16c0eb78a5f0c03de8a2311656c87ceb152d25f8"},{"file":"El Mayor De Los Ranas (Version VV) — Victor Valverde [oOl5vy6KiAs].mp3","name":"El Mayor De Los Ranas (Version VV) — Victor Valverde [oOl5vy6KiAs]","size":4423097,"sha":"62fe5c675518086ee93223d3b67e7dda6d34b89d"},{"file":"El Mayor de los Ranas (En Vivo) — Grupo Marca Registrada & Victor Valverde [Eu1nHThYu5w].mp3","name":"El Mayor de los Ranas (En Vivo) — Grupo Marca Registrada & Victor Valverde [Eu1nHThYu5w]","size":4178591,"sha":"d85a2d6f9e5058dbc8f298603ee52b4d99894be9"},{"file":"El Mejor — Chayín Rubio [11GoRwmmnyE].mp3","name":"El Mejor — Chayín Rubio [11GoRwmmnyE]","size":5085144,"sha":"8a726f152fc23ad5b7f4a7c5cc0c8ba8f2e1a2be"},{"file":"Ellos Saben — FREE CDOBLETA [ZHV6sfXXYdE].mp3","name":"Ellos Saben — FREE CDOBLETA [ZHV6sfXXYdE]","size":3004334,"sha":"435cc20736e2b6ff72294026828025f131c168c7"},{"file":"Frecuencia — Los Dareyes De La Sierra [-_cCsQjTSyM].mp3","name":"Frecuencia — Los Dareyes De La Sierra [-_cCsQjTSyM]","size":4571681,"sha":"379aa3ff55b6efa6dd416b1c345116c7c0c20b7b"},{"file":"God’s Plan — Drake (Album Audio) [FrsOnNxIrg8].mp3","name":"God’s Plan — Drake (Album Audio) [FrsOnNxIrg8]","size":4776690,"sha":"bd3ceaf86aa436e010354b30e2edcf53927e1342"},{"file":"God’s Plan — Drake (Official Video) [xpVfcZ0ZcFM].mp3","name":"God’s Plan — Drake (Official Video) [xpVfcZ0ZcFM]","size":8567789,"sha":"f46ce85661140c1d82796625426f2d76d03b49e5"},{"file":"Good Times — Styles P [dhVmXaUz5z0].mp3","name":"Good Times — Styles P [dhVmXaUz5z0]","size":5077621,"sha":"2a18627b077aa3b9140f84d88107e0e89846c277"},{"file":"Gucci Gang — Lil Pump [9alXo1OXTec].mp3","name":"Gucci Gang — Lil Pump [9alXo1OXTec]","size":2979884,"sha":"59f0e0ce1f386165042615ce5690a4a5faff40c1"},{"file":"HADES 66 - MILWAUKEE 2 ( OFFICIAL VIDEO ).mp3","name":"HADES 66 - MILWAUKEE 2 ( OFFICIAL VIDEO )","size":3497828,"sha":"a9049e3f7abcd9be4ea1f74dc4f282df748fad80"},{"file":"Happy Monday (W Sound 10) — Hades66, W Sound & Ovy On The Drums [LY0oG3LJ5zU].mp3","name":"Happy Monday (W Sound 10) — Hades66, W Sound & Ovy On The Drums [LY0oG3LJ5zU]","size":4465729,"sha":"01872f1995ffa6b853e6800d42af6c1ef6f50d8c"},{"file":"Hate It Or Love It (feat. 50 Cent) — The Game [B_1moEBS4TE].mp3","name":"Hate It Or Love It (feat. 50 Cent) — The Game [B_1moEBS4TE]","size":4955368,"sha":"cf1e205031944093d1730b722023795564bcb569"},{"file":"Hot N gga — Bobby Shmurda [vJwKKKd2ZYE].mp3","name":"Hot N gga — Bobby Shmurda [vJwKKKd2ZYE]","size":4762271,"sha":"1948c991291890da6202dcb869d33f9ac82dd3eb"},{"file":"How We Do (feat. 50 Cent) — The Game [TaQwW5eQZeY].mp3","name":"How We Do (feat. 50 Cent) — The Game [TaQwW5eQZeY]","size":5654404,"sha":"4b9d53728446c06ecb26d771acf35f16dc22dfeb"},{"file":"In My Mind — Dynoro & Gigi D’Agostino [q0pdLCQy8l8].mp3","name":"In My Mind — Dynoro & Gigi D’Agostino [q0pdLCQy8l8]","size":4468863,"sha":"c1ddce7d725fc92aa88df7358f9adb3fe161c392"},{"file":"Instagram — Blessd [tNQIziAWwGA].mp3","name":"Instagram — Blessd [tNQIziAWwGA]","size":3889572,"sha":"aefb0d9792783ce1577d4061f0517b5304449915"},{"file":"Int’l Players Anthem (I Choose You) (feat. Outkast) — UGK [yetGML1gWow].mp3","name":"Int’l Players Anthem (I Choose You) (feat. Outkast) — UGK [yetGML1gWow]","size":6218649,"sha":"99cbafb5abb7d395735973b2687979fcb6bd1eaa"},{"file":"Knuck If You Buck (feat. Lil’ Scrappy) — Crime Mob [8PK-zz8KNcg].mp3","name":"Knuck If You Buck (feat. Lil’ Scrappy) — Crime Mob [8PK-zz8KNcg]","size":4924648,"sha":"b4cdc6315adb7a1b2a88ec57eea34e5ee5b95062"},{"file":"Lejanía — Ryan Castro & Blessd [HCeFR_QvSbk].mp3","name":"Lejanía — Ryan Castro & Blessd [HCeFR_QvSbk]","size":5625565,"sha":"6c3f14f3d63df6f70ed0bc05c41776a558bc7525"},{"file":"Like A Pimp (feat. Lil’ Flip) — David Banner [xgxRrFUgeDY].mp3","name":"Like A Pimp (feat. Lil’ Flip) — David Banner [xgxRrFUgeDY]","size":6114577,"sha":"9972918da60f39f11377729c54e08c2d848af945"},{"file":"MATCHA — Los Dareyes De La Sierra [cU6UdB0y9n4].mp3","name":"MATCHA — Los Dareyes De La Sierra [cU6UdB0y9n4]","size":3918411,"sha":"214678a24e8660b7e90c2dcdd05f6f594797359d"},{"file":"Me Metí En El Ruedo — Luis R Conriquez [4yFWnwL2p94].mp3","name":"Me Metí En El Ruedo — Luis R Conriquez [4yFWnwL2p94]","size":4198026,"sha":"e33ad8529c6ff40e46834900c7e8a454e26b7f52"},{"file":"Mean Mug (feat. La Chat) — Three 6 Mafia [xm8WBV6mn6o].mp3","name":"Mean Mug (feat. La Chat) — Three 6 Mafia [xm8WBV6mn6o]","size":6987903,"sha":"19e7da89034b6e442383e0f525370b9b919dd4e6"},{"file":"Megvtron — YOVNGCHIMI [EybLkAWMjkA].mp3","name":"Megvtron — YOVNGCHIMI [EybLkAWMjkA]","size":4114643,"sha":"a2d805d5ff935cc3eda565b79036c2669f54065c"},{"file":"Mírame — Blessd & Ovy On The Drums [EiJwi8ttzrM].mp3","name":"Mírame — Blessd & Ovy On The Drums [EiJwi8ttzrM]","size":3780484,"sha":"10c3ae0cf94841f683a2e6421135d038d3097415"},{"file":"No Diggity (Official Music Video) — Blackstreet, Dr. Dre & Queen Pen [3KL9mRus19o].mp3","name":"No Diggity (Official Music Video) — Blackstreet, Dr. Dre & Queen Pen [3KL9mRus19o]","size":6494502,"sha":"66fb65e47c70653b2ccd6938d29ab03ec1c3b53a"},{"file":"No Fue Suerte, Fue Dios — Cristian Robles [glqkQynuP3Q].mp3","name":"No Fue Suerte, Fue Dios — Cristian Robles [glqkQynuP3Q]","size":4551619,"sha":"6e3e924b1d963cb6d77b06cc647bb8dcb8e5c8ee"},{"file":"No Limit REMIX — G-Eazy, A$AP Rocky, French Montana, Juicy J & Belly [bufrJ7sYGPo].mp3","name":"No Limit REMIX — G-Eazy, A$AP Rocky, French Montana, Juicy J & Belly [bufrJ7sYGPo]","size":6676315,"sha":"65af9220f869e43bd6b48dee18bfbd68df01c98d"},{"file":"Otro Trago — Sech & Darell [t_qn-f7XfJo].mp3","name":"Otro Trago — Sech & Darell [t_qn-f7XfJo]","size":5534032,"sha":"2835bf5c2b16799acd6b91c1215f6fc63d2d04aa"},{"file":"PRC — Peso Pluma & Natanael Cano [kJflWOiAc6I].mp3","name":"PRC — Peso Pluma & Natanael Cano [kJflWOiAc6I]","size":4434382,"sha":"535cea3f97920f94e1f1022866057670c9cf7e6f"},{"file":"Pa Tripea — Lil Naay & Huan62 [Vc1mCMHtjFM].mp3","name":"Pa Tripea — Lil Naay & Huan62 [Vc1mCMHtjFM]","size":3209970,"sha":"b82d6336484b4c37887203147ce171e6710e7f05"},{"file":"Panda — Desiigner [4NJlUribp3c].mp3","name":"Panda — Desiigner [4NJlUribp3c]","size":5942796,"sha":"1ee4e3ba54b0d2d873590940fa474089e4e86ce9"},{"file":"Quien TV — Blessd [cuKSZMWJh58].mp3","name":"Quien TV — Blessd [cuKSZMWJh58]","size":3751018,"sha":"007f67cb7310aef0aaca5696017e4ec52d34b382"},{"file":"Relación (Remix) — Sech, Daddy Yankee, J Balvin, Rosalía & Farruko [XseIJg8Vyj0].mp3","name":"Relación (Remix) — Sech, Daddy Yankee, J Balvin, Rosalía & Farruko [XseIJg8Vyj0]","size":6001729,"sha":"4797125313e65248c8a5b04967a781e0f391b876"},{"file":"Relación — Sech [c6D8v6DhKc4].mp3","name":"Relación — Sech [c6D8v6DhKc4]","size":4502718,"sha":"48cc9f20a46b8dcafc726ab7e0874f695d11710e"},{"file":"SUPERSTAR — Blessd & Los Money Makers [RH0W1kcijZk].mp3","name":"SUPERSTAR — Blessd & Los Money Makers [RH0W1kcijZk]","size":4673872,"sha":"54392015e50653c3a34e087c292422d661b43c81"},{"file":"So Fresh, So Clean — Outkast [p0SNRDRSOLI].mp3","name":"So Fresh, So Clean — Outkast [p0SNRDRSOLI]","size":5762238,"sha":"35622f459b61555c8e933e7cce1fbde77eddbbc0"},{"file":"Soy Buen Amigo — El Fantasma [8tN0v4f1f4A].mp3","name":"Soy Buen Amigo — El Fantasma [8tN0v4f1f4A]","size":3806189,"sha":"e01045ed832824a52e6021dd3360b7514a45ecdc"},{"file":"Still Tippin’ (feat. Paul Wall & Slim Thug) — Mike Jones [iLsLQeXyrhw].mp3","name":"Still Tippin’ (feat. Paul Wall & Slim Thug) — Mike Jones [iLsLQeXyrhw]","size":6507041,"sha":"9cf9dfc4909d8217bbaf18674f63e969cf0fdf33"},{"file":"Sígueme (Remix) — Feid & Sech [LTFAscJHmVY].mp3","name":"Sígueme (Remix) — Feid & Sech [LTFAscJHmVY]","size":4845026,"sha":"b21f53c9ba92bbb83c8407fb8bbb610c400531e9"},{"file":"Te Boté (Remix) — Nio García, Casper Mágico, Bad Bunny, Darell, Ozuna & Nicky Jam [9jI-z9QN6g8].mp3","name":"Te Boté (Remix) — Nio García, Casper Mágico, Bad Bunny, Darell, Ozuna & Nicky Jam [9jI-z9QN6g8]","size":10141405,"sha":"b86e23328463215be6ac68fd5d4724a76df8acb3"},{"file":"The Way I Am — Eminem [82lB-gI-uuQ].mp3","name":"The Way I Am — Eminem [82lB-gI-uuQ]","size":6971603,"sha":"4e2d71f70e5d98ac7b76bc97d52265cc3fc10e1a"},{"file":"The Way You Move (Official HD Video) — Outkast & Sleepy Brown [xI5NQ-0Ubfs].mp3","name":"The Way You Move (Official HD Video) — Outkast & Sleepy Brown [xI5NQ-0Ubfs]","size":6962826,"sha":"7db608b1fb3c15c0ecbd9fd99c4f6566da7e75da"},{"file":"Todo Lo Fue — Lenin Ramirez [tdS3ijuqxW4].mp3","name":"Todo Lo Fue — Lenin Ramirez [tdS3ijuqxW4]","size":4611178,"sha":"ebe591efcd115be238804ba293374b3d978d5e22"},{"file":"Top Shotter — DMX, Sean Paul & Mr. Vegas [fqCq-M9ML1g].mp3","name":"Top Shotter — DMX, Sean Paul & Mr. Vegas [fqCq-M9ML1g]","size":4870104,"sha":"e96d665460e82f2aa414b194aed7780ced3a725e"},{"file":"Tu sin Mi — Dread Mar, Canserbero (Remix of Alberto Pzk) [pO0Jq3FDvFg].mp3","name":"Tu sin Mi — Dread Mar, Canserbero (Remix of Alberto Pzk) [pO0Jq3FDvFg]","size":5720233,"sha":"0f7be613d3629cdc20a0d0e9a6cee73885429b8c"},{"file":"UN ERROR — Esteban Rojas & The Essence [R93LZVPCHWA].mp3","name":"UN ERROR — Esteban Rojas & The Essence [R93LZVPCHWA]","size":2673937,"sha":"748a4ed5a892f6117ef6efae596e3c1aa630f670"},{"file":"VVS Switch (Verso Hades) — AceOnTheBeat [RJ1TvIa4O-A].mp3","name":"VVS Switch (Verso Hades) — AceOnTheBeat [RJ1TvIa4O-A]","size":2937879,"sha":"cc0b601e529c0d1038968a1be8b7d1cf8b0b9c8f"},{"file":"Vida Ventajosa — Los Dos Carnales [1wOmhG-N3Kg].mp3","name":"Vida Ventajosa — Los Dos Carnales [1wOmhG-N3Kg]","size":3763557,"sha":"595f4871b797627d7605483f0b1ca5f932fe8e6e"},{"file":"We Ain’t Scared Ho — Project Pat [JaoGWLgmNAQ].mp3","name":"We Ain’t Scared Ho — Project Pat [JaoGWLgmNAQ]","size":6129624,"sha":"3f687e783ecfef66a2b083dede382d26a3a7b447"},{"file":"We Can Get Gangsta — Project Pat [7UzwtVPSN_s].mp3","name":"We Can Get Gangsta — Project Pat [7UzwtVPSN_s]","size":5794212,"sha":"314d9c9344474d36d0bb9d2a2de3597970f8be49"},{"file":"Whatever You Like — T.I [nQJACVmankY].mp3","name":"Whatever You Like — T.I [nQJACVmankY]","size":6178525,"sha":"5a05d8f9cfd2b5a2f7ec3790c364b26c1bb42bc8"},{"file":"What’s Your Fantasy (feat. Shawnna) — Ludacris [RjJHa4Sbx1c].mp3","name":"What’s Your Fantasy (feat. Shawnna) — Ludacris [RjJHa4Sbx1c]","size":6623652,"sha":"7a0ce57ebceac85dbda5901cf02c612be4f45780"},{"file":"YOGURCITO — Blessd [do8wJXpm__I].mp3","name":"YOGURCITO — Blessd [do8wJXpm__I]","size":4406169,"sha":"dd684b70a4515586a1f702f46953ef69349b9beb"},{"file":"no tiene sentido — Beéle [4euOs3qqcmE].mp3","name":"no tiene sentido — Beéle [4euOs3qqcmE]","size":3794277,"sha":"a6bad041c891c8cf6db1c8b5ed0d26ab454cbfd9"},{"file":"rockstar (feat. 21 Savage) — Post Malone [4GFAZBKZVJY].mp3","name":"rockstar (feat. 21 Savage) — Post Malone [4GFAZBKZVJY]","size":5233729,"sha":"96b46853170eb1edb0a41ce44017d32907b7e9e0"}];
@@ -1138,7 +1140,7 @@ function miniControls(){
  document.querySelector('#app>header').prepend(mini);
  $('miniTitle').onclick=()=>window.KWNow?KWNow.open():selectView('music');
  $('miniPlay').onclick=togglePlay;$('miniPrev').onclick=()=>step(-1);$('miniNext').onclick=()=>step(1);
- $('favoriteSong').onclick=markFavorite;
+ $('favoriteSong').onclick=()=>KWApp.like();
 }
 function updateMini(){
  const mini=$('miniControls');if(!mini)return;
@@ -1190,8 +1192,11 @@ function playlistLine(){
     (online?' · '+online+tr(' need audio',' sin archivo de audio'):'')+
     (pending?' · '+pending+tr(' pending',' pendientes'):'');
 }
-const genreName=t=>KikeWorld.label(KikeWorld.genre(t),document.documentElement.lang==='es');
+const ownGenres=LS.get('kw.genres',{})||{},genreId=t=>{const n=ownGenres[t.video||t.label];return Number.isInteger(n)&&KikeWorld.groupNames[n]?n:KikeWorld.genre(t);};
+const genreName=t=>KikeWorld.label(genreId(t),document.documentElement.lang==='es');
 function renderSongs(){
+  document.dispatchEvent(new Event('kw:library'));
+  if(window.KWTunes){if($('musicUse'))$('musicUse').textContent=playlistLine();playerLabels();return;}
   const list=filteredTracks(),stars=starList();
   const genres=$('genres');
   if(genres){
@@ -1358,7 +1363,7 @@ async function shAudio(s) {
 
 /* One queue, with verified audio preferred whenever it is on this device. */
 let lineup=[],atSong=-1,selected=null,source='',repeat=LS.get('ff.repeat','all'),muted=false,doingSeek=false;
-let videoPlayer=null,videoFrame=0,playerLoader=null,started=false,trail=[],lastAt=0,ownSeek=0,handedOn=0;
+let videoPlayer=null,videoFrame=0,playerLoader=null,started=false,lastAt=0,ownSeek=0,handedOn=0;
 const mixIcons={
  star:'<path stroke="currentColor" stroke-width="1.7" d="M12 20.8 3.9 13a6.1 6.1 0 1 1 8.1-9 6.1 6.1 0 1 1 8.1 9Z"/>',
  play:'<path fill="currentColor" d="M7 4v16l13-8z"/>',pause:'<path fill="currentColor" d="M6 5h4v14H6zM15 5h4v14h-4z"/>',
@@ -1497,10 +1502,11 @@ async function embed(item){
 /* The car screen, the lock screen and the headphones.
    iPhone only accepts "previous" and "next" while a song is already playing, so they are given again every time one starts.
    Left alone it shows ±10 seconds instead. */
+function setMute(v){muted=!!v;audio.muted=muted;if(source==='video')muted?videoPlayer?.mute?.():videoPlayer?.unMute?.();playerLabels();document.dispatchEvent(new Event('kw:music'));}
 function carKeys(){
  if(!('mediaSession' in navigator))return;
  const keys={play:()=>{if(source==='file')audio.play().catch(()=>{});else togglePlay();},pause:pauseMix,stop:pauseMix,nexttrack:()=>step(1,false,true),previoustrack:()=>step(-1,false,true),seekto:e=>jump(e.seekTime),seekbackward:null,seekforward:null};
- for(const k in keys)try{navigator.mediaSession.setActionHandler(k,keys[k]);}catch{}
+ for(const k in keys)try{if(keys[k])navigator.mediaSession.setActionHandler(k,null);navigator.mediaSession.setActionHandler(k,keys[k]);}catch{}
 }
 function carPosition(){
  const d=audio.duration;if(source!=='file'||!Number.isFinite(d)||!d||!navigator.mediaSession?.setPositionState)return;
@@ -1513,7 +1519,9 @@ function carCard(item){
  try{navigator.mediaSession.metadata=new MediaMetadata({title:item.track.title||item.track.label,artist:item.track.artist||profileName(),album:'Kike World',artwork:art?[{src:art,sizes:'800x800',type:'image/jpeg'}]:[{src:'icon-512.png?v=kw1',sizes:'512x512',type:'image/png'}]});}catch{}
 }
 /** Songs on the site can start right away; the ones in the big library must be saved first. */
-const canStream=item=>!item.song&&!!item.remote&&!item.remote.media&&!OFF();
+// Every song starts at once from the network, also the ones in the big library, so the car never waits or skips one that is not saved yet.
+const canStream=item=>!item.song&&!!item.remote&&!OFF();
+const songURL=s=>s.media?'https://raw.githubusercontent.com/plw2026/herradura-fishing/music-library/tracks/'+encodeURIComponent(s.file).replaceAll('%2C',','):'songs/'+encodeURIComponent(s.file);
 function startItem(item){
  if(!item)return;
  ++playIntent;
@@ -1525,8 +1533,8 @@ function startItem(item){
  }
  // Pause, change the song and play in one go. Emptying the player in between would end the session and the car would go silent.
  if(source==='video')stopMedia();
- const old=curURL,intent=playIntent;audio.pause();source='file';selected=item;doingSeek=false;lastAt=0;handedOn=0;hint();
- curURL=item.song?URL.createObjectURL(item.song.blob):null;audio.loop=true;audio.muted=muted;audio.src=curURL||'songs/'+encodeURIComponent(item.remote.file);
+ const old=curURL,intent=playIntent;audio.pause();source='file';selected=item;resumeAt=0;document.dispatchEvent(new CustomEvent('kw:song',{detail:item.key}));doingSeek=false;lastAt=0;handedOn=0;hint();
+ curURL=item.song?URL.createObjectURL(item.song.blob):null;audio.loop=true;audio.muted=muted;audio.src=curURL||songURL(item.remote);
  try{if(navigator.audioSession&&navigator.audioSession.type==='auto')navigator.audioSession.type='playback';}catch{}
  carCard(item);
  audio.play().catch(e=>{if(source!=='file'||intent!==playIntent||e?.name==='AbortError')return;updateState(false);hint('Tap Play or add a compatible recording.','Toque Reproducir o agregue un archivo compatible.');});
@@ -1534,15 +1542,38 @@ function startItem(item){
  if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);
  if(live&&autoEnabled())cacheOne(item.remote).then(rec=>{if(!sharedRecord(item.remote))deviceSongs.push(rec);songs=visibleSongs(deviceSongs);renderSongs();renderShared();}).catch(()=>{});
 }
+let queueName='',plain=null,resumeAt=0;
+function mixed(list){ // random order without the same artist twice in a row when it can be avoided
+ const pool=[...list],out=[];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+ while(pool.length){const last=out.at(-1)?.track.artist;let k=pool.findIndex(x=>x.track.artist!==last);if(k<0||k>12)k=0;out.push(pool.splice(k,1)[0]);}return out;
+}
+function setShuffle(on){
+ shuffle=!!on;LS.set('ff.shuffle',shuffle);const now=lineup[atSong];
+ if(lineup.length){if(shuffle){plain=[...lineup];lineup=[...(now?[now]:[]),...mixed(lineup.filter((x,i)=>i!==atSong))];atSong=now?0:-1;}else if(plain){lineup=plain;plain=null;atSong=now?lineup.findIndex(x=>x.key===now.key):-1;}}
+ playerLabels();document.dispatchEvent(new Event('kw:music'));
+}
+/** Plays a list (a genre, an artist, the liked songs…) from one song on. */
+function playList(items,key,name=''){
+ const list=items.filter(x=>x.song||x.remote);if(!list.length)return;let first=key?list.find(x=>x.key===key):null;
+ if(key&&first&&selected?.key===key&&source==='file'&&queueName===name){togglePlay();return;}
+ queueName=name;plain=null;if(shuffle){plain=[...list];first||=list[Math.floor(Math.random()*list.length)];lineup=[first,...mixed(list.filter(x=>x!==first))];atSong=0;}else{lineup=list;first||=list.find(x=>x.song||!OFF())||list[0];atSong=lineup.indexOf(first);}
+ startItem(lineup[atSong]);
+}
 function chooseItem(item){
  if(selected?.key===item.key&&source&&(source==='file'||!item.song)){if(source==='video')musicView.scrollTop=0;togglePlay();return;}
- if(selected&&selected.key!==item.key)trail.push(selected.key);
- lineup=activeQueue(item);
- atSong=lineup.findIndex(x=>x.key===item.key);
- if(atSong>=0)startItem(lineup[atSong]);
+ const at=lineup.findIndex(x=>x.key===item.key);
+ if(at>=0&&!item.fresh){atSong=at;startItem({...lineup[at],...item});return;}
+ playList(activeQueue(item),item.key,'');if(!lineup.length&&!item.song&&!item.remote){lineup=[item];atSong=0;startItem(item);}
+}
+/* Remembers the song, the second and the queue, so opening the app continues where it stopped. */
+function keepPlace(){if(!selected||source!=='file')return;LS.set('kw.last',{k:selected.key,t:Math.round(audio.currentTime||0),l:lineup.slice(0,400).map(x=>x.key),n:queueName,u:plist});}
+function takePlace(){
+ const p=LS.get('kw.last',null);if(!p?.k||selected||source)return;const all=new Map(tracksNow().map(x=>[x.key,x])),list=(p.l||[]).map(k=>all.get(k)).filter(x=>x&&(x.song||x.remote)),item=all.get(p.k);if(!item||!(item.song||item.remote))return;
+ lineup=list.length?list:[item];atSong=Math.max(0,lineup.findIndex(x=>x.key===item.key));selected=item;queueName=String(p.n||'');resumeAt=p.t>5?p.t:0;playerLabels();document.dispatchEvent(new Event('kw:music'));
 }
 function togglePlay(){
  if(started){pauseMix();return;}
+ if(selected&&!source&&lineup[atSong]?.key===selected.key){const back=resumeAt,x=tracksNow().find(q=>q.key===selected.key)||selected;startItem(x);if(back)audio.addEventListener('loadedmetadata',()=>{if(selected?.key===x.key&&back<audio.duration-10)jump(back);},{once:true});return;}
  if(!selected||!source){const chosen=selected||firstAvailable();if(chosen){if(chosen.song&&filterMode==='online'){filterMode='all';updateTrackLabels();renderSongs()}chooseItem(chosen);}return;}
  if(source==='file'){audio.play().catch(()=>hint('Audio unavailable.','Audio no disponible.'));return;}
  if(videoPlayer?.playVideo)videoPlayer.playVideo();else startItem(selected);
@@ -1567,17 +1598,13 @@ function step(dir,auto=false,away=document.hidden){
  let options=lineup.map((x,i)=>x.song||!OFF()&&(x.remote||!auto&&!away&&x.track.video)?i:-1).filter(i=>i>=0);
  if(away){const quick=options.filter(i=>lineup[i].song||canStream(lineup[i]));if(quick.length)options=quick;}
  if(!options.length){pauseMix();return;}
- let next=-1;
- if(dir<0&&shuffle)while(trail.length&&next<0){const key=trail.pop();next=options.find(i=>lineup[i].key===key&&i!==atSong)??-1;}
- if(next<0){
-  next=atSong;
-  if(shuffle&&options.length>1){const recent=new Set(trail.slice(-Math.floor(options.length*.7)));let pool=options.filter(i=>i!==atSong&&!recent.has(lineup[i].key));if(!pool.length)pool=options.filter(i=>i!==atSong);next=pool[Math.floor(Math.random()*pool.length)];}
-  else for(let n=0;n<lineup.length;n++){
-   next+=dir;if(next<0||next>=lineup.length){if(auto&&repeat==='off'){audio.pause();jump(0);updateState(false);return;}next=(next+lineup.length)%lineup.length;}
+ let next=atSong;
+ for(let n=0;n<lineup.length;n++){
+   next+=dir;
+   if(next<0){jump(0);if(source==='file'&&audio.paused&&!auto)audio.play().catch(()=>{});return;} // already at the first song: start it again
+   if(next>=lineup.length){if(auto&&repeat==='off'){audio.pause();jump(0);updateState(false);return;}next=0;}
    if(options.includes(next))break;
-  }
  }
- if(dir>0&&selected){trail.push(selected.key);if(trail.length>200)trail.shift();}
  atSong=next;startItem(lineup[next]);
 }
 const autoEnabled=()=>LS.get('ff.music.enabled',!!LS.get('ff.pack.last',null)||deviceSongs.some(isSharedTrack));
@@ -1587,7 +1614,8 @@ function storageControls(){
  $('profileCard').after(block);block.className='card';
  const candidates=()=>{
   const index=new Map(shared.map(s=>[s.file,s]));
-  return deviceSongs.filter(r=>r.list==='device'&&r.id==='device:'+r.sharedFile&&index.has(r.sharedFile)&&r.sharedSHA&&shMatch(r,index.get(r.sharedFile)));
+  const loved=new Set(Object.keys(profiles).flatMap(u=>LS.get('ff.favorites.'+u,[])||[])),kept=new Set(tracksNow().filter(x=>x.song&&loved.has(x.key)).map(x=>x.song.id)); // liked songs stay
+  return deviceSongs.filter(r=>r.list==='device'&&!kept.has(r.id)&&r.id==='device:'+r.sharedFile&&index.has(r.sharedFile)&&r.sharedSHA&&shMatch(r,index.get(r.sharedFile)));
  };
  const stats=()=>{
   const copies=candidates(),size=copies.reduce((n,r)=>n+r.size,0);
@@ -1733,14 +1761,15 @@ function mountDeck(){
  studio.append(deck,list);
  musicView.replaceChildren(studio,audio);
  $('toggleSong').onclick=togglePlay;$('nextSong').onclick=()=>step(1);$('prevSong').onclick=()=>step(-1);
- $('mixShuffle').onclick=()=>{shuffle=!shuffle;LS.set('ff.shuffle',shuffle);playerLabels();};
+ $('mixShuffle').onclick=()=>setShuffle(!shuffle);
  $('mixRepeat').onclick=()=>{repeat=repeat==='off'?'all':repeat==='all'?'one':'off';LS.set('ff.repeat',repeat);playerLabels();};
- $('muteSong').onclick=()=>{muted=!muted;audio.muted=muted;if(source==='video')muted?videoPlayer?.mute?.():videoPlayer?.unMute?.();playerLabels();};
+ $('muteSong').onclick=()=>setMute(!muted);
  $('mixRange').oninput=()=>{doingSeek=true;showTime();};
  $('mixRange').onchange=()=>{const c=clockValues()[1]*$('mixRange').value/1000;doingSeek=false;jump(c);};
  audio.onplay=()=>{if(source==='file'){hint();updateState(true);}};
  audio.onplaying=()=>{if(source==='file'){carKeys();carPosition();updateState(true);clearTimeout(aheadTimer);aheadTimer=setTimeout(saveAhead,4000);}};
- audio.onpause=()=>{if(source==='file'&&audio.paused){updateState(false);carPosition();}};
+ setInterval(()=>{if(started)keepPlace();},8000);addEventListener('pagehide',keepPlace);
+ audio.onpause=()=>{if(source==='file'&&audio.paused){keepPlace();updateState(false);carPosition();}};
  /* A song that reaches its natural end closes the audio session on iPhone, and with the phone locked nothing can open it again.
     So it never gets there: the player is set to loop and the next song starts just before the end. */
  const songOver=()=>{if(source!=='file'||repeat==='one'||handedOn===playIntent)return;handedOn=playIntent;step(1,true);};
@@ -2058,8 +2087,8 @@ function useProfile(key){
   genreChoice='all';if($('genres'))$('genres').value='all';filterMode='all';searchFor='';$('findTitle').value='';updateTrackLabels();
   $('photoFeedback').textContent='';
   if(plist!==key){
-    closeMix();
-    plist=key;LS.set('ff.plist',key);$('musicProg').textContent='';songs=[];
+    if(selected?.song&&!isSharedTrack(selected.song))closeMix(); // the music goes on when somebody else picks up the phone
+    plist=key;LS.set('ff.plist',key);$('musicProg').textContent='';
   }
   songs=visibleSongs(deviceSongs);renderProfiles();renderSongs();renderShared();loadSongs();
 }
@@ -2520,7 +2549,23 @@ for (const e of ['online','offline']) addEventListener(e, () => {
 document.querySelectorAll('#mainNav button').forEach(b => b.onclick = () => selectView(b.dataset.v));
 $('studioBack').onclick=()=>selectView('music');
 $('studioMusicLink').onclick=e=>{e.preventDefault();selectView('music')};
-mountDeck();KikeWorld.rain();miniControls();window.KWApp={song:()=>selected?.track||songs[0]&&libraryTrack(songs[0],0)||null,item:()=>selected,hasSound:()=>source==='file'||!!selected?.song,step:d=>step(d),jump,clock:clockValues,shuffle:v=>{if(v!==undefined){shuffle=!!v;LS.set('ff.shuffle',shuffle);playerLabels();}return shuffle;},repeat:v=>{if(v){repeat=v;LS.set('ff.repeat',v);playerLabels();}return repeat;},liked:()=>!!selected&&starList().has(selected.key),like:markFavorite,genre:genreName,all:tracksNow,next:()=>{if(!lineup.length||shuffle||repeat==='one')return null;for(let n=1;n<=lineup.length;n++){const x=lineup[(atSong+n)%lineup.length];if(x&&(x.song||x.remote))return x.key===selected?.key?null:x;}return null;},playing:()=>!!started,toggle:()=>togglePlay(),profile:()=>profileName()};libraryTools();addProfileTools();storageControls();netPill(); paintLabels();loadSongs();setTimeout(syncNewAudio,1800);
+mountDeck();KikeWorld.rain();miniControls();window.KWApp={
+ song:()=>selected?.track||songs[0]&&libraryTrack(songs[0],0)||null,item:()=>selected,playing:()=>!!started,toggle:()=>togglePlay(),profile:()=>profileName(),hasSound:()=>source==='file'||!!selected?.song||!!selected?.remote,step:d=>step(d),jump,clock:clockValues,
+ shuffle:v=>{if(v!==undefined)setShuffle(v);return shuffle;},repeat:v=>{if(v){repeat=v;LS.set('ff.repeat',v);playerLabels();}return repeat;},mute:v=>{if(v!==undefined)setMute(v);return muted;},
+ all:tracksNow,genre:genreName,genreId,genreNames:()=>KikeWorld.groupNames.map((n,i)=>KikeWorld.label(i,document.documentElement.lang==='es')),setGenre:(t,n)=>{ownGenres[t.video||t.label]=n;LS.set('kw.genres',ownGenres);renderSongs();},
+ play:playList,video:x=>{lineup=[x];atSong=0;plain=null;queueName='';startItem(x);},queue:()=>({list:lineup,at:atSong,name:queueName}),next:()=>{if(repeat==='one')return null;for(let n=1;n<=lineup.length;n++){const x=lineup[(atSong+n)%lineup.length];if(x&&(x.song||x.remote))return x.key===selected?.key?null:x;}return null;},
+ playAt:i=>{if(lineup[i]){atSong=i;startItem(tracksNow().find(x=>x.key===lineup[i].key)||lineup[i]);}},enqueue:(x,now)=>{if(!lineup.length){playList([x],x.key,'');return;}if(now)lineup.splice(atSong+1,0,x);else lineup.push(x);if(plain)plain.push(x);document.dispatchEvent(new Event('kw:music'));},unqueue:i=>{if(i===atSong||!lineup[i])return;lineup.splice(i,1);if(i<atSong)atSong--;document.dispatchEvent(new Event('kw:music'));},
+ users:()=>Object.keys(profiles).map(id=>({id,name:profiles[id],photo:photos[id]||'',me:id===plist})),user:()=>plist,useUser:useProfile,
+ addUser:name=>{const n=String(name||'').normalize('NFC').replace(/[\x00-\x1f\x7f]/g,'').trim().replace(/\s+/g,' ').slice(0,32);if(!n)return false;const old=Object.keys(profiles).find(k=>profiles[k].toLowerCase()===n.toLowerCase());if(old){useProfile(old);return true;}const id='u'+[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join(''),names=Object.fromEntries(userEntries());names[id]=n;LS.set('kw.listeners',names);profiles[id]=n;useProfile(id);return true;},
+ nameUser:(id,name)=>{const n=String(name||'').replace(/[\x00-\x1f\x7f]/g,'').trim().slice(0,32);if(!n||!Object.hasOwn(profiles,id))return false;profiles[id]=n;LS.set('kw.names',{...(LS.get('kw.names',{})||{}),[id]:n});renderProfiles();renderSongs();return true;},
+ dropUser:id=>{if(!Object.hasOwn(profiles,id)||Object.keys(profiles).length<2)return false;LS.set('kw.gone',[...new Set([...(LS.get('kw.gone',[])||[]),id])]);delete profiles[id];if(plist===id)useProfile(Object.keys(profiles)[0]);else{renderProfiles();renderSongs();}return true;},
+ photo:()=>$('headshot').click(),addFiles:()=>$('addSongs').click(),
+ likedKeys:(u=plist)=>{const v=LS.get('ff.favorites.'+u,[]);return Array.isArray(v)?v:[];},liked:(x=selected)=>!!x&&starList().has(x.key),like:(x=selected)=>{if(!x)return false;const keys=new Set(starList()),on=!keys.has(x.key);if(on)keys.add(x.key);else keys.delete(x.key);LS.set('ff.favorites.'+plist,[...keys]);renderSongs();document.dispatchEvent(new CustomEvent('kw:like',{detail:{key:x.key,on}}));return on;},
+ online:()=>!OFF(),saving:x=>!!x?.remote&&fetchingSongs.has(x.remote.file),
+ save:async x=>{const now=tracksNow().find(q=>q.key===x.key)||x;if(now.song)return true;if(!now.remote||OFF())return false;navigator.storage?.persist?.().catch(()=>{});const rec=await cacheOne(now.remote);if(!sharedRecord(now.remote))deviceSongs.push(rec);songs=visibleSongs(deviceSongs);renderSongs();return true;},
+ forget:async x=>{const now=tracksNow().find(q=>q.key===x.key);if(!now?.song)return;await store('readwrite',st=>st.delete(now.song.id));await loadSongs();},isOwn:x=>!!x?.song&&!isSharedTrack(x.song)
+};
+libraryTools();addProfileTools();storageControls();netPill(); paintLabels();loadSongs().then(takePlace);setTimeout(syncNewAudio,1800);
 new MutationObserver(paintLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The map could not start.</p>'; }
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }
