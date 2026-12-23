@@ -1134,10 +1134,10 @@ function markFavorite(){
 }
 function miniControls(){
  const mini=newEl('div','miniControls');
- mini.innerHTML='<button id="miniTitle"></button><button id="miniPlay"></button><button id="miniNext"></button>';
+ mini.innerHTML='<button id="miniTitle"></button><button id="miniPrev"></button><button id="miniPlay"></button><button id="miniNext"></button>';
  document.querySelector('#app>header').prepend(mini);
- $('miniTitle').onclick=()=>selectView('music');
- $('miniPlay').onclick=togglePlay;$('miniNext').onclick=()=>step(1);
+ $('miniTitle').onclick=()=>window.KWNow?KWNow.open():selectView('music');
+ $('miniPlay').onclick=togglePlay;$('miniPrev').onclick=()=>step(-1);$('miniNext').onclick=()=>step(1);
  $('favoriteSong').onclick=markFavorite;
 }
 function updateMini(){
@@ -1147,6 +1147,7 @@ function updateMini(){
  $('miniTitle').textContent=selected.track.title;
  $('miniTitle').title=selected.track.label;
  buttonIcon('miniPlay',started?'pause':'play',started?tr('Pause','Pausa'):tr('Play','Reproducir'));
+ buttonIcon('miniPrev','prev',tr('Previous song','Anterior'));
  buttonIcon('miniNext','next',tr('Next song','Siguiente'));
 }
 const taggedTrack=name=>name?.match(/\[([\w-]{11})\]$/)?.[1];
@@ -1357,7 +1358,7 @@ async function shAudio(s) {
 
 /* One queue, with verified audio preferred whenever it is on this device. */
 let lineup=[],atSong=-1,selected=null,source='',repeat=LS.get('ff.repeat','all'),muted=false,doingSeek=false;
-let videoPlayer=null,videoFrame=0,playerLoader=null,started=false;
+let videoPlayer=null,videoFrame=0,playerLoader=null,started=false,trail=[],lastAt=0,ownSeek=0,handedOn=0;
 const mixIcons={
  star:'<path stroke="currentColor" stroke-width="1.7" d="M12 20.8 3.9 13a6.1 6.1 0 1 1 8.1-9 6.1 6.1 0 1 1 8.1 9Z"/>',
  play:'<path fill="currentColor" d="M7 4v16l13-8z"/>',pause:'<path fill="currentColor" d="M6 5h4v14H6zM15 5h4v14h-4z"/>',
@@ -1417,6 +1418,7 @@ function updateState(on) {
   if(icon)icon.innerHTML=mixIcons[active?'pause':'play'];
  });
  if(source==='file'&&'mediaSession' in navigator)try{navigator.mediaSession.playbackState=on?'playing':'paused';}catch{}
+ document.dispatchEvent(new Event('kw:music'));
 }
 function clockValues(){
  try{if(source==='video')return [videoPlayer?.getCurrentTime?.()||0,videoPlayer?.getDuration?.()||0];}catch{}
@@ -1434,7 +1436,7 @@ function showTime(){
 function jump(sec){
  const d=clockValues()[1];if(!d)return;
  sec=Math.min(d,Math.max(sec,0));
- if(source==='file')audio.currentTime=sec;
+ if(source==='file'){ownSeek=Date.now();lastAt=sec;audio.currentTime=sec;carPosition();}
  else videoPlayer?.seekTo?.(sec,true);
  showTime();
 }
@@ -1492,21 +1494,49 @@ async function embed(item){
   });
  }catch{fail();}
 }
+/* The car screen, the lock screen and the headphones.
+   iPhone only accepts "previous" and "next" while a song is already playing, so they are given again every time one starts.
+   Left alone it shows ±10 seconds instead. */
+function carKeys(){
+ if(!('mediaSession' in navigator))return;
+ const keys={play:()=>{if(source==='file')audio.play().catch(()=>{});else togglePlay();},pause:pauseMix,stop:pauseMix,nexttrack:()=>step(1,false,true),previoustrack:()=>step(-1,false,true),seekto:e=>jump(e.seekTime),seekbackward:null,seekforward:null};
+ for(const k in keys)try{navigator.mediaSession.setActionHandler(k,keys[k]);}catch{}
+}
+function carPosition(){
+ const d=audio.duration;if(source!=='file'||!Number.isFinite(d)||!d||!navigator.mediaSession?.setPositionState)return;
+ try{navigator.mediaSession.setPositionState({duration:d,playbackRate:audio.playbackRate||1,position:Math.min(d,Math.max(0,audio.currentTime||0))});}catch{}
+}
+/** Song, artist and picture for the car. The picture is drawn at once and changes to the real cover when it arrives. */
+function carCard(item){
+ if(!('mediaSession' in navigator)||typeof MediaMetadata==='undefined')return;
+ const art=window.KWNow?.art?.(item,()=>{if(selected?.key===item.key&&source==='file')carCard(item);});
+ try{navigator.mediaSession.metadata=new MediaMetadata({title:item.track.title||item.track.label,artist:item.track.artist||profileName(),album:'Kike World',artwork:art?[{src:art,sizes:'800x800',type:'image/jpeg'}]:[{src:'icon-512.png?v=kw1',sizes:'512x512',type:'image/png'}]});}catch{}
+}
+/** Songs on the site can start right away; the ones in the big library must be saved first. */
+const canStream=item=>!item.song&&!!item.remote&&!item.remote.media&&!OFF();
 function startItem(item){
  if(!item)return;
  ++playIntent;
  if(!item.song&&OFF()){hint('No offline recording yet.','Falta el archivo de audio.');return;}
- if(!item.song&&item.remote){void playRemote(item);return;}
- stopMedia();selected=item;updateState(false);
- if(!item.song)musicView.scrollTop=0;
- if(item.song){
-   source='file';curURL=URL.createObjectURL(item.song.blob);audio.src=curURL;audio.muted=muted;
-   if('mediaSession' in navigator)try{navigator.mediaSession.metadata=new MediaMetadata({title:item.track.title,artist:item.track.artist||profileName(),album:'Kike World',artwork:[{src:'icon-512.png?v=kw1',sizes:'512x512',type:'image/png'}]});}catch{}
-   audio.play().catch(()=>{if(source==='file'&&selected===item)hint('Tap Play or add a compatible recording.','Toque Reproducir o agregue un archivo compatible.');});
- }else{source='video';void embed(item);}
+ const live=canStream(item);
+ if(!item.song&&item.remote&&!live){void playRemote(item);return;}
+ if(!item.song&&!live){
+   stopMedia();selected=item;updateState(false);musicView.scrollTop=0;source='video';void embed(item);return;
+ }
+ // Pause, change the song and play in one go. Emptying the player in between would end the session and the car would go silent.
+ if(source==='video')stopMedia();
+ const old=curURL,intent=playIntent;audio.pause();source='file';selected=item;doingSeek=false;lastAt=0;handedOn=0;hint();
+ curURL=item.song?URL.createObjectURL(item.song.blob):null;audio.loop=true;audio.muted=muted;audio.src=curURL||'songs/'+encodeURIComponent(item.remote.file);
+ try{if(navigator.audioSession&&navigator.audioSession.type==='auto')navigator.audioSession.type='playback';}catch{}
+ carCard(item);
+ audio.play().catch(e=>{if(source!=='file'||intent!==playIntent||e?.name==='AbortError')return;updateState(false);hint('Tap Play or add a compatible recording.','Toque Reproducir o agregue un archivo compatible.');});
+ updateState(true);showTime();
+ if(old)setTimeout(()=>URL.revokeObjectURL(old),5000);
+ if(live&&autoEnabled())cacheOne(item.remote).then(rec=>{if(!sharedRecord(item.remote))deviceSongs.push(rec);songs=visibleSongs(deviceSongs);renderSongs();renderShared();}).catch(()=>{});
 }
 function chooseItem(item){
  if(selected?.key===item.key&&source&&(source==='file'||!item.song)){if(source==='video')musicView.scrollTop=0;togglePlay();return;}
+ if(selected&&selected.key!==item.key)trail.push(selected.key);
  lineup=activeQueue(item);
  atSong=lineup.findIndex(x=>x.key===item.key);
  if(atSong>=0)startItem(lineup[atSong]);
@@ -1517,26 +1547,38 @@ function togglePlay(){
  if(source==='file'){audio.play().catch(()=>hint('Audio unavailable.','Audio no disponible.'));return;}
  if(videoPlayer?.playVideo)videoPlayer.playVideo();else startItem(selected);
 }
-function step(dir,auto=false){
+/** The next two songs are kept ready on the phone, so "next" is instant and also works while it is locked. */
+let aheadTimer=0;
+async function saveAhead(){
+ if(OFF()||source!=='file'||!started||!lineup.length)return;
+ const now=new Map(tracksNow().map(x=>[x.key,x])),want=[];
+ for(let n=1;n<lineup.length&&want.length<2;n++){const x=now.get(lineup[(atSong+n)%lineup.length].key);if(x&&(x.song||x.remote))want.push(x);}
+ for(const x of want){if(x.song||!x.remote||fetchingSongs.has(x.remote.file))continue;try{const rec=await cacheOne(x.remote);if(!sharedRecord(x.remote))deviceSongs.push(rec);songs=visibleSongs(deviceSongs);if(!document.hidden){renderSongs();renderShared();}}catch{return;}}
+}
+/** `away`: the phone is locked or the order came from the car, so only songs with sound of their own count, never a video. */
+function step(dir,auto=false,away=document.hidden){
   if(!lineup.length){
     lineup=activeQueue();
     if(!lineup.length)return;
     atSong=selected?lineup.findIndex(x=>x.key===selected.key):Math.max(0,lineup.findIndex(x=>x.song));if(atSong===-1&&dir<0)atSong=0;
   }
- if(auto&&repeat==='one'&&atSong>=0){startItem(selected||lineup[atSong]);return;}
- let next=atSong;
  const current=new Map(tracksNow().map(x=>[x.key,x]));
  lineup=lineup.map(x=>current.get(x.key)||x);
- const options=lineup.map((x,i)=>x.song||!OFF()&&(x.remote||!auto&&x.track.video)?i:-1).filter(i=>i>=0);
+ let options=lineup.map((x,i)=>x.song||!OFF()&&(x.remote||!auto&&!away&&x.track.video)?i:-1).filter(i=>i>=0);
+ if(away){const quick=options.filter(i=>lineup[i].song||canStream(lineup[i]));if(quick.length)options=quick;}
  if(!options.length){pauseMix();return;}
- if(shuffle&&options.length>1){const pool=options.filter(i=>i!==atSong);next=pool[Math.floor(Math.random()*pool.length)];}
- else for(let n=0;n<lineup.length;n++){
-   next+=dir;if(next<0||next>=lineup.length){if(auto&&repeat==='off'){updateState(false);return;}next=(next+lineup.length)%lineup.length;}
+ let next=-1;
+ if(dir<0&&shuffle)while(trail.length&&next<0){const key=trail.pop();next=options.find(i=>lineup[i].key===key&&i!==atSong)??-1;}
+ if(next<0){
+  next=atSong;
+  if(shuffle&&options.length>1){const recent=new Set(trail.slice(-Math.floor(options.length*.7)));let pool=options.filter(i=>i!==atSong&&!recent.has(lineup[i].key));if(!pool.length)pool=options.filter(i=>i!==atSong);next=pool[Math.floor(Math.random()*pool.length)];}
+  else for(let n=0;n<lineup.length;n++){
+   next+=dir;if(next<0||next>=lineup.length){if(auto&&repeat==='off'){audio.pause();jump(0);updateState(false);return;}next=(next+lineup.length)%lineup.length;}
    if(options.includes(next))break;
+  }
  }
- const upcoming=lineup[next],latest=tracksNow().find(x=>x.key===upcoming.key);
- if(auto&&!latest?.remote&&!latest?.song&&!upcoming.song&&(document.hidden||!musicView.classList.contains('show')||musicView.scrollTop>80)){updateState(false);hint('Tap Next for the video.','Toque Siguiente para el video.');return;}
- atSong=next;startItem(latest||upcoming);
+ if(dir>0&&selected){trail.push(selected.key);if(trail.length>200)trail.shift();}
+ atSong=next;startItem(lineup[next]);
 }
 const autoEnabled=()=>LS.get('ff.music.enabled',!!LS.get('ff.pack.last',null)||deviceSongs.some(isSharedTrack));
 function storageControls(){
@@ -1669,7 +1711,7 @@ function cacheOne(s){
 let playIntent=0;
 async function playRemote(item){
  const intent=++playIntent;
- stopMedia();selected=item;updateState(false);
+ if(source==='video')stopMedia();else audio.pause();source='';selected=item;updateState(false);
  hint('Saving this song for offline play…','Guardando la canción para escuchar sin conexión…');
  try {
   const record=await cacheOne(item.remote);
@@ -1697,16 +1739,21 @@ function mountDeck(){
  $('mixRange').oninput=()=>{doingSeek=true;showTime();};
  $('mixRange').onchange=()=>{const c=clockValues()[1]*$('mixRange').value/1000;doingSeek=false;jump(c);};
  audio.onplay=()=>{if(source==='file'){hint();updateState(true);}};
- audio.onpause=()=>{if(source==='file')updateState(false);};
- audio.onended=()=>{if(source==='file')step(1,true);};
- audio.ontimeupdate=audio.onloadedmetadata=()=>{if(source==='file')showTime();};
- audio.onerror=()=>{if(source==='file'){updateState(false);hint('Cannot play this recording. Add a compatible file.','No se puede reproducir este archivo.');}};
+ audio.onplaying=()=>{if(source==='file'){carKeys();carPosition();updateState(true);clearTimeout(aheadTimer);aheadTimer=setTimeout(saveAhead,4000);}};
+ audio.onpause=()=>{if(source==='file'&&audio.paused){updateState(false);carPosition();}};
+ /* A song that reaches its natural end closes the audio session on iPhone, and with the phone locked nothing can open it again.
+    So it never gets there: the player is set to loop and the next song starts just before the end. */
+ const songOver=()=>{if(source!=='file'||repeat==='one'||handedOn===playIntent)return;handedOn=playIntent;step(1,true);};
+ audio.onended=songOver;
+ audio.onseeking=()=>{const t=audio.currentTime;if(source==='file'&&lastAt>3&&t<1.5&&lastAt-t>2&&Date.now()-ownSeek>1500)songOver();};
+ audio.onseeked=()=>{lastAt=audio.currentTime;carPosition();};
+ audio.onloadedmetadata=()=>{if(source==='file'){showTime();carPosition();}};
+ audio.ontimeupdate=()=>{if(source!=='file')return;showTime();const t=audio.currentTime,d=audio.duration;if(Number.isFinite(d)&&d>5&&!audio.paused&&!doingSeek&&d-t<.4){songOver();return;}lastAt=t;};
+ audio.onerror=()=>{if(source!=='file')return;const item=selected;if(item&&!item.song&&item.remote&&!OFF()){void playRemote(item);return;}updateState(false);hint('Cannot play this recording. Add a compatible file.','No se puede reproducir este archivo.');};
  setInterval(()=>{if(source==='video'&&!document.hidden){showTime();if(videoPlayer?.isMuted){const v=videoPlayer.isMuted();if(typeof v==='boolean'&&muted!==v){muted=v;playerLabels();}}}},600);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&source==='video')pauseMix();});
  musicView.addEventListener('scroll',()=>{if(source==='video'&&started&&$('ytBox').getBoundingClientRect().bottom<musicView.getBoundingClientRect().top)pauseMix();},{passive:true});
- if('mediaSession' in navigator){
-  for(const [key,fn] of Object.entries({play:()=>{if(source==='file')togglePlay();},pause:pauseMix,nexttrack:()=>step(1),previoustrack:()=>step(-1),seekto:e=>jump(e.seekTime)}))try{navigator.mediaSession.setActionHandler(key,fn);}catch{}
- }
+ carKeys();
  showTime();playerLabels();
 }
 
@@ -2473,7 +2520,7 @@ for (const e of ['online','offline']) addEventListener(e, () => {
 document.querySelectorAll('#mainNav button').forEach(b => b.onclick = () => selectView(b.dataset.v));
 $('studioBack').onclick=()=>selectView('music');
 $('studioMusicLink').onclick=e=>{e.preventDefault();selectView('music')};
-mountDeck();KikeWorld.rain();miniControls();window.KWApp={song:()=>selected?.track||songs[0]&&libraryTrack(songs[0],0)||null,playing:()=>!!started,toggle:()=>togglePlay(),profile:()=>profileName()};libraryTools();addProfileTools();storageControls();netPill(); paintLabels();loadSongs();setTimeout(syncNewAudio,1800);
+mountDeck();KikeWorld.rain();miniControls();window.KWApp={song:()=>selected?.track||songs[0]&&libraryTrack(songs[0],0)||null,item:()=>selected,hasSound:()=>source==='file'||!!selected?.song,step:d=>step(d),jump,clock:clockValues,shuffle:v=>{if(v!==undefined){shuffle=!!v;LS.set('ff.shuffle',shuffle);playerLabels();}return shuffle;},repeat:v=>{if(v){repeat=v;LS.set('ff.repeat',v);playerLabels();}return repeat;},liked:()=>!!selected&&starList().has(selected.key),like:markFavorite,genre:genreName,all:tracksNow,next:()=>{if(!lineup.length||shuffle||repeat==='one')return null;for(let n=1;n<=lineup.length;n++){const x=lineup[(atSong+n)%lineup.length];if(x&&(x.song||x.remote))return x.key===selected?.key?null:x;}return null;},playing:()=>!!started,toggle:()=>togglePlay(),profile:()=>profileName()};libraryTools();addProfileTools();storageControls();netPill(); paintLabels();loadSongs();setTimeout(syncNewAudio,1800);
 new MutationObserver(paintLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The map could not start.</p>'; }
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }

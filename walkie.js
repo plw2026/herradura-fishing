@@ -216,6 +216,7 @@
   async function ensureMic() {
     clearTimeout(micIdleTimer);
     if (mic && mic.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) return mic;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {} // the music player asks for playback only
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Microphone is not supported by this browser');
     mic = await navigator.mediaDevices.getUserMedia({
       audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1},
