@@ -41,5 +41,8 @@
   new MutationObserver(() => sync()).observe(app.querySelector('main'), { subtree: true, attributes: true, attributeFilter: ['class'] });
   new MutationObserver(labels).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   setInterval(() => { if (cur === 'home' && !document.hidden) paintSong(); }, 700); setInterval(() => { if (cur === 'home' && !document.hidden) { const f = home.querySelector('.kwFish'); if (f) f.innerHTML = fishing(); } }, 6e4);
+  // Installed on an iPhone, the page can be measured shorter than the screen (the height of the clock bar), leaving a black strip below. Fill it.
+  const fit = () => { const alone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, tall = innerHeight > innerWidth, gap = tall ? Math.max(screen.height, screen.width) - innerHeight : 0; document.documentElement.style.setProperty('--kwGap', alone && /iPhone|iPad/.test(navigator.userAgent) && gap > 15 && gap < 75 ? gap + 'px' : '0px'); };
+  fit(); for (const n of ['resize', 'orientationchange', 'pageshow']) addEventListener(n, () => { fit(); setTimeout(fit, 400); }); setTimeout(fit, 1200);
   window.KWShell = { go, get view() { return cur; } }; labels(); sync(true);
 })();

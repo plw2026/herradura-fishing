@@ -30,3 +30,5 @@ section.view{scrollbar-color:#5a4a26 transparent}
 @media(prefers-reduced-motion:reduce){.kwGame img{transition:none}}
 #map .leaflet-control-attribution{font-size:8.5px!important;line-height:1.3;max-width:100vw;background:#0b0906b0!important;color:#cbbfa5!important}@media(max-width:700px){#legend,#gpsbox{bottom:62px!important}}
 #v-walkie .wk-ptt{background:radial-gradient(circle at 32% 28%,#5a431a,#231908 72%)!important;color:#ffe7a6!important}#v-walkie .wk-ptt small{color:#e3c27a!important}#v-walkie .wk-ptt[disabled]{opacity:.75}
+
+#app{bottom:calc(-1*var(--kwGap,0px))!important}

@@ -7,11 +7,16 @@ export class RealWorld {
   constructor(o) { Object.assign(this, o); this.on = this.ready = false; this.T = this.PX.THREE; this.sign = 1; this.trust = 0; this.crop = null; this.miss = 9; this.hits = 0; this.target = null; this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = IN; this.ctx = this.cv.getContext('2d', { willReadFrequently: true }); this.gyro = { x: 0, y: 0 }; this.motion = e => this.onMotion(e); }
 
   /* ---- camera + model ---- */
+  alive() { const t = this.stream?.getVideoTracks()[0]; return !!t && t.readyState === 'live' && this.stream.active; }
+  /** The picture only: quick, so the player sees the camera is on while the rest loads. */
+  async openCamera() {
+    if (this.alive()) return; if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera'), { name: 'NotFoundError' }); const v = this.video, size = { width: { ideal: 1280 }, height: { ideal: 720 } };
+    let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, ...size, frameRate: { ideal: 30 } } }); } catch (e) { if (['NotAllowedError', 'NotFoundError', 'SecurityError'].includes(e?.name)) throw e; s = await navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }
+    this.stream?.getTracks().forEach(t => t.stop()); this.stream = s; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.muted = v.playsInline = true; v.srcObject = s; v.play().catch(() => {});
+    const t0 = performance.now(); while (!v.videoWidth) { if (performance.now() - t0 > 9000) throw new Error('camera timeout'); if (this.stream !== s) throw new Error('camera closed'); await new Promise(r => setTimeout(r, 60)); }
+  }
   async prepare() {
-    if (this.ready && this.stream?.active) return; try { await globalThis.DeviceMotionEvent?.requestPermission?.(); } catch (_) {}
-    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no camera'), { name: 'NotFoundError' });
-    const wish = { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } }; this.stream = await navigator.mediaDevices.getUserMedia(wish);
-    const v = this.video; v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = this.stream; await v.play().catch(() => {}); if (!v.videoWidth) await new Promise((r, j) => { v.onloadeddata = r; setTimeout(() => j(new Error('camera timeout')), 9000); });
+    if (this.ready && this.alive()) return; await this.openCamera(); const v = this.video;
     if (!this.model) { const { tf, loadGraphModel } = await import('./arena/vision/tf.mjs'); this.tf = tf; await tf.setBackend('webgl'); await tf.ready(); this.model = await loadGraphModel(new URL('./arena/vision/movenet.json', import.meta.url).href); }
     await this.infer({ x: 0, y: 0, s: Math.max(v.videoWidth, v.videoHeight) }); // compile once, before the match
     this.ready = true; addEventListener('devicemotion', this.motion);
@@ -24,7 +29,7 @@ export class RealWorld {
 
   /* ---- match life ---- */
   begin({ scene, camera, world, fx, sun }) {
-    const T = this.T; Object.assign(this, { scene, camera, world, fx }); this.on = true; this.video.hidden = false; this.video.play().catch(() => {}); this.target = null; this.hits = 0; this.miss = 9; this.crop = null; this.queue = []; this.lost = 0; camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.near = .05; camera.far = 60;
+    const T = this.T; Object.assign(this, { scene, camera, world, fx }); this.on = true; this.video.hidden = false; this.video.play().catch(() => {}); this.moved = performance.now(); this.vt = -1; this.dark = false; this.target = null; this.hits = 0; this.miss = 9; this.crop = null; this.queue = []; this.lost = 0; camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0); camera.near = .05; camera.far = 60;
     sun.position.set(1.5, 4, 3); sun.target.position.set(0, 0, -3); sun.castShadow = false; sun.intensity = 1.7; sun.color.set(0xffffff); scene.children.forEach(o => { if (o.isHemisphereLight) { o.intensity = .75; o.color.set(0xffffff); o.groundColor.set(0x8a8a8a); } });
     this.holder = new T.Group(); this.holder.visible = false; world.add(this.holder);
     // Invisible sheet that hides the part of the avatar behind a sofa or a wall
@@ -32,10 +37,12 @@ export class RealWorld {
   }
   setOpponent(g) { this.avatar = g; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.visible = true; this.holder.add(g); g.userData.motion.aim = 1; }
   stop(full = false) { this.on = false; this.run = (this.run || 0) + 1; this.video.hidden = true; if (full) { this.ready = false; removeEventListener('devicemotion', this.motion); this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.video.srcObject = null; } }
-  wake() { if (this.stream && this.on) this.video.play().catch(() => {}); }
+  wake() { if (this.stream && this.on) this.video.play().catch(() => {}); this.moved = performance.now(); }
+  /** A phone call, a locked screen or another app can take the camera away: get it back without leaving the match. */
+  async watch() { const v = this.video, now = performance.now(); if (v.currentTime !== this.vt && this.alive()) { this.vt = v.currentTime; this.moved = now; if (this.dark) { this.dark = false; this.onStatus(''); } return; } if (document.hidden || this.fixing || now - (this.moved || 0) < 1500) return; v.play().catch(() => {}); if (now - this.moved < 3500) return; this.fixing = true; this.dark = true; this.onStatus('camera'); try { this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; await this.openCamera(); } catch (_) {} this.moved = performance.now(); this.fixing = false; }
 
   /* ---- finding the other player ---- */
-  async loop(id) { while (this.on && id === this.run) { const t = performance.now(); try { if (!document.hidden) await this.look(); } catch (e) { if (!this.warned) { this.warned = true; console.warn('Arena vision', e); } await new Promise(r => setTimeout(r, 400)); } await new Promise(r => setTimeout(r, Math.max(8, 48 - (performance.now() - t)))); } }
+  async loop(id) { while (this.on && id === this.run) { const t = performance.now(); this.watch(); try { if (!document.hidden && !this.dark) await this.look(); } catch (e) { if (!this.warned) { this.warned = true; console.warn('Arena vision', e); } await new Promise(r => setTimeout(r, 400)); } await new Promise(r => setTimeout(r, Math.max(8, 48 - (performance.now() - t)))); } }
   scan() { const v = this.video, w = v.videoWidth, h = v.videoHeight, s = Math.min(w, h), L = Math.max(w, h), n = this.miss % 4, at = o => w > h ? { x: o, y: 0, s } : { x: 0, y: o, s }; return n === 0 ? { x: (w - L) / 2, y: (h - L) / 2, s: L } : at([0, (L - s) / 2, L - s][n - 1]); }
   async look() {
     const c = this.crop || this.scan(), g0 = { ...this.gyro }, p = await this.infer(c); if (!this.on || !p) return; const b = this.body(p);
@@ -59,7 +66,7 @@ export class RealWorld {
     const S = this.screen(), cam = this.camera, fov = 2 * Math.atan(S.H / 2 / S.F) * 180 / Math.PI; if (Math.abs(cam.fov - fov) > .05) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.position.set(0, 0, 0); cam.quaternion.identity(); cam.updateMatrixWorld(); this.fx.eye = cam.position;
     const now = performance.now(), live = this.target && now - this.target.seen < 650; this.lost = live ? 0 : this.lost + dt; const p = this.pos;
     if (p && this.target) { const q = this.target, k = 16; for (const n of ['cx', 'hx', 'hy']) p[n] = damp(p[n], q[n], k, dt); p.H = damp(p.H, q.H, 9, dt); p.low = damp(p.low, q.low, 7, dt); p.turn = damp(p.turn ?? 1, q.turn, 6, dt); }
-    this.visible = !!(live && p); this.holder.visible = this.visible; const down = this.avatar.userData.P?.down || 0; this.mask.visible = this.visible && p.low < 1 && down < .3; this.onStatus(this.visible ? (this.dist < 9 ? '≈ ' + this.dist.toFixed(1) + ' m' : '') : 'search');
+    this.visible = !!(live && p); this.holder.visible = this.visible; const down = this.avatar.userData.P?.down || 0; this.mask.visible = this.visible && p.low < 1 && down < .3; this.onStatus(this.dark ? 'camera' : this.visible ? (this.dist < 9 ? '≈ ' + this.dist.toFixed(1) + ' m' : '') : 'search');
     if (this.visible) {
       const T = this.T, z = clamp(REAL_H * S.F / p.H, .5, 14), size = 1.42 * (this.avatar.userData.P?.size || 1), sc = REAL_H * 1.12 / 1.66; this.dist = z; const x = lerp(p.cx, p.hx, .5) / S.F * z, y = -p.hy / S.F * z; this.holder.position.set(x, y - (size - down * .52) * sc, -z); this.holder.scale.setScalar(sc); this.holder.rotation.y = Math.atan2(-x, z) + (1 - Math.abs(p.turn)) * .5;
       if (this.mask.visible) { const yc = -(p.hy + (p.low - .09) * p.H) / S.F * z, w = p.H / S.F * z * 1.6, zz = z - .75 * sc, r = zz / z; this.mask.scale.set(w * r, w * 2 * r, 1); this.mask.position.set(x * r, (yc - w) * r, -zz); } this.head = new T.Vector3(x, y, -z); this.chest = new T.Vector3(p.cx / S.F * z, -(p.hy + p.H * .2) / S.F * z, -z);
