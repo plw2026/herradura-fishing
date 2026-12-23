@@ -188,7 +188,7 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 </style>
 <link id="worldStyle" rel="stylesheet" href="kw.css?v=6">
 <link id="shellStyle" rel="stylesheet" href="shell.css?v=1">
-<link rel="stylesheet" href="outdoors.css?v=1">
+<link rel="stylesheet" href="outdoors.css?v=2">
 <style id="walkieCss">
 #v-walkie{padding:14px 16px 96px;max-width:640px;margin:0 auto;color:#f5eddc}
 #v-walkie .wk-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
@@ -245,22 +245,23 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
   <section class="view" id="v-map">
     <div id="map"></div>
     <div class="mapctl" id="ctlL">
-      <button id="zin" aria-label="Zoom in">+</button>
-      <button id="zout" aria-label="Zoom out">−</button>
+      <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
     </div>
+    <button id="mapNow" hidden></button>
     <div class="mapctl" id="ctlR">
-      <button id="b-gps" aria-label="Show my position">GPS</button>
-      <button id="b-layers">Layers</button>
-      <button id="b-find">Find structure</button>
-      <button id="b-home" aria-label="Center on Herradura">Home</button>
+      <button id="b-gps" aria-label="Show my position"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="2.200" fill="currentColor"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3"/></svg><span>My GPS</span></button>
+      <button id="b-layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l9 4.700-9 4.700-9-4.700zM4 12.500l8 4.200 8-4.200M4 16.500l8 4.200 8-4.200"/></svg><span>Layers</span></button>
+      <button id="b-home" aria-label="Center on Herradura"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.200"/><path d="M12 7.200V21M8 10.500h8M4 13.500c.4 4.600 3.700 7.300 8 7.500 4.300-.2 7.600-2.900 8-7.500M4 13.500l-1.500 2M20 13.500l1.500 2"/></svg><span>Marina</span></button>
     </div>
+    <button id="b-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M7.500 12.500l2.300-3.700 1.700 2.300 1-1.300 1.500 2.700z"/></svg><span>Find rocks and drop-offs</span></button>
     <div id="offBanner" role="status"></div>
     <div id="info"></div>
-    <div id="legend">
-      <div>Depth (m)</div>
-      <div class="ramp" id="ramp"></div>
-      <div class="ticks"><span>0</span><span>20</span><span>50</span><span>100</span><span>200</span><span>1000+</span></div>
-    </div>
+    <button id="legend" aria-expanded="false">
+      <span class="mlRow"><b>Depth</b><span class="ramp" id="ramp"></span></span>
+      <span class="ticks"><span>0</span><span>20</span><span>50</span><span>100</span><span>200</span><span>1000 m</span></span>
+      <span class="mlKey" id="mapKey"></span>
+    </button>
     <div id="gpsbox"></div>
   </section>
 
@@ -307,7 +308,7 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
     <p class="small mute">General guidance from public fishing guides and charter reports. Positions marked ≈ are approximate. Depths come from the downloaded map data.</p>
     <div class="card"><ul class="list" id="knownSpots"></ul></div>
     <h3>Found in the depth data</h3>
-    <p class="small mute">High spots (possible rocks or reefs) and steep drop-offs that "Find structure" found in the mapped depths. Check them with your boat's sonar.</p>
+    <p class="small mute">High spots (possible rocks or reefs) and steep drop-offs that "Find rocks and drop-offs" found in the mapped depths. Check them with your boat's sonar.</p>
     <div class="card"><ul class="list" id="foundSpots"></ul></div>
   </section>
 
@@ -551,8 +552,8 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 <script src="doll-game.js?v=4"></script>
 <script src="enzo-mathias.js?v=12"></script>
 <script src="fishing.js?v=1"></script>
-<script src="app.js?v=28"></script>
-<script src="i18n.js?v=22"></script>
+<script src="app.js?v=29"></script>
+<script src="i18n.js?v=23"></script>
 <script src="studio.js?v=9"></script>
 <script src="walkie.js?v=3"></script>
 <script src="shell.js?v=2"></script>

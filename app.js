@@ -41,7 +41,7 @@ const KNOWN = [
   { n: 'Tárcoles river mouth', lat: 9.786, lon: -84.645, ap: 1, sp: 'Snook, corvina, snapper', t: 'River mouths hold snook. Best on the falling tide.' },
   { n: 'Isla Tortuga (Tolinga and Alcatraz)', lat: 9.769, lon: -84.893, ap: 1, sp: 'Roosterfish, snapper, jacks, grouper', t: 'Popular inshore trip from Herradura, about 25 km out.' },
   { n: 'Jacó beach and jetty', lat: 9.612, lon: -84.632, ap: 1, sp: 'Snook, roosterfish', t: 'Surf fishing. Jetty to the south, river to the north.' },
-  { n: 'Reefs in the outer bay', lat: 9.640, lon: -84.700, ap: 1, sp: 'Cubera, mullet and dogtooth snapper, grouper', t: 'Cubera snapper best May to November. Use "Find structure" to look for high spots.' },
+  { n: 'Reefs in the outer bay', lat: 9.640, lon: -84.700, ap: 1, sp: 'Cubera, mullet and dogtooth snapper, grouper', t: 'Cubera snapper best May to November. Use "Find rocks and drop-offs" to look for high spots.' },
   { n: 'Shelf edge (about 200 m)', lat: null, lon: null, sp: 'Sailfish, marlin, dorado, tuna', t: 'About 20 to 35 km offshore. Follow the bold 200 m contour on the map. Billfish best December to May.' },
   { n: 'Isla San Lucas, inner gulf', lat: 9.939, lon: -84.906, ap: 0, sp: 'Snapper, corvina', t: 'Calmer, shallow gulf water.' },
   { n: 'Islas Negritos reserve', lat: 9.823, lon: -84.846, ap: 0, sp: 'Protected area', t: 'Biological reserve. Check SINAC rules before fishing nearby.' },
@@ -398,8 +398,8 @@ function initMap() {
   setBase(opts.base);
   map.attributionControl.addAttribution('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>');
   rocksLayer = L.layerGroup(); if (opts.rocks) rocksLayer.addTo(map); drawRocks();
-  ringLayer = L.layerGroup([25, 50, 100].map(km => L.circle([HOME.lat, HOME.lon], { radius: km * 1000, color: '#8fd3ff', weight: 1, opacity: .55, dashArray: '4 6', fill: false, interactive: false })));
-  [25, 50, 100].forEach(km => { const p = dest(HOME.lat, HOME.lon, km, 225); ringLayer.addLayer(L.marker(p, { icon: L.divIcon({ className: 'lbl-place', html: `<span style="color:#8fd3ff">${km} km</span>`, iconSize: [50, 14] }), interactive: false })); });
+  ringLayer = L.layerGroup([25, 50, 100].map(km => L.circle([HOME.lat, HOME.lon], { radius: km * 1000, color: '#ffe2a0', weight: 1.4, opacity: .5, dashArray: '2 8', lineCap: 'round', fill: false, interactive: false })));
+  [25, 50, 100].forEach(km => { const p = dest(HOME.lat, HOME.lon, km, 225); ringLayer.addLayer(L.marker(p, { icon: L.divIcon({ className: 'lbl-place', html: `<span class="mpKm">${km} km</span>`, iconSize: [50, 14] }), interactive: false })); });
   if (opts.rings) ringLayer.addTo(map);
   const places = L.layerGroup(PLACES.map(([n, la, lo]) => L.circleMarker([la, lo], { radius: 3, color: '#fff', weight: 1, fillColor: '#0a2540', fillOpacity: 1, interactive: false }).bindTooltip(esc(n), { permanent: true, direction: 'right', className: 'lbl-place', offset: [4, 0] }))).addTo(map);
   map.on('zoomend', () => { if (map.getZoom() < 9) map.removeLayer(places); else if (!map.hasLayer(places)) places.addTo(map); });
@@ -407,10 +407,22 @@ function initMap() {
   drawKnown(); drawMine(); drawFound();
   map.on('click', e => showPoint(e.latlng.lat, e.latlng.lng));
   map.on('dragstart', () => { if (follow) { follow = false; $('b-gps').classList.toggle('on', !!gpsWatch); } });
+  L.marker([HOME.lat, HOME.lon], { icon: pinIcon('home'), zIndexOffset: 400, alt: 'Marina' }).on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(HOME.lat, HOME.lon, { n: HOME.name }); }).addTo(map);
+  mapExtras();
   $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut();
   $('b-home').onclick = () => map.setView([HOME.lat, HOME.lon], 15);
   $('b-gps').onclick = toggleGPS; $('b-layers').onclick = layersDialog; $('b-find').onclick = findStructure;
   $('ramp').innerHTML = [0, 5, 10, 20, 35, 50, 75, 100, 150, 200, 500, 1000].map(v => { const c = ramp(WATER, v); return `<i style="background:rgb(${c.map(Math.round)})"></i>`; }).join('');
+}
+function mapExtras() {
+  // one short credit line that opens in full with a tap
+  const at = map.attributionControl.getContainer(); at.setAttribute('role', 'button'); at.tabIndex = 0; at.onclick = e => { if (e.target.tagName !== 'A') at.classList.toggle('open'); };
+  $('legend').onclick = () => { const o = $('legend').classList.toggle('open'); $('legend').setAttribute('aria-expanded', o); };
+  const pin = (k, t) => '<span>' + pinIcon(k).options.html + t + '</span>', draw = () => {
+    $('mapKey').innerHTML = pin('known', tr('Good fishing area', 'Buena zona de pesca')) + pin('mine', tr('My saved spots', 'Mis puntos guardados')) + '<span><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.500l8.500 16h-17z" fill="#2fd39a"/></svg>' + tr('Possible rock or reef', 'Posible piedra o arrecife') + '</span><span><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5.500" y="5.500" width="13" height="13" rx="2" transform="rotate(45 12 12)" fill="#ff8f6b"/></svg>' + tr('Steep drop-off', 'Caída fuerte') + '</span>';
+    const p = crParts(Date.now()), a = analyzeDay(crMidnight(p.y, p.m, p.d)), t = Date.now(), cur = a.best.find(w => t >= w.a && t < w.b), nb = a.best.find(w => w.a > t), b = $('mapNow'); b.hidden = false; b.classList.toggle('go', !!cur);
+    b.innerHTML = '<i></i><span>' + (cur ? tr('Good now, until ', 'Buena ahora, hasta ') + fmtTime(cur.b).replace(' ', '\u00a0') : nb ? tr('Best at ', 'Mejor hora: ') + fmtTime(nb.a).replace(' ', '\u00a0') : tr('See best times', 'Ver mejores horas')) + '</span>'; };
+  draw(); $('mapNow').onclick = () => selectView('fish'); setInterval(() => { if (!document.hidden && $('v-map').classList.contains('show')) draw(); }, 60e3); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 }
 function setBase(b) {
   opts.base = b;
@@ -753,18 +765,20 @@ async function fetchRocks() {
   localStorage.setItem('ff.reef.date',JSON.stringify(stamp));
   return [out.length,stamp];
 }
-function spotMarker(s, color, layer, label) {
-  const m = L.circleMarker([s.lat, s.lon], { radius: 7, color: '#0a2540', weight: 2, fillColor: color, fillOpacity: 1 });
-  m.bindTooltip(esc(label || s.n), { className: 'tip', direction: 'top', offset: [0, -6] });
+const PIN = { known: '<path d="M8.500 16.200c2.300-3.800 6.800-4.500 9.800-1.500l3.700-2.300v7.600l-3.700-2.300c-3 3-7.500 2.300-9.800-1.500z" fill="#fff6dc"/><circle cx="12.300" cy="15.500" r=".9" fill="#4a3208"/>', mine: '<path d="M16 9l2.200 4.500 4.900.7-3.500 3.400.8 4.900-4.400-2.300-4.400 2.300.8-4.900-3.500-3.400 4.900-.7z" fill="#fff"/>', home: '<g fill="none" stroke="#fff" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="10.700" r="1.700"/><path d="M16 12.500v10M12.800 14.800h6.400M10.300 17c.4 3.300 2.700 5.200 5.700 5.500 3-.3 5.300-2.200 5.700-5.500"/></g>' };
+const pinIcon = kind => L.divIcon({ className: 'mpPin ' + kind, iconSize: [32, 41], iconAnchor: [16, 39], html: '<svg width="32" height="41" viewBox="0 0 32 41"><path class="b" d="M16 1.500C8 1.500 1.500 7.800 1.500 15.700 1.500 26 16 39.500 16 39.500S30.500 26 30.500 15.700C30.500 7.800 24 1.500 16 1.500z"/>' + PIN[kind] + '</svg>' });
+function spotMarker(s, kind, layer, label) {
+  const m = L.marker([s.lat, s.lon], { icon: pinIcon(kind), riseOnHover: true, keyboard: true, alt: s.n });
+  m.bindTooltip(esc(label || s.n), { className: 'tip', direction: 'top', offset: [0, -38] });
   m.on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(s.lat, s.lon, s); });
   layer.addLayer(m);
 }
-function drawKnown() { knownLayer.clearLayers(); KNOWN.filter(s => s.lat != null).forEach(s => spotMarker(s, '#ffc34d', knownLayer)); }
-function drawMine() { mineLayer.clearLayers(); getSpots().forEach(s => spotMarker(s, '#ff5c8a', mineLayer)); }
+function drawKnown() { knownLayer.clearLayers(); KNOWN.filter(s => s.lat != null).forEach(s => spotMarker(s, 'known', knownLayer)); }
+function drawMine() { mineLayer.clearLayers(); getSpots().forEach(s => spotMarker(s, 'mine', mineLayer)); }
 function drawFound() {
   foundLayer.clearLayers();
   for (const f of LS.get('ff.found', [])) {
-    const icon = L.divIcon({ className: '', iconSize: [16, 16], html: f.k === 'hump' ? '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2l6 12H2z" fill="#ffc34d" stroke="#0a2540" stroke-width="1.5"/></svg>' : '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" transform="rotate(45 8 8)" fill="#ff5c8a" stroke="#0a2540" stroke-width="1.5"/></svg>' });
+    const icon = L.divIcon({ className: '', iconSize: [24, 24], html: f.k === 'hump' ? '<svg class="mpF" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.500l8.500 16h-17z" fill="#2fd39a" stroke="#06251b" stroke-width="2.200" stroke-linejoin="round"/></svg>' : '<svg class="mpF" width="24" height="24" viewBox="0 0 24 24"><rect x="5.500" y="5.500" width="13" height="13" rx="2" transform="rotate(45 12 12)" fill="#ff8f6b" stroke="#3a1206" stroke-width="2.200"/></svg>' });
     const m = L.marker([f.lat, f.lon], { icon });
     m.on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(f.lat, f.lon, { n: f.k === 'hump' ? `Possible high spot, rises about ${Math.round(f.p)} m` : `Drop-off, about ${Math.round(f.p)} m change over 300 m`, t: 'Found in the mapped depth data. Check with sonar.' }); });
     foundLayer.addLayer(m);
@@ -775,19 +789,17 @@ async function showPoint(lat, lon, spot) {
   box.innerHTML = `<div class="lbl">Reading depth…</div>`;
   const d = await depthAt(lat, lon);
   const km = hav(HOME.lat, HOME.lon, lat, lon), bb = brg(HOME.lat, HOME.lon, lat, lon);
-  let depthTxt;
-  if (!d) depthTxt = '<span class="mute">No map data here yet. Use Settings → Download all.</span>';
-  else if (d.shore) depthTxt = 'Shallow water near shore. The map has no depth here.';
-  else if (d.elev >= 0) depthTxt = `Land, about ${Math.round(d.elev)} m high`;
-  else depthTxt = `<span class="big">${Math.round(-d.elev)} m</span><div class="small mute">${fmtDepth(-d.elev)} · mapped, not measured</div>`;
-  let fromMe = '';
-  if (lastFix) { const k2 = hav(lastFix.lat, lastFix.lon, lat, lon), b2 = brg(lastFix.lat, lastFix.lon, lat, lon); fromMe = `<div class="small">From you: ${fmtDist(k2)}, heading ${Math.round(b2)}° ${compass(b2)}</div>`; }
-  box.innerHTML = `${spot ? `<b>${esc(spot.n)}</b>${spot.sp ? `<div class="small">${esc(spot.sp)}</div>` : ''}${spot.t ? `<div class="small mute">${esc(spot.t)}</div>` : ''}${spot.note ? `<div class="small mute">${esc(spot.note)}</div>` : ''}` : ''}
-    <div style="margin:6px 0">${depthTxt}</div>
-    ${d && !d.shore && d.elev < 0 ? '<div id="depthTransect"></div>' : ''}
-    <div class="small">From marina: ${fmtDist(km)}, heading ${Math.round(bb)}° ${compass(bb)}</div>${fromMe}
-    <div class="small mute">${fmtLL(lat, lon)}</div>
-    <div class="row" style="margin-top:8px"><button class="primary" id="iSave">Save spot here</button><button id="iClose">Close</button></div>`;
+  const wet = d && !d.shore && d.elev < 0, deep = wet ? Math.round(-d.elev) : 0, rgb = wet ? ramp(WATER, deep).map(Math.round).join(',') : '', ESW = x => document.documentElement.lang === 'es' ? x.replace(/W/g, 'O') : x;
+  const go = (label, dist, deg) => `<li><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(deg)}deg)"><path d="M12 3l6.500 17-6.500-4-6.500 4z" fill="currentColor"/></svg><span><small>${label}</small><b>${fmtDist(dist)}</b> <em>${ESW(compass(deg))} · ${Math.round(deg)}°</em></span></li>`;
+  const depthTxt = !d ? `<p class="mute">${tr('No map data here yet. Use Settings, Download all.', 'Todavía no hay mapa aquí. Use Ajustes, Descargar todo.')}</p>` : d.shore ? `<p>${tr('Shallow water near shore. The map has no depth here.', 'Agua baja cerca de la orilla. El mapa no tiene profundidad aquí.')}</p>` : d.elev >= 0 ? `<p>${tr('Land, about ' + Math.round(d.elev) + ' m high', 'Tierra, unos ' + Math.round(d.elev) + ' m de altura')}</p>` : `<div class="mpDeep" style="--w:rgb(${rgb})"><i></i><div><b>${deep} m</b><small>${tr('deep on the map, check with sonar', 'de profundidad en el mapa, confirme con el sonar')}</small></div></div>`;
+  let fromMe = ''; if (lastFix) fromMe = go(tr('From you', 'Desde usted'), hav(lastFix.lat, lastFix.lon, lat, lon), brg(lastFix.lat, lastFix.lon, lat, lon));
+  box.innerHTML = `<div class="mpHead"><div>${spot ? `<b>${esc(spot.n)}</b>${spot.sp ? `<span>${esc(spot.sp)}</span>` : ''}` : `<b>${tr('This point', 'Este punto')}</b><span>${fmtLL(lat, lon)}</span>`}</div><button id="iClose" aria-label="${tr('Close', 'Cerrar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    ${depthTxt}${wet ? '<div id="depthTransect"></div>' : ''}
+    ${spot && spot.t ? `<p class="mpT">${esc(spot.t)}</p>` : ''}${spot && spot.note ? `<p class="mpT">${esc(spot.note)}</p>` : ''}
+    <ul class="mpGo">${km > .15 ? go(tr('From the marina', 'Desde la marina'), km, bb) : ''}${fromMe}</ul>
+    <button class="primary" id="iSave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.500 5 5.500.8-4 3.900.9 5.500L12 16.600l-4.900 2.600.9-5.500-4-3.900 5.500-.8z"/></svg>${tr('Save this spot', 'Guardar este punto')}</button>`;
+  // keep the chosen point visible above the card
+  requestAnimationFrame(() => { const c = map.latLngToContainerPoint([lat, lon]), free = map.getSize().y - box.offsetHeight - 40; if (innerWidth < 760 && (c.y > free - 10 || c.y < 90)) map.panBy([0, c.y - Math.max(110, free * .62)]); });
   if ($('depthTransect')) bottomProfile(lat,lon);
   $('iClose').onclick = () => box.classList.remove('show');
   $('iSave').onclick = () => spotDialog({ lat, lon, depth: d && d.elev < 0 ? Math.round(-d.elev) : null });
@@ -811,12 +823,12 @@ async function onFix(p) {
   const d = await depthAt(lat, lon);
   const km = hav(HOME.lat, HOME.lon, lat, lon), back = brg(lat, lon, HOME.lat, HOME.lon);
   const kn = speed != null && speed >= 0 ? (speed * 1.94384).toFixed(1) + ' kn' : '';
-  $('gpsbox').innerHTML = `<b>${d && d.shore ? 'Near shore, no mapped depth' : d && d.elev < 0 ? Math.round(-d.elev) + ' m mapped depth' : d ? 'On land' : 'No map data'}</b><br>${kn}${heading != null && !isNaN(heading) ? ' · ' + Math.round(heading) + '°' : ''}<br>Marina: ${fmtDist(km)} at ${Math.round(back)}°<br><span class="mute">±${Math.round(accuracy)} m</span>`;
+  $('gpsbox').innerHTML = `<b>${d && d.shore ? tr('Near the shore', 'Cerca de la orilla') : d && d.elev < 0 ? Math.round(-d.elev) + ' m' : d ? tr('On land', 'En tierra') : tr('No map here', 'Sin mapa aquí')}</b>${d && !d.shore && d.elev < 0 ? `<small>${tr('mapped depth under you', 'profundidad del mapa')}</small>` : ''}<span>${kn ? kn.replace('kn', tr('knots', 'nudos')) + ' · ' : ''}${tr('Marina', 'Marina')} ${fmtDist(km)}, ${Math.round(back)}°</span><small>${tr('GPS within ', 'GPS con margen de ')}${Math.round(accuracy)} m</small>`;
 }
 
 /* ---------- find structure ---------- */
 async function findStructure() {
-  const btn = $('b-find'); btn.disabled = true; btn.textContent = 'Scanning…';
+  const btn = $('b-find'); const cap = btn.querySelector('span'); btn.disabled = true; cap.textContent = 'Scanning…';
   try {
     const z = SEAZ, tiles = tilesFor(z, BOX), grid = new Map(), pxm = 40075016.686 / (256 * 2 ** z);
     for (const [tz, x, y] of tiles) { try { grid.set(`${x}/${y}`, await getElev(tz, x, y, true)); } catch (e) {} }
@@ -847,16 +859,16 @@ async function findStructure() {
     const found = [...nms(humps, 2, 40), ...nms(drops, 3, 30)].map(f => ({ ...f, lat: +f.lat.toFixed(5), lon: +f.lon.toFixed(5) }));
     LS.set('ff.found', found); drawFound(); renderSpots();
     toast(`Found ${found.filter(f => f.k === 'hump').length} possible high spots and ${found.filter(f => f.k === 'drop').length} drop-offs. Triangles are high spots, diamonds are drop-offs.`);
-  } finally { btn.disabled = false; btn.textContent = 'Find structure'; }
+  } finally { btn.disabled = false; cap.textContent = 'Find rocks and drop-offs'; }
 }
 
 /* ---------- layers dialog ---------- */
 function layersDialog() {
   const items = [['contours', 'Depth contour lines'], ['structure', 'Steep drop-offs in pink'], ['rocks', 'Mapped rocks, reefs and sea marks'], ['seamarks', 'Sea marks (OpenSeaMap)'], ['rings', 'Distance rings 25, 50, 100 km']];
   const bases = [['bed',tr('Seafloor relief','Fondo marino'),tr('GEBCO and depth contours','GEBCO y curvas de profundidad')],['sat', 'Satellite + depths', 'Sharp photos when online, saved photos offline.'], ['sathd', 'Sharp satellite + depths', 'Needs internet. Shows rocks, docks and boats up close.'], ['chart', 'Depth chart only', 'Works offline. Depth colors on water, shaded hills on land.']];
-  dialog(`<h3 style="margin-top:0">Map view</h3>${bases.map(([k, t, d]) => `<label class="row" style="gap:10px;min-height:44px;align-items:flex-start;margin-bottom:6px"><input type="radio" name="base" value="${k}" ${opts.base === k ? 'checked' : ''} style="width:24px;min-height:24px;margin-top:2px"><span><b>${t}</b><br><span class="small mute">${d}</span></span></label>`).join('')}
-    <label class="small mute" for="alphaR">Water color strength over satellite</label><input type="range" id="alphaR" min="0" max="90" value="${Math.round(opts.alpha * 100)}" style="padding:0;min-height:32px">
-    <h3>Layers</h3>${items.map(([k, t]) => `<label class="row" style="gap:10px;min-height:44px"><input type="checkbox" data-k="${k}" ${opts[k] ? 'checked' : ''} style="width:24px;min-height:24px"> ${t}</label>`).join('')}<button class="primary" id="dDone" style="width:100%">Done</button>`);
+  dialog(`<h3 style="margin-top:0">Map view</h3><div class="mpBases">${bases.map(([k, t, d]) => `<label class="${k}"><input type="radio" name="base" value="${k}" ${opts.base === k ? 'checked' : ''}><i aria-hidden="true"></i><b>${t}</b><small>${d}</small></label>`).join('')}</div>
+    <label class="mpRange" for="alphaR"><span>Water color strength over satellite</span><input type="range" id="alphaR" min="0" max="90" value="${Math.round(opts.alpha * 100)}"></label>
+    <h3>Layers</h3><div class="mpSw">${items.map(([k, t]) => `<label><span>${t}</span><input type="checkbox" role="switch" data-k="${k}" ${opts[k] ? 'checked' : ''}><i aria-hidden="true"></i></label>`).join('')}</div><button class="primary" id="dDone" style="width:100%;margin-top:14px">Done</button>`);
   $('dlgBox').querySelectorAll('input[name=base]').forEach(i => i.onchange = () => { setBase(i.value); LS.set('ff.layers', opts); });
   $('alphaR').onchange = () => { opts.alpha = $('alphaR').value / 100; LS.set('ff.layers', opts); depthLayer.redraw(); };
   $('dlgBox').querySelectorAll('input[data-k]').forEach(i => i.onchange = () => {
@@ -910,7 +922,7 @@ async function renderSpots() {
   $('knownSpots').innerHTML = known.map((s, i) => rowFor(s, s.lat != null ? `<button data-k="${i}">Map</button>` : '')).join('');
   $('knownSpots').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const s = KNOWN[b.dataset.k]; goTo(s.lat, s.lon); });
   const found = LS.get('ff.found', []);
-  $('foundSpots').innerHTML = found.length ? found.slice(0, 60).map((f, i) => `<li><div class="t"><b>${f.k === 'hump' ? 'High spot' : 'Drop-off'}</b><div class="small mute">${f.k === 'hump' ? `Rises about ${Math.round(f.p)} m above the bottom around it` : `About ${Math.round(f.p)} m depth change over 300 m`} · ${fmtDist(hav(HOME.lat, HOME.lon, f.lat, f.lon))} from marina</div></div><button data-f="${i}">Map</button></li>`).join('') : '<li class="mute">Nothing yet. Download the maps, then tap "Find structure" on the map.</li>';
+  $('foundSpots').innerHTML = found.length ? found.slice(0, 60).map((f, i) => `<li><div class="t"><b>${f.k === 'hump' ? 'High spot' : 'Drop-off'}</b><div class="small mute">${f.k === 'hump' ? `Rises about ${Math.round(f.p)} m above the bottom around it` : `About ${Math.round(f.p)} m depth change over 300 m`} · ${fmtDist(hav(HOME.lat, HOME.lon, f.lat, f.lon))} from marina</div></div><button data-f="${i}">Map</button></li>`).join('') : '<li class="mute">Nothing yet. Download the maps, then tap "Find rocks and drop-offs" on the map.</li>';
   $('foundSpots').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const f = found[b.dataset.f]; goTo(f.lat, f.lon); });
 }
 $('addHere').onclick = () => {
@@ -2253,7 +2265,7 @@ async function bottomProfile(lat,lon){
   const known=arr.filter(Number.isFinite);if(known.length<2){el.textContent=tr('Not enough mapped depths for a profile.','Faltan datos de profundidad para este perfil.');return;}
   const max=Math.max(1,...known);
   const bars=arr.map((v,i)=>v===null?'<rect x="'+(i*24+2)+'" y="1" width="20" height="58" fill="#ffffff0d"/>':'<rect x="'+(i*24+2)+'" width="20" height="'+Math.max(1,58*v/max)+'" rx="2" fill="'+(i===6?'#f5cb62':'#459ad6')+'"/>').join('');
-  el.innerHTML='<div class="small">'+tr('Mapped depths · West to east','Profundidad estimada · Oeste a este')+' · 6 km</div><svg viewBox="0 0 312 60" width="100%" height="60" role="img" aria-label="'+tr('Depth profile','Perfil de profundidad')+'">'+bars+'</svg><div class="small mute">'+Math.min(...known)+'–'+max+' m · '+tr('Center in green. Blank columns = land or no data.','Centro verde. Espacios vacíos = tierra o sin datos.')+'</div>';
+  el.innerHTML='<div class="small">'+tr('Mapped depths · West to east','Profundidad estimada · Oeste a este')+' · 6 km</div><svg viewBox="0 0 312 60" width="100%" height="60" role="img" aria-label="'+tr('Depth profile','Perfil de profundidad')+'">'+bars+'</svg><div class="small mute">'+Math.min(...known)+'–'+max+' m · '+tr('Center in gold. Blank columns = land or no data.','Centro dorado. Espacios vacíos = tierra o sin datos.')+'</div>';
 }
 
 
