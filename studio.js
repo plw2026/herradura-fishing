@@ -38,7 +38,7 @@ function rememberFolder(next){
  });
 }
 async function restore(){
- if(!window.showDirectoryPicker){show('folderStatus','Open Music Studio in Chrome on your Mac for publishing. Use Music here to play and save songs.');return}
+ if(!window.showDirectoryPicker){show('folderStatus','Open Kike World in Chrome on your Mac to add or publish music. Use Music here to play and save songs.');return}
  try{
   previousFolder=await rememberFolder();
   if(!previousFolder||folder)return;
@@ -623,7 +623,7 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
 }
 
 function simpleStudio(){
- const main=document.querySelector('main'),convert=$('convert'),bulk=$('mix2');
+ const main=$('studioMain'),convert=$('convert'),bulk=$('mix2');
  if(!main||!convert||!bulk)return;
  const left=convert.closest('.left');
  main.insertBefore(convert,bulk);
@@ -645,5 +645,5 @@ function simpleStudio(){
  if(advanced&&pairStatus)new MutationObserver(()=>{if(/Connect (?:your|publishing)|Connection failed|Check section 01/i.test(pairStatus.textContent))advanced.open=true}).observe(pairStatus,{childList:true,subtree:true,characterData:true});
  updateCount();
 }
-simpleStudio();render();paintJobs();void restore();if(typeof KikeWorld!=='undefined')KikeWorld.rain();
+simpleStudio();render();paintJobs();void restore();if(!document.getElementById('app')&&typeof KikeWorld!=='undefined')KikeWorld.rain();
 })();
