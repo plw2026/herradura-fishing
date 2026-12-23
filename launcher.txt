@@ -50,12 +50,57 @@ import signal
 import subprocess as sp
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ORIGIN = "https://plw2026.github.io"
 HOST, PORT = "127.0.0.1", 43188
 AUTH = secrets.token_urlsafe(32)
-WORK = threading.Lock()
+CONNECT = threading.Lock()
+
+class AdaptiveTurbo:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.limit = 10
+        self.active = 0
+        self.cooldown_until = 0.0
+        self.successes = 0
+
+    def acquire(self):
+        with self.lock:
+            now = time.monotonic()
+            free_mib = shutil.disk_usage(tempfile.gettempdir()).free // 1048576
+            disk_limit = max(0, (free_mib - 1024) // 900)
+            allowed = min(self.limit, disk_limit)
+            if now < self.cooldown_until or self.active >= allowed:
+                retry = max(1, int(self.cooldown_until - now + 0.5)) if now < self.cooldown_until else (30 if disk_limit < 1 else 2)
+                return False, retry
+            self.active += 1
+            return True, 0
+
+    def release(self, status):
+        with self.lock:
+            self.active = max(0, self.active - 1)
+            now = time.monotonic()
+            if status == 429:
+                self.limit = max(1, self.limit // 2)
+                self.cooldown_until = now + 30
+                self.successes = 0
+            elif status in (503, 504):
+                self.limit = max(1, self.limit - 1)
+                self.cooldown_until = now + 8
+                self.successes = 0
+            elif status == 507:
+                self.limit = 1
+                self.cooldown_until = now + 30
+                self.successes = 0
+            elif status == 200:
+                self.successes += 1
+                if self.successes >= 20 and self.limit < 10:
+                    self.limit += 1
+                    self.successes = 0
+
+TURBO = AdaptiveTurbo()
 MAX = 432 * 1024 * 1024
 
 
@@ -420,15 +465,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self.answer(problem.code, error=str(problem))
             except (OSError, ValueError, TypeError, KeyError, AttributeError, sp.SubprocessError, http.HTTPException):
                 return self.answer(503, error='Cannot connect publishing. Check Keychain and internet access.')
-        if not WORK.acquire(blocking=False):
-            return self.answer(409, error='Another Mac conversion is running. Give it a moment.')
-        try:
-            if action == 'connect':
+        if action == 'connect':
+            if not CONNECT.acquire(blocking=False):
+                return self.answer(409, error='Another Mac connection is being confirmed.')
+            try:
                 if not authorized and not confirm():
                     return self.answer(403, error='Connection canceled on your Mac.')
-                return self.answer(200, session=AUTH, search=True, freeMiB=shutil.disk_usage(tempfile.gettempdir()).free//1048576)
-            if action=='resolve':
-                return self.answer(200, **resolve_search(body.get('video')))
+                return self.answer(200, session=AUTH, search=True, protocol=2, turbo=True,
+                                   capacity=TURBO.limit,
+                                   freeMiB=shutil.disk_usage(tempfile.gettempdir()).free//1048576)
+            finally:
+                CONNECT.release()
+        admitted, retry_after = TURBO.acquire()
+        if not admitted:
+            return self.answer(503, error='Turbo is protecting the Mac. Retrying automatically.',
+                               admission=True, retryAfter=retry_after, capacity=TURBO.limit)
+        outcome = 0
+        try:
+            if action == 'resolve':
+                result = resolve_search(body.get('video'))
+                self.answer(200, **result)
+                outcome = 200
+                return
             with tempfile.TemporaryDirectory(prefix='mysounds-') as tmp:
                 folder = Path(tmp)
                 recording = source(body.get('video'), folder) if action == 'convert' else None
@@ -438,16 +496,20 @@ class Handler(BaseHTTPRequestHandler):
                 with output.open('rb') as audio:
                     self.headers_for(200, 'audio/mpeg', output.stat().st_size)
                     shutil.copyfileobj(audio, self.wfile, 256 * 1024)
+                outcome = 200
         except (BrokenPipeError, ConnectionResetError):
             return
         except Failure as problem:
-            self.answer(problem.code, error=str(problem))
+            outcome = problem.code
+            self.answer(problem.code, error=str(problem), capacity=TURBO.limit)
         except sp.TimeoutExpired:
-            self.answer(504, error='The Mac conversion timed out. No credits used.')
+            outcome = 504
+            self.answer(504, error='The Mac conversion timed out. Turbo will adjust automatically.', capacity=TURBO.limit)
         except (OSError, ValueError, IndexError, KeyError, sp.SubprocessError):
-            self.answer(503, error='Check the Mac tools and free space, then reconnect.')
+            outcome = 503
+            self.answer(503, error='Turbo is adjusting to the Mac tools, network and free space.', capacity=TURBO.limit)
         finally:
-            WORK.release()
+            TURBO.release(outcome)
 
 
 def main():
