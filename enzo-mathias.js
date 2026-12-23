@@ -260,13 +260,13 @@
       }
       active=true;
       // A delayed module import must never replace a match or preview with the menu.
-      if(!['game','cinematic','preview'].includes(state))buildMenuWorld();
+      if(!['game','cinematic','preview'].includes(state))buildMenuWorld();resize();requestAnimationFrame(resize);
       return true;
     }catch(e){console.error('Arena engine',e);$('#em-error-text',section).textContent='WebGL or the Three.js module could not start. Check internet access and hardware acceleration, then retry. '+(e.message||'');$('#em-error',section).hidden=false;return false;}
     })();
     try{return await enginePromise;}finally{enginePromise=null;}
   }
-  function activateArena(){active=true;audio.unlock().then(()=>audio.music(state==='game'?'battle':'menu')).catch(()=>{});ensureEngine();if(state==='game')updateLockHint();}
+  function activateArena(){active=true;audio.unlock().then(()=>audio.music(state==='game'?'battle':'menu')).catch(()=>{});ensureEngine().then(()=>requestAnimationFrame(resize));requestAnimationFrame(resize);if(state==='game')updateLockHint();}
   function applyQuality(){if(!renderer)return;const q=options.quality,mobileCap=touch?1.4:2,cap=Math.min({Low:1,Medium:1.25,High:1.65,Ultra:2}[q]||1.25,mobileCap);renderer.setPixelRatio(Math.min(devicePixelRatio||1,cap));renderer.shadowMap.enabled=q!=='Low';renderer.shadowMap.type=q==='Ultra'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;if(scene)scene.traverse(o=>{if(o.isDirectionalLight&&o.shadow){const size={Low:512,Medium:1024,High:1536,Ultra:2048}[q]||1024;o.shadow.mapSize.set(size,size);if(o.shadow.map){o.shadow.map.dispose();o.shadow.map=null;}}if(o.material?.map)o.material.map.anisotropy=Math.min(q==='Low'?2:touch?4:8,renderer.capabilities.getMaxAnisotropy());});resize();}
   function resize(){if(!renderer||!camera)return;const w=stage.clientWidth||1,h=stage.clientHeight||1;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
   function disposeScene(){if(!scene)return;scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{for(const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap'])if(m[k]&&!m[k].userData.persistent)m[k].dispose();m.dispose();});}});scene.clear();weaponLight=null;}
@@ -311,7 +311,7 @@
     cylinder(0,1.47,0,.105,.115,.15,skin,body);const head=new THREE.Group();head.position.y=1.75;body.add(head);const skull=mesh(new THREE.SphereGeometry(.25,20,16),skin,head);skull.scale.set(.94,1.04,.9);
     const hairCap=mesh(new THREE.SphereGeometry(.263,20,12,0,Math.PI*2,0,Math.PI*.52),hair,head);hairCap.position.y=.035;hairCap.scale.set(.98,1.02,.94);
     for(const side of [-1,1]){const ear=mesh(new THREE.SphereGeometry(.072,10,8),skin,head);ear.position.set(side*.235,-.015,0);ear.scale.set(.48,1,.58);}
-    const face=mesh(new THREE.PlaneGeometry(.4,.45),new THREE.MeshBasicMaterial({map:portraitTexture(name),transparent:true,alphaTest:.05,toneMapped:false}),head,false);face.position.set(0,-.012,.238);face.rotation.x=-.025;face.renderOrder=2;
+    const face=mesh(new THREE.PlaneGeometry(.4,.45),new THREE.MeshBasicMaterial({map:portraitTexture(name),transparent:true,alphaTest:.05,toneMapped:false}),head,false);face.position.set(0,-.012,.272);face.rotation.x=-.025;face.renderOrder=2;
     const headset=mesh(new THREE.CylinderGeometry(.06,.06,.065,10),gear,head);headset.rotation.z=Math.PI/2;headset.position.set(.255,0,0);const mic=mesh(new THREE.CylinderGeometry(.009,.009,.2,6),gear,head);mic.rotation.z=1.1;mic.position.set(.205,-.12,.1);
     function limb(side,arm){
       const pivot=new THREE.Group();pivot.position.set(side*(arm?.37:.18),arm?1.42:.95,0);body.add(pivot);
@@ -607,7 +607,7 @@
     else if(state==='cinematic')updateCinematic(dt,t);
     updateEnvironment(dt,t);updateParticles(dt);if(draw)renderer.render(scene,camera);
   }
-  function loop(t){if(!renderer||!scene)return;const dt=Math.min(.05,(t-lastTime)/1000||.016);lastTime=t;updateFrame(dt,t);}
+  function loop(t){if(!renderer||!scene)return;const dt=clamp((t-lastTime)/1000||.016,0,.05);lastTime=t;updateFrame(dt,t);}
   updateWeaponButtons();
   // Opt-in diagnostics for automated background-tab checks. Never installed in normal play.
   if(new URLSearchParams(location.search).get('test')==='arena'){
@@ -616,6 +616,6 @@
   }
   updateWeaponButtons();
   // app.js attaches its generic data-v handlers after this file; deep link only after that initialization.
-  setTimeout(()=>{if(location.hash==='#arena')$('nav [data-v="arena"]')?.click();},0);
+  const openArena=()=>{if(location.hash==='#arena'&&!section.classList.contains('show'))$('nav [data-v="arena"]')?.click();};setTimeout(()=>{openArena();setTimeout(openArena,120);},0);
   addEventListener('beforeunload',()=>{cleanupRoom();try{renderer?.dispose();}catch(_){}});
 })();
