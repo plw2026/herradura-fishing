@@ -36,6 +36,7 @@
   let enginePromise = null, state = 'boot', paused = false, active = false, lastTime = 0, elapsed = 0, mode = 'ai', field = options.field === 'real' ? 'real' : 'cartoon', real = null;
   let colliders = [], hitMeshes = [], doors = [], particles = [], waypoints = [], waterSurfaces = [];
   let player = null, opponent = null, previewActor = null, match = null, me = options.me;
+  let waiting = false; const frozen = () => waiting || !!countdownStart;
   let countdownStart = 0, countdownLast = 4, cinematicStart = 0, firing = false, aiming = false, reloadEnd = 0, lastShot = -9;
   let yaw = 0, pitch = 0, recoil = 0, bob = 0, netClock = 0, keys = {}, joy = {x:0,y:0}, raycaster, tmpV, tmpV2, hadPointerLock = false;
   let fpsSample = 0, fpsFrames = 0, fpsStarted = performance.now(), lastRenderTime = 0, toastTimer = 0, hitRun = 0, hitRunAt = 0, hitFromTimer = 0;
@@ -357,8 +358,8 @@
   function switchWeapon(k) { if (!player || !weapons[k] || player.weapon === k || player.down) return; player.weapon = options.weapon = k; reloadEnd = 0; aiming = false; buildFirstPerson(); audio.play('ready'); drawBelt(); save(); }
   function buildBelt() { belt.innerHTML = weaponKeys.map(k => '<button data-belt="' + k + '" style="--c:' + weapons[k].css + '" aria-label="' + esc(pick(weapons[k].name)) + '"><img src="' + PIC(k) + '" alt=""></button>').join(''); }
   function drawBelt() { const k = player?.weapon || options.weapon; $$('button', belt).forEach(b => b.classList.toggle('on', b.dataset.belt === k)); $('.fire', touchEl).style.setProperty('--c', weapons[k]?.css || '#fff'); }
-  function reload() { if (!player || state !== 'game' || countdownStart || reloadEnd > elapsed || player.down) return; const w = weapons[player.weapon]; if (player.ammo[player.weapon] >= w.mag) return; reloadEnd = elapsed + w.reload; audio.play('charge', null, w.reload); }
-  const canFire = () => player && match && state === 'game' && !paused && !countdownStart && !match.over && !player.down && elapsed > player.freeAt && !(reloadEnd > elapsed);
+  function reload() { if (!player || state !== 'game' || frozen() || reloadEnd > elapsed || player.down) return; const w = weapons[player.weapon]; if (player.ammo[player.weapon] >= w.mag) return; reloadEnd = elapsed + w.reload; audio.play('charge', null, w.reload); }
+  const canFire = () => player && match && state === 'game' && !paused && !frozen() && !match.over && !player.down && elapsed > player.freeAt && !(reloadEnd > elapsed);
   function fireWeapon() {
     if (!canFire()) return; const type = player.weapon, w = weapons[type]; if (elapsed - lastShot < w.rate) return; if (player.ammo[type] <= 0) { reload(); return; }
     lastShot = elapsed; player.ammo[type]--; player.kick = Math.min(1.7, player.kick + (w.auto ? .4 : 1)); recoil = Math.min(.1, recoil + w.recoil); if (!w.auto || rand() < .3) vibrate(w.auto ? 8 : 22); audio.play('shot', null, type); if (player.ammo[type] <= 0) setTimeout(reload, w.rate * 1000);
@@ -409,7 +410,7 @@
   function call(n, k) { audio.say(k >= 4 ? tr(n + ', ' + k + ' in a row!', '¡' + n + ' ganó! ¡Racha de ' + k + '!') : k === 3 ? tr(n + ' is unstoppable!', '¡' + n + ' ganó! ¡Está imparable!') : k === 2 ? tr('Double KO, ' + n + '!', '¡' + n + ' ganó otra vez! ¡Doble KO!') : tr(n + ' wins!', '¡' + n + ' ganó!')); }
   function watchScore() { const a = match.mine.pts, b = match.foe.pts, l = a === b ? leader : a > b ? me : other(me); if (l !== leader) { if (leader && elapsed - leadAt > 14) { leadAt = elapsed; audio.say(tr(l + ' takes the lead!', '¡' + l + ' toma la delantera!'), false); } leader = l; } if (!match.called && !match.golden && match.time < 30 && match.time > 27) { match.called = true; audio.say(tr('Thirty seconds left!', '¡Quedan treinta segundos!'), false); } }
   function hurt(d, type) {
-    if (!match || match.over || player.down || countdownStart || state !== 'game') return; if (shieldOn()) { audio.play('ready'); sendNet('hp', {hp: Math.round(player.hp)}); return; }
+    if (!match || match.over || player.down || frozen() || state !== 'game') return; if (shieldOn()) { audio.play('ready'); sendNet('hp', {hp: Math.round(player.hp)}); return; }
     if (mode === 'ai') match.foe.pts += Math.round(Math.min(d, player.hp)); player.hp = Math.max(0, player.hp - d); player.hurtAt = elapsed; player.dipV -= .4; player.roll += (rand() - .5) * .08; if (type === 'ice') player.slow = elapsed + 1.6; if (type === 'dragon') player.burn = elapsed + .6; const h = E('hurt'); h.style.opacity = .95; clearTimeout(h._t); h._t = setTimeout(() => h.style.opacity = 0, 180); showHitFrom(); vibrate([30, 20, 30]); audio.play('hurt');
     const ko = player.hp <= 0; if (ko) goDown(); sendNet('hp', {hp: Math.round(player.hp), ko: ko ? 1 : 0});
   }
@@ -424,13 +425,14 @@
   /* ---------- match ---------- */
   let selfActor = null; const shown = [0, 0];
   function startMatch() { // both ways to play and both worlds
-    if (!renderer) { ensureEngine().then(ok => ok && startMatch()); return; } state = 'game'; paused = false; match = {time: MATCH, over: false, golden: false, mine: {pts: 0, ko: 0, streak: 0}, foe: {pts: 0, ko: 0}}; peerFinal = null; foeStreak = 0; leader = ''; for (const k in hc) delete hc[k]; shown[0] = shown[1] = 0; localLoaded = false; shots3 = []; items = []; hitRun = 0; clearTimeout(endTimer); rematchMine = rematchPeer = false; reloadEnd = 0; lastShot = -9; firing = aiming = false; countdownStart = 0; section.dataset.field = field; fighterRig = null; selfActor = null;
+    if (!renderer) { ensureEngine().then(ok => ok && startMatch()); return; } state = 'game'; paused = false; match = {time: MATCH, over: false, golden: false, mine: {pts: 0, ko: 0, streak: 0}, foe: {pts: 0, ko: 0}}; peerFinal = null; foeStreak = 0; leader = ''; for (const k in hc) delete hc[k]; shown[0] = shown[1] = 0; localLoaded = false; shots3 = []; items = []; hitRun = 0; clearTimeout(endTimer); rematchMine = rematchPeer = false; reloadEnd = 0; lastShot = -9; firing = aiming = false; countdownStart = 0; waiting = mode === 'duel'; clearInterval(readyTimer); section.dataset.field = field; fighterRig = null; selfActor = null;
     if (field === 'real') { baseScene(0x000000, 0x000000, 'studio'); scene.background = null; scene.fog = null; scene.environmentIntensity = .55; makeFx(world); real.begin({scene, camera, world, fx, sun}); } else { real?.stop(); buildArena(); }
     player = makePlayer(); opponent = makeOpponent(); world.add(opponent.group); buildFirstPerson(); if (field === 'real') real.setOpponent(opponent.group); else { const a = V3(START[me][0], 0, START[me][1]), b = V3(START[other(me)][0], 0, START[other(me)][1]); place(opponent, b, a); place(player, a, b); selfActor = createFighter(me, player.weapon); selfActor.visible = false; world.add(selfActor); }
     screen3('play'); setNet(''); const flat = field === 'cartoon'; show(E('radar'), flat); show(E('stick'), flat); show($('.jump', touchEl), flat); show($('.zoom', touchEl), flat); shout(''); for (const [id, n] of [['p1', me], ['p2', other(me)]]) { const e = E(id); e.className = 'em-side ' + (id === 'p2' ? 'r ' : '') + n; $('img', e).src = FACE(n); } drawBelt(); audio.music('battle'); lastTime = performance.now(); draw3D(); localLoaded = true;
-    if (mode === 'ai') countdown(); else { shout(tr('Ready!', '¡Listo!'), tr('Waiting for the other phone…', 'Esperando el otro teléfono…'), 0); if (!isHost) sendNet('loaded', {matchId}); else if (peerLoaded) countdown(true); }
+    if (mode === 'ai') countdown(); else { shout(tr('Ready!', '¡Listo!'), tr('Waiting for the other phone…', 'Esperando el otro teléfono…'), 0); if (!isHost) sendNet('loaded', {matchId}); else if (peerLoaded) countdown(true); const id = matchId; readyTimer = setInterval(() => { if (!waiting || state !== 'game' || id !== matchId) return clearInterval(readyTimer); if (!isHost) sendNet('loaded', {matchId}); }, 2500); }
   }
-  function countdown(tell = false) { shout(''); countdownStart = performance.now(); countdownLast = 4; if (tell) sendNet('go', {matchId}); }
+  let readyTimer = 0;
+  function countdown(tell = false) { waiting = false; clearInterval(readyTimer); shout(''); countdownStart = performance.now(); countdownLast = 4; if (tell) sendNet('go', {matchId}); }
   function endMatch() {
     if (!match || match.over || state !== 'game') return; if (match.mine.pts === match.foe.pts && !match.golden) { match.golden = true; match.time = 0; shout(tr('Golden point!', '¡Punto de oro!'), tr('The next KO wins', 'El próximo KO gana'), 2400); sendNet('golden', {}); return; }
     match.over = true; clearHeld(); document.exitPointerLock?.(); audio.stop(); shout(tr('Time!', '¡Tiempo!'), '', 1500); audio.play('go'); if (mode === 'duel') { sendNet('end', {}); endTimer = setTimeout(closeDuel, 3000); } else endTimer = setTimeout(() => finish({[me]: match.mine, [other(me)]: match.foe}), 1500);
@@ -467,7 +469,7 @@
   let aimAt = 0, aimOn = false;
   function onTarget(w) { if (elapsed - aimAt < .09) return aimOn; aimAt = elapsed; if (!opponent.group.visible || opponent.down) return aimOn = false; const o = camera.getWorldPosition(V3()), d = camera.getWorldDirection(V3()), to = chest().sub(o), l = to.length(); if (l > w.range || d.dot(to.divideScalar(l)) < Math.cos(.05 + .55 / Math.max(3, l))) return aimOn = false; const h = rayWorld(o, to, l + .5, true); return aimOn = !!h?.object.userData.fighter; }
   function lookScale() { let k = camera ? camera.fov / 69 : 1; if (touch && options.assist && aimOn) k *= .55; return k; }
-  function jump() { if (player && state === 'game' && !countdownStart && player.onGround && !player.down && !real?.on) { player.vel.y = 6.4; player.onGround = false; audio.play('jump'); } }
+  function jump() { if (player && state === 'game' && !frozen() && player.onGround && !player.down && !real?.on) { player.vel.y = 6.4; player.onGround = false; audio.play('jump'); } }
 
   /* ---------- computer player ---------- */
   function updateAI(dt) {
@@ -511,13 +513,13 @@
         if (state === 'lobby') refreshLobby(); else if (d.at === 'lobby' && state === 'game') { if (isHost && field === 'cartoon') hostStart(); else { openLobby('duel'); lobbyAt = performance.now(); announce(); } } break;
       case 'start': startAsked = true; lobbyTick(); break;
       case 'load': matchId = String(d.matchId); if (['cartoon', 'real'].includes(d.field)) field = d.field; if (NAMES.includes(d.host)) me = other(d.host); isHost = false; (renderer ? Promise.resolve(true) : ensureEngine()).then(ok => { if (!ok) return; if (field === 'real' && !myCam) { openLobby('duel'); announce(); return; } startMatch(); }); break;
-      case 'loaded': if (isHost && d.matchId === matchId) { peerLoaded = true; if (localLoaded && state === 'game' && !countdownStart && match.time === MATCH) countdown(true); } break;
-      case 'go': if (playing && !countdownStart && match.time === MATCH) countdown(); break;
+      case 'loaded': if (isHost && d.matchId === matchId) { peerLoaded = true; if (localLoaded && state === 'game') { if (waiting) countdown(true); else sendNet('go', {matchId}); } } break;
+      case 'go': if (playing && waiting) countdown(); break;
       case 'state': {
         if (!playing) return; if (weapons[d.w]) peerWeapon = d.w; setFighterGun(opponent.group, peerWeapon); if (Array.isArray(d.s)) { match.foe.pts = safeNumber(d.s[0], 0, 0, 1e6); match.foe.ko = safeNumber(d.s[1], 0, 0, 999); match.foe.best = safeNumber(d.s[2], 0, 0, 999); } if (!isHost && Number.isFinite(d.t) && !match.golden && match.time < MATCH && Math.abs(match.time - d.t) > .4) match.time = clamp(d.t, .05, MATCH);
         const st = opponent.group.userData.status; st.shield = d.f & 1 ? .5 : 0; if (d.f & 2) st.power = .5; if (d.f & 4) st.ice = Math.max(st.ice, .3); if (field !== 'cartoon' || !Array.isArray(d.p) || d.p.length !== 3 || !d.p.every(Number.isFinite)) return;
         const p = V3(clamp(d.p[0], -54, 54), clamp(d.p[1], 0, 8), clamp(d.p[2], -47, 47)), b = opponent.buf ||= [], last = b.at(-1), at = safeNumber(d.c, 0); if (last && at <= last.c) return; const q = {p, y: safeNumber(d.r?.[0], 0) % (Math.PI * 2) + Math.PI, x: safeNumber(d.r?.[1], 0, -1.45, 1.45), c: at, at: performance.now()}; if (last && p.distanceTo(last.p) > 5) { b.length = 0; opponent.pos.copy(p); } b.push(q); if (b.length > 12) b.shift(); break; }
-      case 'fire': if (playing && !countdownStart) remoteFire(d); break;
+      case 'fire': if (playing && !waiting) remoteFire(d); break;
       case 'hit': if (playing) hurt(safeNumber(d.d, 0, 0, 260), String(d.w)); break;
       case 'hp': if (!playing) return; opponent.hp = safeNumber(d.hp, opponent.hp, 0, 100); if (d.ko && !opponent.down) { opponent.down = true; opponent.group.userData.motion.down = true; iKO(); } if (d.up) { opponent.down = false; opponent.group.userData.motion.down = false; } break;
       case 'grab': if (playing && isHost && items[d.i]?.on) { setItem(d.i, false); sendNet('item', {i: d.i, on: 0, you: 1}); } break;
@@ -574,7 +576,7 @@
   function resumeGame() { pauseEl.hidden = true; if (connection !== 'lost' || mode === 'ai') paused = false; lastTime = performance.now(); if (!touch) requestLock(); }
   const updateLockHint = () => {};
   function requestLock(){if(!renderer||touch||state!=='game'||paused||document.pointerLockElement===renderer.domElement)return;try{const p=renderer.domElement.requestPointerLock?.();if(p?.catch)p.catch(()=>updateLockHint());}catch(_){updateLockHint();}updateLockHint();}
-  function leaveAll() { clearInterval(lobbyTimer); clearTimeout(lostTimer); clearTimeout(endTimer); if (link && mode === 'duel') link.stop(); remotePeer = null; connection = 'offline'; myCam = false; real?.stop(true); match = null; countdownStart = 0; }
+  function leaveAll() { clearInterval(lobbyTimer); clearTimeout(lostTimer); clearTimeout(endTimer); if (link && mode === 'duel') link.stop(); remotePeer = null; connection = 'offline'; myCam = false; real?.stop(true); match = null; countdownStart = 0; waiting = false; }
   function mainMenu() { document.exitPointerLock?.(); leaveAll(); mode = 'ai'; me = options.me; clearHeld(); paused = false; if (renderer) buildMenuWorld(); else { state = 'menu'; renderMenu(); screen3('menu'); setNet(''); } }
   function exitGame() { leaveAll(); clearHeld(); paused = false; document.exitPointerLock?.(); audio.hidden(); document.body.classList.remove('arena-open'); dispatchEvent(new CustomEvent('kike:arena', {detail: {active: false}})); if (window.KWShell) { KWShell.go('games'); return; } section.classList.remove('show'); }
 
@@ -627,7 +629,7 @@
     else if ((state === 'lobby' || state === 'preview') && previewActor) { if (!reduced && !(performance.now() - (previewActor.userData.held || -9e9) < 2500)) previewActor.rotation.y = lerpAngle(previewActor.rotation.y, Math.sin(t * .0006) * .5 + .1, 1 - Math.exp(-2 * dt)); animate(previewActor, elapsed); frameSide(t); }
     else if (state === 'end') updatePodium(dt, t);
     else if (state === 'game' && player && match && !paused) {
-      const live = !countdownStart && !match.over;
+      const live = !frozen() && !match.over;
       if (countdownStart) { const left = 3.35 - (t - countdownStart) / 1000, n = Math.ceil(left - .35), c = E('count'); if (n !== countdownLast) { countdownLast = n; c.hidden = false; c.textContent = n > 0 ? n : tr('GO!', '¡YA!'); c.classList.remove('p'); void c.offsetWidth; c.classList.add('p'); audio.play(n > 0 ? 'count' : 'go'); audio.say(n > 0 ? tr(['', 'One', 'Two', 'Three'][n], ['', '¡Uno!', '¡Dos!', '¡Tres!'][n]) : tr('Go!', '¡Ya!')); } if (left <= 0) { countdownStart = 0; c.hidden = true; if (!touch && !real?.on) requestLock(); } }
       if (live) { if (!match.golden) { match.time -= dt; if (match.time <= 0) { match.time = 0; if (mode === 'ai' || isHost) endMatch(); } } updateMe(dt); networkTick(dt); }
       if (real?.on) { if (live) trigger(); updateWeaponPose(dt); if (mode === 'ai' && opponent.down && elapsed > opponent.upAt) { opponent.down = false; opponent.hp = 100; opponent.group.userData.motion.down = false; } real.update(dt, elapsed); animate(opponent.group, elapsed); }
@@ -640,14 +642,14 @@
 
   // Opt-in diagnostics for automated checks. Never installed in normal play.
   if (new URLSearchParams(location.search).get('test') === 'arena') {
-    const r2 = v => +v.toFixed(2), snap = () => { let n = 0; scene?.traverse(() => n++); return {state, mode, field, me, paused, connection, isHost, peer: !!remotePeer, direct: !!link?.direct, fps: fpsSample, res: dynRes, quality: options.quality, countdown: !!countdownStart, match: match && {time: r2(match.time), over: match.over, golden: match.golden, mine: {...match.mine}, foe: {...match.foe}}, player: player && {pos: player.pos.toArray().map(r2), hp: Math.round(player.hp), down: player.down, w: player.weapon, ammo: player.ammo[player.weapon]}, opponent: opponent && {name: opponent.character, pos: opponent.pos.toArray().map(r2), hp: Math.round(opponent.hp), down: opponent.down, seen: opponent.seen, w: opponent.group.userData.parts.gun.userData.type}, sceneObjects: n, info: renderer && {...renderer.info.render, ...renderer.info.memory}, audio: audio.failures}; };
+    const r2 = v => +v.toFixed(2), snap = () => { let n = 0; scene?.traverse(() => n++); return {state, mode, field, me, paused, connection, isHost, peer: !!remotePeer, direct: !!link?.direct, fps: fpsSample, res: dynRes, quality: options.quality, countdown: !!countdownStart, waiting, match: match && {time: r2(match.time), over: match.over, golden: match.golden, mine: {...match.mine}, foe: {...match.foe}}, player: player && {pos: player.pos.toArray().map(r2), hp: Math.round(player.hp), down: player.down, w: player.weapon, ammo: player.ammo[player.weapon]}, opponent: opponent && {name: opponent.character, pos: opponent.pos.toArray().map(r2), hp: Math.round(opponent.hp), down: opponent.down, seen: opponent.seen, w: opponent.group.userData.parts.gun.userData.type}, sceneObjects: n, info: renderer && {...renderer.info.render, ...renderer.info.memory}, audio: audio.failures}; };
     window.__arenaTest = {snapshot: snap, options, dev: {freeze: () => renderer?.setAnimationLoop(null), PX: () => PX, fx: () => fx, real: () => real, link: () => link, opp: () => opponent, player: () => player, match: () => match, items: () => items, cam: (p, l, f = 55) => { camera.fov = f; camera.updateProjectionMatrix(); camera.position.set(...p); camera.lookAt(...l); if (fighterRig) fighterRig.visible = false; draw3D(); }, nav: () => waypoints.map(w => w.edges.length), lobby: m => openLobby(m), field: f => { field = f; refreshLobby(); }},
-      start: async (o = {}) => { active = true; if (!await ensureEngine()) throw new Error('engine'); mode = 'ai'; if (o.me) me = o.me; if (o.weapon) options.weapon = o.weapon; if (o.level) options.level = o.level; field = o.field || 'cartoon'; startMatch(); if (o.skip) { countdownStart = 0; E('count').hidden = true; } updateFrame(0, performance.now(), true); return snap(); },
+      start: async (o = {}) => { active = true; if (!await ensureEngine()) throw new Error('engine'); mode = 'ai'; if (o.me) me = o.me; if (o.weapon) options.weapon = o.weapon; if (o.level) options.level = o.level; field = o.field || 'cartoon'; startMatch(); if (o.skip) { countdownStart = 0; waiting = false; E('count').hidden = true; } updateFrame(0, performance.now(), true); return snap(); },
       step: (s = 1 / 60) => { const n = Math.max(1, Math.ceil(s * 60)), dt = s / n; let t = lastTime || performance.now(); for (let i = 0; i < n; i++) { t += dt * 1000; updateFrame(dt, t, true, false); } lastTime = t; draw3D(); return snap(); }, sim: s => { const n = Math.round(s * 60); let t = lastTime; for (let i = 0; i < n; i++) { t += 1000 / 60; updateFrame(1 / 60, t, true, false); } lastTime = t; },
       key: (c, v) => { keys[c] = !!v; }, joy: (x, y) => { joy.x = x; joy.y = y; }, fire: v => { firing = !!v; if (v) fireWeapon(); }, aim: v => { aiming = !!v; }, look: (y, p = 0) => { yaw = y; pitch = p; }, face: () => { const c = chest().sub(camera.position); yaw = Math.atan2(-c.x, -c.z); pitch = Math.atan2(c.y, Math.hypot(c.x, c.z)); },
       put: (x, z, ox, oz) => { player.pos.set(x, groundHeight(x, z), z); player.camY = player.pos.y; opponent.pos.set(ox, groundHeight(ox, oz), oz); opponent.path = []; opponent.net = null; }, weapon: k => switchWeapon(k), end: () => { match.time = .01; }, podium: (w, r) => podium(w, r)};
   }
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'arena.css?v=2'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'arena.css?v=3'; document.head.appendChild(css);
   const openArena = () => { if (location.hash === '#arena' && !section.classList.contains('show')) $('#mainNav [data-v="arena"]')?.click(); }; setTimeout(() => { openArena(); setTimeout(openArena, 120); }, 0);
   addEventListener('beforeunload', () => { try { renderer?.dispose(); } catch (_) {} });
 })();
