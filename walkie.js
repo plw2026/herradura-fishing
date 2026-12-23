@@ -187,7 +187,7 @@
     setStatus('Opening a secure audio connection…');
     try {
       await unlockAudio();
-      if (!trystero) trystero = await import('https://esm.run/trystero');
+      if (!trystero) trystero = await import('https://esm.run/trystero@0.27.0');
       await joinChannel();
       enable.hidden = true;
       ptt.disabled = false;
