@@ -19,7 +19,7 @@ function list(id,lines){
 }
 let token='',folder=null,files=new Map(),sent=new Map(),failed=new Map(),publishing=false,scanning=false,running=false,abortAfter=false,paired='',extra=new Set(),snapshot=null;
 let native=false,handling=false,previousFolder=null;
-let indexPublicTree=()=>{},canSearch=false,freeMiB=0,refreshMix=()=>{},mixRunning=false;
+let indexPublicTree=()=>{},canSearch=false,freeMiB=0,refreshMix=()=>{},mixRunning=false,turboWorkers=1;
 const linked=()=>!!token||native;
 const chosen=t=>(includeOriginal&&t.batch)||extra.has(t.id);
 let includeOriginal=false;
@@ -360,16 +360,29 @@ $('add').onclick=()=>{
  show('pairStatus',picked.length+' new video links. Skipped duplicates and non-video text.');
 };
 $('rights').onchange=paintJobs;
-async function macRequest(action,video){
+async function macRequestOnce(action,video){
  let res;
  try{res=await fetch('http://127.0.0.1:43188/mp3/v1',{method:'POST',mode:'cors',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(video?1600000:120000),headers:{'Content-Type':'application/json','X-My-Sounds':'1'},body:JSON.stringify({action,video,session:paired,approved:!!video})})}
  catch{throw Error('Open Kike World Music.command and allow local access, then reconnect.')}
- if(!res.ok){const err=Error((await res.json().catch(()=>({}))).error||'Mac connection failed.');err.status=res.status;throw err}
+ if(!res.ok){const data=await res.json().catch(()=>({}));const err=Error(data.error||'Mac connection failed.');err.status=res.status;err.retryAfter=+data.retryAfter||0;err.admission=data.admission===true;err.capacity=+data.capacity||0;throw err}
  if(action==='setup'||action==='library'||action==='resolve')return res.json();
- if(action==='connect'){const info=await res.json();canSearch=info.search===true;freeMiB=+info.freeMiB||0;return info.session}
+ if(action==='connect'){const info=await res.json();canSearch=info.search===true;freeMiB=+info.freeMiB||0;turboWorkers=info.turbo===true?Math.max(1,Math.min(10,+info.capacity||10)):1;return info.session}
  const audio=await res.blob();if(audio.type!=='audio/mpeg'||audio.size!==Number(res.headers.get('content-length')))throw Error('Interrupted audio transfer.');
  if(video){try{audio.trackName=clean(decodeURIComponent(res.headers.get('X-Herradura-Title')||''))}catch{}}
  await checkMp3(audio);return audio;
+}
+async function macRequest(action,video){
+ for(let attempt=0;;attempt++){
+  try{return await macRequestOnce(action,video)}
+  catch(e){
+   if(![429,503,504].includes(e.status)||attempt>=20)throw e;
+   if(e.capacity)turboWorkers=Math.max(1,Math.min(10,e.capacity));
+   const seconds=e.retryAfter||(e.status===429?30:Math.min(30,3+attempt*2));
+   if($('mixStatus'))show('mixStatus','Turbo adjusting automatically · retry '+(attempt+1)+' · '+Math.round(seconds)+'s');
+   await new Promise(ok=>setTimeout(ok,seconds*1000+Math.random()*1200));
+   if(abortAfter)throw Error('Paused. Resume here when ready.');
+  }
+ }
 }
 $('pair').onclick=async()=>{
  $('pair').disabled=true;show('pairStatus','Confirm the connection on your Mac…');
@@ -559,64 +572,65 @@ if(typeof KikeMix!=='undefined'&&typeof KikeWorld!=='undefined'&&$('mix2')){
  }
  function hold(row,reason){info[row.i]={key:row.key,review:reason};persist()}
  async function processMix(share){
-  if(running||handling||busyMix)return;
-  const message=(text,bad=false)=>show('mixStatus',text,bad);
-  if(!folder||!paired||!canSearch||share&&!linked()){
-   message(!canSearch||!paired?'Connect the updated Kike World Music.command for Mix 2.':!folder?'Choose Connect songs folder first.':'Connect publishing first or choose Save on Mac only.',true);return;
-  }
-  busyMix=true;handling=true;mixRunning=true;abortAfter=false;draw();
-  const work=async()=>{
-   restoreInfo();persist();await scan();indexLocal();
-   if(share&&!await startAutomatic())throw Error('Publishing is paused. Check the transfer queue below.');
-   running=true;paintJobs();
-   const used=new Map();
-   for(const row of entries){const id=recording(row);if(id)used.set(id,row.i)}
-   let broken=0;
-   for(const row of entries){
-    if(abortAfter)break;
-    if(share&&!publishing)throw Error('Publishing stopped. Reconnect and resume this queue.');
-    const status=state(row);
-    if(status==='live'||status==='review'||status==='saved'&&!share)continue;
-    current=row;
-    const progress=(row.i+1)+' / '+entries.length+' · '+row.name;
-    message('Matching · '+progress);draw();
-    let id=recording(row);
-    try{
-     if(!id){
-      const result=await macRequest('resolve',{title:row.title,artist:row.artist});
-      if(!result.id||!videoRE.test(result.id)){hold(row,'No unique artist-channel match.');continue}
-      id=result.id;
-      if(used.has(id)&&used.get(id)!==row.i){hold(row,'This video matches another entry.');continue}
-      info[row.i]={key:row.key,id};persist();
-     }
-     used.set(id,row.i);
-     if(abortAfter)break;
-     if(sent.has(id)||preview.has(id))continue;
-     if(files.has(id)&&norm(files.get(id).title)!==row.key){hold(row,'Existing file has another name. Check this version.');continue}
-     message('Saving · '+progress);
-     await saveRecording({id,name:row.name});
-     info[row.i]={key:row.key,id,saved:true};persist();
-     if(share){extra.add(id);failed.delete(id)}
-     broken=0;
-    }catch(e){
-     if(e.status===422){hold(row,'Unavailable or restricted. Choose a permitted file.');continue}
-     if([400,401,403,409,429,503,504,507].includes(e.status)||/Quota|NotAllowed|Security/.test(e.name)||/Open Kike World|storage|disk|space|write|folder/i.test(e.message))throw e;
-     if(++broken>=3)throw Error('Three transfers failed. Check the Mac and resume.');
-     hold(row,e.message);
-    }finally{
-     current=null;draw();
-     if(!abortAfter)await new Promise(ok=>setTimeout(ok,800));
-    }
-   }
-   await scan();
-   if(share&&!scanning)void watch();
-   message(abortAfter?'Paused. Resume here when ready.':share?'Matching finished. Keep this tab open for any pending uploads.':'Local queue checked. Review uncertain versions below.');
-  };
-  try{
-   if(navigator.locks)await navigator.locks.request('herradura-mp3',{ifAvailable:true},lock=>{if(!lock)throw Error('A queue is running in another Studio tab.');return work()});else await work();
-  }catch(e){message(e.message,true)}
-  finally{current=null;running=handling=busyMix=mixRunning=false;$('mixStatus').dataset.result='1';paintJobs()}
+ if(running||handling||busyMix)return;
+ const message=(text,bad=false)=>show('mixStatus',text,bad);
+ if(!folder||!paired||!canSearch||share&&!linked()){
+  message(!canSearch||!paired?'Connect the updated Kike World Music.command for Mix 2.':!folder?'Choose Connect songs folder first.':'Connect publishing first or choose Save on Mac only.',true);return;
  }
+ busyMix=true;handling=true;mixRunning=true;abortAfter=false;draw();
+ const work=async()=>{
+  restoreInfo();persist();await scan();indexLocal();
+  if(share&&!await startAutomatic())throw Error('Publishing is paused. Check the transfer queue below.');
+  running=true;paintJobs();
+  const used=new Map(),activeRows=new Set();
+  for(const row of entries){const id=recording(row);if(id)used.set(id,row.i)}
+  const todo=entries.filter(row=>{const status=state(row);return !(status==='live'||status==='review'||status==='saved'&&!share)});
+  let cursor=0,fatal=null;
+  const processRow=async row=>{
+   activeRows.add(row);current=row;
+   const progress=(row.i+1)+' / '+entries.length+' · '+row.name;
+   message((turboWorkers>1?'Turbo '+turboWorkers+' · ':'')+'Matching · '+progress);draw();
+   let id=recording(row);
+   try{
+    if(!id){
+     const result=await macRequest('resolve',{title:row.title,artist:row.artist});
+     if(!result.id||!videoRE.test(result.id)){hold(row,'No unique artist-channel match.');return}
+     id=result.id;
+     if(used.has(id)&&used.get(id)!==row.i){hold(row,'This video matches another entry.');return}
+     info[row.i]={key:row.key,id};persist();
+    }
+    used.set(id,row.i);
+    if(abortAfter)return;
+    if(sent.has(id)||preview.has(id))return;
+    if(files.has(id)&&norm(files.get(id).title)!==row.key){hold(row,'Existing file has another name. Check this version.');return}
+    message((turboWorkers>1?'Turbo '+turboWorkers+' · ':'')+'Saving · '+progress);
+    await saveRecording({id,name:row.name});
+    info[row.i]={key:row.key,id,saved:true};persist();
+    if(share){extra.add(id);failed.delete(id)}
+   }catch(e){
+    if(e.status===422){hold(row,'Unavailable or restricted. Choose a permitted file.');return}
+    throw e;
+   }finally{activeRows.delete(row);current=[...activeRows][0]||null;draw()}
+  };
+  const worker=async()=>{
+   while(!abortAfter&&!fatal){
+    const row=todo[cursor++];if(!row)return;
+    try{await processRow(row)}catch(e){if(!abortAfter&&!fatal)fatal=e;return}
+   }
+  };
+  const count=Math.max(1,Math.min(turboWorkers,todo.length));
+  message(turboWorkers>1?'Turbo started · '+count+' songs at a time. It will slow down automatically if needed.':'Starting the music queue.');
+  await Promise.all(Array.from({length:count},worker));
+  if(fatal)throw fatal;
+  await scan();
+  if(share&&!scanning)void watch();
+  message(abortAfter?'Paused. Resume here when ready.':share?'Matching finished. Keep this tab open for any pending uploads.':'Local queue checked. Review uncertain versions below.');
+ };
+ try{
+  if(navigator.locks)await navigator.locks.request('herradura-mp3',{ifAvailable:true},lock=>{if(!lock)throw Error('A queue is running in another Studio tab.');return work()});else await work();
+ }catch(e){message(e.message,true)}
+ finally{current=null;running=handling=busyMix=mixRunning=false;$('mixStatus').dataset.result='1';paintJobs()}
+}
  $('mixStart').onclick=()=>processMix(true);$('mixLocal').onclick=()=>processMix(false);
  indexPublicTree=indexTree;
  void previewPublic();
