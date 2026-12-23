@@ -76,7 +76,7 @@ export function createLink({ onStatus = () => {}, onPeer = () => {}, onLost = ()
     let w = null, pick = null;
     for (const [q, p] of seen) {
       if (now - p.at > 3500) { if (now - p.at > 15000) seen.delete(q); continue; } if (p.v !== PROTO || (p.b && p.b !== id) || avoid.get(p.d) > now || avoid.get(q) > now) continue;
-      if (desk + p.c === 1 && Math.min(now - t0, p.a + now - p.at) < 3500) continue; const x = weight(p); if (!w || x[0] < w[0] || (x[0] === w[0] && (Math.abs(x[1] - w[1]) > 400 ? x[1] < w[1] : [id, q].sort().join() < [id, pick].sort().join()))) { w = x; pick = q; }
+      if (desk + p.c === 1 && Math.min(now - t0, p.a + now - p.at) < 1200) continue; const x = weight(p); if (!w || x[0] < w[0] || (x[0] === w[0] && (Math.abs(x[1] - w[1]) > 400 ? x[1] < w[1] : [id, q].sort().join() < [id, pick].sort().join()))) { w = x; pick = q; }
     }
     if (pick !== target) { if (target && state === 'searching') pub(inbox(target), { k: 'no' }); target = pick; beatAt = 0; } return pick;
   }

@@ -101,3 +101,4 @@ body.arena-open #mini-player,body.arena-open .mini-player{display:none!important
 #v-arena .em-link{display:block;width:100%;min-height:44px;margin-top:8px;padding:6px 10px;border:0;background:none;box-shadow:none;color:#a9d8ff;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 @media(prefers-reduced-motion:reduce){#v-arena .em-big.pulse,.em-cam.s2 .pic>i{animation:none}}
 .em-busy p{margin:0;text-align:left}
+.em-card .em-tip.ok{background:rgba(86,227,154,.16);margin-bottom:12px}
