@@ -196,6 +196,7 @@ def load_pairing():
 PAIRING = load_pairing()
 AUTH = PAIRING['token']
 CONNECT = threading.Lock()
+LAST_CONFIRM_ATTEMPT = 0.0
 
 class AdaptiveTurbo:
     def __init__(self):
@@ -613,8 +614,6 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer(401, error='Reconnect to the Mac converter.')
         if action in ('resolve','convert') and body.get('approved') is not True:
             return self.answer(403, error='Confirm permission before converting.')
-        if action == 'setup' and BACKGROUND:
-            return self.answer(403, error='Open Kike World Music.command interactively to connect publishing.')
         if action in ('setup','library'):
             try:
                 return self.answer(200, **connect_publishing(action == 'setup'))
@@ -627,13 +626,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.answer(409, error='Another Mac connection is being confirmed.')
             try:
                 if not authorized:
-                    # A background process may make the first-ever pairing request once.
-                    # Later missing/old tokens require an interactive confirmation, never a prompt loop.
-                    if BACKGROUND and PAIRING['prompted']:
-                        return self.answer(403, error='Open Kike World Music.command interactively to confirm this browser again.')
-                    if BACKGROUND:
-                        PAIRING['prompted'] = True
-                        write_pairing(PAIRING)
+                    # A missing/old browser token needs explicit confirmation. In background
+                    # mode a 15-minute cooldown prevents automatic retries from creating dialogs.
+                    global LAST_CONFIRM_ATTEMPT
+                    now = time.monotonic()
+                    if BACKGROUND and now - LAST_CONFIRM_ATTEMPT < 900:
+                        return self.answer(409, error='Mac confirmation is cooling down. Resume shortly.',
+                                           retryAfter=max(1, int(900 - (now - LAST_CONFIRM_ATTEMPT))))
+                    LAST_CONFIRM_ATTEMPT = now
+                    PAIRING['prompted'] = True
+                    write_pairing(PAIRING)
                     if not confirm():
                         return self.answer(403, error='Connection canceled on your Mac.')
                     PAIRING['confirmed'] = True
