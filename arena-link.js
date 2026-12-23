@@ -38,7 +38,7 @@ export function createLink({ onStatus = () => {}, onPeer = () => {}, onLost = ()
   const api = { get id() { return id; }, peer: null, host: false, get state() { return state; }, get direct() { return !!sure && sure.readyState === 'open'; }, get online() { return brokers.some(b => b.up); }, rtt: 0, play, send, stop, poke };
   const set = (s, extra) => { state = s; onStatus(s, extra); };
   const inbox = p => root + 'p/' + p;
-  const raw = (to, m) => { m.f = id; const s = JSON.stringify(m), up = brokers.filter(b => b.up); if (!up.length) return; if (best?.up && api.peer && !['pair', 'ok', 'hb', 'sig'].includes(m.k)) best.pub(inbox(to), s); else up.forEach(b => b.pub(inbox(to), s)); };
+  const raw = (to, m) => { m.f = id; if (m.k === 'sig') m.n = sess + (++seq); const s = JSON.stringify(m), up = brokers.filter(b => b.up); if (!up.length) return; if (best?.up && api.peer && !['pair', 'ok', 'hb', 'sig'].includes(m.k)) best.pub(inbox(to), s); else up.forEach(b => b.pub(inbox(to), s)); };
 
   function play(key) {
     stop(true); root = 'kikeworld/a1/' + hash('kw:' + String(key || 'family').toUpperCase()) + '/'; set('searching');
@@ -79,7 +79,7 @@ export function createLink({ onStatus = () => {}, onPeer = () => {}, onLost = ()
     if (!mine) return;
     if (m.k === 'hb') { raw(api.peer, { k: 'he', t: m.t }); return; }
     if (m.k === 'he') { api.rtt = Math.round(lerp(api.rtt || Date.now() - m.t, Date.now() - m.t, .3)); return; }
-    if (m.k === 'sig') { signal(m).catch(() => {}); return; }
+    if (m.k === 'sig') { if (got.has(m.n)) return; got.add(m.n); signal(m).catch(() => {}); return; }
     if (m.k === 'ack') { pending.delete(m.n); return; }
     if (m.k === 'm') { if (m.r) ship({ k: 'ack', n: m.n }, true); if (got.has(m.n)) return; got.add(m.n); if (got.size > 900) got = new Set([...got].slice(-450)); onMessage(m.c, m.d); }
   }

@@ -513,7 +513,7 @@
   async function connectNow(key='family'){
     mode='multiplayer';connection='searching';roomCode=key==='family'?'':key;remotePeer=null;matchId='';localLoaded=peerLoaded=false;startAsked=false;peerCharacter='';state==='lobby'||(state='lobby');showMultiplayer();
     audio.unlock().catch(()=>{});
-    try{if(!link){const m=await import('./arena-link.js?v=1');link=m.createLink({onStatus:linkStatus,onPeer:linkUp,onLost:linkLost,onBack:linkBack,onMessage:(name,data)=>handleNet(name,data,{userId:remotePeer})});}}
+    try{if(!link){const m=await import('./arena-link.js?v=2');link=m.createLink({onStatus:linkStatus,onPeer:linkUp,onLost:linkLost,onBack:linkBack,onMessage:(name,data)=>handleNet(name,data,{userId:remotePeer})});}}
     catch(e){console.warn('Arena link',e);connection='offline';showMultiplayer();return;}
     link.play(key);ensureEngine().then(()=>{if(state==='lobby')buildLobbyScene(),showMultiplayer();});
   }

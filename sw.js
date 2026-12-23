@@ -1,9 +1,9 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const V = '41';
+const V = '42';
 const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
 // Names must match what index.html asks for, so the offline copy is always the newest one.
-const FILES = ['./', 'index.html', 'app.js?v=27', 'i18n.js?v=21', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png?v=kw1','icon-512.png?v=kw1','apple-touch-icon.png?v=kw1','kw-small.png','kw-jaguar.webp','kw.css?v=6','mix2.js?v=1','world.js?v=4','playlist.js?v=1', 'doll-game.js?v=2','camila-care.mjs','nursery-3d.mjs?v=1','luna-3d.mjs','vendor/RoundedBoxGeometry.js','shell.js?v=1','shell.css?v=1','art/luna.webp','art/arena.webp', 'enzo-mathias.js?v=8', 'arena-link.js?v=1','arena-premium.mjs?v=2','vendor/three.module.js','vendor/GLTFLoader.js','vendor/BufferGeometryUtils.js','vendor/SkeletonUtils.js','arena/fighter.glb','studio.css?v=8','studio.js?v=9','walkie.js?v=3', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
+const FILES = ['./', 'index.html', 'app.js?v=27', 'i18n.js?v=21', 'leaflet.js', 'leaflet.css', 'manifest.webmanifest', 'icon-192.png?v=kw1','icon-512.png?v=kw1','apple-touch-icon.png?v=kw1','kw-small.png','kw-jaguar.webp','kw.css?v=6','mix2.js?v=1','world.js?v=4','playlist.js?v=1', 'doll-game.js?v=2','camila-care.mjs','nursery-3d.mjs?v=1','luna-3d.mjs','vendor/RoundedBoxGeometry.js','shell.js?v=1','shell.css?v=1','art/luna.webp','art/arena.webp', 'enzo-mathias.js?v=9', 'arena-link.js?v=2','arena-premium.mjs?v=2','vendor/three.module.js','vendor/GLTFLoader.js','vendor/BufferGeometryUtils.js','vendor/SkeletonUtils.js','arena/fighter.glb','studio.css?v=8','studio.js?v=9','walkie.js?v=3', 'bm/4/4/7.jpeg', 'bm/5/8/15.jpeg', 'bm/6/16/30.jpeg', 'bm/6/17/30.jpeg', 'bm/7/33/60.jpeg', 'bm/7/34/60.jpeg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(FILES.map(f => fetch(new Request(f, { cache: 'reload' })).then(r => { if (r.ok) return c.put(f, r); if (!f.startsWith('bm/')) throw Error('Missing app file '+f); })))).then(() => self.skipWaiting()));
 });
