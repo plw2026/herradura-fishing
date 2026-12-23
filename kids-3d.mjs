@@ -1,4 +1,4 @@
-/* Six original cartoon kids. Sculpted in code (arena/kids/*.kid), moved by the motion-capture skeleton in arena/fighter.glb. No photos inside. */
+/* Original cartoon kids. Sculpted in code (arena/kids/*.kid), moved by the motion-capture skeleton in arena/fighter.glb. No photos inside. */
 import * as T from './vendor/three.module.js';
 import { clone as cloneSkinned } from './vendor/SkeletonUtils.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -26,6 +26,9 @@ const MAT = {
 export const KID = {
   Enzo: { size: .955, iris: '#4a2816', lid: 0xe8ab88, lidRest: .04, er: .232, ez: .7, lip: ['#c9705f', '#dc8a77'], glow: 0x22c4ff, bounce: 1.35, tempo: 1.25, sway: .8, chin: -.15, mouth: 'smile', hat: 1.13, colors: { top: 0x6b83a8, bot: 0x27303d, shoe: 0x2b62c9, hair: 0x6a4630, skin: 0xf1b892 } },
   Mathias: { size: 1.015, iris: '#33190f', lid: 0xb67e58, lidRest: .13, er: .216, ez: .715, lip: ['#a4564a', '#b96f60'], glow: 0xff7a3c, bounce: .75, tempo: .85, sway: 1.5, chin: -.09, mouth: 'smirk', hat: 1.27, colors: { top: 0xeed9b8, bot: 0x353a44, shoe: 0xf5f2ec, hair: 0xf3e2b4, skin: 0xc28a62 } },
+  Camila: { size: .8, iris: '#4a2a18', lid: 0xe9ab90, lidRest: .01, er: .25, ez: .69, lip: ['#cf6470', '#e98c94'], glow: 0x6ff0c0, bounce: 1.4, tempo: 1.35, sway: 1, chin: -.12, mouth: 'smile', hat: 1.14, lash: 1.9, colors: { top: 0x35a874, bot: 0xfff3dc, shoe: 0xffffff, hair: 0x5e3d28, skin: 0xf3bd98 } },
+  Amanda: { size: .95, iris: '#4a2c18', lid: 0xe2a382, lidRest: .05, er: .232, ez: .7, lip: ['#c95a68', '#e07f8a'], glow: 0xff5fb0, bounce: 1.25, tempo: 1.15, sway: 1.15, chin: -.12, mouth: 'smile', hat: 1.17, lash: 2.1, colors: { top: 0xff4f9e, bot: 0x4a6fb0, shoe: 0xffffff, hair: 0xc2935c, skin: 0xf0b48f } },
+  Snyder: { size: 1.01, iris: '#24120a', lid: 0xa86a42, lidRest: .1, er: .222, ez: .712, lip: ['#a85248', '#c26e62'], glow: 0x35e0ff, bounce: .95, tempo: 1, sway: 1.2, chin: -.1, mouth: 'smirk', hat: 1.2, colors: { top: 0x1fb6c9, bot: 0x22283a, shoe: 0xf6f7fa, hair: 0x33231a, skin: 0xb9774d } },
   Sofi: { size: .94, iris: '#5a3214', lid: 0xdf9f7c, lidRest: .02, er: .238, ez: .7, lip: ['#cf6470', '#e58490'], glow: 0xd07bff, bounce: 1.3, tempo: 1.2, sway: 1.1, chin: -.12, mouth: 'smile', hat: 1.15, lash: 2.1, colors: { top: 0xb06be0, bot: 0x3f63a8, shoe: 0xff6fb5, hair: 0x7a4a2c, skin: 0xe9ae88 } },
   Nico: { size: 1.02, iris: '#2a140c', lid: 0x7d4f34, lidRest: .08, er: .222, ez: .715, lip: ['#8a4438', '#a65c50'], glow: 0x4be07a, bounce: .9, tempo: .95, sway: 1.3, chin: -.1, mouth: 'smile', hat: 1.4, colors: { top: 0x35b56a, bot: 0x2b2f3a, shoe: 0xf4f4f0, hair: 0x3a2820, skin: 0x8a5a3c } },
   Kiara: { size: .965, iris: '#3a1c0e', lid: 0x96623f, lidRest: .04, er: .234, ez: .71, lip: ['#a84a50', '#c46a6c'], glow: 0xffd23c, bounce: 1.1, tempo: 1.1, sway: 1.35, chin: -.12, mouth: 'smirk', hat: 1.14, lash: 2.1, colors: { top: 0xffc22e, bot: 0x6a4fc4, shoe: 0xffffff, hair: 0x5a3826, skin: 0xa66f49 } },
@@ -55,7 +58,7 @@ const swirlTex = () => cvs(128, 128, (k, w) => { k.fillStyle = '#fffdf6'; k.begi
 
 let bank = null; const lin = new Float32Array(256); for (let i = 0; i < 256; i++) { const v = i / 255; lin[i] = v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }
 async function grabFile(name, lod) { const url = new URL('./arena/kids/' + name.toLowerCase() + (lod === 'lo' ? '-lo' : '') + '.kid?v=1', import.meta.url).href; let err; for (let i = 0; i < 3; i++) try { const r = await fetch(url); if (!r.ok) throw new Error('kid ' + r.status); return await r.arrayBuffer(); } catch (e) { err = e; await new Promise(r => setTimeout(r, 900)); } throw err; }
-/** Light versions of all six are always ready; the detailed one is fetched for close-ups. */
+/** Light versions of everybody are always ready; the detailed one is fetched for close-ups. */
 export async function loadKids(rigScene) { if (bank) return bank; const b = { models: {}, hipK: 1, rigScene, wait: {} }; (await Promise.all(CHARS.map(n => grabFile(n, 'lo')))).forEach((buf, i) => build(b, CHARS[i], 'lo', buf)); return bank = b; }
 export function loadDetail(name) { if (!bank || bank.models[name + 'hi']) return Promise.resolve(); return bank.wait[name] ||= grabFile(name, 'hi').then(buf => build(bank, name, 'hi', buf)).catch(e => { delete bank.wait[name]; console.warn('Detail', e); }); }
 export const hasDetail = name => !!bank?.models[name + 'hi'];

@@ -1,11 +1,11 @@
 /* Rooms for the arena: up to six phones find each other with one tap.
    - Everybody says "I'm here, and I hear these phones" about once a second. A phone only counts when both hear each other.
    - The phone that has been in the room the longest leads (those already playing go before newcomers). If it leaves, the next
-     one takes over by itself.
+     one takes over by itself; the same happens while it is locked or in another app.
    - A phone that leaves, locks or closes the game stops being counted.
    Starts over public message relays (4G, hotspots, any Wi-Fi) and opens direct connections between phones when both networks
    allow it. Only game data travels: nicknames, colours and moves. Never video, voice or location. */
-const PROTO = 4, MAX = 6;
+const PROTO = 5, MAX = 6;
 const BROKERS = window.KW_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const enc = s => new TextEncoder().encode(s), dec = b => new TextDecoder().decode(b);
@@ -69,7 +69,7 @@ export function createRoom({ onStatus = () => {}, onRoom = () => {}, onMessage =
   function setInfo(phase, match = '') { if (info.phase === phase && info.match === match) return; info = { phase, match, played: info.played || (phase === 'game' ? 1 : 0) }; if (state === 'on') { changedAt = now(); hi(); check(); } }
 
   function join(key) {
-    leave(true); const my = ++run; id = uid(10); sess = uid(4); t0 = lastTick = aloneAt = now(); j = t0; settled = false; root = 'kikeworld/a4/' + hash('kw:' + String(key || 'family').trim().toUpperCase()) + '/'; const old = [root.replace('/a4/', '/a3/') + 'l', root.replace('/a4/', '/a1/') + 'l']; state = 'on'; leader = id; sig = ''; hiAt = beatAt = 0; changedAt = t0; info = { phase: 'lobby', match: '', played: 0 }; status('on');
+    leave(true); const my = ++run; id = uid(10); sess = uid(4); t0 = lastTick = aloneAt = now(); j = t0; settled = false; root = 'kikeworld/a5/' + hash('kw:' + String(key || 'family').trim().toUpperCase()) + '/'; const old = ['a4', 'a3', 'a1'].map(q => root.replace('/a5/', '/' + q + '/') + 'l'); state = 'on'; leader = id; sig = ''; hiAt = beatAt = 0; changedAt = t0; info = { phase: 'lobby', match: '', played: 0 }; status('on');
     const mine = f => (...a) => { if (my === run) f(...a); };
     brokers = BROKERS.map(u => new Broker(u, [root + 'l', root + 'r', inbox(id), ...old], mine((topic, text, b) => { const m = JSON.parse(text); if (!m || typeof m !== 'object' || typeof m.f !== 'string') return; if (old.includes(topic)) { if (m.k === 'hi') status('on', { old: true }); return; } if (m.f === id) return; if (m.x && !m.x.includes(id)) return; handle(m, b); }), mine(() => { hiAt = 0; status('on'); })));
     timer = setInterval(mine(tick), 200); check(true);
@@ -88,7 +88,7 @@ export function createRoom({ onStatus = () => {}, onRoom = () => {}, onMessage =
   /** Works out who is in the room and who leads, and tells the game only when something changed. */
   function check(force) {
     const t = now(); for (const p of [...peers.values()]) { const ok = alive(p, t); if (ok && !p.linked) { p.linked = true; p.since = t; p.tryAt = t - 8700; p.tries = 0; changedAt = t; hiAt = 0; } else if (!ok && p.linked) { p.linked = false; shut(p); changedAt = t; } if (t - p.at > 20000 && !p.away) { shut(p); peers.delete(p.id); } }
-    const m = members(); leader = m[0].id; const inside = m.slice(0, MAX).some(x => x.me), s = JSON.stringify([leader, inside, m.map(x => [x.id, x.phase, x.match, x.away, x.card])]); if (s === sig && !force) return; sig = s; onRoom({ members: m.slice(0, MAX), leader, isLeader: leader === id, full: !inside });
+    const m = members(), gone = x => { const p = peers.get(x.id); return p?.away && t - (p.awayAt || t) > 2500; }; leader = (m.find(x => !gone(x)) || m[0]).id; const inside = m.slice(0, MAX).some(x => x.me), s = JSON.stringify([leader, inside, m.map(x => [x.id, x.phase, x.match, x.away, x.card])]); if (s === sig && !force) return; sig = s; onRoom({ members: m.slice(0, MAX), leader, isLeader: leader === id, full: !inside });
   }
 
   function handle(m, broker) {
@@ -101,7 +101,7 @@ export function createRoom({ onStatus = () => {}, onRoom = () => {}, onMessage =
         if (peers.size > 24) return; p = { id: m.f, at: 0, hears: 0, dAt: 0, grace: 0, linked: false, since: 0, tries: 0, tryAt: 0, epoch: 0, early: [], rtt: 0, was: false }; peers.set(m.f, p); changedAt = t; if (t - hiAt > 60) hi(); }
       p.dev = String(m.d || ''); p.j = +m.j || 0; p.name = String(m.n || '').slice(0, 12); p.card = m.c && typeof m.c === 'object' ? m.c : {}; p.phase = String(m.g || 'lobby'); p.match = String(m.m || ''); p.play = m.q ? 1 : 0; if (!settled && m.s && p.j >= j) j = p.j + 1; if (m.z) p.grace = Math.max(p.grace, t + Math.min(20000, +m.z)); if (Array.isArray(m.hr) && m.hr.includes(id)) p.hears = t;
     }
-    if (!p) return; p.at = t; if (broker) p.best = broker; else p.dAt = t; if ('w' in m) p.away = !!m.w;
+    if (!p) return; p.at = t; if (broker) p.best = broker; else p.dAt = t; if ('w' in m) { if (m.w && !p.away) p.awayAt = t; p.away = !!m.w; }
     switch (m.k) {
       case 'hi': check(); return;
       case 'b': p.t = m.t; if (m.h) p.hears = t; if (m.r) { const r = t - m.r; if (r >= 0 && r < 20000) p.rtt = Math.round(p.rtt ? p.rtt * .7 + r * .3 : r); } return;
@@ -137,7 +137,7 @@ export function createRoom({ onStatus = () => {}, onRoom = () => {}, onMessage =
   function poke(hard) { for (const b of brokers) if (hard || !b.up) b.reset(); hiAt = beatAt = 0; changedAt = now(); for (const p of peers.values()) p.tries = 0; }
   document.addEventListener('visibilitychange', () => {
     if (state !== 'on') return; if (document.hidden) { hiddenAt = now(); if (holding()) hi(); else pub(root + 'l', { k: 'gone' }); return; }
-    const slept = now() - hiddenAt; aloneAt = now(); if (!holding()) { for (const p of peers.values()) shut(p); peers.clear(); check(); } poke(slept > 2500);
+    const slept = now() - hiddenAt; aloneAt = now(); if (!holding()) { for (const p of peers.values()) shut(p); peers.clear(); check(); } else if (slept > 2500 && list().length) { j = now(); check(true); } poke(slept > 2500);
   });
   addEventListener('online', () => { if (state === 'on') poke(true); });
   addEventListener('pageshow', e => { if (e.persisted && state === 'on') poke(true); });
