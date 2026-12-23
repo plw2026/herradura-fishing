@@ -1639,10 +1639,10 @@ function libraryTools(){
  genres.onchange=()=>{genreChoice=genres.value;lineup=[];atSong=-1;renderSongs();musicView.scrollTop=0};
  const menu=newEl('details','musicMenu');
  menu.innerHTML='<summary id="moreMusic"></summary><div class="options"><label class="autoLabel"><input type="checkbox" id="autoMusic"><span id="autoName"></span></label><p id="autoHint"></p><div id="localTools"></div></div>';
- const studioLink=newEl('a','studioLink');studioLink.href='studio.html';studioLink.target='_blank';studioLink.rel='noopener';
+ const studioLink=newEl('a','studioLink');studioLink.href='#studio';studioLink.onclick=e=>{e.preventDefault();selectView('studio')};
  const bar=$('catalogBar'),add=$('addSongs').closest('label'),person=$('browse').querySelector('.people');
  bar.append(studioLink,menu);
- const batch=newEl('a','mixShortcut');batch.href='studio.html#mix2';batch.target='_blank';batch.rel='noopener';
+ const batch=newEl('a','mixShortcut');batch.href='#studio';batch.onclick=e=>{e.preventDefault();selectView('studio')};
  panel.append(batch);
  document.addEventListener('click',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;$('moreMusic').focus()}});
@@ -1760,13 +1760,14 @@ function selectView(v) {
 
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('show', s.id === 'v-' + v));
   updateMini();
-  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === (v === 'studio' ? 'music' : v)));
   if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 30);
   if (v === 'fish') renderFish();
   if (v === 'spots') renderSpots();
   if (v === 'water') {waterView.scrollTop=0;renderWater();waterUpdate();}
   if (v === 'setup') {setup.scrollTop=0;checkSaved();loadSongs();loadShared();}
   if (v === 'music') { musicView.scrollTop=0;renderSongs();loadSongs();loadShared();syncNewAudio(); }
+  if (v === 'studio') { $('v-studio').scrollTop=0; }
   try { history.replaceState(null, '', '#' + v); } catch (e) {}
 }
 
@@ -2511,13 +2512,15 @@ for (const e of ['online','offline']) addEventListener(e, () => {
 });
 /* ---------- start ---------- */
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => selectView(b.dataset.v));
+$('studioBack').onclick=()=>selectView('music');
+$('studioMusicLink').onclick=e=>{e.preventDefault();selectView('music')};
 mountDeck();KikeWorld.rain();miniControls();libraryTools();addProfileTools();storageControls();netPill(); paintLabels();loadSongs();setTimeout(syncNewAudio,1800);
 new MutationObserver(paintLabels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The map could not start.</p>'; }
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }
 renderSpots(); checkSaved();
 const landing=location.hash;
-const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(landing||'#music').slice(1); if (['map','water', 'fish', 'spots', 'music', 'setup', 'walkie'].includes(start)) selectView(start);
+const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(['#mix2','#linkedState'].includes(landing)?'studio':(landing||'#music').slice(1)); if (['map','water', 'fish', 'spots', 'music', 'studio', 'setup', 'walkie'].includes(start)) selectView(start);
 if(landing==='#storage'||landing==='#profiles'){
  const showTools=()=>{
   if(!$('lock').classList.contains('hide'))return;
