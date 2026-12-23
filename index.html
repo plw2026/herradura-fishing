@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=kw1">
 <link rel="icon" href="icon-192.png?v=kw1">
 <link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="studio.css?v=8">
 <style>
 :root{color-scheme:dark;--bg:#0a2540;--bg2:#0e3156;--line:#1d4a78;--ink:#f2f8ff;--mute:#a9c4de;--sky:#8fd3ff;--pink:#ff5c8a;--amber:#ffc34d;--green:#6fe3a5}
 *{box-sizing:border-box;min-width:0}
@@ -434,6 +435,84 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
     <p>To test, open Kike World on a second phone, tap Enable walkie audio on both devices, and select the same channel.</p>
   </details>
 </section>
+  <section class="view" id="v-studio" aria-labelledby="studioTitle">
+    <div class="studioToolbar"><button type="button" id="studioBack" class="studioBack">‹ Music</button><span>Music Studio</span></div>
+    <div id="studioMain">
+<section class="hero">
+<div><div class="label">KIKE WORLD &nbsp; / &nbsp; COSTA RICA</div><h1 id="studioTitle">Music Studio</h1>
+<p>Add music here. Finished songs appear automatically in Kike World on your phone.</p></div>
+<div id="session"><span id="lamp"></span><span id="signal">Mac folder disconnected</span></div>
+</section>
+<section class="card" id="mix2" aria-labelledby="mixTitle">
+ <div class="row"><h2 id="mixTitle">Bulk music queue <small>1,000 songs</small></h2><span class="free">Mac · Free</span></div>
+ <p id="mixSummary" role="status">Loading the download queue…</p>
+ <progress id="mixProgress" max="1000" value="0" aria-label="Mix 2 saved or published"></progress>
+ <div class="actions"><button class="primary" id="mixStart">Download &amp; Upload All</button><button id="mixLocal">Download to Mac only</button><button id="mixPause" hidden>Pause after this song</button></div>
+ <p class="status" id="mixStatus" role="status"></p>
+ <div id="mixConnect" class="actions"><button id="readyFolder">1. Choose songs folder</button><button id="readyMac">2. Connect Mac</button><a id="readyPublic" href="#linkedState">3. Publishing setup</a></div>
+ <p id="mixHelp">Songs are matched, downloaded and uploaded automatically. Leave this page and Kike World Music open. Anything that needs your review appears below. Use only music you have permission to share.</p>
+ <p id="mixSetup"><a href="Kike-World-Mac.zip?v=2" download>Download Mac launcher for Mix 2</a> · <a href="launcher.txt?v=4" target="_blank" rel="noopener">Review unsigned script</a></p>
+ <div class="mixFilters"><input id="mixSearch" type="search" placeholder="Find an artist or song" aria-label="Find an artist or song"><select id="mixGenre" aria-label="Mix 2 genre"><option value="">All genres</option></select><select id="mixFilter" aria-label="Download status"><option value="">All statuses</option><option value="waiting">Queued</option><option value="review">Needs review</option><option value="saved">On Mac</option><option value="live">Published</option></select></div>
+ <div class="row"><small id="mixPage"></small><div class="mixNav"><button id="mixBack" aria-label="Previous songs">‹</button><button id="mixNext" aria-label="Next songs">›</button></div></div>
+ <ol id="mixRows" aria-label="Mix 2 download queue"></ol>
+</section>
+<div class="grid">
+<div class="left"><section class="card" id="convert">
+<div class="row"><h2>Add music</h2><span class="free">Automatic</span></div>
+<p>Paste YouTube links, one per line. Then tap <b>Download &amp; Upload</b>.</p><ol class="easySteps" aria-label="Three easy steps"><li>Paste links</li><li>Download &amp; Upload</li><li>Play in Kike World</li></ol>
+<textarea id="links" rows="6" aria-label="YouTube links" placeholder="Paste YouTube links here — one per line"></textarea><p id="searchInfo" role="status" hidden></p>
+<div class="actions"><button class="primary bigAction" id="instant">Download &amp; Upload</button><button id="sendFiles">Upload MP3 files</button><input type="file" id="publicFiles" accept="audio/mpeg,.mp3" multiple hidden></div>
+<p class="notice">Only upload music you have permission to share. Finished songs appear automatically in Kike World while it is open on Wi-Fi.</p>
+<p id="autoReady" role="status"></p>
+<button id="resumePublic" hidden>Resume publishing my queue</button>
+<p id="pairStatus" role="status"></p>
+<details><summary>Save only on my Mac</summary>
+<p>Queue the links above for local conversion. They stay private unless you choose to publish them.</p><button id="add">Add to local queue</button>
+</details><div id="conversion" hidden>
+<p id="counts"></p><div id="privateJobs"><label class="check"><input type="checkbox" id="rights"><span>I have permission to download these videos as MP3s.</span></label>
+<label class="check"><input type="checkbox" id="shareNew"><span>Include these links in the public transfer queue. I have permission to share them.</span></label>
+<div class="actions"><button id="run" class="primary">Convert remaining</button></div></div><div class="actions"><button id="halt" hidden>Pause conversion</button><button id="again" hidden>Requeue failed songs</button></div>
+<p id="job" role="status"></p><ul id="jobs"></ul></div>
+</section>
+</div><div class="right"><section class="card"><div class="row"><h2>Mac connection</h2><span class="number">01</span></div><p id="setupHint">Open the updated <b>Kike World Music.command</b> on your Mac, then connect. Leave it open while converting or publishing through Keychain.</p>
+<button id="pair">Connect Mac converter</button><details><summary>One-time Mac setup</summary><p>Unzip the launcher, review the unsigned script and run only if you trust it. It uses Homebrew audio tools, stays on this Mac and works only while its window is open. Allow the connection when prompted.</p><a href="Kike-World-Mac.zip?v=2" download>Download Mac launcher</a> · <a href="launcher.txt?v=4" target="_blank" rel="noopener">Review script</a></details>
+</section><section class="card">
+<div class="row"><h2>Your MP3 folder</h2><span class="number">02</span></div>
+<p id="folderDesc">Choose <b>My-Sounds-Bridge → songs</b> in Chrome on your Mac. Keep this tab open during transfers.</p>
+<button id="folder" class="primary">Connect songs folder</button>
+<div role="status" id="folderStatus"></div>
+</section>
+<section class="card">
+<div class="row"><h2><span id="linkedState">Publishing setup</span></h2><span class="number">03</span></div>
+<p>Set this up once for future uploads. Store a dedicated, repository-only token in Mac Keychain. Renew it when it expires.</p>
+<button id="setupMac" disabled>Set up on Mac</button>
+<details id="temporary"><summary>Use a temporary connection instead</summary><label for="key">For this tab only</label>
+<div id="keyLine"><input type="password" placeholder="Paste a fine-grained token" autocomplete="off" spellcheck="false" id="key"><button id="authorize">Connect</button></div>
+</details><p id="keyNote" role="status">Connect your Mac before setting up Keychain.</p>
+<div id="locked" hidden><button id="forget">Disconnect GitHub</button></div>
+<details><summary>How to connect GitHub</summary><p>Create a new fine-grained token with an expiration date for <b>plw2026/herradura-fishing</b> only. Select <b>Contents → Read and write</b> with the required metadata permission. Use Set up on Mac for automatic uploads. Enter the token in the Mac prompt. To stop access, revoke it in GitHub.</p><a href="https://github.com/settings/personal-access-tokens/new?name=Kike%20World%20music%20publisher&amp;target_name=plw2026&amp;expires_in=30&amp;contents=write" target="_blank" rel="noopener noreferrer">GitHub token settings ↗</a></details>
+</section>
+</div>
+</div><div class="bottom"><section class="card active">
+<div class="row"><h2>Upload progress</h2><span class="number">Live</span></div>
+<div class="stats"><div><strong id="available">—</strong>On this Mac</div><div><strong id="uploaded">—</strong>Published</div><div><strong id="waiting">—</strong>To publish</div></div>
+<progress id="progress" max="1" value="0" aria-label="Upload progress"></progress>
+<p id="status" role="status">Connect your folder to find new tracks.</p>
+<button id="stop" hidden>Pause after current song</button>
+<details id="shareOptions"><summary>Import the original My Sounds batch</summary>
+<label class="check"><input type="checkbox" id="consent"><span>I have permission to publicly share this batch. Publish matching MP3s as they finish.</span></label>
+<button id="start" class="primary" disabled>Start publishing</button>
+<p id="scope">Matches the 300 new songs and 7 original retries by title or video ID. Other files stay private.</p></details>
+<details id="preview"><summary>Review matching MP3s</summary><ul id="matches"></ul></details>
+<details id="failed" hidden><summary>Needs attention</summary><ul id="errors"></ul><button id="retry">Retry failed uploads</button></details>
+</section>
+
+</div>
+<footer>Open <a href="#music" id="studioMusicLink">Kike World → Music</a> on your phone over Wi-Fi. New songs download automatically when automatic music saving is on.</footer>
+
+    </div>
+  </section>
+
 </main>
 
 <nav role="tablist">
@@ -471,8 +550,10 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 <script src="leaflet.js"></script>
 <script src="mix2.js?v=1"></script>
 <script src="world.js?v=4"></script>
-<script src="app.js?v=25"></script>
+<script src="playlist.js?v=1"></script>
+<script src="app.js?v=26"></script>
 <script src="i18n.js?v=20"></script>
+<script src="studio.js?v=7"></script>
 <script src="walkie.js?v=2"></script>
 </body>
 </html>
