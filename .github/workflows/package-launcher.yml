@@ -1,0 +1,45 @@
+name: Package Mac launcher
+on:
+  push:
+    branches: [gh-pages]
+    paths:
+      - launcher.txt
+      - .github/workflows/package-launcher.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Validate launcher and Studio
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path('launcher.txt').read_text()
+          marker = "<<'MY_SOUNDS_PYTHON'"
+          start = text.index('\n', text.index(marker)) + 1
+          end = text.rindex('\nMY_SOUNDS_PYTHON')
+          compile(text[start:end], 'Kike World Music.command', 'exec')
+          print('Launcher Python syntax is valid.')
+          PY
+          node --check studio.js
+      - name: Build downloadable archives
+        run: |
+          rm -rf package
+          mkdir package
+          cp launcher.txt "package/Kike World Music.command"
+          chmod +x "package/Kike World Music.command"
+          (cd package && zip -q ../Kike-World-Mac.zip "Kike World Music.command")
+          cp Kike-World-Mac.zip Herradura-Music-Mac.zip
+      - name: Publish archives
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Kike-World-Mac.zip Herradura-Music-Mac.zip
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Package the adaptive Turbo Mac launcher"
+          git push origin HEAD:gh-pages
