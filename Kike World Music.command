@@ -24,6 +24,10 @@ fi
 if ! command -v brew >/dev/null; then
   echo "Kike World Music uses Homebrew to install its free audio tools."
   echo "On brew.sh, use the official .pkg installer. When it finishes, reopen Kike World Music.command."
+  if (( background )); then
+    echo 'Background setup is waiting for Homebrew. No dialog will be shown; LaunchAgent will retry.'
+    exit 1
+  fi
   if /usr/bin/osascript -e 'display dialog "Homebrew is needed once. Get the official .pkg installer from brew.sh, install it, then reopen Kike World Music.command." buttons {"Cancel","Open brew.sh"} default button "Open brew.sh" cancel button "Cancel" with title "Kike World Music"' >/dev/null; then
     /usr/bin/open 'https://brew.sh/'
   fi
@@ -38,6 +42,10 @@ packages=()
 [[ -x "$brewdir/bin/python3" ]] || packages+=(python)
 if (( $#packages )); then
   echo "Missing Homebrew tools — $packages"
+  if (( background )); then
+    echo 'Background setup is waiting for the audio tools. No dialog will be shown; LaunchAgent will retry.'
+    exit 1
+  fi
   if ! /usr/bin/osascript -e 'display dialog "Install the missing audio tools with Homebrew? Kike World Music uses yt-dlp, FFmpeg, Deno and Python. This can take a few minutes and requires internet access." buttons {"Cancel","Install"} default button "Install" cancel button "Cancel" with title "Kike World Music"' >/dev/null; then
     exit 0
   fi
@@ -126,7 +134,7 @@ if (( background )); then
   export KIKE_WORLD_BACKGROUND=1
   printf 'Kike World Music background process starting; LaunchAgent will restart ordinary failures.\n'
 else
-  printf 'Kike World Music is running in this window. Background prompts and Chrome reopening are disabled in agent mode.\n'
+  printf 'Kike World Music is running in this window. Agent mode never reopens Chrome and rate-limits pairing prompts.\n'
 fi
 exec "$brewdir/bin/python3" -I -u - <<'MY_SOUNDS_PYTHON'
 """Local companion for Kike World Music. Converts locally, optionally publishes selected MP3s to the configured public GitHub library."""
@@ -196,7 +204,7 @@ def load_pairing():
 PAIRING = load_pairing()
 AUTH = PAIRING['token']
 CONNECT = threading.Lock()
-LAST_CONFIRM_ATTEMPT = 0.0
+LAST_CONFIRM_ATTEMPT = -1e9
 
 class AdaptiveTurbo:
     def __init__(self):
@@ -701,7 +709,7 @@ def main():
         print('Chrome Studio owns the song queue and File System Access folder. The companion cannot download with Studio closed.', flush=True)
         print('Sleep and network interruptions can resume when Chrome Studio reconnects. No macOS or Chrome permission is bypassed.', flush=True)
         if BACKGROUND:
-            print('Background mode is ready. LaunchAgent keeps this server alive; it will not reopen Chrome or repeat pairing prompts.', flush=True)
+            print('Background mode is ready. LaunchAgent keeps this server alive; Chrome is not reopened and pairing prompts are cooldown-limited.', flush=True)
         else:
             print('In Kike World Music Studio click Connect Mac converter. Press Control-C here to quit.', flush=True)
             print(ORIGIN + '/herradura-fishing/studio.html#mix2', flush=True)
