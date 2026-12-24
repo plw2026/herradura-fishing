@@ -1,1 +1,109 @@
-[]
+[
+  {
+    "id": "cinecalidad",
+    "name": "Cinecalidad",
+    "domain": "cinecalidad.my",
+    "searchUrl": "https://www.cinecalidad.my/?s={query}",
+    "audioTags": [
+      "latino",
+      "english"
+    ],
+    "note": "Espejo no oficial",
+    "tier": "unofficial"
+  },
+  {
+    "id": "repelisplus",
+    "name": "RePelisPlus",
+    "domain": "repelisplus.lat",
+    "searchUrl": "https://repelisplus.lat/?s={query}",
+    "audioTags": [
+      "latino",
+      "castellano"
+    ],
+    "note": "Espejo no oficial",
+    "tier": "unofficial"
+  },
+  {
+    "id": "repelis-hd",
+    "name": "RepelisHD",
+    "domain": "repelis-hd.online",
+    "searchUrl": "https://repelis-hd.online/buscar?q={query}",
+    "audioTags": [
+      "latino",
+      "castellano"
+    ],
+    "note": "Espejo no oficial",
+    "tier": "unofficial"
+  },
+  {
+    "id": "gnula",
+    "name": "Gnula",
+    "domain": "gnulahd.nu",
+    "searchUrl": "https://gnulahd.nu/?s={query}",
+    "audioTags": [
+      "latino"
+    ],
+    "note": "Espejo no oficial",
+    "tier": "unofficial"
+  },
+  {
+    "id": "cinemitas",
+    "name": "Cinemitas",
+    "domain": "cinemitas.org",
+    "searchUrl": "https://www.cinemitas.org/?s={query}",
+    "audioTags": [
+      "latino",
+      "castellano",
+      "subtitulado"
+    ],
+    "note": "Espejo no oficial",
+    "tier": "unofficial"
+  },
+  {
+    "id": "cuevana3",
+    "name": "Cuevana3",
+    "domain": "cuevana.gs",
+    "searchUrl": "https://cuevana.gs/?s={query}",
+    "audioTags": [
+      "latino",
+      "castellano",
+      "subtitulado",
+      "english"
+    ],
+    "note": "Espejo no oficial",
+    "tier": "unofficial"
+  },
+  {
+    "id": "pelispedia",
+    "name": "PelisPedia",
+    "domain": "pelispedia.mov",
+    "searchUrl": "https://pelispedia.mov/search?s={query}",
+    "audioTags": [
+      "latino"
+    ],
+    "note": "Espejo no oficial",
+    "tier": "unofficial"
+  },
+  {
+    "id": "compucalitv",
+    "name": "CompucaliTV",
+    "domain": "compucalitv.lol",
+    "searchUrl": "https://compucalitv.lol/?s={query}",
+    "audioTags": [
+      "latino"
+    ],
+    "note": "Espejo no oficial",
+    "tier": "unofficial"
+  },
+  {
+    "id": "pelisgratishd",
+    "name": "PelisGratisHD",
+    "domain": "pelisgratishd.cv",
+    "searchUrl": "https://pelisgratishd.cv/?s={query}",
+    "audioTags": [
+      "latino"
+    ],
+    "note": "Espejo no oficial",
+    "tier": "unofficial"
+  }
+]
