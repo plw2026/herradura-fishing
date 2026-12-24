@@ -31,6 +31,23 @@
     { id: 'phantom', t: ['The Phantom of the Opera', 'El fantasma de la ópera'], y: 1925, m: 107, mb: 1094, talk: 1, age: 12, in: ['scary'], h: 14, art: 'Phantom_of_the_opera_1925_poster.jpg', src: ['ThePhantomOfTheOpera_201612/The Phantom of the Opera.mp4'], d: ['Under the opera house of Paris lives a man with a mask.', 'Debajo de la ópera de París vive un hombre con una máscara.'] }
   ];
   const by = Object.fromEntries(F.map(f => [f.id, f]));
+  const NEW_YEAR = new Date().getFullYear();
+  const NEW = [
+    { id: 'n-spider', ext: 1, y: 2026, m: 145, h: 350, t: ['Spider-Man: Brand New Day', 'Spider-Man: Brand New Day'], poster: 'fBFjaDWfNslvrs6bJjknmG27wOS.jpg', backdrop: 'subj7knTn4DeS6KS7qI66EQKe9i.jpg', d: ['Spider-Man starts a new chapter in a world that has moved on.', 'Spider-Man empieza una nueva etapa en un mundo que siguió adelante.'] },
+    { id: 'n-doomsday', ext: 1, y: 2026, m: 165, h: 18, t: ['Avengers: Doomsday', 'Vengadores: Doomsday'], poster: '7bQczUMnjz8iwxNP9YrmLkfI8od.jpg', backdrop: 'tXNt66khUBZcusc22INKCeGRr4l.jpg', d: ['The Avengers face a threat bigger than anything before.', 'Los Vengadores se enfrentan a una amenaza como ninguna otra.'] },
+    { id: 'n-dune3', ext: 1, y: 2026, m: 150, h: 32, t: ['Dune: Part Three', 'Dune: Parte tres'], poster: 'uj4EuGmFNAc4CHBVEtRZ04MXzka.jpg', backdrop: 'Ab0xvjvnZIbqKUItfX08jf1qH17.jpg', d: ['The story of Paul Atreides continues on Arrakis.', 'La historia de Paul Atreides continúa en Arrakis.'] },
+    { id: 'n-odisea', ext: 1, y: 2026, m: 173, h: 28, t: ['The Odyssey', 'La Odisea'], poster: '9aeb5U0saB7Tuu0QITaoENZBxFF.jpg', backdrop: 'bulFtfy3oBQtCnAMSi7g6DSSds3.jpg', d: ['After the fall of Troy, Odysseus sets out on a long journey home.', 'Tras la caída de Troya, Odiseo emprende un largo viaje de regreso a casa.'] },
+    { id: 'n-hail', ext: 1, y: 2026, m: 156, h: 195, t: ['Project Hail Mary', 'Proyecto Salvación'], poster: 'cWpvRQcppLnXD0Kno4OZUzkA05R.jpg', backdrop: '8Tfys3mDZVp4tNoH2ktm06a0Tau.jpg', d: ['A science teacher wakes aboard a spaceship with a mission to save Earth.', 'Un profesor de ciencias despierta en una nave espacial con una misión para salvar la Tierra.'] },
+    { id: 'n-mario', ext: 1, y: 2026, m: 98, h: 220, t: ['The Super Mario Galaxy Movie', 'Super Mario Galaxy la película'], poster: '79EVB4qhyfrdlMgT8GIRAikdzsQ.jpg', backdrop: 'kxQiIJ4gVcD3K6o14MJ72p5yRcE.jpg', d: ['Mario and friends head into the galaxy for a new adventure.', 'Mario y sus amigos se lanzan a la galaxia en una nueva aventura.'] },
+    { id: 'n-toystory5', ext: 1, y: 2026, m: 102, h: 20, t: ['Toy Story 5', 'Toy Story 5'], poster: 'zkQmhKTszD48vEcjIfwAlqLnGSr.jpg', backdrop: 'qjTqY5coNiz6sVtPng40IzltsoN.jpg', d: ['Woody, Buzz and the gang return for a brand-new adventure.', 'Woody, Buzz y toda la pandilla vuelven en una nueva aventura.'] },
+    { id: 'n-resident', ext: 1, y: 2026, m: 94, h: 150, t: ['Resident Evil', 'Resident Evil'], poster: 'ntmaNFJ7O60n45E1E6HZlXeSV5e.jpg', backdrop: '3icyRAqgakNcQn6aDVz9libFmBA.jpg', d: ['A fresh take on survival horror in Raccoon City.', 'Una nueva versión de terror y supervivencia en Raccoon City.'] },
+    { id: 'n-clayface', ext: 1, y: 2026, m: 109, h: 30, t: ['Clayface', 'Clayface'], poster: 'avCm6vJzdIz9SCIZJ2CuBupGWDQ.jpg', backdrop: 'VnT9D7NogVWrmN2UuT30exIYPh.jpg', d: ['A darker story of a performer whose body begins to change.', 'La historia oscura de un actor cuyo cuerpo empieza a transformarse.'] },
+    { id: 'n-raygunn', ext: 1, y: 2026, m: 120, h: 265, t: ['Ray Gunn', 'Ray Gunn'], poster: 'beGZqhL2Eb3lmAMLBGOmXPRuUnc.jpg', backdrop: 'un5fEbM3dDqe4V5i0z7VjKX6kmA.jpg', d: ['An animated sci-fi noir directed by Brad Bird.', 'Animación de ciencia ficción y noir dirigida por Brad Bird.'] }
+  ];
+  const byNew = Object.fromEntries(NEW.map(f => [f.id, f]));
+  const TMDB_IMG = 'https://image.tmdb.org/t/p/';
+  const picNew = (f, wide) => '<img src="' + TMDB_IMG + (wide ? 'w1280/' + f.backdrop : 'w500/' + f.poster) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+  const posterNew = f => '<button class="mvC mvNew" data-new="' + f.id + '"><span class="mvA" style="--h:' + f.h + '"><b>' + esc(pick(f.t)) + '</b><i>' + f.y + '</i>' + picNew(f, false) + '<em class="mvY">' + f.y + '</em></span><strong>' + esc(pick(f.t)) + '</strong><small>' + t('New release', 'Estreno') + ' · ' + f.y + '</small></button>';
   const now = new Date(), xmas = now.getMonth() === 11 || now.getMonth() === 0 && now.getDate() < 7;
   const ROWS = [...(xmas ? [['xmas', ['For Christmas', 'Para Navidad']]] : []), ['kids', ['For the kids', 'Para los niños']], ['fun', ['Adventure and fantasy', 'Aventura y fantasía']], ['laugh', ['Classic comedies', 'Comedias clásicas']], ...(xmas ? [] : [['xmas', ['Christmas', 'Navidad']]]), ['scary', ['A little scary', 'De miedo']]];
   const TALK = [['No words', 'Sin palabras'], ['Silent, signs in English', 'Muda, letreros en inglés'], ['In English', 'En inglés']];
@@ -49,9 +66,9 @@
   const inCR = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'America/Costa_Rica'; } catch (_) { return true; } };
   let term = '';
   function paint() {
-    const star = [by.llamigos, by.dillama, by.llamadrama][Math.floor(Date.now() / 864e5) % 3], going = Object.entries(seen).filter(([k, s]) => by[k] && s.t > 20).sort((a, b) => b[1].at - a[1].at).map(([k]) => by[k]).slice(0, 8);
+    const star = NEW[0], going = Object.entries(seen).filter(([k, s]) => by[k] && s.t > 20).sort((a, b) => b[1].at - a[1].at).map(([k]) => by[k]).slice(0, 8);
     view.innerHTML = '<div class="kwWrap mvW"><div class="kwHi"><p>' + t('Free films from the archive, plus other sites to check', 'Películas gratis del archivo, y otros sitios para buscar') + '</p><h2>' + t('Movies', 'Películas') + '</h2></div><div id="mvOn"></div>'
-      + '<button class="mvHero" data-film="' + star.id + '">' + pic(star) + '<span><b>' + esc(pick(star.t)) + '</b><small>' + esc(pick(star.d)) + '</small><i>' + ic('play') + t('Watch', 'Ver') + '</i></span></button>'
+      + '<button class="mvHero" data-new="' + star.id + '">' + picNew(star, true) + '<span><b>' + esc(pick(star.t)) + '</b><small>' + esc(pick(star.d)) + '</small><i>' + ic('play') + t('Preview & where to watch', 'Vista previa y dónde verla') + '</i></span></button>' + '<div class="kwHead kwOut mvNewHead"><h3>' + t('New in ' + NEW_YEAR, 'Nuevas de ' + NEW_YEAR) + '</h3></div><div class="mvR mvNewRow">' + NEW.filter(f => f.y === NEW_YEAR).map(posterNew).join('') + '</div>'
       + row(t('Keep watching', 'Seguir viendo'), going) + ROWS.map(([k, n]) => row(pick(n), F.filter(f => f.in.includes(k)))).join('')
       + '<div class="kwHead kwOut"><h3>' + t('Looking for another movie?', '¿Buscas otra película?') + '</h3></div><form class="mvS" role="search"><p>' + t('Type its name and see which official service has it in your country.', 'Escribe el nombre y mira en qué servicio oficial está en tu país.') + '</p><label>' + ic('look') + '<input type="search" name="q" enterkeyhint="search" autocomplete="off" maxlength="80" placeholder="' + t('Name of the movie', 'Nombre de la película') + '" aria-label="' + t('Name of the movie', 'Nombre de la película') + '" value="' + esc(term) + '"></label><div class="mvG"><button class="mvB gold" data-find="where">' + t('Where is it?', '¿Dónde está?') + '</button><button class="mvB" data-find="tubi">' + t('Search free on Tubi', 'Buscar gratis en Tubi') + '</button></div><div class="mvF"></div></form><div class="mvL">' + SITES.map(s => '<a href="' + s[1] + '" target="_blank" rel="noopener"><b>' + s[0] + '</b><small>' + pick(s[2]) + '</small>' + ic('out') + '</a>').join('') + '</div><p class="mvN">' + t('Those services open in their own app or page. From there you can also send the movie to the TV.', 'Esos servicios se abren en su propia app o página. Desde ahí también puedes mandar la película a la TV.') + '</p></div>';
     paintOn();
@@ -61,13 +78,13 @@
   view.addEventListener('input', e => { if (e.target.name !== 'q') return; term = e.target.value; const q = plain(term.trim()), hit = q.length > 1 ? F.filter(f => plain(f.t.join(' ')).includes(q)).slice(0, 6) : []; view.querySelector('.mvF').innerHTML = hit.length ? '<p>' + t('Here in the app', 'Aquí en la app') + '</p><div class="mvR">' + hit.map(poster).join('') + '</div>' : ''; });
   // a poster whose picture does not arrive keeps its own drawn cover
   for (const n of ['error', 'load']) document.addEventListener(n, e => { const i = e.target; if (i.tagName === 'IMG' && i.closest?.('.mvA,.mvHero')) i.classList.add(n === 'load' ? 'in' : 'no'); }, true);
-  document.addEventListener('click', e => { const b = e.target.closest?.('[data-film]'); if (b && by[b.dataset.film]) play(by[b.dataset.film]); });
+  document.addEventListener('click', e => { const n = e.target.closest?.('[data-new]'); if (n && byNew[n.dataset.new]) { previewNew(byNew[n.dataset.new]); return; } const b = e.target.closest?.('[data-film]'); if (b && by[b.dataset.film]) play(by[b.dataset.film]); });
 
   /* ---------- the player ---------- */
   const box = document.createElement('div'); box.id = 'mvP'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.hidden = true;
-  box.innerHTML = '<div class="mvT"><button class="mvK" data-m="back">' + ic('back') + '</button><b></b><div class="mvFrameHead" hidden><p class="mvFrameTrade"></p><a class="mvFrameOpen" target="_blank" rel="noopener noreferrer"></a></div><button class="mvK tv" data-m="tv">' + ic('tv') + '<span></span></button></div><div class="mvV"><video playsinline webkit-playsinline x-webkit-airplay="allow" controls preload="auto"></video><iframe class="mvFrame" title="" referrerpolicy="no-referrer" loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation" hidden></iframe><p class="mvFrameFb" hidden></p><div class="mvM" hidden></div></div><div class="mvI"></div>';
+  box.innerHTML = '<div class="mvT"><button class="mvK" data-m="back">' + ic('back') + '</button><b></b><div class="mvFrameHead" hidden><p class="mvFrameTrade"></p><a class="mvFrameOpen" target="_blank" rel="noopener noreferrer"></a></div><button class="mvK tv" data-m="tv">' + ic('tv') + '<span></span></button></div><div class="mvV"><video playsinline webkit-playsinline x-webkit-airplay="allow" controls preload="auto"></video><img class="mvExtPic" alt="" hidden><iframe class="mvFrame" title="" referrerpolicy="no-referrer" loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation" hidden></iframe><p class="mvFrameFb" hidden></p><div class="mvM" hidden></div></div><div class="mvI"></div>';
   document.body.appendChild(box); const video = box.querySelector('video'), msg = box.querySelector('.mvM'); video.disableRemotePlayback = false;
-  const frame = box.querySelector('.mvFrame'), frameHead = box.querySelector('.mvFrameHead'), frameTrade = box.querySelector('.mvFrameTrade'), frameOpen = box.querySelector('.mvFrameOpen'), frameFb = box.querySelector('.mvFrameFb');
+  const extPic = box.querySelector('.mvExtPic'), frame = box.querySelector('.mvFrame'), frameHead = box.querySelector('.mvFrameHead'), frameTrade = box.querySelector('.mvFrameTrade'), frameOpen = box.querySelector('.mvFrameOpen'), frameFb = box.querySelector('.mvFrameFb');
   let frameOn = false, frameTimer = 0, frameTurn = 0, frameHref = '';
   let film = null, at = 0, turn = 0, wait = 0, saved = 0, near = null;
   const onTV = () => !!(video.webkitCurrentPlaybackTargetIsWireless || video.remote?.state === 'connected'), canTV = () => !!(video.webkitShowPlaybackTargetPicker || video.remote?.prompt);
@@ -152,10 +169,12 @@
   }
   function refreshWatchDirectory() { const old = box.querySelector('.mvWatch'); if (old && film) old.outerHTML = watchDirectory(); }
   function info(note) {
-    const f = film; if (!f) return; const others = F.filter(x => x !== f && x.in.some(k => f.in.includes(k))).slice(0, 8), s = seen[f.id];
+    const f = film; if (!f) return; const others = f.ext ? NEW.filter(x => x !== f) : F.filter(x => x !== f && x.in.some(k => f.in.includes(k))).slice(0, 8), s = seen[f.id];
     box.querySelector('.mvT b').textContent = pick(f.t); box.querySelector('[data-m=back]').setAttribute('aria-label', t('Back', 'Volver')); box.querySelector('.tv span').textContent = onTV() ? t('On the TV', 'En la TV') : t('TV', 'TV'); box.querySelector('.tv').classList.toggle('on', onTV()); box.querySelector('.tv').setAttribute('aria-label', t('Watch on the TV', 'Ver en la TV'));
     if (frameOn) syncFrameUI();
-    box.querySelector('.mvI').innerHTML = '<div class="mvW2"><h2>' + esc(pick(f.t)) + '</h2><p class="mvX">' + [f.y, len(f), pick(TALK[f.talk]), f.age ? t('Age ', 'Edad ') + f.age + '+' : '', '≈ ' + f.mb + ' MB'].filter(Boolean).join(' · ') + '</p><button class="mvB gold big" data-m="tv">' + ic('tv') + (onTV() ? t('Playing on the TV · change', 'Se ve en la TV · cambiar') : t('Watch on the TV', 'Ver en la TV')) + '</button><p class="mvN" id="mvTip">' + (note || t('The phone and the TV must be on the same Wi-Fi.', 'El teléfono y la TV tienen que estar en el mismo Wi-Fi.')) + '</p>' + (s && s.t > 20 ? '<button class="mvB" data-m="zero">' + t('Start from the beginning', 'Empezar desde el principio') + '</button>' : '') + '<p class="mvD">' + esc(pick(f.d)) + '</p>' + watchDirectory() + '<p class="mvN">' + (f.by ? '© ' + f.by : pick(PD)) + ' · archive.org</p>' + (others.length ? '<h3>' + t('More like this', 'Más como esta') + '</h3><div class="mvR">' + others.map(poster).join('') + '</div>' : '') + '</div>';
+    box.querySelector('.mvI').innerHTML = '<div class="mvW2"><h2>' + esc(pick(f.t)) + '</h2><p class="mvX">' + (f.ext ? [f.y, len(f)].join(' · ') : [f.y, len(f), pick(TALK[f.talk]), f.age ? t('Age ', 'Edad ') + f.age + '+' : '', '≈ ' + f.mb + ' MB'].filter(Boolean).join(' · ')) + '</p>'
+      + (f.ext ? '<p class="mvN" id="mvTip">' + t('Preview image. Choose a provider below to open its search in a new tab.', 'Imagen de vista previa. Elige abajo un proveedor para abrir su búsqueda en otra pestaña.') + '</p>' : '<button class="mvB gold big" data-m="tv">' + ic('tv') + (onTV() ? t('Playing on the TV · change', 'Se ve en la TV · cambiar') : t('Watch on the TV', 'Ver en la TV')) + '</button><p class="mvN" id="mvTip">' + (note || t('The phone and the TV must be on the same Wi-Fi.', 'El teléfono y la TV tienen que estar en el mismo Wi-Fi.')) + '</p>' + (s && s.t > 20 ? '<button class="mvB" data-m="zero">' + t('Start from the beginning', 'Empezar desde el principio') + '</button>' : ''))
+      + '<p class="mvD">' + esc(pick(f.d)) + '</p>' + watchDirectory() + '<p class="mvN">' + (f.ext ? 'TMDB' : (f.by ? '© ' + f.by : pick(PD)) + ' · archive.org') + '</p>' + (others.length ? '<h3>' + t('More like this', 'Más como esta') + '</h3><div class="mvR">' + others.map(f.ext ? posterNew : poster).join('') + '</div>' : '') + '</div>';
   }
   const TIP = () => t('<b>iPhone or iPad:</b> an Apple TV or a TV with AirPlay (many Samsung, LG, Sony and Roku have it). <b>Android or computer:</b> open the app in Chrome and use a Chromecast or Google TV. Both must be on the same Wi-Fi.', '<b>iPhone o iPad:</b> un Apple TV o una TV con AirPlay (muchas Samsung, LG, Sony y Roku lo traen). <b>Android o computadora:</b> abre la app en Chrome y usa un Chromecast o Google TV. Los dos en el mismo Wi-Fi.');
   function load(n) {
@@ -166,14 +185,31 @@
     video.src = BASE + path(s); const p = video.play(); p?.catch(e => { if (my === turn && e.name === 'NotAllowedError') say('<button class="mvGo" data-m="go" aria-label="' + t('Play', 'Reproducir') + '">' + ic('play') + '</button>'); });
     wait = setTimeout(() => { if (my === turn && video.readyState < 1) load(n + 1); }, 20000);
   }
+  function clearExtPreview() {
+    box.classList.remove('mvExtMode');
+    video.hidden = false;
+    if (extPic) { extPic.hidden = true; extPic.removeAttribute('src'); }
+  }
+  function previewNew(f) {
+    if (frameOn) stopFrame();
+    clearExtPreview();
+    clearTimeout(wait); turn++;
+    video.pause(); video.removeAttribute('src'); video.load();
+    try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
+    film = f;
+    box.hidden = false; box.classList.add('on', 'mvExtMode'); document.body.classList.add('mv-open');
+    extPic.src = TMDB_IMG + 'w1280/' + f.backdrop; extPic.hidden = false; video.hidden = true;
+    info(); box.querySelector('.mvI').scrollTop = 0;
+  }
   function play(f) {
     if (frameOn) stopFrame();
+    clearExtPreview();
     try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
     box.hidden = false; box.classList.add('on'); document.body.classList.add('mv-open'); if (film === f && video.src && !video.error) { info(); video.play().catch(() => {}); return; }
     mark(true); film = f; info(); box.querySelector('.mvI').scrollTop = 0; load(0);
   }
   function mark(force) { if (!film || !video.duration || !isFinite(video.duration)) return; if (!force && Date.now() - saved < 5000) return; saved = Date.now(); const c = video.currentTime, d = video.duration; if (c > d - Math.min(60, d * .06)) delete seen[film.id]; else if (c > 5) seen[film.id] = { t: Math.round(c), d: Math.round(d), at: Date.now() }; keep(); }
-  function close() { stopFrame(); mark(true); box.classList.remove('on'); box.hidden = true; document.body.classList.remove('mv-open'); if (!onTV()) { turn++; clearTimeout(wait); video.pause(); video.removeAttribute('src'); video.load(); film = null; keys(false); } paint(); }
+  function close() { stopFrame(); clearExtPreview(); mark(true); box.classList.remove('on'); box.hidden = true; document.body.classList.remove('mv-open'); if (!onTV()) { turn++; clearTimeout(wait); video.pause(); video.removeAttribute('src'); video.load(); film = null; keys(false); } paint(); }
   function paintOn() { const o = view.querySelector('#mvOn'); if (o) o.innerHTML = film && box.hidden && onTV() ? '<button class="mvTv" data-film="' + film.id + '">' + ic('tv') + '<span><small>' + t('On the TV', 'En la TV') + '</small><b>' + esc(pick(film.t)) + '</b></span></button>' : ''; }
   async function cast() {
     const tip = () => { const p = box.querySelector('#mvTip'); if (p) { p.innerHTML = TIP(); p.scrollIntoView({ block: 'nearest' }); } };
