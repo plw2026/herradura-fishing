@@ -70,10 +70,45 @@
   let film = null, at = 0, turn = 0, wait = 0, saved = 0, near = null;
   const onTV = () => !!(video.webkitCurrentPlaybackTargetIsWireless || video.remote?.state === 'connected'), canTV = () => !!(video.webkitShowPlaybackTargetPicker || video.remote?.prompt);
   function say(html) { msg.innerHTML = html || ''; msg.hidden = !html; }
+  /* Provider JSON schema: { id, name, domain, searchUrl, audioTags[], note, tier }.
+     searchUrl is an HTTPS search path containing {query}; tier is "official" or "unofficial".
+     audioTags use latino, castellano, subtitulado and english; english-subs also matches Subtitulado.
+     Populate unofficial rows only in providers.unofficial.json (currently []). Do not regenerate that file. */
+  const SHOW_UNOFFICIAL = true;
+  const providerCatalog = { official: [], unofficial: [] }, providerErrors = { official: false, unofficial: false };
+  let providerReady = false, watchFilter = 'latino';
+  const audioKey = tag => { const k = String(tag).toLowerCase(); return k === 'english-subs' ? 'subtitulado' : k; };
+  const providerLoads = ['official', 'unofficial'].map(tier => fetch('providers.' + tier + '.json').then(r => {
+    if (!r.ok) throw Error('Provider catalog unavailable'); return r.json();
+  }).then(rows => {
+    if (!Array.isArray(rows)) throw Error('Provider catalog must be an array');
+    providerCatalog[tier] = rows.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.domain === 'string' && typeof p.searchUrl === 'string' && p.searchUrl.startsWith('https://') && p.searchUrl.includes('{query}') && Array.isArray(p.audioTags) && p.audioTags.every(x => typeof x === 'string') && typeof p.note === 'string' && p.tier === tier);
+  }).catch(() => { providerErrors[tier] = true; }));
+  Promise.all(providerLoads).then(() => { providerReady = true; refreshWatchDirectory(); });
+  function providerLink(p, f) {
+    const href = p.searchUrl.replace(/\{query\}/g, encodeURIComponent(pick(f.t)));
+    try { if (new URL(href).protocol !== 'https:') return ''; } catch (_) { return ''; }
+    return '<a class="mvProvider" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"><span><b>' + t('Watch on ', 'Ver en ') + esc(p.name) + '</b><small>' + esc(p.domain) + '</small></span>' + ic('out') + '</a>';
+  }
+  function watchRows(tier) { return providerCatalog[tier].filter(p => p.audioTags.some(tag => audioKey(tag) === watchFilter)); }
+  function watchList(tier) {
+    if (!providerReady) return '<p class="mvWatchEmpty">' + t('Loading services…', 'Cargando servicios…') + '</p>';
+    if (providerErrors[tier] && !providerCatalog[tier].length) return '<p class="mvWatchEmpty">' + t('This provider list could not load.', 'No se pudo cargar esta lista de servicios.') + '</p>';
+    const rows = watchRows(tier);
+    if (!rows.length) return '<p class="mvWatchEmpty">' + (providerCatalog[tier].length ? t('No sources match this audio filter.', 'No hay fuentes para este filtro de audio.') : t('No external sources have been added yet.', 'Todavía no se han añadido fuentes externas.')) + '</p>';
+    return rows.map(p => providerLink(p, film)).join('');
+  }
+  function watchDirectory() {
+    const chips = [['latino', 'Latino'], ['castellano', 'Castellano'], ['subtitulado', 'Subtitulado'], ['english', 'English']];
+    return '<section class="mvWatch" aria-label="' + t('Where to watch', 'Dónde verla') + '"><h3>' + t('Where to watch', 'Dónde verla') + '</h3><div class="mvAudio" role="group" aria-label="' + t('Audio language', 'Idioma de audio') + '">' + chips.map(([id, label]) => '<button type="button" data-audio="' + id + '" aria-pressed="' + (watchFilter === id) + '">' + label + '</button>').join('') + '</div><div class="mvProviderRow" data-tier="official">' + watchList('official') + '</div>'
+      + (SHOW_UNOFFICIAL ? '<div class="mvWatchUnofficial"><h4>' + t('Other sources (external)', 'Otras fuentes') + '</h4><p class="mvWatchNote">' + t('External index — we do not host or verify licenses.', 'Índice externo — no alojamos ni verificamos licencias.') + '</p><div class="mvProviderRow" data-tier="unofficial">' + watchList('unofficial') + '</div></div>' : '')
+      + '<p class="mvWatchExternal">' + t("Playback happens on the provider's site. Pop-ups come from them, not from this app.", 'La reproducción ocurre en el sitio del proveedor. Las ventanas emergentes vienen de ese sitio, no de esta app.') + '</p></section>';
+  }
+  function refreshWatchDirectory() { const old = box.querySelector('.mvWatch'); if (old && film) old.outerHTML = watchDirectory(); }
   function info(note) {
     const f = film; if (!f) return; const others = F.filter(x => x !== f && x.in.some(k => f.in.includes(k))).slice(0, 8), s = seen[f.id];
     box.querySelector('.mvT b').textContent = pick(f.t); box.querySelector('[data-m=back]').setAttribute('aria-label', t('Back', 'Volver')); box.querySelector('.tv span').textContent = onTV() ? t('On the TV', 'En la TV') : t('TV', 'TV'); box.querySelector('.tv').classList.toggle('on', onTV()); box.querySelector('.tv').setAttribute('aria-label', t('Watch on the TV', 'Ver en la TV'));
-    box.querySelector('.mvI').innerHTML = '<div class="mvW2"><h2>' + esc(pick(f.t)) + '</h2><p class="mvX">' + [f.y, len(f), pick(TALK[f.talk]), f.age ? t('Age ', 'Edad ') + f.age + '+' : '', '≈ ' + f.mb + ' MB'].filter(Boolean).join(' · ') + '</p><button class="mvB gold big" data-m="tv">' + ic('tv') + (onTV() ? t('Playing on the TV · change', 'Se ve en la TV · cambiar') : t('Watch on the TV', 'Ver en la TV')) + '</button><p class="mvN" id="mvTip">' + (note || t('The phone and the TV must be on the same Wi-Fi.', 'El teléfono y la TV tienen que estar en el mismo Wi-Fi.')) + '</p>' + (s && s.t > 20 ? '<button class="mvB" data-m="zero">' + t('Start from the beginning', 'Empezar desde el principio') + '</button>' : '') + '<p class="mvD">' + esc(pick(f.d)) + '</p><p class="mvN">' + (f.by ? '© ' + f.by : pick(PD)) + ' · archive.org</p>' + (others.length ? '<h3>' + t('More like this', 'Más como esta') + '</h3><div class="mvR">' + others.map(poster).join('') + '</div>' : '') + '</div>';
+    box.querySelector('.mvI').innerHTML = '<div class="mvW2"><h2>' + esc(pick(f.t)) + '</h2><p class="mvX">' + [f.y, len(f), pick(TALK[f.talk]), f.age ? t('Age ', 'Edad ') + f.age + '+' : '', '≈ ' + f.mb + ' MB'].filter(Boolean).join(' · ') + '</p><button class="mvB gold big" data-m="tv">' + ic('tv') + (onTV() ? t('Playing on the TV · change', 'Se ve en la TV · cambiar') : t('Watch on the TV', 'Ver en la TV')) + '</button><p class="mvN" id="mvTip">' + (note || t('The phone and the TV must be on the same Wi-Fi.', 'El teléfono y la TV tienen que estar en el mismo Wi-Fi.')) + '</p>' + (s && s.t > 20 ? '<button class="mvB" data-m="zero">' + t('Start from the beginning', 'Empezar desde el principio') + '</button>' : '') + '<p class="mvD">' + esc(pick(f.d)) + '</p>' + watchDirectory() + '<p class="mvN">' + (f.by ? '© ' + f.by : pick(PD)) + ' · archive.org</p>' + (others.length ? '<h3>' + t('More like this', 'Más como esta') + '</h3><div class="mvR">' + others.map(poster).join('') + '</div>' : '') + '</div>';
   }
   const TIP = () => t('<b>iPhone or iPad:</b> an Apple TV or a TV with AirPlay (many Samsung, LG, Sony and Roku have it). <b>Android or computer:</b> open the app in Chrome and use a Chromecast or Google TV. Both must be on the same Wi-Fi.', '<b>iPhone o iPad:</b> un Apple TV o una TV con AirPlay (muchas Samsung, LG, Sony y Roku lo traen). <b>Android o computadora:</b> abre la app en Chrome y usa un Chromecast o Google TV. Los dos en el mismo Wi-Fi.');
   function load(n) {
@@ -96,7 +131,7 @@
     if (video.webkitShowPlaybackTargetPicker) { video.webkitShowPlaybackTargetPicker(); if (near === false) tip(); return; }
     if (video.remote?.prompt) { try { await video.remote.prompt(); } catch (e) { if (!['NotAllowedError', 'AbortError', 'OperationError'].includes(e.name)) tip(); } return; } tip();
   }
-  box.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m; if (m === 'back') close(); else if (m === 'tv') cast(); else if (m === 'again') load(0); else if (m === 'go') { say(''); video.play().catch(() => {}); } else if (m === 'zero') { video.currentTime = 0; delete seen[film.id]; keep(); video.play().catch(() => {}); info(); } });
+  box.addEventListener('click', e => { const chip = e.target.closest('[data-audio]'); if (chip) { watchFilter = chip.dataset.audio; refreshWatchDirectory(); return; } const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m; if (m === 'back') close(); else if (m === 'tv') cast(); else if (m === 'again') load(0); else if (m === 'go') { say(''); video.play().catch(() => {}); } else if (m === 'zero') { video.currentTime = 0; delete seen[film.id]; keep(); video.play().catch(() => {}); info(); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden && !document.fullscreenElement) close(); });
   video.addEventListener('loadedmetadata', () => { clearTimeout(wait); const s = seen[film?.id]; if (s && s.t > 20 && s.t < video.duration - 20) try { video.currentTime = s.t; } catch (_) {} });
   video.addEventListener('playing', () => { say(''); clearTimeout(wait); try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {} keys(true); });
