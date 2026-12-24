@@ -65,3 +65,10 @@
 #mvP.mvExtMode .mvV>video{display:none}
 #mvP.mvExtMode [data-m="tv"]{display:none!important}
 @media(orientation:landscape) and (max-height:620px){#mvP .mvExtPic{height:100%;max-height:none;aspect-ratio:auto}}
+
+/* Trailers of the new films. */
+#mvP .mvTr{display:block;width:100%;aspect-ratio:16/9;max-height:62vh;border:0;background:#000}
+#mvP .mvTr[hidden],#mvP .mvTrGo[hidden]{display:none}
+#mvP .mvTrGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#mvP a.mvB{text-decoration:none}
+@media(orientation:landscape) and (max-height:620px){#mvP .mvTr{height:100%;max-height:none;aspect-ratio:auto}}
