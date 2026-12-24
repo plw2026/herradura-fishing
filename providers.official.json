@@ -1,0 +1,47 @@
+[
+  {
+    "id": "justwatch",
+    "name": "JustWatch",
+    "domain": "justwatch.com",
+    "searchUrl": "https://www.justwatch.com/us/search?q={query}",
+    "audioTags": ["latino", "castellano", "subtitulado", "english"],
+    "note": "Official provider",
+    "tier": "official"
+  },
+  {
+    "id": "tubi",
+    "name": "Tubi",
+    "domain": "tubitv.com",
+    "searchUrl": "https://tubitv.com/search/{query}",
+    "audioTags": ["latino", "subtitulado", "english"],
+    "note": "Official provider",
+    "tier": "official"
+  },
+  {
+    "id": "pluto",
+    "name": "Pluto TV",
+    "domain": "pluto.tv",
+    "searchUrl": "https://pluto.tv/en/search/{query}",
+    "audioTags": ["latino", "english"],
+    "note": "Official provider",
+    "tier": "official"
+  },
+  {
+    "id": "vix",
+    "name": "ViX",
+    "domain": "vix.com",
+    "searchUrl": "https://www.vix.com/es-es/search?q={query}",
+    "audioTags": ["latino", "castellano", "subtitulado", "english"],
+    "note": "Official provider",
+    "tier": "official"
+  },
+  {
+    "id": "plex",
+    "name": "Plex",
+    "domain": "plex.tv",
+    "searchUrl": "https://watch.plex.tv/search?q={query}",
+    "audioTags": ["latino", "subtitulado", "english"],
+    "note": "Official provider",
+    "tier": "official"
+  }
+]
