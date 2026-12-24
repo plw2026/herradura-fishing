@@ -73,7 +73,7 @@
   /* Provider JSON schema: { id, name, domain, searchUrl, audioTags[], note, tier }.
      searchUrl is an HTTPS search path containing {query}; tier is "official" or "unofficial".
      audioTags use latino, castellano, subtitulado and english; english-subs also matches Subtitulado.
-     Populate unofficial rows only in providers.unofficial.json (currently []). Do not regenerate that file. */
+     Unofficial rows live in providers.unofficial.json and render when SHOW_UNOFFICIAL is true. */
   const SHOW_UNOFFICIAL = true;
   const providerCatalog = { official: [], unofficial: [] }, providerErrors = { official: false, unofficial: false };
   let providerReady = false, watchFilter = 'latino';
