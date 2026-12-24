@@ -60,15 +60,7 @@
 @media(orientation:landscape) and (max-height:620px){#mvP .mvFrame{height:100%;max-height:none;aspect-ratio:auto}}
 /* Latest-of-the-year previews and external preview modal state. */
 .mvA em.mvY{left:9px;right:auto}
-#mvP .mvExtPic{display:block;width:100%;aspect-ratio:16/9;max-height:62vh;object-fit:cover;background:#000}
-#mvP .mvExtPic[hidden]{display:none}
-#mvP.mvExtMode .mvV>video{display:none}
-#mvP.mvExtMode [data-m="tv"]{display:none!important}
-@media(orientation:landscape) and (max-height:620px){#mvP .mvExtPic{height:100%;max-height:none;aspect-ratio:auto}}
 
-/* Trailers of the new films. */
-#mvP .mvTr{display:block;width:100%;aspect-ratio:16/9;max-height:62vh;border:0;background:#000}
-#mvP .mvTr[hidden],#mvP .mvTrGo[hidden]{display:none}
-#mvP .mvTrGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+/* Full-movie links for new films. */
 #mvP a.mvB{text-decoration:none}
-@media(orientation:landscape) and (max-height:620px){#mvP .mvTr{height:100%;max-height:none;aspect-ratio:auto}}
+.mvC.mvNew,.mvHero{text-decoration:none;box-sizing:border-box}
