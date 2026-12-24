@@ -6,10 +6,11 @@
     "searchUrl": "https://www.cinecalidad.my/?s={query}",
     "audioTags": [
       "latino",
-      "english"
+      "english-subs"
     ],
     "note": "Espejo no oficial",
-    "tier": "unofficial"
+    "tier": "unofficial",
+    "frameable": false
   },
   {
     "id": "repelisplus",
@@ -21,7 +22,8 @@
       "castellano"
     ],
     "note": "Espejo no oficial",
-    "tier": "unofficial"
+    "tier": "unofficial",
+    "frameable": false
   },
   {
     "id": "repelis-hd",
@@ -33,7 +35,8 @@
       "castellano"
     ],
     "note": "Espejo no oficial",
-    "tier": "unofficial"
+    "tier": "unofficial",
+    "frameable": false
   },
   {
     "id": "gnula",
@@ -44,7 +47,8 @@
       "latino"
     ],
     "note": "Espejo no oficial",
-    "tier": "unofficial"
+    "tier": "unofficial",
+    "frameable": false
   },
   {
     "id": "cinemitas",
@@ -57,7 +61,8 @@
       "subtitulado"
     ],
     "note": "Espejo no oficial",
-    "tier": "unofficial"
+    "tier": "unofficial",
+    "frameable": false
   },
   {
     "id": "cuevana3",
@@ -71,7 +76,8 @@
       "english"
     ],
     "note": "Espejo no oficial",
-    "tier": "unofficial"
+    "tier": "unofficial",
+    "frameable": false
   },
   {
     "id": "pelispedia",
@@ -82,7 +88,8 @@
       "latino"
     ],
     "note": "Espejo no oficial",
-    "tier": "unofficial"
+    "tier": "unofficial",
+    "frameable": false
   },
   {
     "id": "compucalitv",
@@ -93,7 +100,8 @@
       "latino"
     ],
     "note": "Espejo no oficial",
-    "tier": "unofficial"
+    "tier": "unofficial",
+    "frameable": false
   },
   {
     "id": "pelisgratishd",
@@ -104,6 +112,7 @@
       "latino"
     ],
     "note": "Espejo no oficial",
-    "tier": "unofficial"
+    "tier": "unofficial",
+    "frameable": false
   }
 ]
