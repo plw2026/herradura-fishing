@@ -71,6 +71,7 @@ const scripts = {
 }
 // What can be played freely in each place, outside the story.
 export const PLACES = Object.freeze({
+  house: [],
   nursery: ['milk', 'cuddle', 'pee', 'dance'], park: ['swing', 'slide', 'seesaw', 'bubbles', 'ducks', 'hide'],
   runway: ['show', 'disco'], beach: ['castle', 'waves', 'shells', 'cream'], farm: ['garden', 'animals', 'feed', 'egg'],
   train: ['train'], party: ['cake', 'pinata', 'gifts', 'band'], kitchen: ['meal', 'puree', 'cup'],
@@ -193,4 +194,15 @@ export function finishPlay(storage, id) {
   if (!g.album.includes(clip)) { g.album.push(clip); clips.push(clip) }
   write(storage, state)
   return {state, clips}
+}
+// Playing in the open house. A wish that comes true gives a heart, so Luna also grows by playing at home.
+export function houseMemory(storage, id, heart) {
+  const state = loadGame(storage), g = state.growth, clips = [], before = chapter(g.hearts).id
+  const add = c => { if (!g.album.includes(c)) { g.album.push(c); clips.push(c) } }
+  if (id) add('house-' + id)
+  if (heart) { g.hearts += 1; g.step = 0; state.stars = integer(state.stars) + 1 }
+  const now = chapter(g.hearts).id, unlocked = now !== before ? now : null
+  if (unlocked) add('stage-' + unlocked)
+  if (clips.length || heart) write(storage, state)
+  return {state, clips, unlocked}
 }

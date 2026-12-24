@@ -1,6 +1,6 @@
 /* Luna's outings for the Camila game: park, runway, beach, farm, train and birthday party.
    Everything is modelled in code. Builds on the house in nursery-3d.mjs. */
-import { T, V, clamp, lerp, damp, ss, R, mat, soft, gloss, glow, M, rb, sph, cyl, cap, S, G, lathe, tex, puffy, ITEMS, PLAY, LOOK, HOME_ROOM, makeItem, makeCritter, mergeGeometries, softTex, forms, Nursery as Home, OUTFITS } from './nursery-3d.mjs?v=4';
+import { T, V, clamp, lerp, damp, ss, R, mat, soft, gloss, glow, M, rb, sph, cyl, cap, S, G, lathe, tex, puffy, ITEMS, PLAY, LOOK, HOME_ROOM, makeItem, makeCritter, mergeGeometries, softTex, forms, Nursery as Home, OUTFITS } from './nursery-3d.mjs?v=5';
 export { OUTFITS, HOME_ROOM };
 
 /* ---------- helpers ---------- */

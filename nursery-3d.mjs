@@ -2,8 +2,8 @@
 import * as T from './vendor/three.module.js';
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { Post, softTex } from './arena-premium.mjs?v=3';
-import { Luna, OUTFITS } from './luna-3d.mjs?v=3';
+import { Post, softTex } from './arena-premium.mjs?v=5';
+import { Luna, OUTFITS } from './luna-3d.mjs?v=4';
 export { OUTFITS };
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const R = i => { const s = Math.sin(i * 91.7 + 47.3) * 43758.5453; return s - Math.floor(s); };

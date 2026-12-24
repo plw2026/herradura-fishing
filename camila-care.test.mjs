@@ -1,7 +1,7 @@
 // Run with node --test camila-care.test.mjs
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {LEGACY_KEY, KEY, STAGES, PLACES, loadGame, requestFor, commitStep, saveView, stepsOf, finishPlay} from './camila-care.mjs'
+import {LEGACY_KEY, KEY, STAGES, PLACES, loadGame, requestFor, commitStep, saveView, stepsOf, finishPlay, houseMemory} from './camila-care.mjs'
 
 function memory(old) {
   const m = new Map()
@@ -159,4 +159,18 @@ test('free play fills the album and the star jar without moving the story', () =
   assert.deepEqual(current(s),before)
   assert.deepEqual(finishPlay(s,'nothing').clips,[])
   assert.equal(STAGES.length,6)
+})
+
+test('playing in the house keeps memories once, and a wish gives one heart', () => {
+  const s=memory(), h=current(s).hearts
+  assert.deepEqual(houseMemory(s,'bath').clips,['house-bath'])
+  assert.deepEqual(houseMemory(s,'bath').clips,[])
+  assert.equal(current(s).hearts,h)
+  let up=null
+  for(let i=0;i<6;i++) up=houseMemory(s,'wish',true).unlocked||up
+  assert.equal(current(s).hearts,h+6)
+  assert.equal(up,'sitting')
+  assert.ok(current(s).action)
+  saveView(s,current(s).token,{scene:'house'})
+  assert.equal(loadGame(s).scene,'house')
 })
