@@ -38,3 +38,23 @@
 #mvP .mvWatchEmpty{grid-column:1/-1;margin:0;padding:12px 13px;border:1px dashed var(--line);border-radius:12px;color:var(--mute);font-size:13px;line-height:1.4}
 #mvP .mvWatchExternal{margin:12px 0 0;color:var(--mute);font-size:12px;line-height:1.45}
 @media(hover:hover){#mvP .mvProvider:hover{border-color:var(--gold);background:color-mix(in srgb,var(--card) 90%,var(--gold))}}
+/* Opt-in iframe playback for verified frameable providers only. */
+.mvProviderGroup{display:flex;flex-direction:column;gap:6px;min-width:0}
+.mvProviderGroup .mvProvider{width:100%;box-sizing:border-box}
+#mvP .mvPlayHere{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:12.5px;font-weight:700;line-height:1.2;box-shadow:none;cursor:pointer}
+#mvP .mvPlayHere svg{width:14px!important;height:14px!important;flex:none}
+#mvP .mvPlayHere:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(hover:hover){#mvP .mvPlayHere:hover{border-color:var(--gold);background:color-mix(in srgb,var(--card) 85%,var(--gold))}}
+#mvP .mvT{flex-wrap:wrap}
+#mvP .mvFrameHead{flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;padding-top:2px}
+#mvP .mvFrameHead[hidden]{display:none}
+#mvP .mvFrameTrade{flex:1;margin:0;font-size:12.5px;line-height:1.3;color:var(--mute)}
+#mvP .mvFrameOpen{flex:none;font-size:12.5px;font-weight:700;color:var(--gold);text-decoration:underline}
+#mvP .mvFrame{display:block;width:100%;aspect-ratio:16/9;max-height:62vh;border:0;background:#000}
+#mvP .mvFrame[hidden]{display:none}
+#mvP .mvFrameFb{margin:0;padding:10px 14px;background:#101820;color:#fff;font-size:13.5px;line-height:1.35;text-align:center}
+#mvP .mvFrameFb[hidden]{display:none}
+#mvP .mvFrameFb a{color:var(--gold);font-weight:700;text-decoration:underline}
+#mvP.mvFrameOn .mvV>video{display:none}
+#mvP.mvFrameOn [data-m="tv"]{display:none!important}
+@media(orientation:landscape) and (max-height:620px){#mvP .mvFrame{height:100%;max-height:none;aspect-ratio:auto}}
