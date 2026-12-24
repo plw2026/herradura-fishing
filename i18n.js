@@ -161,6 +161,7 @@ const ES = {
   'Channel':'Canal','Channels':'Canales','Push to talk':'Pulse para hablar','Boats on this channel':'Barcos en este canal',
   'Enable walkie audio':'Activar audio de la radio','HOLD / TRANSMIT':'MANTENGA / TRANSMITA',
   'Internet required. Tap Enable walkie audio to join this channel.':'Se necesita internet. Toque Activar audio de la radio para unirse a este canal.',
+  '5–10 miles away?':'¿A 5–10 millas (8–16 km)?',
   'How boat-to-boat works':'Cómo funciona entre barcos','Connection indicator':'Indicador de conexión',
   'Hold':'Mantenga','transmit':'para hablar','Tap Enable walkie audio, then hold Transmit':'Toque Activar audio de la radio y mantenga el botón para hablar','Paste YouTube links, one per line. Then tap':'Pegue enlaces de YouTube, uno por línea. Luego toque','‹ Music':'‹ Música',
   'Standby — hold Transmit to talk':'En espera — mantenga Transmitir para hablar',

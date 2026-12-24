@@ -229,16 +229,16 @@
 
   /* ---------- menu, room and podium scenes ---------- */
   function backdrop() {
-    const bg = document.createElement('canvas'); bg.width = bg.height = 512; const k = bg.getContext('2d'); let g = k.createLinearGradient(0, 0, 512, 0); g.addColorStop(0, '#1678e0'); g.addColorStop(.47, '#2a57b8'); g.addColorStop(.53, '#a8447c'); g.addColorStop(1, '#f06a2a'); k.fillStyle = g; k.fillRect(0, 0, 512, 512);
+    const bg = document.createElement('canvas'); bg.width = bg.height = 512; const k = bg.getContext('2d'); let g = k.createLinearGradient(0, 0, 512, 0); g.addColorStop(0, '#12a6bd'); g.addColorStop(.46, '#12637f'); g.addColorStop(.54, '#b65a4e'); g.addColorStop(1, '#ff9a4d'); k.fillStyle = g; k.fillRect(0, 0, 512, 512);
     k.globalAlpha = .12; k.fillStyle = '#fff'; k.translate(256, 300); for (let i = 0; i < 18; i++) { k.rotate(Math.PI / 9); k.beginPath(); k.moveTo(0, 0); k.lineTo(-46, -700); k.lineTo(46, -700); k.fill(); } k.setTransform(1, 0, 0, 1, 0, 0); k.globalAlpha = 1;
-    g = k.createRadialGradient(256, 290, 20, 256, 290, 300); g.addColorStop(0, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 512, 512); g = k.createLinearGradient(0, 330, 0, 512); g.addColorStop(0, 'rgba(8,18,50,0)'); g.addColorStop(1, 'rgba(8,18,50,.85)'); k.fillStyle = g; k.fillRect(0, 0, 512, 512);
+    g = k.createRadialGradient(256, 290, 20, 256, 290, 300); g.addColorStop(0, 'rgba(255,255,255,.38)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 512, 512); g = k.createLinearGradient(0, 330, 0, 512); g.addColorStop(0, 'rgba(7,28,40,0)'); g.addColorStop(1, 'rgba(7,28,40,.9)'); k.fillStyle = g; k.fillRect(0, 0, 512, 512);
     const t = new THREE.CanvasTexture(bg); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   function studio() {
-    baseScene(0x16325f, 0x16325f, 'studio'); scene.background = new THREE.Color(0x1b4484); scene.fog = null; scene.environmentIntensity = .95; sun.color.set(0xfff0dc); sun.intensity = 3; sun.position.set(2.2, 5, 5); scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.color.set(0xbfdcff); h.groundColor.set(0x2a4a7a); h.intensity = 1.05; });
+    baseScene(0x0f3a4e, 0x0f3a4e, 'studio'); scene.background = new THREE.Color(0x0f3a4e); scene.fog = null; scene.environmentIntensity = .95; sun.color.set(0xfff0dc); sun.intensity = 3; sun.position.set(2.2, 5, 5); scene.children.filter(o => o.isHemisphereLight).forEach(h => { h.color.set(0xc9eef2); h.groundColor.set(0x24566a); h.intensity = 1.05; });
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(26, 15), new THREE.MeshBasicMaterial({map: backdrop()})); wall.position.set(0, 3.2, -7); scene.add(wall);
-    const floor = mesh(new THREE.CylinderGeometry(3, 3.12, .22, 72), new THREE.MeshPhysicalMaterial({color: 0x2d5fb4, roughness: .32, clearcoat: .7, clearcoatRoughness: .25})); floor.position.y = -.11; const base = mesh(new THREE.CylinderGeometry(20, 20, .1, 48), mat(0x17366c, .6, .1)); base.position.y = -.3;
-    for (const [r, c] of [[2.96, 0xffd257], [2.3, 0x7fd8ff]]) { const ring = mesh(new THREE.TorusGeometry(r, .02, 8, 120), new THREE.MeshBasicMaterial({color: new THREE.Color(c).multiplyScalar(1.6)}), world, false); ring.rotation.x = Math.PI / 2; ring.position.y = .01; }
+    const floor = mesh(new THREE.CylinderGeometry(3, 3.12, .22, 72), new THREE.MeshPhysicalMaterial({color: 0x1f7f97, roughness: .32, clearcoat: .7, clearcoatRoughness: .25})); floor.position.y = -.11; const base = mesh(new THREE.CylinderGeometry(20, 20, .1, 48), mat(0x0f3a4e, .6, .1)); base.position.y = -.3;
+    for (const [r, c] of [[2.96, 0xffd257], [2.3, 0x5fd6d3]]) { const ring = mesh(new THREE.TorusGeometry(r, .02, 8, 120), new THREE.MeshBasicMaterial({color: new THREE.Color(c).multiplyScalar(1.6)}), world, false); ring.rotation.x = Math.PI / 2; ring.position.y = .01; }
     for (const [c, x] of [[0x49b8ff, -3.6], [0xff8a4a, 3.6]]) { const l = new THREE.PointLight(c, 26, 9, 1.6); l.position.set(x, 2.4, -1.4); scene.add(l); } makeFx(world);
   }
   const wideView = () => stage.clientWidth >= 760;
@@ -927,7 +927,7 @@
       key: (c, v) => { keys[c] = !!v; }, joy: (x, y) => { joy.x = x; joy.y = y; }, fire: v => { firing = !!v; if (v) fireWeapon(); }, aim: v => { aiming = !!v; }, look: (y, p = 0) => { yaw = y; pitch = p; }, face: (i = -1) => { const b = i >= 0 ? actors[i] : foesOf(self)[0]; if (!b) return; const c = chestOf(b).sub(camera.position); yaw = Math.atan2(-c.x, -c.z); pitch = Math.atan2(c.y, Math.hypot(c.x, c.z)); },
       put: (i, x, z) => { const a = actors[i]; a.pos.set(x, groundHeight(x, z), z); a.path = []; a.buf = []; if (a.me) player.camY = a.pos.y; }, weapon: k => switchWeapon(k), end: () => { match.time = .01; }};
   }
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'arena.css?v=8'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'arena.css?v=9'; document.head.appendChild(css);
   const openArena = () => { if (location.hash === '#arena' && !section.classList.contains('show')) $('#mainNav [data-v="arena"]')?.click(); }; setTimeout(() => { openArena(); setTimeout(openArena, 120); }, 0);
   addEventListener('beforeunload', () => { try { renderer?.dispose(); } catch (_) {} });
 })();

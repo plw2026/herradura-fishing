@@ -366,7 +366,7 @@ function paintMissing(cv) {
 
 /* ---------- map ---------- */
 window.KWMap = { get map() { return map; }, get fix() { return lastFix && Date.now() - lastFix.t < 9e5 ? lastFix : null; }, HOME, PLACES, LS, SAT, opts };
-Object.assign(window, { openCache, OFF, fmtLL, showPoint, checkSaved });
+Object.assign(window, { openCache, OFF, fmtLL, showPoint, checkSaved, sunAlt, moonAlt });
 let map, depthLayer, satLayer, satHDLayer, bmLayer, seaLayer, seaNo, rocksLayer, seamLayer, ringLayer, knownLayer, mineLayer, foundLayer, gpsMark, gpsAcc, gpsWatch = null, follow = false, lastFix = null;
 const SEA_CREDIT = 'Sea floor: <a href="https://www.gmrt.org" target="_blank" rel="noopener">GMRT</a> (Ryan et al. 2009, CC BY 4.0), <a href="https://www.gebco.net" target="_blank" rel="noopener">GEBCO</a> · Coast: GSHHG · Not for navigation';
 function initMap() {
@@ -1195,7 +1195,7 @@ function renderSongs(){
     const active=started&&selected?.key===key;
     const st=song?tr('Offline','Guardada'):OFF()?tr('Missing','Falta audio'):row.remote?tr('Save','Guardar'):'YouTube';
     const ready=!!song||!!(row.remote||t.video)&&!OFF();
-    const hue=(t.order||i)*137.5%360;
+    const hue=[186,160,214,292,14,42,198][(t.order||i)%7];
     return '<li class="trackRow'+(active?' playing':'')+'"><button class="rowPlay" data-mix="'+i+'" data-play-key="'+esc(key)+'" aria-label="'+tr('Play ','Reproducir ')+esc(t.label)+'" '+(!ready?'disabled':'')+'>'+
       '<span class="thumb'+(stars.has(key)?' liked':'')+'" aria-hidden="true" style="--h:'+hue+';--sun:'+ (28+(i*13)%45)+'%"></span>'+
       '<span class="t"><b>'+esc(t.title)+'</b><span class="artName">'+esc(t.artist||profileName())+'</span><span class="kwGenre">'+esc(genreName(t))+'</span></span>'+
@@ -1799,7 +1799,7 @@ localStyles.textContent=`
 #sharedCard{display:grid;grid-template-columns:1fr auto;column-gap:6px;align-items:center;margin:7px 0;padding:12px 14px}
 #songSummary{grid-column:1;grid-row:1}#toSettings{grid-column:2;grid-row:1;min-height:38px;font-size:13px}
 #songMissing,#findTitle,#trackFilters{grid-column:1/-1}
-#songMissing{margin:6px 0 10px}#findTitle{border-radius:12px;min-height:44px;background:#04142790;width:100%;min-width:0;padding:10px 12px;color:#e1f3ff;border:1px solid #85bbff35;font-size:16px}
+#songMissing{margin:6px 0 10px}#findTitle{border-radius:12px;min-height:44px;background:#091c2690;width:100%;min-width:0;padding:10px 12px;color:#e1f3ff;border:1px solid #85bbff35;font-size:16px}
 #findTitle::placeholder{color:#aac2d8}#trackFilters{display:grid;grid-template-columns:.75fr 1.25fr 1fr;gap:4px;margin-top:10px}
 #trackFilters button{font-size:13px;padding:4px 2px;border-radius:11px;min-height:40px}
 #trackFilters button[aria-pressed=true]{color:#fadc90;background:#dba41821;border-color:#d7b04d8a}
@@ -1823,12 +1823,12 @@ nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{font-size:clamp(9px
 #v-water a,#v-setup a{color:var(--sky)}#v-setup h2,#v-water h2,#v-music h2{margin:0 0 13px;letter-spacing:-.04em}
 #v-setup .small,#v-water .small,#v-music .small{font-size:13px;line-height:1.55}
 #v-setup .card p,#v-water .card p{margin:8px 0}
-.ocean-card{background:radial-gradient(130% 145% at 90% -20%,#10546699,transparent 64%),linear-gradient(140deg,#123454,#0c223d)!important}
+.ocean-card{background:radial-gradient(130% 145% at 90% -20%,#10546699,transparent 64%),linear-gradient(140deg,#154259,#0f3040)!important}
 .ocean-label{color:#e4c167;font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase}
 .people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}
 .people button{display:grid;justify-items:center;font-size:14px;gap:6px;padding:10px 2px;min-width:0}
 .people button[aria-pressed=true]{background:#cfa0281a;box-shadow:0 0 0 1px #d6ae4a inset;color:#fadb8d}
-.ava{border-radius:50%;height:46px;width:46px;background:linear-gradient(145deg,#386989,#173e5d);display:inline-grid;place-items:center;overflow:hidden;color:#fef7e7;font-size:18px;font-weight:740;box-shadow:inset 0 0 0 1px #ffffff28}
+.ava{border-radius:50%;height:46px;width:46px;background:linear-gradient(145deg,#386989,#194b64);display:inline-grid;place-items:center;overflow:hidden;color:#fef7e7;font-size:18px;font-weight:740;box-shadow:inset 0 0 0 1px #ffffff28}
 .ava.ana{background:linear-gradient(140deg,#ac6290,#663d78)}.ava.kike{background:linear-gradient(140deg,#93721d,#125762)}.ava img{height:100%;width:100%;object-fit:cover}
 #who{border:0;display:grid;place-items:center;min-width:38px;padding:0;background:none}#who .ava{width:34px;height:34px;font-size:15px}
 #v-music .list .t,#v-setup .list .t{min-width:0;overflow-wrap:anywhere}.actionPair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0}
@@ -1836,9 +1836,9 @@ nav{grid-template-columns:repeat(6,minmax(0,1fr))}nav button{font-size:clamp(9px
 #packStats{margin:8px 0 4px}.packRow{display:grid;grid-template-columns:9px minmax(0,1fr) minmax(68px,50%);gap:8px;align-items:center;font-size:13px;padding:10px 0;border-bottom:1px solid var(--line)}
 .packRow:last-child{border-bottom:0}.packRow i{height:7px;width:7px;border-radius:50%;background:#90a6bd}.packRow i.good{background:#e8c05c}.packRow i.bad{background:#ffbf68}.packRow i.active{background:#70bcf7}
 .packRow span{text-align:right;color:#bad4e9;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#061a30a8;border:1px solid #a6ddeb1c;border-radius:14px;padding:11px;min-width:0}.metric strong{display:block;color:#effbff;font-size:clamp(17px,4.9vw,23px);font-variant-numeric:tabular-nums;letter-spacing:-.03em}.metric span{color:#a7c2d9;font-size:12px;display:block}
-.seaFlow{overflow-x:auto}.seaFlow table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;white-space:nowrap}.seaFlow td,.seaFlow th{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.seaFlow th{color:#e2c98b}
-#zoneBar button{padding:5px;font-size:13px}#zoneBar button[aria-pressed=true]{color:#fad986;border-color:#bf9939;background:#785f1e45}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.metric{background:#0b232fa8;border:1px solid #a6ddeb1c;border-radius:14px;padding:11px;min-width:0}.metric strong{display:block;color:#effbff;font-size:clamp(17px,4.9vw,23px);font-variant-numeric:tabular-nums;letter-spacing:-.03em}.metric span{color:#a7c2d9;font-size:12px;display:block}
+.seaFlow{overflow-x:auto}.seaFlow table{width:100%;border-collapse:collapse;font-size:13px;text-align:left;white-space:nowrap}.seaFlow td,.seaFlow th{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.seaFlow th{color:#9fc8ce}
+#zoneBar button{padding:5px;font-size:13px}#zoneBar button[aria-pressed=true]{color:#fad986;border-color:#5797a1;background:#785f1e45}
 #info{max-height:73%;overflow-y:auto}#dlgBox{overflow-y:auto;max-height:88dvh}
 @media(max-width:390px){#v-music .ctrls{gap:2px}#v-music .ctrls button{min-width:0;flex-shrink:1;padding:0}#v-music .ctrls svg{max-width:100%}}
 #packStatus{overflow-wrap:anywhere}.sourceNotes summary{cursor:pointer;font-weight:650;min-height:36px}.sourceNotes[open] summary{margin-bottom:10px}

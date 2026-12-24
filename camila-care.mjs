@@ -54,7 +54,20 @@ const scripts = {
   cake: ['food', '¡Un pastel!', 'A cake!', 'mixCake', 'decorate', 'blowCandles'],
   pinata: ['play', '¡La piñata!', 'The piñata!', 'pinata'],
   gifts: ['play', '¡Quiero abrir regalos!', 'Let’s open presents!', 'openGifts'],
-  band: ['play', '¡Quiero hacer música!', 'Let’s make music!', 'playSong']
+  band: ['play', '¡Quiero hacer música!', 'Let’s make music!', 'playSong'],
+  // Big adventures
+  fishing: ['play', '¡Vamos a pescar!', 'Let’s go fishing!', 'catchFish'],
+  dolphins: ['play', '¡Mira, delfines!', 'Look, dolphins!', 'dolphinJump'],
+  treasure: ['play', '¡Hay un tesoro en el mar!', 'There is a treasure in the sea!', 'pullChest', 'openChest'],
+  wild: ['play', '¿Quién vive en la selva?', 'Who lives in the jungle?', 'findWild'],
+  sloth: ['play', '¡El perezoso tiene hambre!', 'The sloth is hungry!', 'feedSloth'],
+  morpho: ['play', '¡Mariposas azules!', 'Blue butterflies!', 'butterflies'],
+  rocket: ['play', '¡Vamos al espacio!', 'Let’s go to space!', 'rocketGo'],
+  sky: ['play', '¡Dibujemos con estrellas!', 'Let’s draw with stars!', 'spaceStars'],
+  moon: ['play', '¡Quiero saltar en la luna!', 'I want to jump on the moon!', 'moonJump'],
+  paint: ['play', '¡Quiero pintar un cuadro!', 'I want to paint a picture!', 'paintEasel'],
+  mix: ['play', '¡Colores mágicos!', 'Magic colors!', 'mixColors'],
+  pizza: ['food', '¡Hagamos una pizza!', 'Let’s make a pizza!', 'topPizza', 'bakePizza', 'eatPizza']
 }
 // What can be played freely in each place, outside the story.
 export const PLACES = Object.freeze({
@@ -62,7 +75,8 @@ export const PLACES = Object.freeze({
   runway: ['show', 'disco'], beach: ['castle', 'waves', 'shells', 'cream'], farm: ['garden', 'animals', 'feed', 'egg'],
   train: ['train'], party: ['cake', 'pinata', 'gifts', 'band'], kitchen: ['meal', 'puree', 'cup'],
   bathroom: ['bath', 'brush', 'potty'], playroom: ['ball', 'blocks', 'bunny', 'draw', 'claps', 'peek', 'stars', 'tidy'],
-  bedroom: ['clothes', 'story', 'nap']
+  bedroom: ['clothes', 'story', 'nap'],
+  boat: ['fishing', 'dolphins', 'treasure'], jungle: ['wild', 'sloth', 'morpho'], space: ['rocket', 'sky', 'moon'], workshop: ['paint', 'mix', 'pizza']
 })
 export function stepsOf(id) { return scripts[id] ? {id, es: scripts[id][1], en: scripts[id][2], steps: scripts[id].slice(3)} : null }
 // Predictable short story beats make every stage reachable without real-time waits.
@@ -70,10 +84,10 @@ export function stepsOf(id) { return scripts[id] ? {id, es: scripts[id][1], en: 
 const chapters = [
   ['infant', 0, 'milk swing cuddle bubbles pee nap'],
   ['sitting', 6, 'puree slide animals claps ducks show bath shells peek train poop nap'],
-  ['steps', 18, 'cup seesaw blocks castle meal brush pinata hide show garden ball cream gifts bath egg waves potty nap'],
-  ['child', 36, 'show slide cake meal feed draw waves train brush swing band clothes castle story hide pinata animals cream disco stars tidy bath gifts nap'],
-  ['explorer', 60, 'train garden show seesaw shells meal egg band ducks cake potty waves clothes slide story pinata feed bubbles draw cream swing brush disco animals castle ball hide gifts blocks stars bath cuddle show bunny train dance seesaw tidy cup nap'],
-  ['star', 100, 'show cake swing waves train band egg meal slide castle pinata garden brush disco animals ducks cream story hide gifts shells clothes seesaw feed draw stars bath bubbles dance nap']
+  ['steps', 18, 'cup fishing blocks castle morpho seesaw meal brush pinata hide show garden ball cream gifts bath egg waves potty nap'],
+  ['child', 36, 'show wild cake paint dolphins feed pizza draw rocket slide meal waves train brush swing band clothes castle story hide pinata animals cream disco stars tidy bath gifts nap'],
+  ['explorer', 60, 'fishing rocket paint wild treasure pizza sky sloth moon mix dolphins morpho train garden show seesaw shells meal egg band ducks cake potty waves clothes slide story pinata feed bubbles draw cream swing brush disco animals castle ball hide gifts blocks stars bath cuddle show bunny train dance seesaw tidy cup nap'],
+  ['star', 100, 'treasure pizza moon paint wild sky show cake dolphins mix swing rocket fishing sloth waves morpho train band egg meal slide castle pinata garden brush disco animals ducks cream story hide gifts shells clothes seesaw feed draw stars bath bubbles dance nap']
 ].map(([id, start, list]) => ({id, start, list: list.split(' ')}))
 export const STAGES = Object.freeze(chapters.map(({id, start}) => Object.freeze({id, start})))
 function chapter(hearts) {
