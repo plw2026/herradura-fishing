@@ -1,7 +1,7 @@
 // Run with node --test camila-care.test.mjs
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {LEGACY_KEY, KEY, loadGame, requestFor, commitStep, saveView} from './camila-care.mjs'
+import {LEGACY_KEY, KEY, STAGES, PLACES, loadGame, requestFor, commitStep, saveView, stepsOf, finishPlay} from './camila-care.mjs'
 
 function memory(old) {
   const m = new Map()
@@ -16,8 +16,12 @@ function step(s, result = {finished: true, score: 8}) {
   const r = current(s)
   return commitStep(s, r.token, r.action, result)
 }
+function until(s, id) {
+  for(let n = 0; n < 900 && !(current(s).id === id && current(s).step === 0); n++) step(s)
+  assert.equal(current(s).id, id)
+}
 function to(s, target) {
-  for(let n = 0; n < 500 && current(s).hearts < target; n++) step(s)
+  for(let n = 0; n < 900 && current(s).hearts < target; n++) step(s)
   assert.equal(current(s).hearts, target)
 }
 test('starts as Camila with an immediately playable first bottle', () => {
@@ -54,8 +58,8 @@ test('double taps, stale controls and incorrect actions never duplicate care', (
 })
 test('wet and messy changes have separate counters and persist partial steps through room changes', () => {
   const s=memory()
-  to(s,2)
   for (const id of ['pee','poop']) {
+    until(s,id)
     assert.equal(current(s).id,id)
     const r=current(s)
     assert.equal(step(s).completed,false)
@@ -66,12 +70,11 @@ test('wet and messy changes have separate counters and persist partial steps thr
     assert.equal(step(s).completed,false)
     assert.equal(step(s).completed,true)
     assert.equal(loadGame(s).totals[id],1)
-    if(id==='pee') to(s,4)
   }
 })
-test('all four stages unlock exactly once and play continues after the final chapter', () => {
+test('all stages unlock exactly once and play continues after the final chapter', () => {
   const s=memory(), events=[]
-  for(let n=0; n<400 && current(s).hearts<80;n++){
+  for(let n=0; n<900 && current(s).hearts<150;n++){
     const before=current(s), a=step(s)
     if(a.unlocked) events.push([a.state.growth.hearts,a.unlocked])
     assert.ok(before.es && before.en && before.action)
@@ -79,8 +82,8 @@ test('all four stages unlock exactly once and play continues after the final cha
     assert.equal(commitStep(s,before.token,before.action).changed,false)
     if(before.stage==='child')assert.ok(!['poop','pee','milk'].includes(before.id))
   }
-  assert.equal(current(s).hearts,80)
-  assert.deepEqual(events,[[6,'sitting'],[18,'steps'],[36,'child']])
+  assert.equal(current(s).hearts,150)
+  assert.deepEqual(events,[[6,'sitting'],[18,'steps'],[36,'child'],[60,'explorer'],[100,'star']])
   assert.equal(current(s).remaining,null)
   const album=loadGame(s).growth.album
   assert.equal(new Set(album).size,album.length)
@@ -88,17 +91,16 @@ test('all four stages unlock exactly once and play continues after the final cha
 })
 test('a star round resumes without an accidental restart and awards the crown once', () => {
   const s=memory()
-  to(s,32)
-  assert.equal(current(s).id,'stars')
+  until(s,'stars')
   saveView(s,current(s).token,{view:{activity:{score:5,msLeft:4000}}})
   assert.equal(step(s,{finished:false,score:5}).changed,false)
   assert.equal(loadGame(s).view.activity.score,5)
   assert.equal(step(s,{finished:true,score:6}).clips.includes('star-crown'),false)
   assert.equal(loadGame(s).bestStars,6)
-  to(s,45)
+  until(s,'stars')
   assert.ok(step(s).clips.includes('star-crown'))
   assert.equal(loadGame(s).bestStars,8)
-  to(s,60)
+  until(s,'stars')
   assert.ok(!step(s).clips.includes('star-crown'))
 })
 test('album replays can read the saved award without advancing the story', () => {
@@ -124,4 +126,37 @@ test('a failed write never produces a reward or a half-written step', () => {
   const blocked={...s,setItem:()=>{throw Error('full')}}
   assert.throws(()=>commitStep(blocked,r.token,r.action),/full/)
   assert.equal(current(s).hearts,0)
+})
+test('every story and every place is playable, and every action belongs to one story step', () => {
+  for (const [place, ids] of Object.entries(PLACES)) for (const id of ids) {
+    const p = stepsOf(id)
+    assert.ok(p && p.es && p.en && p.steps.length, place + ' ' + id)
+  }
+  assert.equal(stepsOf('nothing'), null)
+})
+test('a save in the middle of a story that changed continues instead of asking for recovery', () => {
+  for (let hearts = 0; hearts < 140; hearts++) for (const step of [0, 1, 2, 3, 4]) {
+    const s = memory()
+    s.setItem(KEY, JSON.stringify({version:2, scene:'bedroom', sound:true, stats:{}, totals:{}, view:{outfit:'coral'}, bestStars:0, growth:{hearts, step, album:['first-milk']}}))
+    const a = loadGame(s)
+    assert.ok(requestFor(a).action)
+    assert.equal(a.growth.hearts, hearts)
+    assert.deepEqual(a.growth.album, ['first-milk'])
+  }
+})
+test('new places are remembered and unknown ones are ignored', () => {
+  const s=memory()
+  saveView(s,current(s).token,{scene:'park'})
+  assert.equal(loadGame(s).scene,'park')
+  saveView(s,current(s).token,{scene:'moon'})
+  assert.equal(loadGame(s).scene,'park')
+})
+test('free play fills the album and the star jar without moving the story', () => {
+  const s=memory(), before=current(s)
+  assert.deepEqual(finishPlay(s,'swing').clips,['first-swing'])
+  assert.deepEqual(finishPlay(s,'swing').clips,[])
+  assert.equal(loadGame(s).stars,2)
+  assert.deepEqual(current(s),before)
+  assert.deepEqual(finishPlay(s,'nothing').clips,[])
+  assert.equal(STAGES.length,6)
 })

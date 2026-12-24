@@ -32,15 +32,48 @@ const scripts = {
   story: ['play', '¡Un cuento!', 'A story, please!', 'chooseBook', 'read'],
   stars: ['play', '¡Estrellitas!', 'Catch the stars!', 'playStars'],
   dance: ['play', '¡A bailar!', 'Let’s dance!', 'dance'],
-  tidy: ['play', '¡A guardar!', 'Let’s tidy up!', 'toyToBasket']
+  tidy: ['play', '¡A guardar juguetes!', 'Let’s tidy up!', 'toyToBasket'],
+  // Outings
+  bubbles: ['play', '¡Más burbujas!', 'More bubbles!', 'popBubbles'],
+  swing: ['play', '¡Al columpio!', 'To the swings!', 'swing'],
+  slide: ['play', '¡Al tobogán!', 'To the slide!', 'climb', 'slide'],
+  seesaw: ['play', '¡Sube y baja!', 'Up and down!', 'seesaw'],
+  ducks: ['play', '¡Los patitos!', 'The ducklings!', 'feedDucks'],
+  hide: ['play', '¿Quién se escondió?', 'Who is hiding?', 'hideSeek'],
+  show: ['dress', '¡A la pasarela!', 'Fashion show!', 'pickGown', 'pickHat', 'pickExtra', 'catwalk', 'photos'],
+  disco: ['play', '¡Bailo en el escenario!', 'I dance on stage!', 'stageDance'],
+  castle: ['play', '¡Un castillo de arena!', 'A sand castle!', 'sandCastle'],
+  shells: ['play', '¡Conchitas!', 'Seashells!', 'findShells'],
+  waves: ['play', '¡Las olas!', 'The waves!', 'jumpWaves'],
+  cream: ['food', '¡Quiero un helado!', 'Ice cream, please!', 'pickCream', 'eatCream'],
+  garden: ['play', '¡Sembremos una flor!', 'Let’s plant a flower!', 'plantSeed', 'waterPlant'],
+  animals: ['play', '¿Quién hace así?', 'Who says that?', 'whoSays'],
+  feed: ['play', '¡Los animalitos tienen hambre!', 'The animals are hungry!', 'feedAnimals'],
+  egg: ['play', '¡Un huevito!', 'A little egg!', 'hatchEgg'],
+  train: ['play', '¡Chu chu!', 'Choo choo!', 'trainHorn', 'trainStops'],
+  cake: ['food', '¡Un pastel!', 'A cake!', 'mixCake', 'decorate', 'blowCandles'],
+  pinata: ['play', '¡La piñata!', 'The piñata!', 'pinata'],
+  gifts: ['play', '¡Quiero abrir regalos!', 'Let’s open presents!', 'openGifts'],
+  band: ['play', '¡Quiero hacer música!', 'Let’s make music!', 'playSong']
 }
+// What can be played freely in each place, outside the story.
+export const PLACES = Object.freeze({
+  nursery: ['milk', 'cuddle', 'pee', 'dance'], park: ['swing', 'slide', 'seesaw', 'bubbles', 'ducks', 'hide'],
+  runway: ['show', 'disco'], beach: ['castle', 'waves', 'shells', 'cream'], farm: ['garden', 'animals', 'feed', 'egg'],
+  train: ['train'], party: ['cake', 'pinata', 'gifts', 'band'], kitchen: ['meal', 'puree', 'cup'],
+  bathroom: ['bath', 'brush', 'potty'], playroom: ['ball', 'blocks', 'bunny', 'draw', 'claps', 'peek', 'stars', 'tidy'],
+  bedroom: ['clothes', 'story', 'nap']
+})
+export function stepsOf(id) { return scripts[id] ? {id, es: scripts[id][1], en: scripts[id][2], steps: scripts[id].slice(3)} : null }
 // Predictable short story beats make every stage reachable without real-time waits.
 // Keep the rest of the home interactive for free play between these requests.
 const chapters = [
-  ['infant', 0, 'milk cuddle pee peek poop nap'],
-  ['sitting', 6, 'puree claps pee ball milk bunny poop bath peek puree cuddle nap'],
-  ['steps', 18, 'cup blocks clothes meal brush pee bath ball story nap cup bunny poop potty stars draw cuddle nap'],
-  ['child', 36, 'cup meal brush potty clothes draw dance story ball stars tidy bunny bath cuddle nap']
+  ['infant', 0, 'milk swing cuddle bubbles pee nap'],
+  ['sitting', 6, 'puree slide animals claps ducks show bath shells peek train poop nap'],
+  ['steps', 18, 'cup seesaw blocks castle meal brush pinata hide show garden ball cream gifts bath egg waves potty nap'],
+  ['child', 36, 'show slide cake meal feed draw waves train brush swing band clothes castle story hide pinata animals cream disco stars tidy bath gifts nap'],
+  ['explorer', 60, 'train garden show seesaw shells meal egg band ducks cake potty waves clothes slide story pinata feed bubbles draw cream swing brush disco animals castle ball hide gifts blocks stars bath cuddle show bunny train dance seesaw tidy cup nap'],
+  ['star', 100, 'show cake swing waves train band egg meal slide castle pinata garden brush disco animals ducks cream story hide gifts shells clothes seesaw feed draw stars bath bubbles dance nap']
 ].map(([id, start, list]) => ({id, start, list: list.split(' ')}))
 export const STAGES = Object.freeze(chapters.map(({id, start}) => Object.freeze({id, start})))
 function chapter(hearts) {
@@ -62,6 +95,8 @@ export function loadGame(storage) {
   const saved = read(storage, KEY)
   if (saved) {
     const g = saved.growth
+    // The story list grew: when a saved step no longer exists, start that story from its first step.
+    if (saved.version === 2 && g && integer(g.hearts) === g.hearts && integer(g.step) === g.step && g.step < 6 && !requestFor(saved).action) g.step = 0
     if (saved.version !== 2 || !g || integer(g.hearts) !== g.hearts ||
         integer(g.step) !== g.step || !Array.isArray(g.album) ||
         !requestFor(saved).action) throw Error('Incompatible Camila save. Keep data and offer recovery.')
@@ -95,7 +130,7 @@ export function saveView(storage, token, patch) {
   const state = loadGame(storage)
   if (requestFor(state).token !== token) return state
   if (typeof patch.sound === 'boolean') state.sound = patch.sound
-  if (['nursery','kitchen','bathroom','playroom','bedroom'].includes(patch.scene)) state.scene = patch.scene
+  if (Object.hasOwn(PLACES, patch.scene)) state.scene = patch.scene
   // Pass non-sensitive, JSON-safe UI values only. Never include media or microphone data.
   state.view = {...state.view, ...patch.view}
   return write(storage, state)
@@ -134,4 +169,14 @@ export function commitStep(storage, token, action, result = {}) {
   }
   write(storage, state)
   return {state, changed: true, completed, unlocked, clips}
+}
+// A game picked by hand in any place. It fills the album and the star jar, and never moves the story.
+export function finishPlay(storage, id) {
+  const state = loadGame(storage)
+  if (!scripts[id]) return {state, clips: []}
+  const g = state.growth, clips = [], clip = 'first-' + id
+  state.stars = integer(state.stars) + 1
+  if (!g.album.includes(clip)) { g.album.push(clip); clips.push(clip) }
+  write(storage, state)
+  return {state, clips}
 }
