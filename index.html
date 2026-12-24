@@ -188,7 +188,7 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 </style>
 <link id="worldStyle" rel="stylesheet" href="kw.css?v=6">
 <link id="shellStyle" rel="stylesheet" href="shell.css?v=4"><link rel="stylesheet" href="now.css?v=2"><link rel="stylesheet" href="tunes.css?v=1"><link rel="stylesheet" href="kart.css?v=1"><link rel="stylesheet" href="movies.css?v=2">
-<link rel="stylesheet" href="outdoors.css?v=3">
+<link rel="stylesheet" href="outdoors.css?v=3"><link rel="stylesheet" href="sea.css?v=1">
 <style id="walkieCss">
 #v-walkie{padding:14px 16px 96px;max-width:640px;margin:0 auto;color:#f5eddc}
 #v-walkie .wk-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
@@ -253,8 +253,10 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
       <button id="b-gps" aria-label="Show my position"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="2.200" fill="currentColor"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3"/></svg><span>My GPS</span></button>
       <button id="b-layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l9 4.700-9 4.700-9-4.700zM4 12.500l8 4.200 8-4.200M4 16.500l8 4.200 8-4.200"/></svg><span>Layers</span></button>
       <button id="b-home" aria-label="Center on Herradura"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.200"/><path d="M12 7.200V21M8 10.500h8M4 13.500c.4 4.600 3.700 7.300 8 7.500 4.300-.2 7.600-2.900 8-7.500M4 13.500l-1.500 2M20 13.500l1.500 2"/></svg><span>Marina</span></button>
+      <button id="b-3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500"/></svg><span>3D</span></button>
     </div>
-    <button id="b-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M7.500 12.500l2.300-3.700 1.700 2.300 1-1.300 1.500 2.700z"/></svg><span>Find rocks and drop-offs</span></button>
+    <button id="b-off" aria-label="Maps with no internet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M7.500 10l4.500 4.500 4.500-4.500M4.500 15.500V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.500"/></svg><span>No internet</span></button>
+    <button id="b-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M7.500 12.500l2.300-3.700 1.700 2.300 1-1.300 1.500 2.700z"/></svg><span>Rocks and reefs</span></button>
     <div id="offBanner" role="status"></div>
     <div id="info"></div>
     <button id="legend" aria-expanded="false">
@@ -271,16 +273,14 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
       <button id="dNext" aria-label="Next day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button id="dToday" hidden>Today</button></div>
     <div class="fxDays" id="fishWeek" role="group" aria-label="Next 14 days"></div>
     <div id="fishNow"></div>
+    <button id="fishNew" class="fgNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20L17.500 4c2 0 3 1.500 2.500 3.500V13"/><path d="M20 13v2.500a2.300 2.300 0 0 1-4.600 0"/><circle cx="8.500" cy="15.500" r="2.200"/></svg><span><b>First time fishing? Start here</b><small>Five steps, no difficult words</small></span><i></i></button>
+    <div class="card fgPick" id="fishPick"></div>
     <div class="card fxChart"><h3>The whole day</h3><p class="fxRead" id="fishRead" aria-live="polite"></p>
       <svg id="tidechart" role="img" aria-label="Tide and fishing quality for every hour of the day"></svg>
       <div class="fxKey" id="fxKey"></div>
       <p class="fxTip">Slide your finger to see any hour.</p></div>
     <div id="fishDay"></div>
     <div class="card fxBite"><h3>What is biting this month</h3><div id="season"></div></div>
-    <details class="card fxMore"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V20"/></svg><span>Fish guide</span></summary>
-    <p class="small mute">General guidance for this coast. Use your saved spots and sonar to find the exact rocks.</p>
-    <div><ul class="list"><li><div class="t"><b>Roosterfish</b><span class="small">Where: Rocky points, beaches and islands, 3 to 20 m</span><div class="small">How: Slow-troll live bait (blue runner, sardine) or cast poppers</div><div class="small mute">When: Early morning, moving tide</div><div class='small' style='color:#ff8aa8'>Catch and release by law</div></div></li><li><div class="t"><b>Snapper (cubera, rock, dogtooth)</b><span class="small">Where: Rocks and reefs, 10 to 60 m</span><div class="small">How: Live bait or chunks on the bottom, vertical jigs</div><div class="small mute">When: Dawn, dusk and night, around the tide change</div></div></li><li><div class="t"><b>Grouper</b><span class="small">Where: Rocky structure and drop-offs, 15 to 60 m</span><div class="small">How: Live bait on heavy tackle, pull them out of the rocks fast</div><div class="small mute">When: Slack to slow tide</div></div></li><li><div class="t"><b>Snook</b><span class="small">Where: River mouths and beaches (Tárcoles, Jacó)</span><div class="small">How: Live shrimp or sardine, swim baits</div><div class="small mute">When: Falling tide, dawn and dusk</div></div></li><li><div class="t"><b>Jacks</b><span class="small">Where: Rocky points and bait schools</span><div class="small">How: Poppers, spoons, live bait</div><div class="small mute">When: Any moving tide</div></div></li><li><div class="t"><b>Sierra mackerel</b><span class="small">Where: Bays and points, near the surface</span><div class="small">How: Small spoons and plugs trolled fast</div><div class="small mute">When: Morning</div></div></li><li><div class="t"><b>Dorado (mahi mahi)</b><span class="small">Where: Offshore, floating logs, weed lines</span><div class="small">How: Troll lures or ballyhoo, then cast live bait</div><div class="small mute">When: Day, best May to September</div></div></li><li><div class="t"><b>Yellowfin tuna</b><span class="small">Where: Offshore with dolphins and diving birds</span><div class="small">How: Troll lures, chunk or live bait near the school</div><div class="small mute">When: Day, peak August to October</div></div></li><li><div class="t"><b>Sailfish and marlin</b><span class="small">Where: Past the shelf edge, 20 to 40 km out</span><div class="small">How: Troll teasers with ballyhoo or live bait on circle hooks</div><div class="small mute">When: Best December to May</div><div class='small' style='color:#ff8aa8'>Catch and release by law, keep them in the water</div></div></li></ul></div>
-    </details>
     <details class="card fxMore"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5.500c0 5-3.400 8.300-8 9.500-4.600-1.200-8-4.500-8-9.500V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></svg><span>Rules in Costa Rica</span></summary>
     <div class="small">
       <ul class="list">
@@ -293,7 +293,8 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
       <p class="mute" style="margin-top:8px">Source: FishCostaRica.org sustainable fishing checklist. Rules change, so confirm with INCOPESCA.</p>
     </div>
     </details>
-    <p class="small mute">Tide times are estimates for Playa Herradura (Pacific time, UTC−6, heights above lowest low water). Best times use the traditional sun and moon method plus tide movement. Neither is a guarantee.</p>
+    <p class="small mute">Tide times are estimates for Playa Herradura (Pacific time, UTC−6, heights above lowest low water). Best times add up low light, moving tide and the traditional moon method. Nobody can promise a bite.</p>
+    <p class="small mute">Months: Jacó and Los Sueños fishing calendar by Costa Rica Fishing Experts. Snapper, jack, sierra and grouper are caught all year.</p>
   </section>
 
   <section class="view" id="v-spots">
@@ -305,10 +306,10 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
     <h3 style="margin-top:4px">My spots</h3>
     <div class="card"><ul class="list" id="mySpots"></ul></div>
     <h3>Known areas near Herradura</h3>
-    <p class="small mute">General guidance from public fishing guides and charter reports. Positions marked ≈ are approximate. Depths come from the downloaded map data.</p>
+    <p class="small mute">General guidance from public fishing guides and charter reports. Positions marked ≈ are approximate. Depths come from the map inside the app.</p>
     <div class="card"><ul class="list" id="knownSpots"></ul></div>
-    <h3>Found in the depth data</h3>
-    <p class="small mute">High spots (possible rocks or reefs) and steep drop-offs that "Find rocks and drop-offs" found in the mapped depths. Check them with your boat's sonar.</p>
+    <h3>Big shapes seen by ship sonar</h3>
+    <p class="small mute">Drops, canyons and underwater mountains. Check them with your boat's sonar.</p>
     <div class="card"><ul class="list" id="foundSpots"></ul></div>
   </section>
 
@@ -384,7 +385,7 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
     </div>
     <h3>Where the data comes from</h3>
     <div class="card small">
-      <p><b>Depths:</b> Mapzen/Tilezen terrain tiles on Amazon's open data registry, which combine NOAA ETOPO1 (about 1.8 km grid), GMRT ship multibeam surveys where they exist, and SRTM on land. Free to use with credit.</p>
+      <p><b>Sea floor:</b> Global Multi-Resolution Topography (GMRT) synthesis 4.5.1, Ryan et al. 2009, <a href="https://doi.org/10.1029/2008GC002332" target="_blank" rel="noopener">doi:10.1029/2008GC002332</a> (CC BY 4.0), and the GEBCO grid (GEBCO Compilation Group). Coastline: GSHHG (Wessel and Smith, LGPL), some island outlines from OpenStreetMap (ODbL). Changed for this app: joined, smoothed and shaded. Not for navigation.</p>
       <p><b>Overview relief (built in, works before any download):</b> NASA Blue Marble shaded relief and bathymetry, about 1 km per pixel, from the @freetiler/nasa-bluemarble package (MIT).</p>
       <p><b>Satellite:</b> EOxCloudless 2024 by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2024 (CC BY-NC-SA 4.0, about 10 m detail, saved for offline). Sharp satellite: Esri World Imagery, online only, not saved.</p>
       <p><b>Charted rocks, reefs and islets:</b> © OpenStreetMap contributors (ODbL), saved once during the map download.</p>
@@ -553,9 +554,12 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 <script src="enzo-mathias.js?v=17"></script>
 <script src="kart.js?v=1"></script>
 <script src="movies.js?v=2"></script>
-<script src="fishing.js?v=1"></script>
-<script src="app.js?v=34"></script>
-<script src="i18n.js?v=23"></script>
+<script src="sea-map.js?v=1"></script>
+<script src="sea-ui.js?v=1"></script>
+<script src="fish-guide.js?v=1"></script>
+<script src="fishing.js?v=2"></script>
+<script src="app.js?v=35"></script>
+<script src="i18n.js?v=24"></script>
 <script src="studio.js?v=9"></script>
 <script src="walkie.js?v=4"></script>
 <script src="now.js?v=2"></script>

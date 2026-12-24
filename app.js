@@ -36,14 +36,14 @@ const PLACES = [
 
 /* Known areas: general guidance only. */
 const KNOWN = [
-  { n: 'Herradura Bay rocky edges', lat: 9.652, lon: -84.676, ap: 1, sp: 'Roosterfish, jacks, snapper, grouper', t: 'Rocky bottom and structure in the bay. Roosterfish all year.' },
-  { n: 'Punta Leona rocks', lat: 9.700, lon: -84.672, ap: 1, sp: 'Roosterfish, jacks, snapper', t: 'Rocky point north of the bay. Work the edges on a moving tide.' },
+  { n: 'Herradura Bay rocky edges', lat: 9.6465, lon: -84.6765, ap: 1, sp: 'Roosterfish, jacks, snapper, grouper', t: 'Rocky bottom and structure in the bay. Roosterfish all year.' },
+  { n: 'Punta Leona rocks', lat: 9.7010, lon: -84.6748, ap: 1, sp: 'Roosterfish, jacks, snapper', t: 'Rocky point north of the bay. Work the edges on a moving tide.' },
   { n: 'Tárcoles river mouth', lat: 9.786, lon: -84.645, ap: 1, sp: 'Snook, corvina, snapper', t: 'River mouths hold snook. Best on the falling tide.' },
-  { n: 'Isla Tortuga (Tolinga and Alcatraz)', lat: 9.769, lon: -84.893, ap: 1, sp: 'Roosterfish, snapper, jacks, grouper', t: 'Popular inshore trip from Herradura, about 25 km out.' },
+  { n: 'Isla Tortuga (Tolinga and Alcatraz)', lat: 9.7638, lon: -84.8870, ap: 1, sp: 'Roosterfish, snapper, jacks, grouper', t: 'Popular inshore trip from Herradura, about 25 km out.' },
   { n: 'Jacó beach and jetty', lat: 9.612, lon: -84.632, ap: 1, sp: 'Snook, roosterfish', t: 'Surf fishing. Jetty to the south, river to the north.' },
-  { n: 'Reefs in the outer bay', lat: 9.640, lon: -84.700, ap: 1, sp: 'Cubera, mullet and dogtooth snapper, grouper', t: 'Cubera snapper best May to November. Use "Find rocks and drop-offs" to look for high spots.' },
+  { n: 'Reefs in the outer bay', lat: 9.640, lon: -84.700, ap: 1, sp: 'Cubera, mullet and dogtooth snapper, grouper', t: 'Cubera snapper best May to November. The "Rocks and reefs" button lists the ones on the chart.' },
   { n: 'Shelf edge (about 200 m)', lat: null, lon: null, sp: 'Sailfish, marlin, dorado, tuna', t: 'About 20 to 35 km offshore. Follow the bold 200 m contour on the map. Billfish best December to May.' },
-  { n: 'Isla San Lucas, inner gulf', lat: 9.939, lon: -84.906, ap: 0, sp: 'Snapper, corvina', t: 'Calmer, shallow gulf water.' },
+  { n: 'Isla San Lucas, inner gulf', lat: 9.9300, lon: -84.9082, ap: 1, sp: 'Snapper, corvina', t: 'Calmer, shallow gulf water.' },
   { n: 'Islas Negritos reserve', lat: 9.823, lon: -84.846, ap: 0, sp: 'Protected area', t: 'Biological reserve. Check SINAC rules before fishing nearby.' },
   { n: 'Cabo Blanco reserve', lat: 9.558, lon: -85.111, ap: 0, sp: 'Protected area', t: 'Absolute reserve with a marine zone. Fishing there may be banned.' }
 ];
@@ -248,7 +248,10 @@ async function sampleAt(z, lat, lon) {
   const i = Math.floor(px), j = Math.floor(py), a = px - i, b = py - j;
   return e[j * 256 + i] * (1 - a) * (1 - b) + e[j * 256 + i + 1] * a * (1 - b) + e[(j + 1) * 256 + i] * (1 - a) * b + e[(j + 1) * 256 + i + 1] * a * b;
 }
+// land height, only if that piece is already on the phone
+async function getElevSaved(z, lat, lon) { const x = Math.floor(lon2tx(lon, z)), y = Math.floor(lat2ty(lat, z)), e = await getElev(z, x, y, true), i = Math.min(255, Math.floor((lon2tx(lon, z) - x) * 256)), j = Math.min(255, Math.floor((lat2ty(lat, z) - y) * 256)); return e[j * 256 + i]; }
 async function depthAt(lat, lon) {
+  if (window.KWSea) { try { await KWSea.load(); } catch (e) {} const q = KWSea.at(lat, lon); if (q) { if (q.d) return { elev: -q.d, z: 12, known: q.known, coast: q.shore }; let h = null; for (const z of [12, 11]) { try { const e = await getElevSaved(z, lat, lon); if (e > .5) { h = e; break; } } catch (e) {} } return { elev: h == null ? 1 : h, z: 11, land: true, unknown: h == null }; } }
   let sea = null, sz = null;
   for (const z of [SEAZ, 9, 8]) { try { sea = await sampleAt(z, lat, lon); sz = z; break; } catch (e) {} }
   let land = null;
@@ -273,7 +276,10 @@ function levelsFor(z) {
   if (z <= 11) return [10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000, 1500, 2000, 3000];
   return [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000];
 }
-const opts = Object.assign({ contours: true, structure: true, seamarks: false, rings: true, rocks: true, base: 'sat', alpha: 0.55 }, LS.get('ff.layers', {}));
+const opts = Object.assign({ contours: true, structure: true, seamarks: false, rings: true, rocks: true, base: 'sea', alpha: 0.55, steep: false, measured: false }, LS.get('ff.layers', {}));
+// the living sea map is the first thing everyone sees once; after that each person keeps their own choice
+if (!LS.get('ff.seamap', false) || !['sea', 'sat', 'sathd'].includes(opts.base)) { opts.base = 'sea'; LS.set('ff.seamap', true); LS.set('ff.layers', opts); }
+const seaOK = () => !!(window.KWSea && KWSea.supported());
 
 // The open terrain tiles hold sea-floor depths only up to zoom 10. From zoom 11 on they hold
 // land heights with the sea set to 0, so we take land from zoom 11/12 and water from zoom 10.
@@ -295,6 +301,7 @@ async function gridAt(z, x, y, sz) {
 }
 const blend = (l, w) => Math.abs(l) > 0.5 ? l : (w < -0.5 ? w : -0.5);
 async function tileGrid(z, x, y) {
+  if (window.KWSea) { try { await KWSea.load(); const g = KWSea.tile(z, x, y); if (g) return g; } catch (e) {} }
   if (z <= SEAZ) return getElev(z, x, y, OFF());
   const sea = await gridAt(z, x, y, SEAZ);
   let land = null;
@@ -325,7 +332,7 @@ function paint(cv, g, z, y) {
       if (sl > thr) { const a = Math.min(0.75, (sl - thr) / thr * 0.6 + 0.25); r = r * (1 - a) + 255 * a; gg = gg * (1 - a) + 61 * a; b = b * (1 - a) + 139 * a; }
     }
     const q = k * 4; d[q] = r; d[q + 1] = gg; d[q + 2] = b;
-    d[q + 3] = (opts.base === 'chart' || (opts.base==='bed' && !bedURL)) ? 255 : opts.base==='bed' ? (water ? 54 : 0) : water ? Math.round(255 * Math.min(1, opts.alpha + Math.min(0.35, -e / 600)) * Math.min(1, Math.max(0, (-e - 1.5) / 12))) : 0;
+    d[q + 3] = opts.base === 'sea' ? (water ? 255 : 0) : water ? Math.round(255 * Math.min(1, opts.alpha + Math.min(0.35, -e / 600)) * Math.min(1, Math.max(0, (-e - 1.5) / 12))) : 0;
   }
   ctx.putImageData(img, 0, 0);
   if (opts.contours) drawContours(ctx, g, levelsFor(z));
@@ -358,7 +365,10 @@ function paintMissing(cv) {
 }
 
 /* ---------- map ---------- */
-let map, depthLayer, satLayer, satHDLayer, rocksLayer, seamLayer, ringLayer, knownLayer, mineLayer, foundLayer, gpsMark, gpsAcc, gpsWatch = null, follow = false, lastFix = null;
+window.KWMap = { get map() { return map; }, get fix() { return lastFix && Date.now() - lastFix.t < 9e5 ? lastFix : null; }, HOME, PLACES, LS, SAT, opts };
+Object.assign(window, { openCache, OFF, fmtLL, showPoint, checkSaved });
+let map, depthLayer, satLayer, satHDLayer, bmLayer, seaLayer, seaNo, rocksLayer, seamLayer, ringLayer, knownLayer, mineLayer, foundLayer, gpsMark, gpsAcc, gpsWatch = null, follow = false, lastFix = null;
+const SEA_CREDIT = 'Sea floor: <a href="https://www.gmrt.org" target="_blank" rel="noopener">GMRT</a> (Ryan et al. 2009, CC BY 4.0), <a href="https://www.gebco.net" target="_blank" rel="noopener">GEBCO</a> · Coast: GSHHG · Not for navigation';
 function initMap() {
   const b = L.latLngBounds([BOX.s, BOX.w], [BOX.n, BOX.e]);
   map = L.map('map', { zoomControl: false, minZoom: 8, maxZoom: 18, maxBounds: b.pad(0.15), preferCanvas: true, attributionControl: true }).setView([HOME.lat - 0.02, HOME.lon - 0.12], 10);
@@ -382,22 +392,26 @@ function initMap() {
   satLayer = new Sat('', { maxNativeZoom: 14, maxZoom: 18, attribution: 'Satellite: EOxCloudless 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2025)' });
   satHDLayer = L.tileLayer(SATHD, { maxNativeZoom: 18, maxZoom: 18, attribution: 'Sharp satellite: Esri, Maxar, Earthstar Geographics (online only)' });
   map.createPane('bm'); map.getPane('bm').style.zIndex = 150;
-  L.tileLayer('bm/{z}/{x}/{y}.jpeg', { pane: 'bm', minNativeZoom: 4, maxNativeZoom: 7, maxZoom: 18, bounds: L.latLngBounds([8.6, -86.0], [10.6, -83.8]), attribution: 'Overview relief: NASA Blue Marble' }).addTo(map);
+  bmLayer = L.tileLayer('bm/{z}/{x}/{y}.jpeg', { pane: 'bm', minNativeZoom: 4, maxNativeZoom: 7, maxZoom: 18, bounds: L.latLngBounds([8.6, -86.0], [10.6, -83.8]), attribution: 'Overview relief: NASA Blue Marble' });
   map.createPane('depth'); map.getPane('depth').style.zIndex = 250;
-  depthLayer = new Depth({ pane: 'depth', tileSize: 256, maxZoom: 18, keepBuffer: 1, updateWhenIdle: true, attribution: 'Depths: Mapzen terrain tiles (NOAA ETOPO1, GMRT, SRTM)' }).addTo(map);
+  depthLayer = new Depth({ pane: 'depth', tileSize: 256, maxZoom: 18, keepBuffer: 1, updateWhenIdle: true, attribution: SEA_CREDIT });
   const Seam = L.TileLayer.extend({
     createTile(c, done) {
       const img = document.createElement('img'); img.alt = '';
-      cachedFetch(SEAM(c.z, c.x, c.y), { mode: 'img', cacheOnly: OFF() }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { const src=URL.createObjectURL(bl);img.onload=img.onerror=()=>{URL.revokeObjectURL(src);done(null,img);};img.src=src; } else done(null, img); }).catch(() => done(null, img));
+      cachedFetch(SEAM(c.z, c.x, c.y), { mode: 'img', cacheOnly: OFF() }).then(r => r ? r.blob() : null).then(bl => { if (bl && bl.size) { const src=URL.createObjectURL(bl);img.onload=img.onerror=()=>{URL.revokeObjectURL(src);done(null,img);};img.src=src; } else done(new Error('none'), img); }).catch(() => done(new Error('none'), img));
       return img;
     }
   });
   map.createPane('seam'); map.getPane('seam').style.zIndex = 260;
   seamLayer = new Seam('', { pane: 'seam', maxZoom: 18, maxNativeZoom: 15, minZoom: 9, attribution: 'Sea marks © OpenSeaMap' });
   if (opts.seamarks) seamLayer.addTo(map);
+  if (seaOK()) { seaLayer = new KWSea.Layer({ lines: opts.contours, steep: opts.steep, measured: opts.measured, attribution: SEA_CREDIT }); seaNo = new KWSea.Numbers(); }
+  // on the sea map the land turns into a photo when you come close, if there is a photo for it
+  for (const l of [satLayer, satHDLayer]) { l.ph = [0, 0]; l.on('tileload', () => { l.ph[0]++; seaPhoto(); }); l.on('loading', () => { l.ph = [0, 0]; }); l.on('tileerror', () => { l.ph[1]++; seaPhoto(); }); }
+  map.on('zoomend', () => { if (opts.base === 'sea') seaClose(); });
   setBase(opts.base);
   map.attributionControl.addAttribution('<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>');
-  rocksLayer = L.layerGroup(); if (opts.rocks) rocksLayer.addTo(map); drawRocks();
+  rocksLayer = L.layerGroup(); if (opts.rocks) rocksLayer.addTo(map); try { reefFallback(); } catch (e) {} drawRocks();
   ringLayer = L.layerGroup([25, 50, 100].map(km => L.circle([HOME.lat, HOME.lon], { radius: km * 1000, color: '#ffe2a0', weight: 1.4, opacity: .5, dashArray: '2 8', lineCap: 'round', fill: false, interactive: false })));
   [25, 50, 100].forEach(km => { const p = dest(HOME.lat, HOME.lon, km, 225); ringLayer.addLayer(L.marker(p, { icon: L.divIcon({ className: 'lbl-place', html: `<span class="mpKm">${km} km</span>`, iconSize: [50, 14] }), interactive: false })); });
   if (opts.rings) ringLayer.addTo(map);
@@ -411,8 +425,8 @@ function initMap() {
   mapExtras();
   $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut();
   $('b-home').onclick = () => map.setView([HOME.lat, HOME.lon], 15);
-  $('b-gps').onclick = toggleGPS; $('b-layers').onclick = layersDialog; $('b-find').onclick = findStructure;
-  $('ramp').innerHTML = [0, 5, 10, 20, 35, 50, 75, 100, 150, 200, 500, 1000].map(v => { const c = ramp(WATER, v); return `<i style="background:rgb(${c.map(Math.round)})"></i>`; }).join('');
+  $('b-gps').onclick = toggleGPS; $('b-layers').onclick = layersDialog; $('b-find').onclick = SeaUI.rocks; $('b-off').onclick = SeaUI.offline; $('b-3d').onclick = () => { const c = map.getCenter(); KWDive.open(c.lat, c.lng); }; $('b-3d').hidden = !window.KWDive?.ok();
+  seaLegend();
 }
 new MutationObserver(() => renderSpots()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 function mapExtras() {
@@ -420,21 +434,36 @@ function mapExtras() {
   const at = map.attributionControl.getContainer(); at.setAttribute('role', 'button'); at.tabIndex = 0; at.onclick = e => { if (e.target.tagName !== 'A') at.classList.toggle('open'); };
   $('legend').onclick = () => { const o = $('legend').classList.toggle('open'); $('legend').setAttribute('aria-expanded', o); };
   const pin = (k, t) => '<span>' + pinIcon(k).options.html + t + '</span>', draw = () => {
-    $('mapKey').innerHTML = pin('known', tr('Good fishing area', 'Buena zona de pesca')) + pin('mine', tr('My saved spots', 'Mis puntos guardados')) + '<span><svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.500l8.500 16h-17z" fill="#2fd39a"/></svg>' + tr('Possible rock or reef', 'Posible piedra o arrecife') + '</span><span><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5.500" y="5.500" width="13" height="13" rx="2" transform="rotate(45 12 12)" fill="#ff8f6b"/></svg>' + tr('Steep drop-off', 'Caída fuerte') + '</span>';
+    $('mapKey').innerHTML = pin('known', tr('Good fishing area', 'Buena zona de pesca')) + pin('mine', tr('My saved spots', 'Mis puntos guardados')) + '<span><i class="mpF rock">' + SeaUI.ic('rock') + '</i>' + tr('Rock on the chart', 'Piedra en la carta') + '</span><span><i class="mpF sea-canyon">' + SeaUI.ic('canyon') + '</i>' + tr('Drop, canyon or mountain', 'Caída, cañón o montaña') + '</span><span><i class="mpLine"></i>' + tr('Gold line: 200 m, where the deep starts', 'Línea dorada: 200 m, donde empieza lo hondo') + '</span>';
     const p = crParts(Date.now()), a = analyzeDay(crMidnight(p.y, p.m, p.d)), t = Date.now(), cur = a.best.find(w => t >= w.a && t < w.b), nb = a.best.find(w => w.a > t), b = $('mapNow'); b.hidden = false; b.classList.toggle('go', !!cur);
     b.innerHTML = '<i></i><span>' + (cur ? tr('Good now, until ', 'Buena ahora, hasta ') + fmtTime(cur.b).replace(' ', '\u00a0') : nb ? tr('Best at ', 'Mejor hora: ') + fmtTime(nb.a).replace(' ', '\u00a0') : tr('See best times', 'Ver mejores horas')) + '</span>'; };
   draw(); $('mapNow').onclick = () => selectView('fish'); setInterval(() => { if (!document.hidden && $('v-map').classList.contains('show')) draw(); }, 60e3); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 }
+const seaPhoto = () => { if (seaLayer) seaLayer.photoOn = [satLayer, satHDLayer].some(l => map.hasLayer(l) && l.ph[0] > 1 && l.ph[0] > l.ph[1] * 2); };
+function seaClose() {
+  const near = map.getZoom() >= 12 && opts.base === 'sea' && seaOK(), hd = near && map.getZoom() >= 13 && !OFF();
+  if (near) { if (!map.hasLayer(satLayer)) satLayer.addTo(map); } else { map.removeLayer(satLayer); if (seaLayer) seaLayer.photoOn = false; }
+  if (hd) { if (!map.hasLayer(satHDLayer)) satHDLayer.addTo(map); } else map.removeLayer(satHDLayer);
+}
 function setBase(b) {
   opts.base = b;
-  if (b!=='bed' && bedLayer && map.hasLayer(bedLayer)) map.removeLayer(bedLayer);
-  if (b==='bed') void drawBed();
+  if (b === 'sea') {
+    if (seaOK()) {
+      map.removeLayer(depthLayer); map.removeLayer(bmLayer);
+      KWSea.load().then(() => { if (opts.base !== 'sea') return; if (!map.hasLayer(seaLayer)) seaLayer.addTo(map); if (opts.contours && !map.hasLayer(seaNo)) seaNo.addTo(map); }).catch(() => { if (opts.base === 'sea') depthLayer.addTo(map); });
+      seaClose();
+    } else { map.removeLayer(satLayer); map.removeLayer(satHDLayer); bmLayer.addTo(map); depthLayer.addTo(map); depthLayer.redraw(); }
+    seaLegend(); return;
+  }
+  if (seaLayer) { map.removeLayer(seaLayer); map.removeLayer(seaNo); } bmLayer.addTo(map);
+  if (!map.hasLayer(depthLayer)) depthLayer.addTo(map);
   if (b === 'sat' || (b==='sathd' && OFF())) { satLayer.addTo(map); if (!OFF()) satHDLayer.addTo(map); else map.removeLayer(satHDLayer); }
-  else if (b === 'sathd') { map.removeLayer(satLayer); satHDLayer.addTo(map); if (!navigator.onLine) toast('Sharp satellite needs internet. Offline, use Satellite instead.'); }
-  else { map.removeLayer(satLayer); map.removeLayer(satHDLayer); }
-  depthLayer && depthLayer.redraw();
+  else { map.removeLayer(satLayer); satHDLayer.addTo(map); if (!navigator.onLine) toast(tr('Sharp satellite needs internet. Offline, use Satellite instead.', 'El satélite nítido necesita internet. Sin señal, use Satélite.')); }
+  depthLayer.redraw(); seaLegend();
 }
-const ROCK_ICON = L.divIcon({ className: '', iconSize: [16, 16], html: '<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#3a1020" stroke="#fff" stroke-width="1.5"/><path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="1.6"/></svg>' });
+// the colours of the legend are the colours of the water on screen
+function seaLegend() { if (!$('ramp')) return; $('ramp').innerHTML = opts.base === 'sea' && seaOK() ? '<i style="flex:1;width:auto;background:linear-gradient(90deg,#ccf7e6,#6be6db 14%,#26bdcc 27%,#0f8fbd 42%,#0b69a6 56%,#094787 70%,#083069 82%,#071d4a)"></i>' : [0, 5, 10, 20, 35, 50, 75, 100, 150, 200, 500, 1000].map(v => { const c = ramp(WATER, v); return `<i style="background:rgb(${c.map(Math.round)})"></i>`; }).join(''); }
+const ROCK_ICON = L.divIcon({ className: 'rkPin', iconSize: [26, 22], iconAnchor: [13, 13], html: '<svg width="26" height="22" viewBox="0 0 26 22"><ellipse cx="13" cy="17" rx="12" ry="4" fill="#fff" opacity=".55"/><path d="M3 17l2.500-8L11 4l6.500 1.500L23 12l.5 5c-6 2.500-14 2.500-20.500 0z" fill="#5a5048"/><path d="M5.500 9L11 4l1.500 6-4 7-5.500 0z" fill="#8b7d6d"/><path d="M11 4l6.500 1.500-1 5-4-.5z" fill="#b7a791"/></svg>' });
 const ROCK_NAMES = { buoy_lateral:'Lateral buoy', buoy_cardinal:'Cardinal buoy', buoy_special_purpose:'Special buoy', light_major:'Light', light_minor:'Light', beacon_lateral:'Lateral beacon', beacon_cardinal:'Cardinal beacon', rock: 'Rock', bare_rock: 'Bare rock', stone: 'Rock', reef: 'Reef', shoal: 'Shoal', wreck: 'Wreck', obstruction: 'Obstruction', islet: 'Islet', cliff: 'Cliff' };
 // Regional snapshot © OpenStreetMap contributors, ODbL 1.0.
 // https://www.openstreetmap.org/copyright — source Overpass, 2026-12-21T18:47:51Z.
@@ -723,7 +752,7 @@ function drawRocks() {
     const name = (f.name ? f.name + ' · ' : '') + (ROCK_NAMES[f.k] || 'Rock');
     const info = { n: name, t: 'Mapped in OpenStreetMap or OpenSeaMap. Check the position yourself.' };
     if (f.g && f.g.length > 2) {
-      const poly = L.polygon(f.g, { color: f.k === 'islet' ? '#ffffff' : '#ff5c8a', weight: 2, fillOpacity: f.k === 'islet' ? 0 : 0.25, dashArray: f.k === 'shoal' ? '4 4' : null });
+      const poly = L.polygon(f.g, f.k === 'islet' ? { color: '#fff6dc', weight: 1.4, opacity: .8, fillOpacity: 0 } : /reef|shoal/.test(f.k) ? { color: '#ffb38a', weight: 2, dashArray: '2 6', lineCap: 'round', fillColor: '#ff8a5c', fillOpacity: .3 } : { color: '#fff6dc', weight: 1.2, fillColor: '#6b5d50', fillOpacity: .85 });
       poly.on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(ev.latlng.lat, ev.latlng.lng, info); });
       rocksLayer.addLayer(poly);
     } else {
@@ -776,34 +805,22 @@ function spotMarker(s, kind, layer, label) {
 }
 function drawKnown() { knownLayer.clearLayers(); KNOWN.filter(s => s.lat != null).forEach(s => spotMarker(s, 'known', knownLayer)); }
 function drawMine() { mineLayer.clearLayers(); getSpots().forEach(s => spotMarker(s, 'mine', mineLayer)); }
+// big shapes that ship sonar has measured (sea-map.js)
 function drawFound() {
-  foundLayer.clearLayers();
-  for (const f of LS.get('ff.found', [])) {
-    const icon = L.divIcon({ className: '', iconSize: [24, 24], html: f.k === 'hump' ? '<svg class="mpF" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.500l8.500 16h-17z" fill="#2fd39a" stroke="#06251b" stroke-width="2.200" stroke-linejoin="round"/></svg>' : '<svg class="mpF" width="24" height="24" viewBox="0 0 24 24"><rect x="5.500" y="5.500" width="13" height="13" rx="2" transform="rotate(45 12 12)" fill="#ff8f6b" stroke="#3a1206" stroke-width="2.200"/></svg>' });
-    const m = L.marker([f.lat, f.lon], { icon });
-    m.on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(f.lat, f.lon, { n: f.k === 'hump' ? `Possible high spot, rises about ${Math.round(f.p)} m` : `Drop-off, about ${Math.round(f.p)} m change over 300 m`, t: 'Found in the mapped depth data. Check with sonar.' }); });
+  foundLayer.clearLayers(); if (!window.KWSea) return;
+  for (const f of KWSea.places) {
+    const m = L.marker([f.lat, f.lon], { icon: L.divIcon({ className: 'mpF sea-' + f.k, iconSize: [30, 30], html: SeaUI.ic(f.k) }), keyboard: true, alt: tr(f.en, f.es) });
+    m.bindTooltip(() => esc(tr(f.en, f.es)), { className: 'tip', direction: 'top', offset: [0, -14] });
+    m.on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(f.lat, f.lon, SeaUI.placeInfo(f)); });
     foundLayer.addLayer(m);
   }
 }
 async function showPoint(lat, lon, spot) {
-  const box = $('info'); box.classList.add('show');
-  box.innerHTML = `<div class="lbl">Reading depth…</div>`;
-  const d = await depthAt(lat, lon);
-  const km = hav(HOME.lat, HOME.lon, lat, lon), bb = brg(HOME.lat, HOME.lon, lat, lon);
-  const wet = d && !d.shore && d.elev < 0, deep = wet ? Math.round(-d.elev) : 0, rgb = wet ? ramp(WATER, deep).map(Math.round).join(',') : '', ESW = x => document.documentElement.lang === 'es' ? x.replace(/W/g, 'O') : x;
-  const go = (label, dist, deg) => `<li><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${Math.round(deg)}deg)"><path d="M12 3l6.500 17-6.500-4-6.500 4z" fill="currentColor"/></svg><span><small>${label}</small><b>${fmtDist(dist)}</b> <em>${ESW(compass(deg))} · ${Math.round(deg)}°</em></span></li>`;
-  const depthTxt = !d ? `<p class="mute">${tr('No map data here yet. Use Settings, Download all.', 'Todavía no hay mapa aquí. Use Ajustes, Descargar todo.')}</p>` : d.shore ? `<p>${tr('Shallow water near shore. The map has no depth here.', 'Agua baja cerca de la orilla. El mapa no tiene profundidad aquí.')}</p>` : d.elev >= 0 && spot ? '' : d.elev >= 0 ? `<p>${tr('Land, about ' + Math.round(d.elev) + ' m high', 'Tierra, unos ' + Math.round(d.elev) + ' m de altura')}</p>` : `<div class="mpDeep" style="--w:rgb(${rgb})"><i></i><div><b>${deep} m</b><small>${tr('deep on the map, check with sonar', 'de profundidad en el mapa, confirme con el sonar')}</small></div></div>`;
-  let fromMe = ''; if (lastFix) fromMe = go(tr('From you', 'Desde usted'), hav(lastFix.lat, lastFix.lon, lat, lon), brg(lastFix.lat, lastFix.lon, lat, lon));
-  box.innerHTML = `<div class="mpHead"><div>${spot ? `<b>${esc(spot.n)}</b>${spot.sp ? `<span>${esc(spot.sp)}</span>` : ''}` : `<b>${tr('This point', 'Este punto')}</b><span>${fmtLL(lat, lon)}</span>`}</div><button id="iClose" aria-label="${tr('Close', 'Cerrar')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    ${depthTxt}${wet ? '<div id="depthTransect"></div>' : ''}
-    ${spot && spot.t ? `<p class="mpT">${esc(spot.t)}</p>` : ''}${spot && spot.note ? `<p class="mpT">${esc(spot.note)}</p>` : ''}
-    <ul class="mpGo">${km > .15 ? go(tr('From the marina', 'Desde la marina'), km, bb) : ''}${fromMe}</ul>
-    <button class="primary" id="iSave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.500 5 5.500.8-4 3.900.9 5.500L12 16.600l-4.900 2.600.9-5.500-4-3.900 5.500-.8z"/></svg>${tr('Save this spot', 'Guardar este punto')}</button>`;
+  const box = $('info'), n = showPoint.n = (showPoint.n || 0) + 1; box.classList.add('show');
+  const d = await depthAt(lat, lon).catch(() => null); if (n !== showPoint.n) return;
+  SeaUI.point(lat, lon, spot, d, () => spotDialog({ lat, lon, depth: d && !d.land && d.elev < 0 ? Math.round(-d.elev) : null }));
   // keep the chosen point visible above the card
-  requestAnimationFrame(() => { const c = map.latLngToContainerPoint([lat, lon]), free = map.getSize().y - box.offsetHeight - 40; if (innerWidth < 760 && (c.y > free - 10 || c.y < 90)) map.panBy([0, c.y - Math.max(110, free * .62)]); });
-  if ($('depthTransect')) bottomProfile(lat,lon);
-  $('iClose').onclick = () => box.classList.remove('show');
-  $('iSave').onclick = () => spotDialog({ lat, lon, depth: d && d.elev < 0 ? Math.round(-d.elev) : null });
+  requestAnimationFrame(() => { const c = map.latLngToContainerPoint([lat, lon]), free = map.getSize().y - box.offsetHeight - 40; if (innerWidth < 760 && !map._flyToFrame && (c.y > free - 10 || c.y < 90)) map.panBy([0, c.y - Math.max(110, free * .62)]); });
 }
 
 /* ---------- GPS ---------- */
@@ -824,59 +841,25 @@ async function onFix(p) {
   const d = await depthAt(lat, lon);
   const km = hav(HOME.lat, HOME.lon, lat, lon), back = brg(lat, lon, HOME.lat, HOME.lon);
   const kn = speed != null && speed >= 0 ? (speed * 1.94384).toFixed(1) + ' kn' : '';
-  $('gpsbox').innerHTML = `<b>${d && d.shore ? tr('Near the shore', 'Cerca de la orilla') : d && d.elev < 0 ? Math.round(-d.elev) + ' m' : d ? tr('On land', 'En tierra') : tr('No map here', 'Sin mapa aquí')}</b>${d && !d.shore && d.elev < 0 ? `<small>${tr('mapped depth under you', 'profundidad del mapa')}</small>` : ''}<span>${kn ? kn.replace('kn', tr('knots', 'nudos')) + ' · ' : ''}${tr('Marina', 'Marina')} ${fmtDist(km)}, ${Math.round(back)}°</span><small>${tr('GPS within ', 'GPS con margen de ')}${Math.round(accuracy)} m</small>`;
-}
-
-/* ---------- find structure ---------- */
-async function findStructure() {
-  const btn = $('b-find'); const cap = btn.querySelector('span'); btn.disabled = true; cap.textContent = 'Scanning…';
-  try {
-    const z = SEAZ, tiles = tilesFor(z, BOX), grid = new Map(), pxm = 40075016.686 / (256 * 2 ** z);
-    for (const [tz, x, y] of tiles) { try { grid.set(`${x}/${y}`, await getElev(tz, x, y, true)); } catch (e) {} }
-    if (grid.size < tiles.length * 0.5) { toast('Download the maps first (Settings tab).'); return; }
-    const x0 = tiles[0][1], y0 = Math.min(...tiles.map(t => t[2]));
-    const sample = (gx, gy) => { const tx = Math.floor(gx / 256), ty = Math.floor(gy / 256); const e = grid.get(`${tx}/${ty}`); if (!e) return NaN; return e[(gy - ty * 256) * 256 + (gx - tx * 256)]; };
-    const xs = Math.min(...tiles.map(t => t[1])) * 256, xe = (Math.max(...tiles.map(t => t[1])) + 1) * 256;
-    const ys = y0 * 256, ye = (Math.max(...tiles.map(t => t[2])) + 1) * 256;
-    const step = 1, ring = 7, dirs = [];
-    for (let a = 0; a < 16; a++) dirs.push([Math.round(Math.cos(a * Math.PI / 8) * ring), Math.round(Math.sin(a * Math.PI / 8) * ring)]);
-    const humps = [], drops = [];
-    for (let gy = ys + ring; gy < ye - ring; gy += step) {
-      for (let gx = xs + ring; gx < xe - ring; gx += step) {
-        const e = sample(gx, gy); if (!(e < -3) || e < -400) continue;
-        const lon = tx2lon((gx + 0.5) / 256, z), lat = ty2lat((gy + 0.5) / 256, z);
-        if (hav(HOME.lat, HOME.lon, lat, lon) > 100) continue;
-        let mn = Infinity, sum = 0, n = 0;
-        for (const [dx, dy] of dirs) { const v = sample(gx + dx, gy + dy); if (isNaN(v)) { n = -1; break; } mn = Math.min(mn, v); sum += v; n++; }
-        if (n <= 0) continue;
-        const depth = -e, prom = e - sum / n, minProm = e - Math.max(...dirs.map(([dx, dy]) => sample(gx + dx, gy + dy)));
-        if (prom > Math.max(4, depth * 0.08) && minProm > 0.5) humps.push({ lat, lon, p: prom, k: 'hump' });
-        const e4 = sample(gx + 4, gy), e4b = sample(gx - 4, gy), e4c = sample(gx, gy + 4), e4d = sample(gx, gy - 4);
-        const ch = Math.max(Math.abs(e4 - e4b), Math.abs(e4c - e4d)) * 300 / (8 * pxm * Math.cos(lat * R));
-        if (ch > Math.max(15, depth * 0.25) && depth > 8) drops.push({ lat, lon, p: ch, k: 'drop' });
-      }
-    }
-    const nms = (arr, km, max) => { arr.sort((a, b) => b.p - a.p); const out = []; for (const a of arr) { if (out.every(o => hav(o.lat, o.lon, a.lat, a.lon) > km)) out.push(a); if (out.length >= max) break; } return out; };
-    const found = [...nms(humps, 2, 40), ...nms(drops, 3, 30)].map(f => ({ ...f, lat: +f.lat.toFixed(5), lon: +f.lon.toFixed(5) }));
-    LS.set('ff.found', found); drawFound(); renderSpots();
-    toast(`Found ${found.filter(f => f.k === 'hump').length} possible high spots and ${found.filter(f => f.k === 'drop').length} drop-offs. Triangles are high spots, diamonds are drop-offs.`);
-  } finally { btn.disabled = false; cap.textContent = 'Find rocks and drop-offs'; }
+  $('gpsbox').innerHTML = `<b>${d && !d.land && d.elev < 0 ? Math.round(-d.elev) + ' m' : d ? tr('On land', 'En tierra') : tr('No map here', 'Sin mapa aquí')}</b>${d && !d.land && d.elev < 0 ? `<small>${d.known > .5 ? tr('under you, measured by sonar', 'bajo usted, medido con sonar') : tr('under you, estimated', 'bajo usted, calculado')}</small>` : ''}<span>${kn ? kn.replace('kn', tr('knots', 'nudos')) + ' · ' : ''}${tr('Marina', 'Marina')} ${fmtDist(km)}, ${Math.round(back)}°</span><small>${tr('GPS within ', 'GPS con margen de ')}${Math.round(accuracy)} m</small>`;
 }
 
 /* ---------- layers dialog ---------- */
 function layersDialog() {
-  const items = [['contours', 'Depth contour lines'], ['structure', 'Steep drop-offs in pink'], ['rocks', 'Mapped rocks, reefs and sea marks'], ['seamarks', 'Sea marks (OpenSeaMap)'], ['rings', 'Distance rings 25, 50, 100 km']];
-  const bases = [['bed',tr('Seafloor relief','Fondo marino'),tr('GEBCO and depth contours','GEBCO y curvas de profundidad')],['sat', 'Satellite + depths', 'Sharp photos when online, saved photos offline.'], ['sathd', 'Sharp satellite + depths', 'Needs internet. Shows rocks, docks and boats up close.'], ['chart', 'Depth chart only', 'Works offline. Depth colors on water, shaded hills on land.']];
-  dialog(`<h3 style="margin-top:0">Map view</h3><div class="mpBases">${bases.map(([k, t, d]) => `<label class="${k}"><input type="radio" name="base" value="${k}" ${opts.base === k ? 'checked' : ''}><i aria-hidden="true"></i><b>${t}</b><small>${d}</small></label>`).join('')}</div>
-    <label class="mpRange" for="alphaR"><span>Water color strength over satellite</span><input type="range" id="alphaR" min="0" max="90" value="${Math.round(opts.alpha * 100)}"></label>
-    <h3>Layers</h3><div class="mpSw">${items.map(([k, t]) => `<label><span>${t}</span><input type="checkbox" role="switch" data-k="${k}" ${opts[k] ? 'checked' : ''}><i aria-hidden="true"></i></label>`).join('')}</div><button class="primary" id="dDone" style="width:100%;margin-top:14px">Done</button>`);
-  $('dlgBox').querySelectorAll('input[name=base]').forEach(i => i.onchange = () => { setBase(i.value); LS.set('ff.layers', opts); });
-  $('alphaR').onchange = () => { opts.alpha = $('alphaR').value / 100; LS.set('ff.layers', opts); depthLayer.redraw(); };
+  const sea = opts.base === 'sea' && seaOK();
+  const items = [['contours', tr('Depth lines and numbers', 'Líneas y números de profundidad')], sea ? ['steep', tr('Paint steep bottom in coral', 'Pintar las caídas en color coral')] : ['structure', tr('Steep drop-offs in pink', 'Caídas fuertes en rosado')], ...(sea ? [['measured', tr('Show what sonar has measured', 'Ver qué partes midió el sonar')]] : []), ['rocks', tr('Rocks, reefs and islets', 'Piedras, arrecifes e islotes')], ['seamarks', tr('Buoys and sea marks', 'Boyas y señales de mar')], ['rings', tr('Distance rings 25, 50, 100 km', 'Círculos de 25, 50 y 100 km')]];
+  const bases = [['sea', tr('Living sea', 'Mar vivo'), tr('The bottom and the water. Works with no signal.', 'El fondo y el agua. Funciona sin señal.')], ['sat', tr('Satellite and depths', 'Satélite y profundidad'), tr('Photo with depth colors.', 'Foto con colores de profundidad.')], ['sathd', tr('Sharp satellite', 'Satélite nítido'), tr('Needs internet. Docks and boats up close.', 'Necesita internet. Muelles y botes de cerca.')]];
+  dialog(`<h3 style="margin-top:0">${tr('Map view', 'Vista del mapa')}</h3><div class="mpBases">${bases.map(([k, t, d]) => `<label class="${k}"><input type="radio" name="base" value="${k}" ${opts.base === k ? 'checked' : ''}><i aria-hidden="true"></i><b>${t}</b><small>${d}</small></label>`).join('')}</div>
+    ${sea ? '' : `<label class="mpRange" for="alphaR"><span>${tr('Water color strength over satellite', 'Fuerza del color del agua sobre la foto')}</span><input type="range" id="alphaR" min="0" max="90" value="${Math.round(opts.alpha * 100)}"></label>`}
+    <div class="mpSw" style="margin-top:14px">${items.map(([k, t]) => `<label><span>${t}</span><input type="checkbox" role="switch" data-k="${k}" ${opts[k] ? 'checked' : ''}><i aria-hidden="true"></i></label>`).join('')}</div><p class="small mute" id="seaKey" ${opts.measured && sea ? '' : 'hidden'}>${tr('Clear color: a ship measured it with sonar. Grey stripes: calculated from the depths around it, so rocks and reefs there do not show.', 'Color claro: un barco lo midió con sonar. Rayas grises: calculado con las profundidades de alrededor, por eso ahí no se ven piedras ni arrecifes.')}</p><button class="primary" id="dDone" style="width:100%;margin-top:14px">${tr('Done', 'Listo')}</button>`);
+  $('dlgBox').querySelectorAll('input[name=base]').forEach(i => i.onchange = () => { setBase(i.value); LS.set('ff.layers', opts); layersDialog(); });
+  if ($('alphaR')) $('alphaR').onchange = () => { opts.alpha = $('alphaR').value / 100; LS.set('ff.layers', opts); depthLayer.redraw(); };
   $('dlgBox').querySelectorAll('input[data-k]').forEach(i => i.onchange = () => {
-    opts[i.dataset.k] = i.checked; LS.set('ff.layers', opts);
-    if (i.dataset.k === 'seamarks') i.checked ? seamLayer.addTo(map) : map.removeLayer(seamLayer);
-    else if (i.dataset.k === 'rings') i.checked ? ringLayer.addTo(map) : map.removeLayer(ringLayer);
-    else if (i.dataset.k === 'rocks') i.checked ? rocksLayer.addTo(map) : map.removeLayer(rocksLayer);
+    const k = i.dataset.k; opts[k] = i.checked; LS.set('ff.layers', opts);
+    if (k === 'seamarks') i.checked ? seamLayer.addTo(map) : map.removeLayer(seamLayer);
+    else if (k === 'rings') i.checked ? ringLayer.addTo(map) : map.removeLayer(ringLayer);
+    else if (k === 'rocks') i.checked ? rocksLayer.addTo(map) : map.removeLayer(rocksLayer);
+    else if (sea) { seaLayer.set({ lines: opts.contours, steep: opts.steep, measured: opts.measured }); if (k === 'contours') i.checked ? seaNo.addTo(map) : map.removeLayer(seaNo); if (k === 'measured') $('seaKey').hidden = !i.checked; }
     else depthLayer.redraw();
   });
   $('dDone').onclick = closeDialog;
@@ -919,12 +902,12 @@ async function renderSpots() {
   $('mySpots').innerHTML = mine.length ? mine.map((s, i) => rowFor(s, `<button data-go="${i}">${tr('See on the map', 'Ver en el mapa')}</button><button data-ed="${i}">Edit</button>`, 'mine')).join('') : '<li class="mute">No saved spots yet. Tap the map, or use "Save my position" at sea.</li>';
   $('mySpots').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const s = mine[b.dataset.go]; goTo(s.lat, s.lon); });
   $('mySpots').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => spotDialog(mine[b.dataset.ed]));
-  const known = await Promise.all(KNOWN.map(async s => { if (s.lat == null) return s; const d = await depthAt(s.lat, s.lon).catch(() => null); return { ...s, depth: d && d.elev < 0 ? Math.round(-d.elev) : null }; }));
+  const known = await Promise.all(KNOWN.map(async s => { if (s.lat == null) return s; const d = await depthAt(s.lat, s.lon).catch(() => null); return { ...s, depth: d && !d.land && d.elev < 0 ? Math.round(-d.elev) : null }; }));
   $('knownSpots').innerHTML = known.map((s, i) => rowFor(s, s.lat != null ? `<button data-k="${i}">${tr('See on the map', 'Ver en el mapa')}</button>` : '')).join('');
   $('knownSpots').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const s = KNOWN[b.dataset.k]; goTo(s.lat, s.lon); });
-  const found = LS.get('ff.found', []);
-  $('foundSpots').innerHTML = found.length ? found.slice(0, 60).map((f, i) => `<li><div class="t"><b>${f.k === 'hump' ? 'High spot' : 'Drop-off'}</b><div class="small mute">${f.k === 'hump' ? `Rises about ${Math.round(f.p)} m above the bottom around it` : `About ${Math.round(f.p)} m depth change over 300 m`} · ${fmtDist(hav(HOME.lat, HOME.lon, f.lat, f.lon))} from marina</div></div><button data-f="${i}">Map</button></li>`).join('') : '<li class="mute">Nothing yet. Download the maps, then tap "Find rocks and drop-offs" on the map.</li>';
-  $('foundSpots').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const f = found[b.dataset.f]; goTo(f.lat, f.lon); });
+  const found = KWSea.places.map(f => ({ ...f, km: hav(HOME.lat, HOME.lon, f.lat, f.lon) })).sort((a, b) => a.km - b.km);
+  $('foundSpots').innerHTML = found.map((f, i) => `<li><i class="mpF sea-${f.k}" aria-hidden="true">${SeaUI.ic(f.k)}</i><div class="t"><b>${esc(tr(f.en, f.es))}</b><div class="small mute">${tr(...SeaUI.KIND[f.k])} · ${f.to ? tr('from ', 'de ') + f.d + tr(' to ', ' a ') + f.to : tr('about ', 'unos ') + f.d} m · ${fmtDist(f.km)}</div></div><button data-f="${i}">${tr('Map', 'Mapa')}</button></li>`).join('');
+  $('foundSpots').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const f = found[b.dataset.f]; selectView('map'); setTimeout(() => { map.invalidateSize(); map.setView([f.lat, f.lon], 11); showPoint(f.lat, f.lon, SeaUI.placeInfo(f)); }, 50); });
 }
 $('addHere').onclick = () => {
   if (lastFix && Date.now() - lastFix.t < 60e3) { depthAt(lastFix.lat, lastFix.lon).then(d => spotDialog({ lat: lastFix.lat, lon: lastFix.lon, depth: d && d.elev < 0 ? Math.round(-d.elev) : null })); return; }
@@ -2279,78 +2262,22 @@ function renderWater(){
     '<p class="small mute"><a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo</a> · Météo-France / Copernicus Marine · ECMWF · DWD · NOAA · CC BY 4.0</p>';
   $('zoneBar').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{waterZone=+btn.dataset.zone;renderWater();});
   $('seaHour').onchange=e=>{horizon=+e.target.value;renderWater();};
-  $('showBed').onclick=()=>{selectView('map');setBase('bed');LS.set('ff.layers',opts);map.setView([zone[2],zone[3]],10);};
+  $('showBed').onclick=()=>{selectView('map');setBase('sea');LS.set('ff.layers',opts);map.setView([zone[2],zone[3]],10);};
   renderBedStatus();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&waterView.classList.contains('show')){renderWater();waterUpdate();}});
 setInterval(()=>{if(!document.hidden&&waterView.classList.contains('show')){renderWater();waterUpdate();}},3600000);
 
 
-/* Regional relief image plus the existing, independently sampled elevation grid. */
-const BED='https://wms.gebco.net/mapserv?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=GEBCO_LATEST&STYLES=&CRS=EPSG:4326&BBOX=8.9,-85.6,10.3,-84.1&WIDTH=900&HEIGHT=840&FORMAT=image/jpeg';
-let bedLayer=null,bedURL='',bedTask=null,bedState='idle';
-function renderBedStatus(){
-  const el=$('bedState');
-  if(el)el.textContent=(bedState==='fallback'?tr('Using the local depth chart. ','Usando la carta de profundidad local. '):bedState==='saved'?tr('Relief saved. ','Relieve guardado. '):'')+'GEBCO Latest · GEBCO Compilation Group · '+tr('For planning only','Solo para planificación');
-}
-async function checkedImage(r){
-  if(!r||!r.ok||r.type==='opaque')throw Error('unreadable');
-  const blob = await r.blob();
-  if(!blob.size||!/image\//.test(blob.type))throw Error('image');
-  const tmp=URL.createObjectURL(blob);
-  try{const img=new Image();img.src=tmp;await img.decode();if(!img.naturalWidth)throw Error('decode');}
-  finally{URL.revokeObjectURL(tmp);}
-  return blob;
-}
-async function getBed(refresh=false){
-  if(bedTask)return bedTask;
-  bedTask=(async()=>{
-    const c=await openCache();
-    let blob=null,ok=false;
-    if(!refresh && c)try{blob=await checkedImage(await c.match(BED));ok=true;}catch{}
-    if(!blob&&!OFF()){
-      try{
-        const r=await fetchT(BED,{cache:'no-store'},20000);
-        blob=await checkedImage(r);
-        if(c){await c.put(BED,new Response(blob,{headers:{'Content-Type':blob.type}}));ok=true;}
-      }catch{}
-    }
-    if(!blob&&c)try{blob=await checkedImage(await c.match(BED));}catch{}
-    if(blob){
-      if(bedURL)URL.revokeObjectURL(bedURL);
-      bedURL=URL.createObjectURL(blob);bedState=ok?'saved':'old';
-      if(bedLayer)bedLayer.setUrl(bedURL);
-    } else {bedState='fallback';}
-    renderBedStatus();return ok;
-  })().finally(()=>{bedTask=null;});
-  return bedTask;
-}
-async function drawBed(){
-  await getBed();
-  if(opts.base!=='bed'||!map)return;
-  if(!bedURL){toast(tr('Using the depth chart. GEBCO image unavailable.','Relieve GEBCO no disponible. Se muestra la carta de profundidad.'));depthLayer.redraw();return;}
-  if(!bedLayer)bedLayer=L.imageOverlay(bedURL,[[BOX.s,BOX.w],[BOX.n,BOX.e]],{pane:'tilePane',interactive:false,attribution:'<a href="https://www.gebco.net/data-products/gebco-web-services/web-map-service">GEBCO Latest</a> · GEBCO Compilation Group'});
-  bedLayer.addTo(map);depthLayer.redraw();
-}
-async function bottomProfile(lat,lon){
-  const el=$('depthTransect');if(!el)return;
-  const arr=await Promise.all(Array.from({length:13},async(_,i)=>{
-    const [a,b]=dest(lat,lon,Math.abs(i-6)*.5,i<6?270:90);
-    try{const p=await depthAt(a,b);return !p||p.shore||p.elev>=0?null:Math.round(-p.elev);}catch{return null;}
-  }));
-  if(!el.isConnected)return;
-  const known=arr.filter(Number.isFinite);if(known.length<2){el.textContent=tr('Not enough mapped depths for a profile.','Faltan datos de profundidad para este perfil.');return;}
-  const max=Math.max(1,...known);
-  const bars=arr.map((v,i)=>v===null?'<rect x="'+(i*24+2)+'" y="1" width="20" height="58" fill="#ffffff0d"/>':'<rect x="'+(i*24+2)+'" width="20" height="'+Math.max(1,58*v/max)+'" rx="2" fill="'+(i===6?'#f5cb62':'#459ad6')+'"/>').join('');
-  el.innerHTML='<div class="small">'+tr('Mapped depths · West to east','Profundidad estimada · Oeste a este')+' · 6 km</div><svg viewBox="0 0 312 60" width="100%" height="60" role="img" aria-label="'+tr('Depth profile','Perfil de profundidad')+'">'+bars+'</svg><div class="small mute">'+Math.min(...known)+'–'+max+' m · '+tr('Center in gold. Blank columns = land or no data.','Centro dorado. Espacios vacíos = tierra o sin datos.')+'</div>';
-}
+/* The sea floor map is part of the app now (sea-map.js), so there is nothing to fetch here. */
+function renderBedStatus(){const el=$('bedState');if(el)el.textContent=tr('Saved with the app. GMRT, GEBCO and GSHHG data. For planning only.','Guardado con la aplicación. Datos de GMRT, GEBCO y GSHHG. Solo para planificar.');}
 
 
 /* A device-wide transfer. Failed groups do not prevent the other groups from running. */
 let dlRunning=false,stopSync=false;
 const controlNames={
-  Music:['Music','Música'],App:['Offline app','Aplicación'],Water:['Water & weather','Mar y tiempo'],Bed:['Seafloor relief','Relieve del fondo'],
-  Rocks:['Reefs & sea marks','Arrecifes y señales'],Depth:['Depth tiles','Profundidad'],Sat:['Satellite 2025','Satélite 2025']
+  Music:['Music','Música'],App:['Offline app','Aplicación'],Water:['Water & weather','Mar y tiempo'],Bed:['Sea floor map','Mapa del fondo'],
+  Rocks:['Reefs & sea marks','Arrecifes y señales'],Sat:['Satellite 2025','Satélite 2025']
 };
 const groups=Object.keys(controlNames);
 const stats=LS.get('ff.device.sync',{})||{};
@@ -2369,12 +2296,11 @@ function packRows(){
 }
 function groupURLs(kind){
   const list=[8,9,10,11,12].flatMap(z=>tilesFor(z,BOX));
-  if(kind==='Depth')return list.map(c=>TERR(...c));
   const [n]=dest(HOME.lat,HOME.lon,SAT_KM,0),[s]=dest(HOME.lat,HOME.lon,SAT_KM,180);
   const [,e]=dest(HOME.lat,HOME.lon,SAT_KM,90),[,w]=dest(HOME.lat,HOME.lon,SAT_KM,270);
   return list.concat(tilesFor(13,{n,s,e,w}),tilesFor(14,{n,s,e,w})).map(c=>SAT(...c));
 }
-const plan={Depth:groupURLs('Depth'),Sat:groupURLs('Sat')};
+const plan={Sat:groupURLs('Sat')};
 const showCount=(a,b)=>a+'/'+b;
 async function transferTiles(key,force,report){
   const c=await openCache();
@@ -2407,15 +2333,8 @@ async function transferTiles(key,force,report){
   }
   await Promise.all(Array.from({length:key==='Sat'?3:5},worker));
   const count=urls.filter(u=>existing.has(u)).length;
-  if(key==='Depth'){
-    const coarse=[8,9,10,11].flatMap(z=>tilesFor(z,BOX)).map(t=>TERR(...t));
-    if(coarse.every(u=>existing.has(u)))LS.set('ff.maps',{at:Date.now(),n:count,z12:count===urls.length});
-    LS.set('ff.z12',count===urls.length);
-    elevMem.clear();depthLayer?.redraw();
-  }else{
-    LS.set('ff.satDl',count===urls.length);
-    if(map?.hasLayer(satLayer))satLayer.redraw();
-  }
+  LS.set('ff.satDl',count===urls.length);
+  if(map?.hasLayer(satLayer))satLayer.redraw();
   return [ok===urls.length,showCount(count,urls.length)+(quota?tr(' · Storage full',' · Sin espacio'):ok!==urls.length&&force&&count?tr(' · Refreshed ',' · Al día ')+ok:blocked?tr(' · Retry later',' · Reintentar'):'')];
 }
 function flagButtons(b){
@@ -2461,7 +2380,7 @@ async function deviceSync(force) {
     await Promise.allSettled([
       task('Music',syncAllSongs),task('App',checkAppFiles),
       task('Water',async()=>{const ok=await waterUpdate(true);return [ok,ok?seaStamp(Date.now()):tr('Partial · retry','Parcial · reintentar')];}),
-      task('Bed',async()=>{const ok=await getBed(force);if(ok&&opts.base==='bed'&&!bedLayer)await drawBed();return [ok,ok?'GEBCO Latest':tr('Depth chart only','Solo profundidades')];}),
+      task('Bed',async()=>{try{await KWSea.load();await KWSea.relief();return [true,tr('Part of the app','Parte de la aplicación')];}catch{return [false,tr('Reopen online','Abrir con internet')];}}),
       task('Rocks',async()=>{
         let result, backup=false;
         try{result=await fetchRocks();}
@@ -2471,7 +2390,7 @@ async function deviceSync(force) {
         const source=backup?tr('saved map','mapa guardado'):tr('mapped','en mapa');
         return [true,count+' '+source+' · '+date.slice(0,10)];
       }),
-      task('Depth',fn=>transferTiles('Depth',force,fn)).then(()=>task('Sat',fn=>transferTiles('Sat',force,fn)))
+      task('Sat',fn=>transferTiles('Sat',force,fn))
     ]);
     for(const k of groups)if(steps[k]!==1){statusRow(k,tr('Pending','Pendiente'),'bad');if(!failed.includes(k))failed.push(k);}
     const success=!failed.length&&!stopSync;
@@ -2492,18 +2411,17 @@ $('stopPack').onclick=()=>{stopSync=true;setText('packStatus','Finishing active 
 $('dlClear').onclick=async()=>{
   if(dlRunning||!confirm(tr('Delete saved map layers from this device?','¿Borrar los mapas guardados de este dispositivo?')))return;
   try{await caches.delete(TILE_CACHE);}catch{return;}
-  if(bedLayer)map.removeLayer(bedLayer);
-  if(bedURL)URL.revokeObjectURL(bedURL);
-  bedLayer=null;bedURL='';bedState='idle';
-  elevMem.clear();LS.set('ff.maps',null);LS.set('ff.z12',false);LS.set('ff.found',[]);LS.set('ff.osmrocks',[]);LS.set('ff.reef.date','');LS.set('ff.pack.last',null);
-  for(const k of ['Rocks','Sat','Depth','Bed'])statusRow(k,'—','');
+  LS.set('ff.areas',[]);
+  elevMem.clear();LS.set('ff.maps',null);LS.set('ff.z12',false);LS.set('ff.osmrocks',[]);LS.set('ff.reef.date','');LS.set('ff.pack.last',null);
+  for(const k of ['Rocks','Sat'])statusRow(k,'—','');
   LS.set('ff.device.sync',stats);
+  try{reefFallback();}catch{}
   drawRocks();drawFound();renderSpots();checkSaved();setText('packStatus','Saved maps cleared.','Se borraron los mapas guardados.');
 };
 function mapPill(){
   const p=$('mappill'),ok=savedInfo?.ok;
-  p.textContent=ok?tr('Maps saved','Mapas guardados'):tr('Maps pending','Mapas pendientes');
-  p.className='pill '+(ok?'ok':'warn');
+  p.textContent=ok?tr('Maps saved','Mapas guardados'):tr('Sea map ready','Mapa del mar listo');
+  p.className='pill ok';
 }
 let savedInfo=null;
 function renderSaved(){
@@ -2511,7 +2429,7 @@ function renderSaved(){
   const banner=$('offBanner');
   if(banner){
     banner.classList.toggle('show',!!(OFF()&&savedInfo&&!savedInfo.ok));
-    banner.textContent=tr('Some maps are missing. Use Settings → Download all on Wi-Fi.','Faltan mapas. En wifi, use Ajustes → Descargar todo.');
+    banner.textContent=tr('No signal. The sea map works. Some land photos are not saved.','Sin señal. El mapa del mar funciona. Faltan algunas fotos de tierra.');
   }
   if(!dlRunning&&!$('packStatus').textContent){
     const last=LS.get('ff.pack.last',null);
@@ -2523,15 +2441,15 @@ async function checkSaved(){
   try{
     const c=await openCache();const keys=new Set(c?(await c.keys()).map(r=>r.url):[]);
     const count=k=>plan[k].reduce((n,u)=>n+Number(keys.has(u)),0);
-    const n=count('Depth');savedInfo={ok:n===plan.Depth.length && count('Sat')===plan.Sat.length};
+    savedInfo={ok:count('Sat')===plan.Sat.length};
     if(!dlRunning){
       const previous=LS.get('ff.osmrocks',[]).length;
       if(!previous&&stats.Rocks?.state==='good')statusRow('Rocks','—','');
-      for(const k of ['Depth','Sat']){
+      for(const k of ['Sat']){
         const have=count(k);
         if(stats[k]?.state!=='bad'||!stats[k]?.msg?.startsWith(String(have)+'/'))statusRow(k,showCount(have,plan[k].length),have===plan[k].length?'good':'');
       }
-      if(!keys.has(BED)&&stats.Bed?.state==='good')statusRow('Bed','—','');
+      statusRow('Bed',tr('Part of the app','Parte de la aplicación'),'good');
       const estimate=await navigator.storage?.estimate?.();
       if(estimate?.quota)$('storageRoom').textContent=((estimate.quota-estimate.usage)/1073741824).toFixed(1)+tr(' GB available to this app',' GB disponibles para esta aplicación');
     }
@@ -2583,6 +2501,5 @@ if(landing==='#storage'||landing==='#profiles'){
  const observeTools=new MutationObserver(showTools);observeTools.observe($('lock'),{attributes:true,attributeFilter:['class']});
  showTools();
 }
-setTimeout(() => { if (savedInfo && !savedInfo.ok && !OFF() && !dlRunning && $('v-map').classList.contains('show')) toast('On Wi-Fi, open Settings and tap Download all.'); }, 1500);
 try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
