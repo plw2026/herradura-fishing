@@ -58,3 +58,10 @@
 #mvP.mvFrameOn .mvV>video{display:none}
 #mvP.mvFrameOn [data-m="tv"]{display:none!important}
 @media(orientation:landscape) and (max-height:620px){#mvP .mvFrame{height:100%;max-height:none;aspect-ratio:auto}}
+/* Latest-of-the-year previews and external preview modal state. */
+.mvA em.mvY{left:9px;right:auto}
+#mvP .mvExtPic{display:block;width:100%;aspect-ratio:16/9;max-height:62vh;object-fit:cover;background:#000}
+#mvP .mvExtPic[hidden]{display:none}
+#mvP.mvExtMode .mvV>video{display:none}
+#mvP.mvExtMode [data-m="tv"]{display:none!important}
+@media(orientation:landscape) and (max-height:620px){#mvP .mvExtPic{height:100%;max-height:none;aspect-ratio:auto}}
