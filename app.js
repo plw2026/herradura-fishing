@@ -2571,7 +2571,7 @@ try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }
 renderSpots(); checkSaved();
 const landing=location.hash;
-const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(['#mix2','#linkedState'].includes(landing)?'studio':(landing||'#home').slice(1)); if (['home','games','map','water', 'fish', 'spots', 'music', 'studio', 'setup', 'walkie'].includes(start)) selectView(start); else if(!['arena','game','kart'].includes(start)) selectView('home');
+const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(['#mix2','#linkedState'].includes(landing)?'studio':(landing||'#home').slice(1)); if (['home','games','map','water', 'fish', 'spots', 'music', 'studio', 'setup', 'walkie'].includes(start)) selectView(start); else if(!['arena','game','kart','movies'].includes(start)) selectView('home');
 if(landing==='#storage'||landing==='#profiles'){
  const showTools=()=>{
   if(!$('lock').classList.contains('hide'))return;
