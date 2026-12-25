@@ -1,7 +1,7 @@
 /* Luna's big adventures for the Camila game: the boat, the jungle, space and the workshop.
    Everything is modelled in code. Builds on the outings in outings-3d.mjs. */
-import { T, V, clamp, lerp, damp, ss, R, mat, soft, gloss, glow, M, rb, sph, cyl, cap, S, G, lathe, tex, puffy, ITEMS, PLAY, LOOK, makeItem, softTex, forms } from './nursery-3d.mjs?v=5';
-import { Nursery as Out, OUTFITS, HOME_ROOM, GEAR, HATS, EXTRAS, FANCY, OUTINGS as OUT0, B, pal, bake, live, shadeless, face, addGames } from './outings-3d.mjs?v=3';
+import { T, V, clamp, lerp, damp, ss, R, mat, soft, gloss, glow, M, rb, sph, cyl, cap, S, G, lathe, tex, puffy, ITEMS, PLAY, LOOK, makeItem, softTex, forms } from './nursery-3d.mjs?v=6';
+import { Nursery as Out, OUTFITS, HOME_ROOM, GEAR, HATS, EXTRAS, FANCY, OUTINGS as OUT0, B, pal, bake, live, shadeless, face, addGames } from './outings-3d.mjs?v=4';
 export { OUTFITS, HOME_ROOM, GEAR, HATS, EXTRAS, FANCY, B, pal, bake, live, shadeless, face };
 
 addGames('boat', { catchFish: ['do'], dolphinJump: ['do'], pullChest: ['do'], openChest: ['do'] });

@@ -126,3 +126,6 @@ body.arena-open #mini-player,body.arena-open .mini-player{display:none!important
 
 #em-glare{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,#fff,#ffe0f2 55%,#ff9ad4)}.em-vs p{margin:2px;text-align:center;font-size:17px;font-weight:700;color:#fff}.em-vs b{color:#ffe07a;font-size:22px;margin:0 7px}
 #em-bub{position:absolute;inset:-5%;z-index:1;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse 22% 9% at 27% 20%,#ffffffc0,#fff0 70%),radial-gradient(ellipse 74% 56% at 50% 48%,#ff9ae822 60%,#ffb4ee90 84%,#ff86dcd0 100%)}#em-bub.on{opacity:1;animation:emBub 1.1s ease-in-out infinite alternate}@keyframes emBub{to{transform:scale(1.05,.97)}}#em-shout{z-index:8}
+#v-arena .em-gun img{background:radial-gradient(ellipse at 55% 35%,#b1c2cf,#637589 62%,#3d5168);filter:contrast(1.05)}
+#v-arena .em-gun.on img{background:radial-gradient(ellipse at 50% 45%,#fde4a5,#deb05a)}
+#v-arena [data-belt] img{filter:drop-shadow(0 1px 2px #ddefff99)}

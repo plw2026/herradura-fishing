@@ -38,3 +38,10 @@
 @media(orientation:landscape) and (max-height:520px){.kk-menu{gap:7px}.kk-menu h1 span{display:none}.kk-menu h1 b{font-size:42px}.kk .kk-big{min-height:54px}.kk .kk-duo button{min-height:44px}.kk-vs{display:none}}
 .kk button:focus-visible,.kk input:focus-visible,.kk select:focus-visible{outline:3px solid #fff;outline-offset:3px}@media(prefers-reduced-motion:reduce){.kk-lines,.kk-fog,.kk-item.has{animation:none}}
 .kk:not([data-st=race]) .kk-lines,.kk:not([data-st=race]) .kk-fog{opacity:0!important}.kk-sw select{flex:none;width:auto;max-width:56%}
+
+.kk-medals,.kk-tally{display:flex;gap:5px;justify-content:center;font-weight:800}
+.kk-medals{position:absolute;top:calc(var(--st) + 15px);left:50%;transform:translateX(-50%);white-space:nowrap}
+.kk-medals span,.kk-tally span{padding:6px 9px;background:#081b29dc;border:1px solid #ffffff36;border-radius:20px;color:#fff7d8;font-size:13px}
+.kk-medals .won,.kk-tally .won{color:#2b1c00;background:linear-gradient(125deg,#fff9ab,#ffac28);box-shadow:0 0 14px #ffae1666}
+.kk-tally{margin:8px 0 14px;flex-wrap:wrap}
+@media(max-width:610px){.kk-medals{display:grid;gap:2px;text-align:center;top:calc(var(--st) + 9px)}.kk-medals span{font-size:11px;padding:3px 8px}}

@@ -9,7 +9,37 @@
   async function sync(force) {
     const on = section.classList.contains('show'); if (on === shown && !force) return; shown = on; if (!on) { game?.close(); return; }
     if (!section.firstChild) section.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:15px;background:radial-gradient(circle at 50% 42%,#4a3208,#120c04 70%);color:#ffd24a;font:italic 900 30px system-ui"><img src="kw-jaguar.webp" width="112" height="112" alt="" style="border-radius:50%;box-shadow:0 0 0 5px #ffc83a">KIKE GOLD CART</div>';
-    try { wait ||= import('./kart/game.mjs?v=1'); game = (await wait).kart; window.__kart = game; if (section.classList.contains('show')) game.open(); } catch (e) { console.error('Kart', e); game = null; wait = null; if (section.classList.contains('show')) trouble(); }
+    try { wait ||= import('./kart/game.mjs?v=2'); game = (await wait).kart; window.__kart = game; if (section.classList.contains('show')) game.open(); } catch (e) { console.error('Kart', e); game = null; wait = null; if (section.classList.contains('show')) trouble(); }
   }
   new MutationObserver(() => sync()).observe(section, { attributes: true, attributeFilter: ['class'] }); if (location.hash === '#kart') setTimeout(() => { if (!section.classList.contains('show')) b.click(); }, 90);
+})();
+
+/* The two racing games register their views before app.js binds navigation. */
+(() => {
+  if(document.getElementById('v-mx'))return;
+  const css=document.createElement('link');
+  css.rel='stylesheet';css.href='mx.css?v=1';document.head.append(css);
+  const root=document.createElement('section');
+  root.className='view';root.id='v-mx';root.setAttribute('aria-label','Dirt Rush MX');
+  document.querySelector('main').append(root);
+  const nav=document.createElement('button');nav.dataset.v='mx';nav.textContent='Dirt Rush MX';
+  document.getElementById('mainNav').append(nav);
+  let game,seq=0;
+  async function sync(){
+    const n=++seq;
+    if(!root.classList.contains('show')){game?.close();return}
+    const es=document.documentElement.lang.startsWith('es');
+    root.innerHTML='<div class="mxCenter"><h2>DIRT RUSH</h2></div>';
+    try{
+      game=await import('./mx.mjs?v=1');
+      if(n===seq)game.open();
+    }catch(e){
+      console.error('Dirt Rush',e);
+      if(n!==seq)return;
+      root.innerHTML='<div class="mxCenter"><div class="mxCard"><p>'+(es?'No se pudo cargar el circuito.':'Could not load the track.')+'</p><button>'+(es?'Volver':'Back')+'</button></div></div>';
+      root.querySelector('button').onclick=()=>KWShell.go('games');
+    }
+  }
+  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
+  if(location.hash==='#mx')addEventListener('DOMContentLoaded',()=>window.KWShell?.go('mx'));
 })();

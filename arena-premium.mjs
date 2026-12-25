@@ -4,8 +4,8 @@ import * as T from './vendor/three.module.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 import { KID, CHARS, ACC, lookOf, loadKids, loadDetail, hasDetail, kidModel, hipScale, animateFace, setExpr } from './kids-3d.mjs?v=3';
-import { createGun, animateGun, GUN, Fx, BLASTERS, BLASTER_KEYS } from './blasters.mjs?v=1';
-export { KID, CHARS, ACC, lookOf, loadDetail, hasDetail, createGun, animateGun, GUN, Fx, BLASTERS, BLASTER_KEYS };
+import { createGun, animateGun, rackPhoto, GUN, Fx, BLASTERS, BLASTER_KEYS } from './blasters.mjs?v=2';
+export { KID, CHARS, ACC, lookOf, loadDetail, hasDetail, createGun, animateGun, rackPhoto, GUN, Fx, BLASTERS, BLASTER_KEYS };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
@@ -196,7 +196,7 @@ export function animateFighter(g, t) {
   const turn = (b, ax, a) => { b.getWorldQuaternion(qb); setWorldQ(b, qa.setFromAxisAngle(ax, a).multiply(qb)); };
   // status glow
   { const f = X.ice > 0 ? [.05, .32, .6] : X.fire > 0 ? [.75 + .3 * W(t * 22), .2, .02] : X.power > 0 ? [.35, .22, .02] : null, h = S.hit > .5 ? (S.hit - .5) * .8 : 0; for (const m of S.mats) if (f) m.emissive.setRGB(...f); else m.emissive.setRGB(h, h, h); const bk = damp(S.bk || 0, X.shield > 0 || X.trap > 0 ? 1 : 0, 12, dt); S.bk = bk; S.bubble.visible = bk > .02; if (S.trapped !== X.trap > 0 && (X.trap > 0 || X.shield > 0)) { S.trapped = X.trap > 0; S.bubble.material.uniforms.c.value.set(S.trapped ? 0xff8fe0 : 0x4fd8ff); S.bubble.scale.set(...(S.trapped ? [.98, 1.1, .98] : [.72, .98, .72])); } S.bubble.material.uniforms.k.value = bk * (.85 + .15 * W(t * 9)); for (const n in X) X[n] = Math.max(0, X[n] - dt); }
-  animateGun(gun, t, dt); animateFace(S.face, t, dt, { down: M.down && D > .3, wide: spd > 5.5 || S.hit > .4, squint: S.kick * .35 * (S.aim > .6 ? 1 : 0), expr: M.victory ? 'open' : M.expr || (S.kick > .2 && S.aim > .6 ? 'grit' : run > .7 ? 'grin' : undefined), lookX: (M.lookX || 0), lookY: M.pitch * .4 });
+  gun.userData.kick=Math.max(gun.userData.kick||0,S.kick||0); animateGun(gun, t, dt); animateFace(S.face, t, dt, { down: M.down && D > .3, wide: spd > 5.5 || S.hit > .4, squint: S.kick * .35 * (S.aim > .6 ? 1 : 0), expr: M.victory ? 'open' : M.expr || (S.kick > .2 && S.aim > .6 ? 'grit' : run > .7 ? 'grin' : undefined), lookX: (M.lookX || 0), lookY: M.pitch * .4 });
   if (M.victory) {
     S.kick = 0; const e = K.bounce > 1, b = Math.abs(W(t * 5.2)), side = W(t * 2.6); holder.position.y = e ? b * .24 : b * .035; g.updateMatrixWorld(true);
     if (e) { gun.visible = false; if (b > .25) for (const s of ['Left', 'Right']) legTo(B, s, at(s === 'Left' ? .3 : -.3, -.8, .45).normalize(), at(s === 'Left' ? .2 : -.2, -.75, -.75).normalize(), clamp(b, 0, .85)); curlHands(B, 1); for (const s of ['Left', 'Right']) { const x = s === 'Left' ? 1 : -1; reach(B, s, g.localToWorld(V(x * (.34 + side * x * .05), (1.52 + b * .3) * size, .1)), handQ(s, at(0, 1, .1), at(0, 0, 1)), at(x * .9, -.4, -.1)); } turn(B.Head, rx, -.14); turn(B.Head, fw, side * .12); }

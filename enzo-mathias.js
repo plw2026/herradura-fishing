@@ -35,7 +35,7 @@
   const EVENTS = {x2: {name: ['Double points', 'Puntos dobles'], t: 16, css: '#ffd257'}, moon: {name: ['Moon jumps', 'Saltos de luna'], t: 18, css: '#bfe0ff'}, big: {name: ['Big heads', 'Cabezones'], t: 18, css: '#ff9ad0'}, rockets: {name: ['Rockets for everyone', 'Cohetes para todos'], t: 14, css: '#ff9a4d'}};
   /** Every character has one super power. It charges with every hit. */
   const SUPER = {Enzo: {name: ['Turbo Bolt', 'Turbo Rayo'], tag: ['Runs and fires at top speed', 'Corre y dispara a toda velocidad'], t: 7}, Mathias: {name: ['Mega Shield', 'Mega Escudo'], tag: ['Protects you and your team', 'Te protege a ti y a tu equipo'], t: 6}, Sofi: {name: ['Star Rain', 'Lluvia de Estrellas'], tag: ['Stars fall on a rival', 'Caen estrellas sobre un rival'], t: 0}, Nico: {name: ['Meteor', 'Meteoro'], tag: ['A great leap and a big blast', 'Un gran salto y una explosión'], t: 0}, Kiara: {name: ['Life Wave', 'Ola de Vida'], tag: ['Fills everyone’s energy', 'Llena la energía de tu equipo'], t: 0}, Leo: {name: ['Invisible', 'Invisible'], tag: ['Nobody can see you', 'Nadie te puede ver'], t: 7}, Camila: {name: ['Magic Bubble', 'Burbuja Mágica'], tag: ['Traps a rival in a bubble', 'Atrapa a un rival en una burbuja'], t: 3}, Amanda: {name: ['Super Sparkle', 'Súper Brillo'], tag: ['Dazzles the rivals and hits harder', 'Deslumbra a los rivales y pega más fuerte'], t: 6}, Snyder: {name: ['Thunder', 'Trueno'], tag: ['Lightning strikes up to three rivals', 'Caen rayos sobre tres rivales'], t: 0}};
-  const PIC = k => 'art/b-' + k + '.webp?v=1', EMOTES = ['👍', '😂', '🔥', '💪', '😮', '👋'];
+  const photosByGun = {}, PIC = k => photosByGun[k] || 'art/b-' + k + '.webp?v=1', EMOTES = ['👍', '😂', '🔥', '💪', '😮', '👋'];
   const ICON = {
     team:'<circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="8.500" r="2.500"/><path d="M2.500 19c.4-3.600 2.600-5.500 5.500-5.500s5.100 1.900 5.500 5.500M15.500 13.600c3 0 5.200 1.700 5.800 4.900"/>', solo:'<circle cx="12" cy="7.500" r="3.500"/><path d="M5 20c.5-4.200 3.200-6.500 7-6.500s6.500 2.300 7 6.500"/>', star:'<path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200-5.600-3.100-5.600 3.100 1.200-6.200L3 9.500l6.300-.8z"/>', plus:'<path d="M12 5v14M5 12h14"/>', pen:'<path d="M4 20l1-4.500L16 4.500 19.500 8 8.500 19z"/>', smile:'<circle cx="12" cy="12" r="9"/><path d="M8.500 14.500c1.800 2.300 5.200 2.300 7 0M9 9.500v.6M15 9.500v.6"/>', swap:'<path d="M4 9h15l-4-4M20 15H5l4 4"/>',
     back:'<path d="M15 5l-7 7 7 7"/>', gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
@@ -111,6 +111,7 @@
           const n = c.sampleRate * 2 | 0; this.noise = c.createBuffer(1, n, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = rand() * 2 - 1;
           const ir = c.createBuffer(2, c.sampleRate * 1.1 | 0, c.sampleRate); for (let k = 0; k < 2; k++) { const q = ir.getChannelData(k); for (let i = 0; i < q.length; i++) q[i] = (rand() * 2 - 1) * Math.pow(1 - i / q.length, 3.2); }
           const cv = c.createConvolver(); cv.buffer = ir; this.wet.gain.value = .2; this.sfx.connect(this.wet); this.wet.connect(cv); cv.connect(this.master); this.apply();
+          fetch('fx/reports.mp3?v=1').then(r=>r.arrayBuffer()).then(b=>c.decodeAudioData(b)).then(b=>this.reports=b).catch(()=>{});
         }
         if (this.ctx.state === 'suspended') await this.ctx.resume(); return true;
       } catch (e) { this.fail(e); return false; }
@@ -123,14 +124,24 @@
       if (options.muted || !options.effectsEnabled || !this.ctx || this.ctx.state !== 'running') return; const o = { pos }, k = 1 + (rand() - .5) * .08;
       const run = (notes, gap, dur, vol, type) => notes.forEach((f, i) => this.tone(f, f, dur, vol, type, { when: i * gap }));
       switch (name) {
-        case 'shot': switch (v) {
-          case 'spark': this.hiss(6000, 2600, .06, .34, 'highpass', o); this.tone(2300 * k, 190, .14, .2, 'sawtooth', o); this.tone(120, 60, .1, .2, 'square', o); for (let i = 0; i < 4; i++) this.hiss(7000, 5000, .015, .16, 'highpass', { ...o, when: .04 + rand() * .12 }); break;
-          case 'plasma': this.tone(980 * k, 170, .13, .24, 'triangle', o); this.tone(1960 * k, 340, .07, .1, 'sine', o); this.hiss(3200, 700, .05, .12, 'bandpass', o); break;
-          case 'dragon': this.hiss(520 * k, 900, .17, .34, 'lowpass', { ...o, a: .02 }); this.hiss(1900, 900, .1, .08, 'bandpass', o); this.tone(74 * k, 60, .15, .16, 'sawtooth', { ...o, a: .02 }); break;
-          case 'ice': this.tone(150, 48, .2, .4, 'sine', o); this.hiss(9000, 3500, .22, .24, 'highpass', o); [2093, 2794, 3729, 4699].forEach((f, i) => this.tone(f * k, f * .98, .3 - i * .04, .055, 'sine', { ...o, when: i * .012 })); break;
-          case 'nova': this.tone(180, 1500, .07, .2, 'sawtooth', o); this.tone(230, 34, .7, .5, 'sine', { ...o, when: .05 }); this.hiss(5200, 160, .55, .36, 'lowpass', { ...o, when: .05 }); this.tone(1100, 3200, .4, .06, 'sine', { ...o, when: .06 }); this.tone(1660, 830, .5, .06, 'triangle', { ...o, when: .1 }); break;
-          case 'comet': this.tone(190, 46, .28, .42, 'sine', o); this.hiss(380, 2100, .42, .32, 'bandpass', { ...o, a: .03, q: 1.4 }); this.hiss(900, 300, .12, .25, 'lowpass', o); break;
-        } break;
+        case 'shot': {
+          // The close crack and deeper report are separate half-second samples.
+          const [slot,rate,body,gain,tail]=({
+            spark:[0,1.2,158,.51,.16],plasma:[0,.97,120,.37,.14],
+            dragon:[1,.89,103,.21,.12],ice:[1,.76,97,.63,.31],
+            nova:[1,.69,75,.7,.44],comet:[0,.61,60,.6,.39]
+          })[v]||[0,1,122,.38,.15];
+          if(this.reports){
+            const c=this.ctx,t=c.currentTime,src=c.createBufferSource(),g=this.out(pos,this.sfx);
+            src.buffer=this.reports;src.playbackRate.value=rate*k;
+            g.gain.setValueAtTime(gain,t);g.gain.setTargetAtTime(.0001,t+tail,.04);
+            src.connect(g);src.start(t,slot*.5,.485);
+          }else this.hiss(8300,350,.18,gain*.6,'lowpass',o);
+          this.tone(body*k,42,tail,gain*.49,'sine',o);
+          this.hiss(4300,1700,.035,gain*.24,'bandpass',{...o,when:.042,q:1.9});
+          if(tail>.15)this.hiss(1400,170,tail,gain*.22,'lowpass',{...o,when:.106});
+          break;
+        }
         case 'boom': this.tone(95, 26, .9, .62, 'sine', o); this.hiss(1500, 70, 1.1, .6, 'lowpass', o); this.hiss(4200, 500, .25, .24, 'bandpass', o); for (let i = 0; i < 6; i++) this.tone(1200 + rand() * 1800, 900, .18, .045, 'sine', { ...o, when: .18 + i * .06 }); break;
         case 'hit': { const s = Math.pow(1.122, Math.min(9, hitRun)); this.tone(720 * s, 900 * s, .07, .16, 'square'); this.tone(1440 * s, 1440, .1, .08, 'sine'); break; }
         case 'head': run([1047, 1319, 1568], .045, .16, .13, 'triangle'); break;
@@ -139,7 +150,12 @@
         case 'down': run([523, 440, 349, 262], .13, .2, .16, 'triangle'); break;
         case 'star': run([1319, 1760, 2093], .06, .16, .12, 'sine'); break;
         case 'power': this.tone(262, 1047, .35, .16, 'sawtooth'); run([784, 988, 1319], .09, .22, .1, 'triangle'); break;
-        case 'charge': for (let i = 0; i < 6; i++) this.tone(260 + i * 70, 300 + i * 80, .07, .06, 'square', { when: i * safeNumber(+v, 1, .3, 3) / 6.5 }); break;
+        case 'charge':
+          for(const [p,f] of [[.08,3800],[.52,900],[.76,2700],[.81,1350]]){
+            const when=p*safeNumber(+v,1,.3,3);
+            this.hiss(f,f*.42,.068,.31,'bandpass',{when,q:1.8});
+            this.tone(f*.23,150,.047,.09,'triangle',{when});
+          }break;
         case 'ready': this.tone(880, 1320, .12, .12, 'triangle'); break;
         case 'step': this.hiss(420, 160, .06, .07, 'lowpass', o); break;
         case 'jump': this.tone(300, 620, .14, .1, 'triangle'); break;
@@ -189,9 +205,13 @@
     if (state === 'boot') { E('load').hidden = false; $('span', E('load')).textContent = tr('Loading…', 'Cargando…'); }
     enginePromise = (async () => {
       try {
-        if (!PX) { const kit = await import('./arena-premium.mjs?v=5'); await kit.loadFighter(); THREE = kit.THREE; PX = kit; weapons = kit.BLASTERS; weaponKeys = kit.BLASTER_KEYS; if (!weapons[options.weapon]) options.weapon = 'plasma'; for (const p of prof.list) p.look = {...p.look, ch: PX.lookOf(p.look).ch}; buildBelt(); }
+        if (!PX) { const kit = await import('./arena-premium.mjs?v=6'); await kit.loadFighter(); THREE = kit.THREE; PX = kit; weapons = kit.BLASTERS; weaponKeys = kit.BLASTER_KEYS; if (!weapons[options.weapon]) options.weapon = 'plasma'; for (const p of prof.list) p.look = {...p.look, ch: PX.lookOf(p.look).ch}; buildBelt(); }
         if (!renderer) {
           renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'}); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; post = new PX.Post(renderer); post.bloom = .24;
+          for (const k of weaponKeys) {
+            try { photosByGun[k] = PX.rackPhoto(renderer,k); } catch(e) {console.warn('Arena preview',e);break}
+          }
+          buildBelt();
           stage.appendChild(renderer.domElement); raycaster = new THREE.Raycaster(); tmpV = new THREE.Vector3(); tmpV2 = new THREE.Vector3(); bindCanvas(); applyQuality(); renderer.setAnimationLoop(loop); renderer.domElement.addEventListener('webglcontextrestored', () => { applyQuality(); if (state === 'game' && player) buildFirstPerson(); });
         }
         active = true; E('load').hidden = true; PX.loadDetail(PX.lookOf(mine().look).ch).then(() => { if (state === 'menu') buildMenuWorld(); }); if (state === 'boot' || state === 'menu') buildMenuWorld(); resize(); requestAnimationFrame(resize); return true;
@@ -309,7 +329,7 @@
   }
   function saveProfile() { const v = ($('#em-name', section)?.value || '').replace(/[<>]/g, '').trim().replace(/\s+/g, ' ').slice(0, 12).trim(); if (!v) { toast(tr('Write a name first', 'Primero escribe un nombre')); $('#em-name', section)?.focus(); return; } draft.name = v; if (draft.id) { const i = prof.list.findIndex(p => p.id === draft.id); prof.list[i] = draft; } else { draft.id = newId(); prof.list.push(draft); } prof.cur = draft.id; save(); audio.play('power'); showProfiles(); }
 
-  function showBlasters() { stageFor('preview'); showOne(mine()); openPanel('blasters', '<div class="em-grab"></div><h2>Blasters</h2><p class="em-small">' + tr('Bars: power, speed and distance', 'Barras: poder, velocidad y distancia') + '</p>' + gunCards(), '<button class="em-big go" data-action="back">' + tr('Done', 'Listo') + '</button>'); }
+  function showBlasters() { stageFor('preview'); showOne(mine()); openPanel('blasters', '<div class="em-grab"></div><h2>Blasters</h2><p class="em-small">' + tr('Tap to hear each one · Power, speed and range', 'Toca para escuchar · Poder, velocidad y alcance') + '</p>' + gunCards(), '<button class="em-big go" data-action="back">' + tr('Done', 'Listo') + '</button>'); }
   function showStats() {
     stageFor('preview'); showOne(mine()); const rows = [...prof.list].sort((a, b) => b.stats.wins - a.stats.wins || b.xp - a.xp);
     openPanel('stats', '<div class="em-grab"></div><h2>' + tr('Trophies', 'Trofeos') + '</h2><div class="em-board">' + rows.map((p, i) => '<div><em>' + (i + 1) + '</em><img ' + faceAttr(p) + ' alt=""><span><b>' + esc(p.name) + '</b><small>' + tr('Level ', 'Nivel ') + levelOf(p.xp) + ' · ' + p.stats.matches + tr(' matches', ' partidas') + '</small></span><span class="n"><b>' + p.stats.wins + '</b><small>' + tr('wins', 'victorias') + '</small></span><span class="n"><b>' + p.stats.kos + '</b><small>KO</small></span><span class="n"><b>' + p.stats.best + '</b><small>' + tr('best', 'récord') + '</small></span></div>').join('') + '</div><h3>' + tr('Last matches', 'Últimas partidas') + '</h3><div class="em-hist">' + (prof.history.slice(0, 8).map(h => '<div><b>' + (h.w ? tr('Won: ', 'Ganó: ') + esc(h.w) : tr('Draw', 'Empate')) + '</b><span>' + esc(h.s || '') + '</span></div>').join('') || '<p class="em-small">' + tr('Play your first match', 'Juega tu primera partida') + '</p>') + '</div>', '<button class="em-big go" data-action="back">' + tr('Done', 'Listo') + '</button>');
@@ -449,10 +469,11 @@
     const dy = clamp(yaw - player.lastYaw, -.2, .2), dp = clamp(pitch - player.lastPitch, -.2, .2); player.lastYaw = yaw; player.lastPitch = pitch; const inv = 1 / Math.max(dt, .004); player.swayX = ease(player.swayX, clamp(dy * inv * .011, -.06, .06), 9); player.swayY = ease(player.swayY, clamp(dp * inv * .011, -.05, .05), 9);
     const mv = clamp(player.speed / 5, 0, 1.4) * (1 - A * .8) * q, air = player.onGround ? 0 : 1, bx = Math.sin(bob) * .012 * mv, by = -Math.abs(Math.cos(bob)) * .014 * mv + .006 * mv, br = Math.sin(elapsed * 1.6) * .0018 * q, port = clamp(1 - camera.aspect, 0, .55), pk = port / .55, AR = real?.on ? 1 : 0, big = type === 'comet' ? 1 : 0, hx = lerp(.135, .098, pk) + big * .02, hy = (small ? -.14 : -.155) - pk * .05 - big * .06, hz = (small ? -.4 : -.34) - pk * (small ? .12 : .2) - big * .14;
     gun.rotation.order = 'YXZ'; gun.position.set(lerp(hx, nova ? 0 : hx * .35, A) + bx + player.swayX * .5 - S * .03, lerp(hy, nova ? -PX.GUN[type].sight : hy + .035, A) + by + br - player.swayY * .35 - S * .04 - D * .28 - clamp(player.vel.y * air, -4, 4) * .004 + player.dip * .35, hz + A * .02 + K * .035 + S * .03);
-    gun.rotation.set(player.swayY * .9 + K * .06 - S * .28 - D * .8 + br * 2, player.swayX * 1.1 + (1 - A) * .05 + S * .6, Math.sin(bob) * .022 * mv - player.roll * 1.6 + player.swayX * .9 - S * .12);
+    gun.rotation.set(player.swayY * .9 + K * .087 - S * .28 - D * .8 + br * 2, player.swayX * 1.1 + (1 - A) * .05 + S * .6, Math.sin(bob) * .022 * mv - player.roll * 1.6 + player.swayX * .9 - S * .12);
     if (AR) { gun.position.x += real.sway.x * .10; gun.position.y += real.sway.y * .10; gun.rotation.y += real.sway.x * 1.1; gun.rotation.x -= real.sway.y * .8; }
     if (type === 'dragon' && firing && elapsed - lastShot < .1) { gun.position.x += (rand() - .5) * .004; gun.position.y += (rand() - .5) * .004; }
     if (loading) { const p = clamp(1 - (reloadEnd - elapsed) / weapons[type].reload, 0, 1), k = Math.min(1, Math.sin(Math.PI * clamp(p * 1.05, 0, 1)) * 1.8); gun.rotation.z += k * .5; gun.rotation.x += k * .32; gun.position.y += k * .02 + Math.sin(elapsed * 34) * .0016 * k; gun.position.x -= k * .03; gun.userData.heat = Math.max(gun.userData.heat || 0, p * 1.2); }
+    gun.userData.drop=loading ? Math.sin(Math.PI*clamp((1-(reloadEnd-elapsed)/weapons[type].reload-.05)*1.6,0,1)) : 0;
     gun.userData.heat = Math.max(gun.userData.heat || 0, K * .8); PX.animateGun(gun, elapsed, dt);
     const vf = 52 + port * (30 - AR * 12); vmScale.value = Math.tan(camera.fov * Math.PI / 360) / Math.tan(vf * Math.PI / 360); const scoped = nova && A > .9 && state === 'game' && !player.down && !real?.on; fighterRig.visible = state === 'game' && !scoped && !player.down; show(E('scope'), scoped); if (fighterRig.visible) PX.poseArms(arms, gun, fighterRig, null);
     const cross = E('cross'), sp = weapons[type].spread * 340 + player.speed * .9 + K * 6 + air * 8; cross.style.setProperty('--g', (4 + sp).toFixed(1) + 'px'); cross.style.opacity = scoped || player.down ? 0 : 1;
@@ -472,7 +493,8 @@
   const short = v => v.toArray().map(x => +x.toFixed(2)), shortD = v => v.toArray().map(x => +x.toFixed(3));
   function fireWeapon() {
     if (!canFire() || player.freeAt > elapsed) return; const type = player.weapon, w = weapons[type], rate = w.rate * (self.buff.rage > elapsed ? .55 : 1); if (elapsed - lastShot < rate) return; if (player.ammo[type] <= 0) { reload(); return; }
-    lastShot = elapsed; self.lastShot = elapsed; if (!(self.buff.rage > elapsed) && !evOn('rockets')) player.ammo[type]--; player.kick = Math.min(1.7, player.kick + (w.auto ? .4 : 1)); recoil = Math.min(.1, recoil + w.recoil); if (!w.auto || rand() < .3) vibrate(w.auto ? 8 : 22); audio.play('shot', null, type); if (player.ammo[type] <= 0) setTimeout(reload, w.rate * 1000); if (self.buff.ghost > elapsed) self.buff.ghost = 0;
+    lastShot = elapsed; self.lastShot = elapsed; if (!(self.buff.rage > elapsed) && !evOn('rockets')) player.ammo[type]--; player.kick = Math.min(1.45, player.kick + (reduced?.36:1)*({spark:.85,plasma:.55,dragon:.27,ice:1.25,nova:1.35,comet:1.15}[type]));
+    if(fighterRig)fighterRig.userData.gun.userData.kick=1; recoil = Math.min(.1, recoil + w.recoil); if (!w.auto || rand() < .3) vibrate(w.auto ? 8 : 22); audio.play('shot', null, type); if (player.ammo[type] <= 0) setTimeout(reload, w.rate * 1000); if (self.buff.ghost > elapsed) self.buff.ghost = 0;
     if (real?.on) { real.fire(type, muzzleWorld()); tellFire(self, {w: type}); return; }
     pitch = clamp(pitch + w.recoil * .3, -1.4, 1.4); const eye = camera.getWorldPosition(V3()), muzzle = muzzleWorld(), dirs = []; fx.eye = eye;
     for (let i = 0; i < w.pellets; i++) { const s = w.spread * (aiming ? .5 : 1), d = V3((rand() - .5) * 2 * s, (rand() - .5) * 2 * s, -1).applyQuaternion(camera.quaternion).normalize(); dirs.push(i ? d : assisted(d, eye, w)); }
@@ -855,7 +877,8 @@
     if (d.set) { if (d.set === 'field' && d.val === 'real' && myCam !== 1 && myCam !== 2 && doc?.field === 'real') { cameraOn(); return; } if (['kind', 'field', 'level'].includes(d.set)) { options[d.set] = d.val; save(); } if (d.set === 'field' && d.val === 'real') askMotion(); ask({set: d.set, val: d.val}); return; } if (d.swap) { ask({swap: +d.swap}); return; }
     if (d.prof) { prof.cur = d.prof; save(); if (panel.dataset.view === 'profiles') showProfiles(); else { announce(); refreshLobby(); } return; } if (d.shirt) { options.shirt = +d.shirt; save(); announce(); refreshLobby(); return; }
     if (d.char) { const l = draft.look; draft.look = {ch: d.char, ...(l.acc ? {acc: l.acc, accC: l.accC} : {}), ...(l.top !== undefined && draft.id === '' ? {top: l.top} : {})}; drawEdit(); return; } if (d.paint) { draft.look = {...draft.look, [d.paint]: +d.c}; drawEdit(); return; } if (d.acc) { draft.look = {...draft.look, acc: d.acc}; drawEdit(); return; }
-    if (d.blaster) { options.weapon = d.blaster; save(); if (previewActor) setFighterGun(previewActor, d.blaster); if (state === 'lobby') { announce(); refreshLobby(); } else { $$('[data-blaster]', panelBody).forEach(q => q.classList.toggle('on', q === b)); panel.dataset.id = ''; } return; }
+    if (d.blaster) { options.weapon = d.blaster;
+      if(state==='preview'){audio.play('shot',null,d.blaster);if(previewActor?.userData.P)previewActor.userData.P.kick=1;} save(); if (previewActor) setFighterGun(previewActor, d.blaster); if (state === 'lobby') { announce(); refreshLobby(); } else { $$('[data-blaster]', panelBody).forEach(q => q.classList.toggle('on', q === b)); panel.dataset.id = ''; } return; }
     switch (a) {
       case 'duel': goOnline(); break; case 'practice': practice(); break; case 'blasters': if (await ensureEngine()) showBlasters(); break; case 'stats': if (await ensureEngine()) showStats(); break; case 'settings': if (await ensureEngine()) showSettings(); break; case 'camera': cameraOn(); break;
       case 'profiles': if (await ensureEngine()) showProfiles(); break; case 'editprof': editProfile(mine()); break; case 'newprof': editProfile(null); break; case 'saveprof': saveProfile(); break; case 'delprof': if (b.dataset.sure) { prof.list = prof.list.filter(p => p.id !== draft.id); prof.cur = prof.list[0].id; save(); showProfiles(); } else { b.dataset.sure = 1; b.textContent = tr('Tap again to delete', 'Toca otra vez para borrar'); } break;
@@ -927,7 +950,7 @@
       key: (c, v) => { keys[c] = !!v; }, joy: (x, y) => { joy.x = x; joy.y = y; }, fire: v => { firing = !!v; if (v) fireWeapon(); }, aim: v => { aiming = !!v; }, look: (y, p = 0) => { yaw = y; pitch = p; }, face: (i = -1) => { const b = i >= 0 ? actors[i] : foesOf(self)[0]; if (!b) return; const c = chestOf(b).sub(camera.position); yaw = Math.atan2(-c.x, -c.z); pitch = Math.atan2(c.y, Math.hypot(c.x, c.z)); },
       put: (i, x, z) => { const a = actors[i]; a.pos.set(x, groundHeight(x, z), z); a.path = []; a.buf = []; if (a.me) player.camY = a.pos.y; }, weapon: k => switchWeapon(k), end: () => { match.time = .01; }};
   }
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'arena.css?v=9'; document.head.appendChild(css);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'arena.css?v=10'; document.head.appendChild(css);
   const openArena = () => { if (location.hash === '#arena' && !section.classList.contains('show')) $('#mainNav [data-v="arena"]')?.click(); }; setTimeout(() => { openArena(); setTimeout(openArena, 120); }, 0);
   addEventListener('beforeunload', () => { try { renderer?.dispose(); } catch (_) {} });
 })();

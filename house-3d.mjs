@@ -1,8 +1,8 @@
 /* Luna's open house for the Camila game: bedroom, bathroom, toy room, kitchen and garden in one long doll's house.
    There is nothing to win or lose. Touch the floor and she walks there, pick her up and put her anywhere,
    and everything in the rooms can be opened, carried, eaten, ridden or splashed. All modelled in code. */
-import { T, V, clamp, lerp, damp, ss, R, mat, soft, gloss, glow, M, rb, sph, cyl, cap, S, G, lathe, tex, puffy, ITEMS, LOOK, makeItem, makeCritter, forms, softTex } from './nursery-3d.mjs?v=5';
-import { Nursery as Adv, OUTFITS, HOME_ROOM, GEAR, HATS, EXTRAS, FANCY, OUTINGS, B, pal, bake, live, shadeless, face } from './adventures-3d.mjs?v=2';
+import { T, V, clamp, lerp, damp, ss, R, mat, soft, gloss, glow, M, rb, sph, cyl, cap, S, G, lathe, tex, puffy, ITEMS, LOOK, makeItem, makeCritter, forms, softTex } from './nursery-3d.mjs?v=6';
+import { Nursery as Adv, OUTFITS, HOME_ROOM, GEAR, HATS, EXTRAS, FANCY, OUTINGS, B, pal, bake, live, shadeless, face } from './adventures-3d.mjs?v=3';
 export { OUTFITS, HOME_ROOM, GEAR, HATS, EXTRAS, FANCY, OUTINGS };
 
 /* ---------- places in the house ---------- */
@@ -51,7 +51,7 @@ export class Nursery extends Adv {
     const st = live(G(g)); this.walls = st; for (const x of [X0 - .3, -5.4, -1.8, 1.8, 5.4]) { M(rb(.18, H, 1.9, .07), P.s(0xfffaf3), st, x, H / 2, -1.62); M(rb(.24, H + .06, .1, .045), P.g(0xffffff), st, x, H / 2, -.68); M(rb(.26, .16, 1.94, .05), P.g(0xffffff), st, x, .08, -1.62); } const top = M(rb(5.4 - X0 + .55, .2, .3, .07), P.g(0xffffff), st, (5.4 + X0) / 2 - .14, H + .04, -2.36); void top; M(rb(5.4 - X0 + .7, .3, 2.1, .1), P.g(0xff7d62), st, (5.4 + X0) / 2 - .14, H + .28, -1.6); bake(st); shadeless(st);
     // a little dog that lives here
     this.dog = this.item('puppy', this.pup(), { x: C.play + 1.1, y: 0, z: .85, r: .16, s: .8, pet: 1 }); this.dog.o.userData.next = 4;
-    this.live.push((t, dt) => this.houseStep(t, dt));
+    this.live.push((t, dt) => this.houseStep(t, dt)); this.garden(g);
   }
   wallTex(L) { return tex(512, 512, (k, w, h) => { k.fillStyle = L.wall; k.fillRect(0, 0, w, h); k.fillStyle = L.deco; for (let i = 0; i < 8; i++) { const x = (i % 2 * .5 + .25 + (Math.floor(i / 2) % 2) * .25) % 1 * w, y = (Math.floor(i / 2) + .5) / 4 * h, s = 20; k.save(); k.translate(x, y); k.beginPath(); if (L.pat === 'dot') k.arc(0, 0, 9, 0, 7); else if (L.pat === 'drop') { k.moveTo(0, -s); k.quadraticCurveTo(17, 4, 0, 14); k.quadraticCurveTo(-17, 4, 0, -s); } else if (L.pat === 'moon') { k.arc(0, 0, 14, .6, 5.1); k.quadraticCurveTo(-6, -2, 11, 8); } else for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5 - Math.PI / 2, q = j % 2 ? 6 : 14; k.lineTo(Math.cos(a) * q, Math.sin(a) * q); } k.fill(); k.restore(); } }, 2, 2.3); }
   shell(k, st, r) {
@@ -211,8 +211,47 @@ export class Nursery extends Adv {
   react(p, t = 1.2) { const l = this.luna; if (l && l.pose === 'idle' && !this.asleep && !this.hd?.luna) l.act(p, t); }
   did(ev) { this.did0[ev] = (this.did0[ev] || 0) + 1; (this.evT ||= {})[ev] = this.clock; this.on.house?.(ev, this.did0[ev]); const w = this.wish; if (w && !w.ok && (w.ev === ev)) this.granted(w); }
 
+  garden(parent) {
+    const b = this.butterfly = live(G(parent)), body=gloss(0x40225e);
+    const wings=[], colors=[0xac73ff,0x26cef2,0xff6785,0xff9b36,0x5dea96];
+    const main=gloss(colors[2]),spots=glow(0xfff2bd), violet=gloss(0x512466);
+    const oval=(p,m,x,y,z,w,h,d,tilt=0)=>{const o=M(sph,m,p,x,y,z);o.scale.set(w,h,d);o.rotation.z=tilt;return o};
+    oval(b,body,0,0,0,.025,.118,.03);oval(b,body,0,.096,.01,.04,.04,.04);
+    for(const s of [-1,1]){
+      const wing=G(b);wings.push(wing);
+      for(const [x,y,w,h,t] of [[.128,.073,.104,.168,-.83],[.108,-.093,.081,.096,.63]]){
+        oval(wing,violet,s*x,y,0,w+.014,h+.014,.022,s*t);
+        oval(wing,main,s*x,y,.014,w,h,.022,s*t);
+        oval(wing,spots,s*x*1.34,y*1.45,.033,w*.33,h*.28,.011,s*t);
+        oval(wing,spots,s*x*.88,y*.72,.036,.014,.014,.01);
+      }
+      oval(b,body,s*.038,.158,0,.006,.06,.006,-s*.52);oval(b,spots,s*.068,.21,0,.016,.016,.016);
+    }
+    const stars=Array.from({length:7},()=>M(forms().star,spots,b));
+    b.visible=false;const quiet=matchMedia('(prefers-reduced-motion:reduce)').matches;
+    this.live.push(t=>{
+      const zone=this.zone,i=ZONES.indexOf(zone),found=this.on.garden?.();
+      b.visible=i>=0&&!!found&&!found.includes(zone)&&!this.asleep;
+      if(!b.visible)return;
+      main.color.set(colors[i]);
+      const u=quiet?0:t,dir=i%2?1:-1;
+      // Keep the collectible within a small hand's reach, even in portrait.
+      const x=dir*(.31+.15*Math.cos(1.19*u+i)),y=.16+.115*Math.sin(1.72*u+i);
+      b.position.set(x,y,.25).unproject(this.cam).sub(this.cam.position).normalize().multiplyScalar(this.cam.aspect<.95?3.65:3.95).add(this.cam.position);
+      b.quaternion.copy(this.cam.quaternion);b.rotateZ(.2*Math.sin(u*2.8));b.scale.setScalar(this.cam.aspect<.95?.78:1.06);
+      wings.forEach((o,j)=>o.rotation.y=(j?1:-1)*(.46+.43*Math.sin(u*12)));
+      stars.forEach((o,j)=>{const a=6.28*j/7+u*.9;o.position.set(.34*Math.cos(a),.29*Math.sin(a),0);o.scale.setScalar(.014+.011*Math.sin(a*3+u*3));o.rotation.z=a});
+    });
+  }
+  catchWing(){
+    const b=this.butterfly;if(!b?.visible||!this.zone||this.on.garden?.()?.includes(this.zone))return false;
+    const p=b.getWorldPosition(V()),n=p.clone().project(this.cam);
+    if(Math.hypot((n.x-this.ptr.x)*this.cam.aspect,n.y-this.ptr.y)>.3)return false;
+    b.visible=false;this.hd=null;this.idle=0;this.sparkle(p,22);this.luna.look(p);this.lookT=1.25;
+    this.on.found?.(this.zone);return true;
+  }
   press() {
-    if (this.room !== 'house' || this.act) return super.press(); this.idle = 0; const h = this.pickAt(), l = this.luna; this.hd = { t: this.clock, a: this.ptr.clone() }; this.hint1 = null; if (h?.luna) { this.hd.luna = 1; this.hd.p = h.p; this.hd.fx = h.fx; return; }
+    if (this.room !== 'house' || this.act) return super.press(); if(this.catchWing())return; this.idle = 0; const h = this.pickAt(), l = this.luna; this.hd = { t: this.clock, a: this.ptr.clone() }; this.hint1 = null; if (h?.luna) { this.hd.luna = 1; this.hd.p = h.p; this.hd.fx = h.fx; return; }
     if (h?.o.it) { const it = h.o.it; if (it.cooking > 0) { this.jolt = 1; this.on.sound('sizzle'); return; } this.hd.it = it; it.held = true; it.rest = false; it.hang = 0; it.moved = 1; it.v.set(0, 0, 0); if (this.inPan === it) this.inPan = null; it.busy = false; this.on.sound('pick'); it.hp = it.o.position.clone(); return; }
     this.wave(this.at(1.1)); if (h) { this.hd.fix = h.o; h.o.tap?.(h.p); l.look(h.p); this.lookT = 1.6; return; }
     this.hd.walk = 1; this.walk(this.floorAt()); this.on.sound('step');

@@ -1,5 +1,5 @@
 /* Kike Gold Cart — the carts, their drivers and everything that shines on them. Original designs, built in code. */
-import { THREE as T, createDriver, poseDriver, KID, lookOf, softTex, surfaceMaps } from '../arena-premium.mjs?v=5';
+import { THREE as T, createDriver, poseDriver, KID, lookOf, softTex, surfaceMaps } from '../arena-premium.mjs?v=6';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 export const PAINTS = { oro: { n: ['Gold', 'Oro'], c: 0xffb733, m: 1, r: .22 }, rubi: { n: ['Ruby', 'Rubí'], c: 0xd81733 }, zafiro: { n: ['Sapphire', 'Zafiro'], c: 0x1557e0 }, jade: { n: ['Jade', 'Jade'], c: 0x10a36a }, rosa: { n: ['Pink', 'Rosa'], c: 0xff4fa0 }, morado: { n: ['Violet', 'Morado'], c: 0x7a35e8 }, turquesa: { n: ['Turquoise', 'Turquesa'], c: 0x14b8d4 }, naranja: { n: ['Orange', 'Naranja'], c: 0xff7a18 }, negro: { n: ['Black', 'Negro'], c: 0x15171d }, perla: { n: ['Pearl', 'Perla'], c: 0xf4f1ea } };

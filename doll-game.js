@@ -9,6 +9,12 @@
   const CUE = { drag: 'cDrag', tower: 'cDrag', basket: 'cDrag', put: 'cDrag', fish: 'cTap', paint: 'cRub', rub: 'cRub', tap: 'cTap', tapLuna: 'cHeart', pick: 'cPick', notes: 'cNote', ball: 'cBall', find: 'cBox', faucet: 'cDrop', draw: 'cPen', read: 'book', stars: 'help' };
   const ic = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[n] + '</svg>';
   const css = `
+  #v-game #cgWings{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 63px);left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:6px;padding:5px 13px 5px 7px;min-height:46px;z-index:5;color:#532966;background:linear-gradient(110deg,#fff,#fee7fb);border:2px solid white;border-radius:30px;box-shadow:0 5px 14px #61267332;font-size:16px;font-weight:900}
+  #v-game #cgWings[hidden]{display:none}
+  #v-game #cgWings svg{width:34px;height:33px;fill:#d578f5;stroke:#752995;stroke-width:1}
+  #v-game #cgHouse button.caught:after{content:"✓";background:#128973;border:2px solid white;color:white;border-radius:50%;width:18px;height:18px;position:absolute;top:1px;right:2px;font-weight:900;font-size:14px}
+  #v-game #cgHouse button{position:relative}
+
   #v-game.view{padding:0!important;overflow:hidden!important;background:#cfe8ea!important;color:#0a2c3b;font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
   #v-game *{box-sizing:border-box}#v-game .cg3d,#v-game .cg3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
   #v-game button{font:inherit;color:inherit;min-height:0;box-shadow:none;letter-spacing:0;text-transform:none;touch-action:manipulation}#v-game button:focus-visible{outline:3px solid #12808f;outline-offset:3px}
@@ -45,7 +51,7 @@
   @media(prefers-reduced-motion:reduce){#v-game *{animation-duration:.01ms!important;transition-duration:.01ms!important}}`;
   const ROOMS = ['house', 'boat', 'space', 'jungle', 'workshop', 'park', 'runway', 'beach', 'farm', 'train', 'party', 'nursery', 'kitchen', 'bathroom', 'playroom', 'bedroom'], ZONES = ['bed', 'bath', 'play', 'kit', 'yard', 'out'];
   const section = document.createElement('section'); section.id = 'v-game'; section.className = 'view'; section.setAttribute('aria-label', 'Camila');
-  section.innerHTML = '<style>' + css + '</style><div class="cg3d" id="cg3d"></div><div class="veil" id="cgVeil"></div><div class="top"><button class="rb" id="cgHome">' + ic('home') + '</button><div class="grow"><p><span id="cgStage"></span><b id="cgHearts"></b></p><div><i id="cgBar"></i></div></div><button class="rb" id="cgMute"></button><button class="rb" id="cgBook">' + ic('book') + '</button></div><button class="say" id="cgSay" hidden><strong id="cgRequest"></strong><span id="cgTranslation"></span></button><button class="fun" id="cgFun">' + ic('party') + '</button><div class="stars" id="cgStars" hidden><span id="cgStarN"></span><span id="cgStarT"></span></div><div class="badge" id="cgBadge" role="status" aria-live="polite" hidden></div><div class="photo" id="cgPhoto" hidden></div><div class="bot"><div class="task" id="cgTask" hidden><i id="cgProg"></i><button class="cue" id="cgCue"></button><p><b id="cgTitle"></b><small id="cgHint"></small></p><button id="cgHelp"></button></div><div class="plays" id="cgPlays" role="group" hidden></div><div class="rooms" id="cgRooms" role="group">' + ROOMS.map(r => '<button data-room="' + r + '"><i class="pz" data-pic="' + r + '"></i><span></span></button>').join('') + '</div><div class="rooms dock" id="cgHouse" role="group" hidden>' + ZONES.map(z => '<button data-zone="' + z + '"><i class="pz" data-pic="z' + z + '"></i><span></span></button>').join('') + '</div></div><div class="sheet" id="cgSheet" hidden><div id="cgSheetBody"></div></div><div class="sheet tale" id="cgTale" hidden><div id="cgTaleBody"></div></div><div class="load" id="cgLoad"><i></i><span id="cgLoadText"></span></div>';
+  section.innerHTML = '<style>' + css + '</style><div class="cg3d" id="cg3d"></div><div class="veil" id="cgVeil"></div><div class="top"><button class="rb" id="cgHome">' + ic('home') + '</button><div class="grow"><p><span id="cgStage"></span><b id="cgHearts"></b></p><div><i id="cgBar"></i></div></div><button class="rb" id="cgMute"></button><button class="rb" id="cgBook">' + ic('book') + '</button></div><button class="say" id="cgSay" hidden><strong id="cgRequest"></strong><span id="cgTranslation"></span></button><button id="cgWings" hidden></button><button class="fun" id="cgFun">' + ic('party') + '</button><div class="stars" id="cgStars" hidden><span id="cgStarN"></span><span id="cgStarT"></span></div><div class="badge" id="cgBadge" role="status" aria-live="polite" hidden></div><div class="photo" id="cgPhoto" hidden></div><div class="bot"><div class="task" id="cgTask" hidden><i id="cgProg"></i><button class="cue" id="cgCue"></button><p><b id="cgTitle"></b><small id="cgHint"></small></p><button id="cgHelp"></button></div><div class="plays" id="cgPlays" role="group" hidden></div><div class="rooms" id="cgRooms" role="group">' + ROOMS.map(r => '<button data-room="' + r + '"><i class="pz" data-pic="' + r + '"></i><span></span></button>').join('') + '</div><div class="rooms dock" id="cgHouse" role="group" hidden>' + ZONES.map(z => '<button data-zone="' + z + '"><i class="pz" data-pic="z' + z + '"></i><span></span></button>').join('') + '</div></div><div class="sheet" id="cgSheet" hidden><div id="cgSheetBody"></div></div><div class="sheet tale" id="cgTale" hidden><div id="cgTaleBody"></div></div><div class="load" id="cgLoad"><i></i><span id="cgLoadText"></span></div>';
   main.appendChild(section);
   const $ = id => section.querySelector('#' + id), $$ = s => [...section.querySelectorAll(s)];
   const es = () => { let l = document.documentElement.lang; if (!l) try { l = localStorage.getItem('ff.lang'); } catch (_) {} return String(l || 'es').toLowerCase().startsWith('es'); }, tr = (e, s) => es() ? s : e, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -119,11 +125,30 @@
 
   /* ---------- interface ---------- */
   const ix = () => es() ? 1 : 0, tile = (k, cls = '') => { const n = SHEET.indexOf(k === 'train' ? 'train2' : k); return n < 0 ? '' : '<i class="pz ' + cls + '" style="background-position:' + (n % 8) / 7 * 100 + '% ' + Math.floor(n / 8) / (SROWS - 1) * 100 + '%"></i>'; };
+  const gardens=ZONES.slice(0,5),wingKey='kike.camila.butterflies.1';
+  let basket=[];
+  try {const stored=JSON.parse(localStorage.getItem(wingKey));if(Array.isArray(stored))basket=gardens.filter(z=>stored.includes(z));}catch{}
+  function wingUI(show){
+    const b=$('cgWings');b.hidden=!show;if(!show)return;
+    b.innerHTML='<svg viewBox="0 0 36 32" aria-hidden="true"><path d="M18 15C2 -9 -5 11 8 17C-1 22 7 37 18 20C29 37 37 22 28 17C41 11 34 -9 18 15Z"/><path d="M14 5Q18 7 18 24Q18 7 22 5" fill="none"/><circle cx="9" cy="10" r="3" fill="#ffe59b"/><circle cx="27" cy="10" r="3" fill="#ffe59b"/></svg>'+basket.length+'/5'+(basket.length===5?' ↻':'');
+    b.setAttribute('aria-label',basket.length===5?tr('Find butterflies again','Volver a buscar mariposas'):tr('Find butterflies','Busca mariposas')+' '+basket.length+'/5');
+    $$('#cgHouse button').forEach(e=>e.classList.toggle('caught',basket.includes(e.dataset.zone)));
+  }
+  function keepWings(){try{localStorage.setItem(wingKey,JSON.stringify(basket))}catch{}wingUI(!outing&&free&&N.room==='house')}
+  $('cgWings').onclick=()=>{
+    if(!N||busy)return;
+    audio.unlock();audio.play('star');
+    if(basket.length===5){basket=[];keepWings()}
+    const z=basket.includes(N.zone)||!N.zone?gardens.find(x=>!basket.includes(x)):N.zone;
+    badge(tr('Tap the butterfly!','¡Toca la mariposa!'),L.ZONE[z][ix()]);
+    if(N.asleep)N.wake();
+    if(N.zone!==z)N.toZone(z);
+  };
   function paint() {
     if (!state) return; const i = ix(), st = engine.STAGES, k = st.findIndex(s => s.id === request.stage), next = st[k + 1]; $('cgStage').textContent = L.STAGE[request.stage][i]; $('cgHearts').textContent = next ? '♥ ' + (request.hearts - st[k].start) + ' / ' + (next.start - st[k].start) : '♥ ' + request.hearts; $('cgBar').style.width = (next ? (request.hearts - st[k].start) / (next.start - st[k].start) * 100 : 100) + '%'; $('cgMute').innerHTML = ic(state.sound === false ? 'mute' : 'sound'); $('cgMute').setAttribute('aria-label', tr('Sound', 'Sonido')); $('cgHome').setAttribute('aria-label', tr('Leave the game', 'Salir del juego')); $('cgBook').setAttribute('aria-label', tr('Album, dresses and photos', 'Álbum, vestidos y fotos'));
     const want = kit?.HOME_ROOM[request.action], here = N?.room || state.scene; $$('#cgRooms button').forEach(b => { const r = b.dataset.room; b.querySelector('span').textContent = L.ROOM[r][i]; b.classList.toggle('on', r === here); b.classList.toggle('want', free && r === want); });
     $('cgRequest').textContent = es() ? request.es : request.en; $('cgTranslation').textContent = es() ? request.en : request.es;
-    const home = here === 'house' && free; section.classList.toggle('home', home); $('cgHouse').hidden = !home || outing; $('cgRooms').hidden = home && !outing; $$('#cgHouse button').forEach(b => { b.querySelector('span').textContent = L.ZONE[b.dataset.zone][i]; b.classList.toggle('on', b.dataset.zone === N?.zone); b.classList.toggle('want', b.dataset.zone === wishZone && b.dataset.zone !== N?.zone); }); const pick = free && !play, a = act(play ? play.steps[play.i] : request.action), n = play ? play.steps.length : request.steps, j = play ? play.i : request.step; $('cgTask').classList.toggle('free', !!play); $('cgTitle').textContent = a.t[i]; $('cgHint').textContent = (n > 1 ? (j + 1) + '/' + n + ' · ' : '') + L.HINT[a.g][i]; $('cgHelp').innerHTML = ic('help') + tr('Help', 'Ayuda'); $('cgHelp').setAttribute('aria-label', tr('Show me how', 'Muéstrame cómo')); $('cgCue').innerHTML = play ? ic('grid') : ic(CUE[a.g] || 'cTap'); $('cgCue').setAttribute('aria-label', play ? tr('More games here', 'Más juegos aquí') : '');
+    const home = here === 'house' && free; wingUI(home&&!outing); section.classList.toggle('home', home); $('cgHouse').hidden = !home || outing; $('cgRooms').hidden = home && !outing; $$('#cgHouse button').forEach(b => { b.querySelector('span').textContent = L.ZONE[b.dataset.zone][i]; b.classList.toggle('on', b.dataset.zone === N?.zone); b.classList.toggle('want', b.dataset.zone === wishZone && b.dataset.zone !== N?.zone); }); const pick = free && !play, a = act(play ? play.steps[play.i] : request.action), n = play ? play.steps.length : request.steps, j = play ? play.i : request.step; $('cgTask').classList.toggle('free', !!play); $('cgTitle').textContent = a.t[i]; $('cgHint').textContent = (n > 1 ? (j + 1) + '/' + n + ' · ' : '') + L.HINT[a.g][i]; $('cgHelp').innerHTML = ic('help') + tr('Help', 'Ayuda'); $('cgHelp').setAttribute('aria-label', tr('Show me how', 'Muéstrame cómo')); $('cgCue').innerHTML = play ? ic('grid') : ic(CUE[a.g] || 'cTap'); $('cgCue').setAttribute('aria-label', play ? tr('More games here', 'Más juegos aquí') : '');
     $('cgPlays').hidden = !pick || home; if (home) { $('cgTask').hidden = true; if (N) { N.panel = 0; requestAnimationFrame(cover); } } else if (N) { if (pick && !N.panel) N.rest?.(); N.panel = pick ? 1 : 0; requestAnimationFrame(cover); } if (pick && !home && $('cgPlays').dataset.k !== here + i + request.id) { $('cgPlays').dataset.k = here + i + request.id; $('cgPlays').innerHTML = '<button class="care" data-care>' + ic('cHeart') + '<span>' + tr('Luna’s story', 'La historia') + '</span></button>' + engine.PLACES[here].map(id => { return '<button data-play="' + id + '">' + tile(id) + '<span>' + esc(L.GAME[id][i]) + '</span></button>'; }).join(''); $('cgPlays').scrollLeft = 0; } if (pick) $('cgTask').hidden = true;
     section.classList.toggle('baby', baby()); $('cgFun').hidden = !baby(); $('cgFun').setAttribute('aria-label', tr('Party time', 'Fiesta')); if (N) N.baby = baby(); $('cgLoadText').textContent = tr('Getting Luna’s house ready…', 'Preparando la casita de Luna…');
   }
@@ -165,6 +190,15 @@
   }
   const HOUSE = new Set(['sleep', 'jump', 'bath', 'potty', 'brush', 'tent', 'horse', 'swing', 'cook', 'soup', 'smoothie', 'flower', 'pet', 'music', 'book']);
   const house = {
+    garden:()=>free&&!outing?basket:null,
+    found:z=>{
+      if(basket.includes(z)||!gardens.includes(z))return;
+      basket.push(z);keepWings();
+      const win=basket.length===5;
+      audio.play(win?'win':'star');N.celebrate(win);
+      if(win){N.fiesta(8);say('party')}
+      badge(win?tr('Butterfly queen!','¡Reina de las mariposas!'):tr('Butterfly found!','¡Encontraste una mariposa!'),win?tr('All five!','¡Las cinco!'):tr('Next','Sigue')+' · '+L.ZONE[gardens.find(x=>!basket.includes(x))][ix()]);
+    },
     house: ev => { if (HOUSE.has(ev) && !state.growth.album.includes('house-' + ev)) memory(ev); },
     zone: z => { paint(); if (house.z && house.z !== z) say('h.zone.' + z); house.z = z; },
     wish: (id, k, z) => { if (k === 'ask' || k === 'again') { wishZone = z; paint(); vox.say(L.WISH[id], k === 'ask' ? 2 : 0); } else { wishZone = ''; if (k === 'ok') { say('h.wishok'); memory('wish', true); } else paint(); } },
@@ -209,7 +243,7 @@
   const touched = () => { audio.unlock(); section._t = performance.now(); calls = 0; if (!audio.started) { audio.started = 1; audio.music(); } };
 
   async function open3D() {
-    if (N || open3D.busy) return; open3D.busy = true; try { kit = await import('./house-3d.mjs?v=1'); await new Promise(r => setTimeout(r, 30));
+    if (N || open3D.busy) return; open3D.busy = true; try { kit = await import('./house-3d.mjs?v=2'); await new Promise(r => setTimeout(r, 30));
       const pet = k => { audio.play(k); badge(L.PETS[k][ix()], '', 1700); setTimeout(() => vox.say(L.PETS[k], 1), 480); }; N = new kit.Nursery($('cg3d'), { sound: (k, i) => audio.play(k, i), progress, done, star: () => section._star?.(), animal: pet, touch: touched, say: (k, i) => { if (k === 'count') { vox.say(L.COUNT[Math.min(4, i)], 0); return; } const l = L.SAY[k]; if (l) vox.say(i === undefined ? pickOf(l, k) : l[Math.min(i, l.length - 1)], k === 'hide.where' ? 2 : 0); }, toy: k => vox.say(L.TOY[k], 0), part: k => vox.say(pickOf(L.PART[k], k), 0), ask: k => { audio.play(k); vox.say(L.ASK[k], 2); badge(L.ASK[k][ix()], '', 2600); }, notme: k => { audio.play('boop'); vox.say(L.NOTME[k], 0); }, wear: (slot, k) => vox.say(L.WEAR[k], 0), photo, ...house });
       free = true; N.setRoom('house'); if (state.scene !== N.room) save({ scene: N.room }); N.gear = { ...(view().gear || {}) }; N.setLuna(bodyOf(request.stage), kit.OUTFITS[view().outfit] ? view().outfit : 'green'); N.baby = baby(); $('cgLoad').hidden = true; paint(); center(); if (active) { N.start(); audio.music(); N.luna.act('wave', 1.6); vox.say(L.HELLO.house, 1); } } catch (e) { console.warn('3D nursery unavailable', e); $('cgLoad').innerHTML = '<span>' + tr('The 3D house could not open on this device. Check your connection and try again.', 'La casita 3D no pudo abrir en este dispositivo. Revisa tu conexión e inténtalo otra vez.') + '</span><button class="rb" style="width:auto;padding:0 24px;border-radius:24px">' + tr('Try again', 'Intentar otra vez') + '</button>'; $('cgLoad').querySelector('button').onclick = () => { $('cgLoad').innerHTML = '<i></i><span id="cgLoadText"></span>'; paint(); open3D(); }; } finally { open3D.busy = false; }
   }

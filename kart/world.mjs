@@ -1,8 +1,8 @@
 /* Kike Gold Cart — the three places where the races happen: road, land, sea, sky, light and decoration. */
-import { THREE as T, surface, surfaceMaps, bakeSkyWith, skyDome, makePalms, softTex } from '../arena-premium.mjs?v=5';
+import { THREE as T, surface, surfaceMaps, bakeSkyWith, skyDome, makePalms, softTex } from '../arena-premium.mjs?v=6';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { rng, clamp, lerp } from './track.mjs?v=1';
-import { gold } from './carts.mjs?v=1';
+import { gold } from './carts.mjs?v=2';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const clock = { value: 0 };
 const THEME = {
@@ -27,9 +27,22 @@ const strip = list => list.map(q => { const o = q.index ? q.toNonIndexed() : q; 
 const boxG = (w, h, d, x = 0, y = 0, z = 0, ry = 0) => { const g = new T.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); return g; }, cylG = (a, b, h, x = 0, y = 0, z = 0, n = 10) => { const g = new T.CylinderGeometry(a, b, h, n); g.translate(x, y, z); return g; };
 
 /* ---------- road ---------- */
-function roadTexture(key, bridge) { return canvasTex(512, 1024, (k, w, h) => {
+function roadTexture(key, bridge, mx) { return canvasTex(512, 1024, (k, w, h) => {
   const R = rng(5), speck = (n, a, b, s = 2) => { for (let i = 0; i < n; i++) { k.fillStyle = R() < .5 ? a : b; k.fillRect(R() * w, R() * h, s * (.5 + R()), s * (.5 + R())); } };
   if (bridge) { const P = 16; for (let i = 0; i < P; i++) { const y = i / P * h, v = R(), base = key === 'jaguar' ? [150 + v * 34, 118 + v * 28, 74 + v * 20] : [176 + v * 40, 128 + v * 32, 84 + v * 24]; k.fillStyle = `rgb(${base.map(Math.round)})`; k.fillRect(0, y, w, h / P); k.fillStyle = 'rgba(60,36,18,.12)'; for (let j = 0; j < 26; j++) k.fillRect(R() * w, y + R() * h / P, 40 + R() * 160, 1.6); k.fillStyle = 'rgba(34,18,8,.85)'; k.fillRect(0, y, w, 4); k.fillStyle = 'rgba(255,230,190,.2)'; k.fillRect(0, y + 4, w, 2.5); for (const x of [22, w - 28]) { k.fillStyle = 'rgba(40,30,20,.7)'; k.beginPath(); k.arc(x, y + h / P / 2, 3.4, 0, 7); k.fill(); } } k.fillStyle = 'rgba(255,205,80,.9)'; k.fillRect(8, 0, 9, h); k.fillRect(w - 17, 0, 9, h); return; }
+  if (mx) {
+    const dirt=k.createLinearGradient(0,0,w,0);
+    for(const [p,c] of [[0,'#67382c'],[.16,'#b65e38'],[.28,'#cc784a'],[.5,'#a85435'],[.72,'#cc784a'],[.84,'#b65e38'],[1,'#67382c']])dirt.addColorStop(p,c);
+    k.fillStyle=dirt;k.fillRect(0,0,w,h);
+    speck(34000,'#ffc49045','#3b231b48',3);
+    for(let i=0;i<160;i++){
+      const x=R()*w,y=R()*h;k.fillStyle=R()<.5?'#46180c25':'#ffbf6826';k.fillRect(x,y,1+R()*3,R()*110);
+    }
+    for(const d of [97,164,335,402])for(let y=0;y<h;y+=10){
+      k.fillStyle='#45140242';k.fillRect(d+7*Math.sin(y/163),y,10,4);
+    }
+    return;
+  }
   if (key === 'jaguar') { k.fillStyle = '#8b8268'; k.fillRect(0, 0, w, h); const N = 9, M = 18; for (let j = 0; j < M; j++) for (let i = 0; i <= N; i++) { const o = j % 2 ? .5 : 0, v = 118 + R() * 46, x = (i - o) / N * w, y = j / M * h; k.fillStyle = `rgb(${v + 20 | 0},${v + 10 | 0},${v - 18 | 0})`; k.beginPath(); k.roundRect(x + 3, y + 3, w / N - 6, h / M - 6, 9); k.fill(); k.strokeStyle = 'rgba(40,46,24,.5)'; k.lineWidth = 3; k.stroke(); } speck(900, 'rgba(70,110,40,.35)', 'rgba(40,44,24,.25)', 5); for (const x of [18, w - 30]) { k.fillStyle = 'rgba(245,190,60,.95)'; k.fillRect(x, 0, 12, h); } return; }
   const dark = key === 'noche'; k.fillStyle = dark ? '#2b2f44' : '#74716d'; k.fillRect(0, 0, w, h); speck(9000, dark ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.10)', 'rgba(0,0,0,.16)', 2.4); const g = k.createLinearGradient(0, 0, w, 0); for (const [p, a] of [[.22, 0], [.32, .16], [.42, .02], [.58, .02], [.68, .16], [.78, 0]]) g.addColorStop(p, `rgba(0,0,0,${a})`); k.fillStyle = g; k.fillRect(0, 0, w, h);
   k.fillStyle = dark ? '#3ff0ff' : '#fff6df'; k.fillRect(18, 0, 11, h); k.fillStyle = dark ? '#ff5fd0' : '#fff6df'; k.fillRect(w - 29, 0, 11, h); k.fillStyle = '#ffc93c'; for (let i = 0; i < 4; i++) { k.beginPath(); k.roundRect(w / 2 - 6, i * h / 4 + 30, 12, h / 4 * .5, 6); k.fill(); }
@@ -84,14 +97,14 @@ export const logo = new T.TextureLoader().load(new URL('../kw-jaguar.webp', impo
 const sign = (text, bg, fg = '#fff3cf') => canvasTex(1024, 192, (k, w, h) => { const g = k.createLinearGradient(0, 0, w, h); g.addColorStop(0, bg[0]); g.addColorStop(1, bg[1]); k.fillStyle = g; k.fillRect(0, 0, w, h); k.strokeStyle = '#ffd35c'; k.lineWidth = 12; k.strokeRect(8, 8, w - 16, h - 16); k.font = 'italic 900 108px system-ui,-apple-system,Arial'; k.textAlign = 'center'; k.textBaseline = 'middle'; const f = k.createLinearGradient(0, 40, 0, 150); f.addColorStop(0, '#fff6cf'); f.addColorStop(.5, '#ffd04a'); f.addColorStop(1, '#f0951c'); k.lineWidth = 16; k.strokeStyle = 'rgba(40,18,0,.7)'; k.lineJoin = 'round'; k.strokeText(text, w / 2, h / 2 + 6, w - 90); k.fillStyle = f; k.fillText(text, w / 2, h / 2 + 6, w - 90); });
 
 /** Builds everything that stays still. Returns the group and what moves in it. */
-export function buildWorld(renderer, TR, { quality = 'Medium' } = {}) {
-  const key = TR.key, th = THEME[key], scene = new T.Scene(), sunD = th.sun.clone().normalize(), sky = bakeSkyWith(renderer, 'kart-' + key, SKY, { sun: { value: sunD }, mode: { value: ['playa', 'jaguar', 'noche'].indexOf(key) } }, quality === 'Low' ? 1024 : 1536), low = quality === 'Low', hi = quality === 'High';
+export function buildWorld(renderer, TR, { quality = 'Medium', mx = false } = {}) {
+  const key = TR.key, th = THEME[key], scene = new T.Scene(), sunD = th.sun.clone().normalize(), sky = bakeSkyWith(renderer, (mx ? 'mx-' : 'kart-') + key, SKY, { sun: { value: sunD }, mode: { value: ['playa', 'jaguar', 'noche'].indexOf(key) } }, quality === 'Low' ? 1024 : 1536), low = quality === 'Low', hi = quality === 'High';
   scene.environment = sky.env; scene.environmentIntensity = th.env; scene.fog = new T.FogExp2(th.fog, th.fogD); scene.add(skyDome(sky.tex, 900));
   const sun = new T.DirectionalLight(th.sunC, th.sunI); sun.castShadow = !low; sun.shadow.mapSize.setScalar(hi ? 2048 : 1024); const sc = sun.shadow.camera; sc.left = sc.bottom = -26; sc.right = sc.top = 26; sc.near = 1; sc.far = 120; sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; scene.add(sun, sun.target, new T.HemisphereLight(...th.hemi));
   const G = new T.Group(); scene.add(G); const hf = landHeight(TR, key), land = makeLand(TR, key, hf, quality); G.add(land.mesh); const water = makeWater(key, sky.tex, land.box); G.add(water);
   const R = rng(TR.def.seed), { N, X, Y, Z, W, TX, TZ, K, B, BR, ds, L } = TR, moving = [], up = (x, z) => land.at(x, z);
   // road and kerbs
-  const rn = runs(TR), mats = {}; const roadMat = br => mats[br] ||= (() => { const m = new T.MeshStandardMaterial({ map: roadTexture(key, br), roughness: key === 'noche' ? .36 : .82, metalness: key === 'noche' ? .25 : 0, side: T.DoubleSide }); const nm = surfaceMaps(br ? 'wood' : key === 'jaguar' ? 'concrete' : 'asphalt').normalMap.clone(); nm.repeat.set(4, 4); nm.needsUpdate = true; m.normalMap = nm; m.normalScale.setScalar(.5); if (key === 'noche' && !br) { m.emissiveMap = m.map; m.emissive = new T.Color(.5, .5, .5); m.emissiveIntensity = .55; } return m; })();
+  const rn = runs(TR), mats = {}; const roadMat = br => mats[br] ||= (() => { const m = new T.MeshStandardMaterial({ map: roadTexture(key, br, mx), roughness: key === 'noche' ? .36 : .82, metalness: key === 'noche' ? .25 : 0, side: T.DoubleSide }); const nm = surfaceMaps(br ? 'wood' : key === 'jaguar' ? 'concrete' : 'asphalt').normalMap.clone(); nm.repeat.set(4, 4); nm.needsUpdate = true; m.normalMap = nm; m.normalScale.setScalar(.5); if (key === 'noche' && !br) { m.emissiveMap = m.map; m.emissive = new T.Color(.5, .5, .5); m.emissiveIntensity = .55; } return m; })();
   const kerbTex = canvasTex(64, 128, (k, w, h) => { const [a, b] = th.edge.map(c => '#' + c.toString(16).padStart(6, '0')); k.fillStyle = a; k.fillRect(0, 0, w, h / 2); k.fillStyle = b; k.fillRect(0, h / 2, w, h / 2); }, true), kerbM = new T.MeshStandardMaterial({ map: kerbTex, roughness: .55 }); if (key === 'noche') { kerbM.emissiveMap = kerbTex; kerbM.emissive = new T.Color(1, 1, 1); kerbM.emissiveIntensity = 1.5; }
   const skirtM = surface(key === 'playa' ? 'sand' : 'grass', key === 'playa' ? 0xe6cf9c : key === 'jaguar' ? 0x6d7440 : 0x2c6a4a, .95), kerbs = [], skirts = [], rails = [], posts = [], piles = [];
   for (const [a, b, br] of rn) { const m = new T.Mesh(ribbon(TR, a, b, i => [-1, -.5, 0, .5, 1].map(u => [-u * W[i], 0, u * .5 + .5]), 14), roadMat(br)); m.receiveShadow = true; G.add(m); if (br) { const side = ribbon(TR, a, b, i => [[W[i] + .1, 0, 0], [W[i] + .1, -.6, 1]], 8), sid2 = ribbon(TR, a, b, i => [[-W[i] - .1, -.6, 0], [-W[i] - .1, 0, 1]], 8); rails.push(side, sid2); for (let i = a; i <= b; i += 3) for (const s of [-1, 1]) posts.push([i % N, s]); for (let i = a + 2; i < b; i += 6) for (const s of [-1, 1]) piles.push([i % N, s]); }
@@ -110,9 +123,42 @@ export function buildWorld(renderer, TR, { quality = 'Medium' } = {}) {
   const pads = mesh(TR.pads.map(p => flat(p.s, p.d, 3.4, 4.6)), padM, false); if (pads) moving.push(t => { padT.offset.y = -(t * 1.7) % 1; });
   const rampT = canvasTex(256, 256, (k, w, h) => { k.fillStyle = key === 'noche' ? '#2a1450' : '#c5461f'; k.fillRect(0, 0, w, h); k.fillStyle = '#ffd04a'; for (let j = -4; j < 8; j++) { k.beginPath(); k.moveTo(w / 2, h - j * 64); k.lineTo(w, h - j * 64 + 70); k.lineTo(w, h - j * 64 + 38); k.lineTo(w / 2, h - j * 64 - 32); k.lineTo(0, h - j * 64 + 38); k.lineTo(0, h - j * 64 + 70); k.fill(); } });
   for (const r of TR.ramps) { const g = [], w = TR.at(r.s).w - .5, rows = 8, pos = [], uv = [], ix = [], sp = [], si = []; for (let j = 0; j <= rows; j++) { const u = j / rows, h = r.h * Math.pow(u, 1.35); for (const e of [0, 1]) { const q = TR.pos(r.s - 7 + u * 7, (.5 - e) * 2 * w); pos.push(q.px, q.py + h + .03, q.pz); uv.push(e, u); sp.push(q.px, q.py + h + .03, q.pz, q.px, q.py - .1, q.pz); } if (j < rows) { const a = j * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); const b = j * 4; for (const e of [0, 2]) si.push(b + e, b + e + 1, b + e + 4, b + e + 1, b + e + 5, b + e + 4); } } { const b = rows * 4; si.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } const a = new T.BufferGeometry(); a.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); a.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); a.setIndex(ix); a.computeVertexNormals(); const m = new T.Mesh(a, new T.MeshStandardMaterial({ map: rampT, roughness: .6, side: T.DoubleSide, emissiveMap: rampT, emissive: 0xffffff, emissiveIntensity: key === 'noche' ? .8 : .18 })); m.receiveShadow = m.castShadow = true; G.add(m); const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); b.setIndex(si); b.computeVertexNormals(); const c = new T.Mesh(b, std(0x6b3a1c, .8, 0, { side: T.DoubleSide })); c.castShadow = true; G.add(c); }
+  // Fabric pennants on entry to each jump, batched into one animated mesh.
+  if(!low){
+    const poles=[],verts=[],colors=[],tags=[];
+    const palette=key==='noche'?[0x56e8ff,0xff52b4,0xffd163]:[0xff683a,0xffe573,0x20e4c7,0xfffbeb];
+    for(const ramp of TR.ramps){
+      const q=TR.at(ramp.s-9),half=q.w+.7;
+      for(const sign of [-1,1]){
+        const p=TR.pos(ramp.s-9,sign*half);
+        poles.push(cylG(.055,.085,8.4,p.px,q.y+3.5,p.pz));
+      }
+      const N=23;
+      for(let j=0;j<N;j++){
+        const u=(j+.5)/N,d=(u*2-1)*half,h=q.y+7.65-Math.sin(u*Math.PI)*1.02;
+        const col=new T.Color(palette[j%palette.length]);
+        for(const x of [d-.305,d+.305,d]){
+          const px=q.x+q.tz*x,pz=q.z-q.tx*x;
+          if(x===d)tags.push([verts.length/3,px,pz,q.tx,q.tz,j]);
+          verts.push(px,h-(x===d?.72:0),pz);colors.push(col.r,col.g,col.b);
+        }
+      }
+    }
+    mesh(poles,std(0x435067,.4,.45),false);
+    const geo=new T.BufferGeometry(),attr=new T.Float32BufferAttribute(verts,3);
+    geo.setAttribute('position',attr);geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+    mesh([geo],new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),false);
+    moving.push(t=>{
+      for(const [i,x,z,tx,tz,j] of tags){
+        const flutter=.22+.19*Math.sin(t*5.6+j*.44)+.052*Math.cos(t*14-j);
+        attr.setX(i,x+tx*flutter);attr.setZ(i,z+tz*flutter);
+      }
+      attr.needsUpdate=true;
+    });
+  }
   // start: chequered line and arch
   { const g = flat(0, 0, TR.at(0).w * 2 - .2, 2.6), t = canvasTex(512, 64, (k, w, h) => { for (let i = 0; i < 24; i++) for (let j = 0; j < 3; j++) { k.fillStyle = (i + j) % 2 ? '#15120c' : '#fff'; k.fillRect(i * w / 24, j * h / 3, w / 24 + 1, h / 3 + 1); } }); mesh([g], new T.MeshStandardMaterial({ map: t, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2 }), false);
-    const o = TR.at(3), a = new T.Group(), w = o.w + 1.6, pil = []; a.position.set(o.x, o.y, o.z); a.rotation.y = Math.atan2(o.tx, o.tz); for (const s of [-1, 1]) { pil.push(boxG(.9, 6.4, .9, s * w, 3.2, 0), boxG(1.3, .5, 1.3, s * w, .25, 0), boxG(1.2, .35, 1.2, s * w, 6.5, 0)); } const pm = new T.Mesh(mergeGeometries(strip(pil)), key === 'jaguar' ? surface('concrete', 0xb8ab84, .85) : std(key === 'noche' ? 0x1a1238 : 0x0f4a3a, .4, .3)); pm.castShadow = true; a.add(pm); const banner = new T.Mesh(new T.BoxGeometry(w * 2 + 1.4, 1.75, .3), [gold(), gold(), gold(), gold(), ...[0, 1].map(() => new T.MeshStandardMaterial({ map: sign('KIKE GOLD CART', key === 'noche' ? ['#3a1470', '#140a3c'] : ['#0f5a41', '#0a2b20']), roughness: .5, emissiveMap: null }))]); banner.position.y = 6.3; banner.castShadow = true; a.add(banner); banner.material[4].emissiveMap = banner.material[5].emissiveMap = banner.material[4].map; for (const q of [4, 5]) { banner.material[q].emissive = new T.Color(1, 1, 1); banner.material[q].emissiveIntensity = .45; } for (const f of [-1, 1]) { const e = new T.Mesh(new T.CircleGeometry(1.35, 40), new T.MeshBasicMaterial({ map: logo, transparent: true, color: new T.Color(1.25, 1.25, 1.25) })); e.position.set(0, 7.7, f * .1); if (f < 0) e.rotation.y = Math.PI; a.add(e); } const ringM = new T.Mesh(new T.TorusGeometry(1.4, .1, 10, 44), gold()); ringM.position.y = 7.7; a.add(ringM); G.add(a);
+    const o = TR.at(3), a = new T.Group(), w = o.w + 1.6, pil = []; a.position.set(o.x, o.y, o.z); a.rotation.y = Math.atan2(o.tx, o.tz); for (const s of [-1, 1]) { pil.push(boxG(.9, 6.4, .9, s * w, 3.2, 0), boxG(1.3, .5, 1.3, s * w, .25, 0), boxG(1.2, .35, 1.2, s * w, 6.5, 0)); } const pm = new T.Mesh(mergeGeometries(strip(pil)), key === 'jaguar' ? surface('concrete', 0xb8ab84, .85) : std(key === 'noche' ? 0x1a1238 : 0x0f4a3a, .4, .3)); pm.castShadow = true; a.add(pm); const banner = new T.Mesh(new T.BoxGeometry(w * 2 + 1.4, 1.75, .3), [gold(), gold(), gold(), gold(), ...[0, 1].map(() => new T.MeshStandardMaterial({ map: sign(mx ? 'DIRT RUSH MX' : 'KIKE GOLD CART', key === 'noche' ? ['#3a1470', '#140a3c'] : ['#0f5a41', '#0a2b20']), roughness: .5, emissiveMap: null }))]); banner.position.y = 6.3; banner.castShadow = true; a.add(banner); banner.material[4].emissiveMap = banner.material[5].emissiveMap = banner.material[4].map; for (const q of [4, 5]) { banner.material[q].emissive = new T.Color(1, 1, 1); banner.material[q].emissiveIntensity = .45; } for (const f of [-1, 1]) { const e = new T.Mesh(new T.CircleGeometry(1.35, 40), new T.MeshBasicMaterial({ map: logo, transparent: true, color: new T.Color(1.25, 1.25, 1.25) })); e.position.set(0, 7.7, f * .1); if (f < 0) e.rotation.y = Math.PI; a.add(e); } const ringM = new T.Mesh(new T.TorusGeometry(1.4, .1, 10, 44), gold()); ringM.position.y = 7.7; a.add(ringM); G.add(a);
     // the traffic light over the line
     const lamps = []; for (let i = 0; i < 3; i++) { const m = new T.Mesh(new T.SphereGeometry(.34, 20, 14), new T.MeshBasicMaterial({ color: 0x2a0d0a })); m.position.set((i - 1) * 1.05, 5.0, -.32); a.add(m); lamps.push(m); } const bar = new T.Mesh(boxG(3.6, .95, .3, 0, 5.0, 0), std(0x16181d, .5, .4)); a.add(bar); moving.lamps = lamps; }
   // people cheering by the start line
