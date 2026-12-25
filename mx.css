@@ -10,7 +10,7 @@
 #v-mx .mxTop{position:absolute;top:var(--top);left:var(--pad);right:var(--pad);z-index:3}
 #v-mx .mxMenu{position:relative;height:100%;grid-template-rows:minmax(0,1fr);overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr min(48%,600px)}
 #v-mx .mxMenu .mxTop{right:calc(min(48%,600px) + 16px)}
-#v-mx .mxHero{display:flex;align-items:flex-end;padding:0 4vw 8vh;min-height:350px;background:linear-gradient(0deg,#071420ed,transparent 60%),url(art/mx.webp?v=1) 52% 30% / cover}
+#v-mx .mxHero{display:flex;align-items:flex-end;padding:0 4vw 8vh;min-height:350px;background:linear-gradient(0deg,#071420ed,transparent 60%),url(art/mx.webp?v=1) 75% 30% / cover}
 #v-mx small,#v-mx h3{font-size:13px;letter-spacing:.09em;text-transform:uppercase;font-weight:850;color:#d4e4ee}
 #v-mx h1,#v-mx h2{font:italic 1000 clamp(36px,6.2vw,110px)/.94 system-ui;letter-spacing:-.065em;color:white;margin:6px 0 13px;text-shadow:0 4px 20px #08142277}
 #v-mx em,#v-mx strong{color:var(--lime)}
@@ -48,8 +48,8 @@
 #v-mx .mxHud footer{position:absolute;left:var(--pad);right:var(--pad);bottom:var(--bot)}
 #v-mx footer>div{display:flex;gap:6px}
 #v-mx [data-hold]{padding:0;background:#0b203ad9;border:2px solid #ffffff89;width:clamp(52px,15vw,85px);height:clamp(62px,12vh,93px);border-radius:24px;touch-action:none;font-size:36px;line-height:1}
-#v-mx [data-hold=wheel],#v-mx [data-hold=drift]{width:clamp(71px,21vw,115px);font-size:clamp(13px,3vw,18px);color:#102132;background:#ffac52}
-#v-mx [data-hold=wheel],#v-mx [data-hold].pressed{background:var(--lime);color:#112331}
+#v-mx [data-hold^=wheel],#v-mx [data-hold^=drift]{width:clamp(71px,21vw,115px);font-size:clamp(13px,3vw,18px);color:#102132;background:#ffac52}
+#v-mx [data-hold^=wheel],#v-mx [data-hold].pressed{background:var(--lime);color:#112331}
 #v-mx [data-hold] small{display:block;font-size:12px;color:inherit;margin-top:4px}
 #v-mx .mxGauge{bottom:calc(var(--bot) + clamp(75px,14vh,110px));width:min(70%,300px);padding:10px 17px 14px;border-radius:20px;background:#071525de;font-size:16px}
 #v-mx .mxGauge div{background:linear-gradient(90deg,#ffbb55 44%,#8dec76 44% 80%,#ff604f 80%);height:10px;border-radius:10px;position:relative;margin-top:8px}
@@ -73,10 +73,75 @@
  #v-mx .mxCard p{font-size:14px;margin:7px 0}
  #mxCoach{top:calc(var(--top) + 49px);font-size:14px}
 }
-@media(max-width:365px){#v-mx .mxHud footer{left:6px;right:6px}#v-mx [data-hold=drift],#v-mx [data-hold=wheel]{width:66px}}
+@media(max-width:365px){#v-mx .mxHud footer{left:6px;right:6px}#v-mx [data-hold^=drift],#v-mx [data-hold^=wheel]{width:66px}}
 #v-mx [hidden]{display:none!important}#v-mx *{box-sizing:border-box}
 #v-mx .mxConfetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6}
 .mxConfetti i{position:absolute;top:-18px;width:9px;height:14px;border-radius:2px;animation:mxFall 2s ease-in forwards}
 @keyframes mxFall{to{transform:translate(64px,110vh) rotateX(880deg) rotateZ(660deg)}}
-@media(orientation:landscape) and (max-height:455px) and (max-width:770px){#v-mx [data-hold]{width:54px}#v-mx [data-hold=wheel],#v-mx [data-hold=drift]{width:74px;font-size:14px}#v-mx .mxGauge{width:26%;padding:8px 10px}}
+@media(orientation:landscape) and (max-height:455px) and (max-width:770px){#v-mx [data-hold]{width:54px}#v-mx [data-hold^=wheel],#v-mx [data-hold^=drift]{width:74px;font-size:14px}#v-mx .mxGauge{width:26%;padding:8px 10px}}
 @media(orientation:landscape) and (max-height:455px) and (max-width:576px){#v-mx .mxGauge{bottom:calc(var(--bot) + 64px);width:38%}#v-mx .mxMenu .mxTop{right:var(--pad)}#v-mx .mxPanel{padding-top:72px}}
+/* Two riders share the camera and have separate pads and gauges. */
+#v-mx .mxMatch{display:grid;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);align-items:center;text-align:center}
+#v-mx .mxMatch em{font:italic 1000 18px system-ui}
+#v-mx .mxMatch>:is(button,div),#v-mx .mxYou{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 2px;font-size:clamp(13px,2vw,17px);background:linear-gradient(120deg,#743b23,#3b1824);border-radius:16px;color:white}
+#v-mx .mxMatch>:last-child{background:linear-gradient(120deg,#143570,#09405c)}
+#v-mx :is(.mxMatch,.mxYou) img{width:39px;height:39px;border-radius:12px;object-fit:cover}
+#v-mx .mxCard .mxMatch{margin:16px 0}
+#v-mx .mxTips{border-radius:18px;background:#010c1da0;padding:14px;text-align:left;margin:14px 0}
+#v-mx .mxTips p{margin:4px 0 10px;font-size:15px}
+#v-mx .mxTips b{color:var(--lime)}
+#v-mx #mxPin{display:block;margin:auto;letter-spacing:.14em;border:1px solid #ecffff68;color:white;background:#0004;font:900 26px system-ui;padding:12px;text-align:center;border-radius:16px;width:85%}
+#v-mx .mxMedals{margin:16px auto 0;color:#ffc74d;font-size:34px}
+#v-mx .mxHud{position:absolute;inset:0;overflow:hidden;--ctrl:clamp(60px,10.4vh,84px)}
+#v-mx .mxHud .mxTop{right:var(--pad);pointer-events:none}
+#v-mx .mxHud .mxScore{background:linear-gradient(100deg,#07162cca,#071224ed);border-left:5px solid var(--team);border-radius:16px;min-width:108px;box-shadow:0 3px 25px #050f2430}
+#v-mx .mxHud .mxScore.mxFirst{box-shadow:0 0 0 2px #ffe461,0 0 18px #ffd04772}
+#v-mx .mxHud .mxScore.mxFirst b{color:#ffe46e}
+#v-mx .mxHud .mxScore img{border-radius:11px}
+#v-mx .mxHud #mxSpeed{background:#0b172ed9;border-radius:14px;padding:9px 14px;font:bold italic 22px system-ui}
+#v-mx .mxHud #mxTime{font:italic 1000 28px/1 system-ui;border:1px solid #ffffff59;background:#10192de0;top:7px}
+#v-mx .mxHud #mxTime.mxFinal{background:#ea402d;color:#fff}
+#v-mx .mxHud [data-mx=pause]{position:absolute;right:var(--pad);top:calc(var(--top) + 68px);height:44px;width:45px;padding:0;background:#0a1422b8;z-index:4;font-size:20px}
+#v-mx .mxHud #mxCoach{top:calc(var(--top) + 63px);color:#f5ffb2;background:#0b182acf;padding:8px 17px;font-size:clamp(13px,2.3vw,18px)}
+#v-mx .mxHud footer{pointer-events:none}
+#v-mx .mxHud [data-hold]{pointer-events:auto;border-radius:19px;height:var(--ctrl);box-shadow:inset 0 -5px 0 #06142d48,0 6px 18px #0003;font-weight:1000;border:1px solid #fff8}
+#v-mx .mxHud .mxSet [data-hold]{width:clamp(69px,20vw,115px)}
+#v-mx .mxHud .mxSet [data-hold^=wheel]{background:linear-gradient(#efffa3,#b9f64c)}
+#v-mx .mxHud .mxSet [data-hold^=drift]{background:linear-gradient(#ffc77f,#ff8133)}
+#v-mx .mxHud .mxSet [data-hold].pressed{background:white;box-shadow:0 0 24px var(--lime)}
+#v-mx .mxHud .mxSet small{color:#172337}
+#v-mx .mxYou{align-self:center;padding:4px 12px 4px 4px;background:#081622da}
+#v-mx #mxMeters{position:absolute;display:flex;bottom:calc(var(--bot) + var(--ctrl) + 11px);left:var(--pad);right:var(--pad);align-items:flex-end;justify-content:center;pointer-events:none}
+#v-mx .mxVersus #mxMeters{justify-content:space-between}
+#v-mx .mxMeter{width:min(60%,255px);text-align:center;display:flex;gap:4px;flex-direction:column}
+#v-mx .mxVersus .mxMeter{width:min(47%,236px)}
+#v-mx .mxMeter span{color:#fff787;font:italic 1000 clamp(13px,2.3vw,21px) system-ui;text-shadow:0 2px 5px #000;-webkit-text-stroke:2.6px #161622;paint-order:stroke fill}
+#v-mx .mxHud .mxGauge{position:relative;font-size:14px;left:auto;bottom:auto;transform:none;width:100%;padding:7px 12px 12px;border-radius:14px}
+#v-mx .mxHud .mxGauge div{height:8px;background:linear-gradient(90deg,#ffb939 42%,#79e967 42% 82%,#ff5943 82%)}
+#v-mx .mxStreak{pointer-events:none;position:absolute;inset:0;background:repeating-conic-gradient(from 2deg,transparent 0 3deg,#fff9 3.2deg,transparent 3.5deg 8deg);mask-image:radial-gradient(ellipse,transparent 55%,black 94%);opacity:0}
+@media(max-width:540px){
+ #v-mx .mxHud .mxScore{min-width:0;gap:5px;padding-right:8px}
+ #v-mx .mxHud .mxScore b{font-size:18px}
+ #v-mx .mxHud .mxScore img{width:28px;height:32px}
+ #v-mx .mxHud #mxTime{font-size:22px;padding:6px 10px}
+ #v-mx .mxHud .mxSet [data-hold]{width:20vw;font-size:clamp(12px,3.6vw,17px)}
+ #v-mx .mxBar .mxGo{padding-inline:17px;font-size:17px}
+ #v-mx .mxMenu .mxMatch{margin-top:2px}
+ #v-mx .mxHero{background-position:center,68% 30%}
+}
+@media(max-height:520px){
+ #v-mx .mxHud{--ctrl:55px}
+ #v-mx .mxHud .mxTop{top:4px}
+ #v-mx .mxHud .mxScore{padding:4px 10px 4px 5px}
+ #v-mx .mxHud .mxScore img{height:31px;width:31px}
+ #v-mx .mxHud .mxScore b{font-size:17px}
+ #v-mx .mxHud #mxCoach{font-size:13px;top:53px;padding:4px 10px}
+ #v-mx .mxHud #mxTime{font-size:21px}
+ #v-mx .mxHud [data-mx=pause]{top:54px}
+ #v-mx .mxHud .mxSet [data-hold]{width:clamp(67px,13vw,95px)}
+ #v-mx .mxMeter,#v-mx .mxVersus .mxMeter{width:25%}
+ #v-mx .mxHud .mxGauge{font-size:12px;padding:4px 9px 9px}
+ #v-mx .mxCard{padding:14px}
+ #v-mx .mxTips{padding:9px}
+ #v-mx .mxTips p{font-size:13px}
+}

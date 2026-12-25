@@ -18,7 +18,7 @@
 (() => {
   if(document.getElementById('v-mx'))return;
   const css=document.createElement('link');
-  css.rel='stylesheet';css.href='mx.css?v=2';document.head.append(css);
+  css.rel='stylesheet';css.href='mx.css?v=3';document.head.append(css);
   const root=document.createElement('section');
   root.className='view';root.id='v-mx';root.setAttribute('aria-label','Dirt Rush MX');
   document.querySelector('main').append(root);
@@ -31,7 +31,7 @@
     const es=document.documentElement.lang.startsWith('es');
     root.innerHTML='<div class="mxCenter"><h2>DIRT RUSH</h2></div>';
     try{
-      game=await import('./mx.mjs?v=2');
+      game=await import('./mx.mjs?v=3');
       if(n===seq)game.open();
     }catch(e){
       console.error('Dirt Rush',e);
