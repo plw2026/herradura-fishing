@@ -50,15 +50,18 @@
     if(!series.length)return;
     const div=document.createElement('div');
     div.className='forecast';
-    div.innerHTML='<div class="fcControls"></div><output><span></span><b></b></output><svg viewBox="0 0 600 152" preserveAspectRatio="none" role="slider" tabindex="0" aria-valuemin="1"></svg><div class="fcAxis"><span></span><span></span></div>';
+    div.innerHTML='<div class="fcControls"></div><output><span></span><b></b></output><div class="fcPlot"><div class="fcScale" aria-hidden="true"><span></span><span></span><span>0</span></div><svg viewBox="0 0 600 152" preserveAspectRatio="none" role="slider" tabindex="0" aria-valuemin="1"></svg></div><div class="fcAxis"><span></span><span></span></div>';
     const graph=div.querySelector('svg'),out=div.querySelector('output'),controls=div.querySelector('.fcControls'),axis=div.querySelector('.fcAxis');
     const count=data.length,x=j=>12+576*j/(count-1);
-    let index=0,current;
+    let index=0,current,limit;
     axis.firstChild.textContent=data[0][0];axis.lastChild.textContent=data[count-1][0];
     graph.setAttribute('aria-valuemax',count);
     function pick(j) {
       index=Math.max(0,Math.min(count-1,j));
       graph.querySelector('.marker').setAttribute('transform','translate('+x(index)+' 0)');
+      const reading=current.values[index],point=graph.querySelector('.fcPoint');
+      point.setAttribute('visibility',reading===null?'hidden':'visible');
+      point.setAttribute('transform','translate(0 '+(136-reading/limit*122)+')');
       const [date,value]=[data[index][0],data[index][current.i]];
       out.firstChild.textContent=date;out.lastChild.textContent=value;
       graph.setAttribute('aria-valuenow',index+1);
@@ -66,7 +69,12 @@
     }
     function plot(s) {
       selectedMetric=s.i;current=s;
-      const max=s.i===5?100:Math.max(.1,...s.values.filter(v=>v!==null))*1.14;
+      const peak=Math.max(.1,...s.values.filter(v=>v!==null));
+      const unit=peak<=.5?.2:peak<=2?.5:peak<=8?1:peak<=25?2:10;
+      const max=limit=s.i===5?100:Math.ceil(peak/unit)*unit;
+      const scale=div.querySelector('.fcScale');
+      scale.firstChild.textContent=String(Number(max.toFixed(2)));
+      scale.children[1].textContent=String(Number((max/2).toFixed(2)));
       const y=v=>136-v/max*122;
       let line='',shade='',dots='',a=0;
       s.values.forEach((v,j)=>{
@@ -76,13 +84,13 @@
         const cmd=(start?'M':'L')+x(j)+' '+y(v);
         line+=cmd;shade+=cmd;
         if(j===count-1||s.values[j+1]===null)shade+='V136H'+a+'Z';
-        dots+='<circle cx="'+x(j)+'" cy="'+y(v)+'" r="3.5"/>';
+        dots+='<path d="M'+x(j)+' '+y(v)+'h.01" vector-effect="non-scaling-stroke"/>';
       });
       graph.setAttribute('aria-label',s.name);
       graph.innerHTML='<defs><linearGradient id="kwArea" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4debce" stop-opacity=".46"/><stop offset="1" stop-color="#28cabb" stop-opacity=".03"/></linearGradient></defs>'+
-        '<path d="M12 14H588M12 54H588M12 95H588M12 136H588" fill="none" stroke="#8dbbce" stroke-opacity=".29" stroke-dasharray="3 5"/>'+
+        '<path d="M12 14H588M12 75H588M12 136H588" fill="none" stroke="#8dbbce" stroke-opacity=".29" stroke-dasharray="3 5"/>'+
         '<path fill="url(#kwArea)" d="'+shade+'"/><path fill="none" stroke="#60efdb" stroke-linejoin="round" stroke-width="2.3" vector-effect="non-scaling-stroke" d="'+line+'"/>'+
-        '<g fill="#b5fff3" stroke="#0e4a5d" stroke-width="1">'+dots+'</g><g class="marker"><path d="M0 5V141" stroke="#ffd786" stroke-width="1.65" vector-effect="non-scaling-stroke"/><circle cy="141" r="5" fill="#ffcf7d"/></g>';
+        '<g stroke="#b5fff3" stroke-width="5" stroke-linecap="round">'+dots+'</g><g class="marker"><path d="M0 5V141" stroke="#ffd786" stroke-width="1.65" vector-effect="non-scaling-stroke"/><g class="fcPoint" stroke-linecap="round"><path d="M0 0h.01" vector-effect="non-scaling-stroke" stroke="#092334" stroke-width="14"/><path d="M0 0h.01" vector-effect="non-scaling-stroke" stroke="#ffcf7d" stroke-width="9"/></g></g>';
       Array.from(controls.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(series[j]===s)));
       pick(index);
     }

@@ -295,3 +295,11 @@ body.kw-shell #lock .logo img{border:1px solid #f4d4915e;box-shadow:0 0 53px #36
  @keyframes kwArrive{from{opacity:.72;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
 @media(prefers-reduced-motion:reduce){body.kw-shell :is(.kwWave i,.kwGame img,.kwTiles button,.mvA,.kwPlay,#kwBar button,#kwBar button svg){animation:none!important;transition:none!important}}
+/* Keep the scale fixed beside the graph, even when the table scrolls. */
+.forecast .fcPlot{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px}
+.forecast .fcScale{display:flex;flex-direction:column;justify-content:space-between;padding:7px 0 9px;text-align:right;color:#aac8dc;font:500 12px/14px var(--display);font-variant-numeric:tabular-nums}
+.forecast .fcPoint{pointer-events:none}
+.kwGames .kwGame[data-go=kart] img{object-position:12% 25%}
+#v-home .kwGames .kwGame[data-go=kart] img{object-position:16% 25%}
+.mvA:has(>img.in)>:is(b,i){visibility:hidden}
+@media(max-width:400px){.forecast .fcControls button{padding-inline:7px;font-size:13px}.forecast .fcAxis{font-size:10.5px}.forecast .fcPlot{gap:3px}#v-water .forecast{padding:12px 9px}}
