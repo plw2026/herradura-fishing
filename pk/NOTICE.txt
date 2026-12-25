@@ -9,4 +9,4 @@ Card scanner of Kike World — third-party parts and licences
 
 Pokémon and card names belong to their owners. This is a family app, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or The Pokémon Company. The pictures in each album are photos taken by the person who scans.
 
-cards.onnx: finds every card in a picture. Trained for Kike World with computer-drawn practice scenes; no photos of people or official card pictures were used.
+cards2.onnx: finds every card in a picture. Trained for Kike World with computer-drawn practice scenes; no photos of people or official card pictures were used.

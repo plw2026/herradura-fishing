@@ -2,23 +2,17 @@
    Finding the card and comparing its picture: models and ideas from CollectorVision (HanClinto, AGPL-3.0, see NOTICE.txt); this file is shared under the same licence.
    Reading the little number: PP-OCRv4 (PaddlePaddle, Apache-2.0). */
 import * as ort from './ort.wasm.min.mjs';
-const here = f => new URL(f, import.meta.url).href, BOX = 'kw-pk-1', D = 128, DET = 384, EMB = 448, MEAN = [.485, .456, .406], STD = [.229, .224, .225];
+import { here, BOX, SIZE, big, only, openEye, openEdge, tight, spot, seen, shape, over, around, middle, homo, warp, cut, area, canvas, at, flat, inside } from './see.mjs';
+const D = 128, DET = 384, EMB = 448, MEAN = [.485, .456, .406], STD = [.229, .224, .225];
 const post = (m, t) => self.postMessage(m, t || []);
-let det, emb, num, eye, cat = null, facts = null, busyLoad = null, tracks = [], nextId = 1, session = 0;
+let det, emb, num, cat = null, facts = null, tracks = new Map(), session = 0, port = null, stop = 0;
 
-/* ---------- downloads: kept on the phone after the first time ---------- */
-async function big(name, part) {
-  const box = await caches.open(BOX), key = here('./big/' + name), hit = await box.match(key); if (hit) { part(1); return hit.arrayBuffer(); }
-  const r = await fetch(key); if (!r.ok) throw Error('download ' + name); const total = SIZE[name], rd = r.body.getReader(), bits = []; let n = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); n += value.length; part(Math.min(1, n / total)); }
-  const blob = new Blob(bits); await box.put(key, new Response(blob, { headers: { 'content-type': 'application/octet-stream' } })).catch(() => {}); return blob.arrayBuffer();
-}
-const SIZE = { 'ort.wasm': 12361745, 'cornelius.onnx': 4407545, 'milo.onnx': 5191100, 'numbers.onnx': 5445294, 'cards.onnx': 1590143, list: 7000000 };
+/* ---------- getting ready ---------- */
 async function load(opt) {
   const got = {}, sum = Object.values(SIZE).reduce((a, b) => a + b, 0) + (opt.jp ? SIZE.list : 0), tell = (k, v, s) => { got[k] = v * (s || SIZE[k]); post({ type: 'progress', ratio: Object.values(got).reduce((a, b) => a + b, 0) / sum }); };
-  const [wasm, a, b, c, e] = await Promise.all(['ort.wasm', 'cornelius.onnx', 'milo.onnx', 'numbers.onnx', 'cards.onnx'].map(n => n === 'cards.onnx' ? big(n, v => tell(n, v)).catch(() => null) : big(n, v => tell(n, v)))); // without internet right after an update, the reader still works the way it did before
+  const [wasm, a, b, c, e, ed] = await Promise.all(['ort.wasm', 'cornelius.onnx', 'milo.onnx', 'numbers.onnx', 'cards2.onnx', 'edges.onnx'].map(n => n === 'edges.onnx' ? big(n, v => tell(n, v)).catch(() => null) : big(n, v => tell(n, v))));
   ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = { mjs: here('./ort-wasm-simd-threaded.mjs') }; ort.env.wasm.wasmBinary = wasm;
-  const o = { executionProviders: ['wasm'] }; det = await ort.InferenceSession.create(a, o); emb = await ort.InferenceSession.create(b, o); num = await ort.InferenceSession.create(c, o); eye = e && await ort.InferenceSession.create(e, o);
+  const o = { executionProviders: ['wasm'] }; det = await ort.InferenceSession.create(a, o); emb = await ort.InferenceSession.create(b, o); num = await ort.InferenceSession.create(c, o); await openEye(ort, e); await openEdge(ort, ed);
   facts = facts || makeFacts(await (await fetch(here('./cards.json'))).json());
   const lists = opt.list ? [opt.list] : [await list('pokemon', v => tell('list', v))]; if (opt.jp) lists.push(await list('pokemon-japan', v => tell('jp', v, SIZE.list)));
   cat = join(lists); post({ type: 'ready', rows: cat.n, matched: cat.known, miss: opt.debug ? cat.rows.filter((r, i) => !cat.info[i].f).map(r => r.slice(1, 4).join(' | ')) : null });
@@ -64,45 +58,15 @@ function search(q, k) { const s = new Float32Array(k).fill(-9), at = new Int32Ar
 const score = (q, i) => { let d = 0; for (let c = 0, o = i * D; c < D; c++) d += cat.vec[o + c] * q[c]; return d; };
 
 /* ---------- pictures ---------- */
-const canvas = (w, h) => { const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; return x; };
-const cd = canvas(DET, DET); let cw = null;
-function area(im, x, y, w, h, ow, oh) { ow = Math.max(8, Math.round(ow)); oh = Math.max(8, Math.round(oh)); if (!cw || cw.canvas.width < ow || cw.canvas.height < oh) cw = canvas(Math.max(ow, cw?.canvas.width || 0), Math.max(oh, cw?.canvas.height || 0)); cw.drawImage(im, x, y, w, h, 0, 0, ow, oh); return cw.getImageData(0, 0, ow, oh); }
-const inD = new Float32Array(3 * DET * DET), inE = new Float32Array(3 * EMB * EMB), LUT = [0, 1, 2].map(c => Float32Array.from({ length: 256 }, (_, v) => (v / 255 - MEAN[c]) / STD[c]));
+const cd = canvas(DET, DET), inD = new Float32Array(3 * DET * DET), inE = new Float32Array(3 * EMB * EMB), LUT = [0, 1, 2].map(c => Float32Array.from({ length: 256 }, (_, v) => (v / 255 - MEAN[c]) / STD[c]));
 function order(p, W, H) { // corners clockwise with a short side on top
   const cx = (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4, cy = (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4, q = p.map(a => [a[0] * W, a[1] * H]).sort((a, b) => Math.atan2(a[1] - cy * H, a[0] - cx * W) - Math.atan2(b[1] - cy * H, b[0] - cx * W));
   let s = 0; for (let i = 1; i < 4; i++) if (q[i][0] + q[i][1] < q[s][0] + q[s][1]) s = i; const o = [0, 1, 2, 3].map(i => q[(s + i) % 4]), L = i => Math.hypot(o[i][0] - o[(i + 1) % 4][0], o[i][1] - o[(i + 1) % 4][1]); return L(0) + L(2) > L(1) + L(3) ? [o[3], o[0], o[1], o[2]] : o;
 }
-function shape(q) { const L = i => Math.hypot(q[i][0] - q[(i + 1) % 4][0], q[i][1] - q[(i + 1) % 4][1]), w = (L(0) + L(2)) / 2, h = (L(1) + L(3)) / 2; let pos = 0; for (let i = 0; i < 4; i++) { const a = q[(i + 3) % 4], b = q[i], c = q[(i + 1) % 4]; if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0) pos++; } return { w, h, r: w / h, ok: pos === 4 && w > 20 && w / h > .5 && w / h < .95 && Math.min(L(0), L(2)) / Math.max(L(0), L(2)) > .6 && Math.min(L(1), L(3)) / Math.max(L(1), L(3)) > .6 }; }
-let light = 128, dbg = false, misses = 0;
 async function find(im, x, y, w, h, whole) {
-  cd.drawImage(im, x, y, w, h, 0, 0, DET, DET); const d = cd.getImageData(0, 0, DET, DET).data, n = DET * DET; let l = 0; for (let i = 0, j = 0; i < n; i++, j += 4) { inD[i] = LUT[0][d[j]]; inD[n + i] = LUT[1][d[j + 1]]; inD[2 * n + i] = LUT[2][d[j + 2]]; if (!(i & 31)) l += d[j + 1]; } if (whole) light = l / (n / 32);
+  cd.drawImage(im, x, y, w, h, 0, 0, DET, DET); const d = cd.getImageData(0, 0, DET, DET).data, n = DET * DET; let l = 0; for (let i = 0, j = 0; i < n; i++, j += 4) { inD[i] = LUT[0][d[j]]; inD[n + i] = LUT[1][d[j + 1]]; inD[2 * n + i] = LUT[2][d[j + 2]]; if (!(i & 31)) l += d[j + 1]; } if (whole) seen.light = l / (n / 32);
   const o = await det.run({ image: new ort.Tensor('float32', inD, [1, 3, DET, DET]) }), c = o.corners.data, sharp = o.sharpness.data[0], q = order([0, 2, 4, 6].map(i => [Math.min(1, Math.max(0, c[i])), Math.min(1, Math.max(0, c[i + 1]))]), w, h).map(p => [p[0] + x, p[1] + y]), s = shape(q);
   return { q, sharp, w: s.w, h: s.h, ok: s.ok && sharp > .02 };
-}
-/* Sees every card in the picture at once, also in the pockets of an album page and when a corner is out of the picture. Trained for this app with drawn practice scenes. */
-let ce = null;
-async function spot(im, x0 = 0, y0 = 0, W = im.width, H = im.height) {
-  if (!eye) return [];
-  const k = 448 / Math.max(W, H), w = Math.max(32, Math.round(W * k / 32) * 32), h = Math.max(32, Math.round(H * k / 32) * 32), n = w * h; if (!ce || ce.canvas.width !== w || ce.canvas.height !== h) ce = canvas(w, h);
-  ce.drawImage(im, x0, y0, W, H, 0, 0, w, h); const d = ce.getImageData(0, 0, w, h).data, x = new Float32Array(3 * n); let l = 0; for (let i = 0, j = 0; i < n; i++, j += 4) { x[i] = (d[j] / 255 - .45) * 4; x[n + i] = (d[j + 1] / 255 - .45) * 4; x[2 * n + i] = (d[j + 2] / 255 - .45) * 4; if (!(i & 31)) l += d[j + 1]; } light = l / (n / 32);
-  const o = await eye.run({ x: new ort.Tensor('float32', x, [1, 3, h, w]) }), y = o.y.data, [, , gh, gw] = o.y.dims, g = gh * gw, p = new Float32Array(g); for (let i = 0; i < g; i++) p[i] = 1 / (1 + Math.exp(-y[i])); const all = [];
-  for (let a = 0; a < gh; a++) for (let b = 0; b < gw; b++) { const s = p[a * gw + b]; if (s < .3) continue; let top = true, sum = 0; const q = new Float64Array(8); for (let j = Math.max(0, a - 1); j <= Math.min(gh - 1, a + 1); j++) for (let i = Math.max(0, b - 1); i <= Math.min(gw - 1, b + 1); i++) { const c = j * gw + i; if (p[c] > s) top = false; const z = p[c] * Math.exp(-2 * Math.max(-5, Math.min(3, y[9 * g + c]))); sum += z; for (let e = 0; e < 4; e++) { q[e * 2] += z * (y[(1 + e * 2) * g + c] * 64 + (i + .5) * 8); q[e * 2 + 1] += z * (y[(2 + e * 2) * g + c] * 64 + (j + .5) * 8); } } if (top) all.push({ s, q: [0, 1, 2, 3].map(e => [q[e * 2] / sum * W / w + x0, q[e * 2 + 1] / sum * H / h + y0]) }); }
-  const out = []; for (const c of all.sort((a, b) => b.s - a.s)) { const z = shape(c.q), m = middle(c.q); if (!z.ok || out.some(o => Math.hypot(m[0] - o.m[0], m[1] - o.m[1]) < Math.min(z.w, o.w) * .5 || over(c.q, o.q) > .5)) continue; out.push({ q: c.q, s: c.s, m, w: z.w, h: z.h, ok: true, sharp: .02 + c.s * .04, seen: inside(c.q, im.width, im.height), cut: Math.min(c.q[0][0], c.q[3][0], c.q[0][1], c.q[1][1]) < 2 || Math.max(c.q[1][0], c.q[2][0]) > im.width - 2 || Math.max(c.q[2][1], c.q[3][1]) > im.height - 2 }); } return out;
-}
-const over = (a, b) => { const B = q => [Math.min(...q.map(p => p[0])), Math.min(...q.map(p => p[1])), Math.max(...q.map(p => p[0])), Math.max(...q.map(p => p[1]))], x = B(a), y = B(b), w = Math.min(x[2], y[2]) - Math.max(x[0], y[0]), h = Math.min(x[3], y[3]) - Math.max(x[1], y[1]); return w > 0 && h > 0 ? w * h / Math.min((x[2] - x[0]) * (x[3] - x[1]), (y[2] - y[0]) * (y[3] - y[1])) : 0; };
-const around = (q, k) => { const [x, y] = middle(q); return q.map(p => [x + (p[0] - x) * k, y + (p[1] - y) * k]); };
-const middle = q => [(q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4];
-const inside = (q, W, H) => { let n = 0; for (let a = 0; a < 6; a++) for (let b = 0; b < 8; b++) { const u = (a + .5) / 6, v = (b + .5) / 8, x = (q[0][0] * (1 - u) + q[1][0] * u) * (1 - v) + (q[3][0] * (1 - u) + q[2][0] * u) * v, y = (q[0][1] * (1 - u) + q[1][1] * u) * (1 - v) + (q[3][1] * (1 - u) + q[2][1] * u) * v; if (x > 0 && y > 0 && x < W && y < H) n++; } return n / 48; };
-function homo(q, W, H) { // from the straight card (W x H) to the picture
-  const s = [[0, 0], [W, 0], [W, H], [0, H]], a = []; for (let i = 0; i < 4; i++) { const [x, y] = s[i], [u, v] = q[i]; a.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]); }
-  for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r; [a[c], a[p]] = [a[p], a[c]]; const k = a[c][c]; if (Math.abs(k) < 1e-12) return null; for (let j = c; j < 9; j++) a[c][j] /= k; for (let r = 0; r < 8; r++) if (r !== c && a[r][c]) { const f = a[r][c]; for (let j = c; j < 9; j++) a[r][j] -= f * a[c][j]; } } return a.map(r => r[8]);
-}
-function warp(src, q, W, H, put) { // put(i, r, g, b)
-  const m = homo(q, W, H); if (!m) return false; const { data: d, width: w, height: h } = src; let i = 0;
-  for (let y = 0; y < H; y++) { let X = m[1] * (y + .5) + m[2], Y = m[4] * (y + .5) + m[5], Z = m[7] * (y + .5) + 1; for (let x = 0; x < W; x++, i++) { const u = x + .5, z = 1 / (m[6] * u + Z); let fx = (m[0] * u + X) * z - .5, fy = (m[3] * u + Y) * z - .5; if (fx < -5 || fy < -5 || fx > w + 4 || fy > h + 4) { put(i, 124, 116, 104); continue; } fx = fx < 0 ? 0 : fx > w - 1.001 ? w - 1.001 : fx; fy = fy < 0 ? 0 : fy > h - 1.001 ? h - 1.001 : fy; const ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, p = (iy * w + ix) * 4, r = p + w * 4, A = (1 - ax) * (1 - ay), B = ax * (1 - ay), C = (1 - ax) * ay, E = ax * ay; put(i, d[p] * A + d[p + 4] * B + d[r] * C + d[r + 4] * E, d[p + 1] * A + d[p + 5] * B + d[r + 1] * C + d[r + 5] * E, d[p + 2] * A + d[p + 6] * B + d[r + 2] * C + d[r + 6] * E); } } return true;
-}
-function cut(im, q, wide) { // the piece of the picture that holds the card, at most `wide` points across the card
-  const xs = q.map(p => p[0]), ys = q.map(p => p[1]), x0 = Math.max(0, Math.min(...xs) - 4), y0 = Math.max(0, Math.min(...ys) - 4), x1 = Math.min(im.width, Math.max(...xs) + 4), y1 = Math.min(im.height, Math.max(...ys) + 4), k = Math.min(1, wide / shape(q).w), src = area(im, x0, y0, x1 - x0, y1 - y0, (x1 - x0) * k, (y1 - y0) * k), kx = src.width / (x1 - x0), ky = src.height / (y1 - y0); return { src, q: q.map(p => [(p[0] - x0) * kx, (p[1] - y0) * ky]) };
 }
 /* the finder is off by about two hundredths of a card: move each side to the edge that is really there, so the photo comes out clean */
 function snap(im, q) {
@@ -128,7 +92,6 @@ const cos = (a, b) => { let d = 0; for (let i = 0; i < D; i++) d += a[i] * b[i];
 
 /* ---------- the little number at the bottom ---------- */
 const OK = [0,25,26,27,28,29,93,94,425,487,631,632,933,1033,1034,1109,1217,1218,1219,1220,1221,1310,1381,1958,2156,2697,2710,2993,3316,3332,3333,3463,3506,3537,3538,3539,3587,3588,3589,3639,4136,4244,4245,4381,4389,4497,4544,4545,4546,4547,4548,4731,4741,4849,4902,4922,5033,5127,5128,5171,5193,5200,5233,5405,5493,6624], AB = '208-713H/546su9SYFDAPTrqJlxzetbLwihIBNMZCoEfUapyngQOkcvWRGdKXmVj ', NW = 320, NH = 48;
-const at = (q, u, v) => { const m = homo(q, 1, 1), z = m[6] * u + m[7] * v + 1; return [(m[0] * u + m[1] * v + m[2]) / z, (m[3] * u + m[4] * v + m[5]) / z]; };
 /* Finds the line with the number by itself: letters make many small upright edges, with clean card above and below. Works with the card in a plastic pocket or cut a little off. */
 const SW = 320, SH = 236, sg = new Float32Array(SW * SH), sr = new Uint8Array(SW * SH * 3), LEFT = .02, RIGHT = .62, STRIP = .36, V0 = .845, V1 = 1.035;
 async function read(im, q, side, many) { // side: 0 left, 1 right, 2 both
@@ -150,37 +113,29 @@ function tongue(texts, sid) { // the letters are tiny, so several pictures vote
 }
 function numbers(texts) { const out = new Map(); for (const [s, p] of texts) { if (p < .55) continue; const u = s.toUpperCase().replace(/O(?=\d)|(?<=\d)O/g, '0'); for (const m of u.matchAll(/([A-Z]{0,3}?)(\d{1,3})\s?\/\s?([A-Z]{0,2})(\d{2,3})/g)) { const pre = /^(TG|GG|SV|RC|H|SH)$/.test(m[1]) ? m[1] : '', k = pre + +m[2] + '/' + +m[4]; out.set(k, Math.max(out.get(k) || 0, p)); } for (const m of u.matchAll(/(?:SVP|MEP)\s?(?:EN)?\s?(\d{1,3})(?![\d/])/g)) { const k = +m[1] + '/0'; out.set(k, Math.max(out.get(k) || 0, p)); } for (const m of u.matchAll(/\b(SWSH|SM|XY|BW|DP|HGSS)\s?(\d{2,3})\b/g)) { const k = m[1] + +m[2] + '/0'; out.set(k, Math.max(out.get(k) || 0, p)); } } return out; }
 
-/* ---------- following each card from picture to picture ---------- */
-const T = { sure: .78, gap: .07, less: .68, clear: .13, num: .5, near: .16, ask: .64, stay: .62 }; // measured with 126 real cards tilted, blurred, dark and shiny; other things stay under .59
+/* ---------- which card is it ---------- */
+const T = { sure: .78, gap: .07, less: .68, clear: .13, num: .5, near: .16, ask: .64 }; // measured with 126 real cards tilted, blurred, dark and shiny; other things stay under .59
 async function photo(im, q, flip) { const W = 520, H = 726, c = cut(im, q, 900), x = canvas(W, H), d = x.createImageData(W, H), n = W * H; warp(c.src, c.q, W, H, (i, r, gr, b) => { const j = (flip ? n - 1 - i : i) * 4; d.data[j] = r; d.data[j + 1] = gr; d.data[j + 2] = b; d.data[j + 3] = 255; }); x.putImageData(d, 0, 0); return x.canvas.convertToBlob({ type: 'image/jpeg', quality: .86 }); }
 let lastFlip = false;
-async function one(im, f, t, still) {
-  if (!f.s) f.q = snap(im, f.q); const full = f.q; if (f.s && !f.fine) f.q = around(f.q, f.k || .975); // the finder of all cards leaves a hair of the plastic pocket: compare it a little tighter or looser from picture to picture
-  const [cx, cy] = middle(f.q);
-  // a known card that is still there, seen the same way as a moment ago: nothing to look up again (the same card nearly always gives .93 or more, another card .88 at most)
-  let mark = null; if (f.s) { const l = await look(im, around(full, .975)); if (!l) return null; mark = l; }
-  const l = f.s && !f.fine && (f.k || .975) === .975 ? mark : await look(im, f.q); if (!l) return null; mark ||= l;
-  for (const k of tracks) if (k.state === 'sure' && k.sig && k.f !== t && t - k.t < 700 && Math.hypot(cx - k.cx, cy - k.cy) < f.w * .3) { let d = 0; for (let i = 0; i < 768; i++) d += k.sig[i] * mark.sig[i]; if (d > (f.s ? .93 : .97)) { k.t = k.f = t; k.q = f.q; k.cx = cx; k.cy = cy; k.sig = mark.sig; k.n++; const w = Math.max(.15, Math.min(1, (f.sharp - .015) / .04)) * (f.seen ?? 1) ** 3 * Math.min(1, mark.crisp / 14) * Math.min(1, f.w / 600) * (f.s && !f.fine ? .7 : 1); if (w > k.best * 1.25) { k.best = k.sent = w; post({ type: 'photo', track: k.id, s: session, photo: await photo(im, f.s && !f.fine ? around(full, .985) : f.q, k.flip) }); } await speech(im, f.s ? { ...f, q: around(full, .975) } : f, k); return k; } }
-  let flip = lastFlip, v = await print(flip), r = search(v, 12);
-  // the same card as a moment ago? alike, and still the best (or nearly) match for what that one was
-  const near = tracks.filter(k => t - k.t < 2500 && k.f !== t), mine = () => near.reduce((b, k) => { const s = cos(v, k.v); const here = f.s && t - k.t < 700 && Math.hypot(cx - k.cx, cy - k.cy) < f.w * .22 && Math.abs((k.w || f.w) / f.w - 1) < .25 && cos(v, k.last || k.v) > .5 && (() => { const i = k.pick >= 0 ? k.pick : k.r[0][0], z = score(v, i); return z > r[0][1] - .1 || r[0][1] < .6 && (k.state !== 'sure' || cos(v, k.last || k.v) > .8); })(); return here && (!b || !b.here || s > b.s) ? { k, s, here } : !b?.here && s > (b ? b.s : T.stay) && score(v, k.pick >= 0 ? k.pick : k.r[0][0]) > r[0][1] - .07 ? { k, s } : b; }, null)?.k, hint = mine();
-  if (!(hint && hint.flip === flip && (r[0][1] > .6 || hint.n > 1 && hint.n % 4))) { const w = await print(true), r2 = search(w, 12); if (r2[0][1] > r[0][1]) { v = w; r = r2; flip = !flip; } } lastFlip = flip;
-  let k = mine(); if (!k) { k = { id: nextId++, sum: new Float32Array(D), n: 0, t0: t, best: 0, reads: new Map(), code: new Map(), texts: [], tries: 0, skip: 0, flip, state: 'see', pick: -1 }; tracks.push(k); }
-  const good = Math.max(.15, Math.min(1, (f.sharp - .015) / .04)) * Math.min(1, l.crisp / 14) * (f.seen ?? 1) ** 3 * Math.max(.12, Math.min(1, (r[0][1] - .3) / .55)) ** 2; k.last = v; k.w = f.w; k.t = k.f = t; k.q = f.q; k.flip = flip; k.cx = cx; k.cy = cy; k.sig = mark.sig; k.n++; for (let i = 0; i < D; i++) k.sum[i] += v[i] * good; let s = 0; for (const a of k.sum) s += a * a; s = 1 / Math.sqrt(s || 1); k.v = k.sum.map(a => a * s);
-  const base = f.s && !f.fine ? around(full, .975) : f.q, q = flip ? [base[2], base[3], base[0], base[1]] : base, worth = good * Math.min(1, f.w / 600), better = worth > k.best * 1.15; if (k.n > 1) r = search(k.v, 12); k.r = r; k.score = r[0][1];
-  if (k.state !== 'sure' && (k.score > .4 || f.s > .5) && k.tries < 12 && (k.tries < 3 || better || k.n % 3 === 0) && f.w > 200) { k.tries++; const x = await read(im, q, side(r), k.score > .6 ? 2 : 3); k.texts.push(...x); for (const [i, p] of coded(x)) k.code.set(i, (k.code.get(i) || 0) + p); for (const [n, p] of numbers(x)) k.reads.set(n, (k.reads.get(n) || 0) + p); }
-  if (better) { k.best = worth; if (k.state === 'sure' && k.sent < worth / 1.2) { k.sent = worth; post({ type: 'photo', track: k.id, s: session, photo: await photo(im, f.s && !f.fine ? around(full, .985) : f.q, flip) }); } else if (k.state !== 'sure' && k.score > .4) k.pic = await photo(im, f.s && !f.fine ? around(full, .985) : f.q, flip); }
-  if (k.state !== 'sure' && !k.pic && k.score > .4) k.pic = await photo(im, f.s && !f.fine ? around(full, .985) : f.q, flip);
-  if (k.state !== 'sure') await decide(k, still); await speech(im, f, k); if (dbg) post({ type: 'raw', r: r.slice(0, 8).map(x => [cat.rows[x[0]][1], cat.rows[x[0]][2], cat.rows[x[0]][3], +x[1].toFixed(3), describe(x[0]).key]), reads: [...k.reads], crisp: l.crisp });
+const shelf = new Map(), done = new Set(), waiting = []; // the collections and the cards already seen in this scan, and the doubtful ones left for the end
+const fresh = (id, m) => ({ id, sum: new Float32Array(D), n: 0, t0: m.t0 ?? m.t, t: m.t, best: 0, reads: new Map(), code: new Map(), texts: [], flip: null, state: 'see', pick: -1, r: null, score: 0 });
+/* One good view of one card, already laid flat. Tries the edges as the finder saw them and then more closely, both ways up, and keeps the reading that fits best. */
+async function study(k, m, last) {
+  const im = m.im, q0 = m.q, w0 = q0[1][0] - q0[0][0], h0 = q0[3][1] - q0[0][1], mid = middle(q0), upside = q => [q[2], q[3], q[0], q[1]]; let best = null;
+  const attempt = async q => { const l = await look(im, q); if (!l) return; const first = k.flip ?? lastFlip; let v = await print(first), flip = first, r = search(v, 12); if (!(k.flip !== null && r[0][1] > .62)) { const w = await print(true), r2 = search(w, 12); if (r2[0][1] > r[0][1]) { v = w; r = r2; flip = !first; } } if (!best || r[0][1] > best.r[0][1]) best = { q, v, r, flip, crisp: l.crisp }; };
+  const closer = async how => { if ((m.seen ?? 1) < .96) return; let q = q0; if (how) { const s = Math.min(im.width, im.height, h0 * 1.26), y = Math.max(0, mid[1] - h0 * .63), r = await find(im, Math.max(0, mid[0] - s / 2), y, Math.min(im.width, s), Math.min(im.height - y, h0 * 1.26)), z = shape(r.q); if (!r.ok || r.sharp < .03 || Math.hypot(middle(r.q)[0] - mid[0], middle(r.q)[1] - mid[1]) > w0 * .16 || Math.abs(z.w / w0 - 1) > .22 || Math.abs(z.h / h0 - 1) > .22) return; q = r.q; } q = snap(im, q); if (shape(q).ok) await attempt(q); };
+  await attempt(around(q0, .975)); if (!best) return k; const enough = () => best.r[0][1] > .86; if (!enough()) await closer(1); if (!enough() && (best.r[0][1] < .76 || last)) await closer(0); if (best.r[0][1] < .6) await attempt(around(q0, .94)); if (best.r[0][1] < .52 && last) await attempt(around(q0, 1.03));
+  if (k.n && cos(best.v, k.last) < .45 && best.r[0][1] > .62 && k.score > .62 && !same(best.r[0][0], k.r[0][0])) { shut(k, true); const id = k.id; k = fresh(id, m); tracks.set(id, k); } // it was another card after all
+  lastFlip = k.flip = best.flip; const good = Math.min(1, best.crisp / 14) * (m.seen ?? 1) ** 3 * Math.max(.12, Math.min(1, (best.r[0][1] - .3) / .55)) ** 2; k.last = best.v; k.t = m.t; k.n++; for (let i = 0; i < D; i++) k.sum[i] += best.v[i] * good; let s = 0; for (const a of k.sum) s += a * a; s = 1 / Math.sqrt(s || 1); k.v = k.sum.map(a => a * s); k.r = k.n > 1 ? search(k.v, 12) : best.r; if (best.r[0][1] > k.r[0][1] + .05) k.r = best.r; k.score = k.r[0][1];
+  const q = best.flip ? upside(best.q) : best.q; if ((m.src ?? 999) > 190 && (k.score > .36 || (m.score ?? 1) > .5)) { const x = await read(im, q, side(k.r), k.score > .6 ? 2 : 3); k.texts.push(...x); for (const [i, p] of coded(x)) k.code.set(i, (k.code.get(i) || 0) + p); for (const [n, p] of numbers(x)) k.reads.set(n, (k.reads.get(n) || 0) + p); }
+  const worth = good * Math.min(1, (m.src ?? 600) / 600); if (worth > k.best && k.score > .36) { k.best = worth; k.pic = await photo(im, best.q, best.flip); }
+  if (k.state !== 'sure') await decide(k, last || k.r[0][1] > .82 && k.r[0][1] - (k.r.find(x => !same(x[0], k.r[0][0])) || [0, 0])[1] > .1); if (k.state === 'sure' && !k.lang && facts.code.has(k.sid)) { k.lang = tongue(k.texts, k.sid); if (k.lang) post({ type: 'lang', track: k.id, s: session, lang: k.lang }); }
   return k;
 }
 /* "POR LA 064/088": the collection's letters, the number and the total agree. That names one card by itself, even when the picture is out of sight. */
 function coded(texts) { const out = new Map(); for (const [s, p] of texts) { if (p < .72) continue; const m = s.toUpperCase().match(/^(.*?)(\d{3})\s?\/\s?(\d{2,3})/); if (!m) continue; const w = m[1].replace(/[^A-Z0-9]/g, ''), n = +m[2] + '/' + +m[3]; for (const i of cat.by.get(n) || []) { const f = cat.info[i].f, c = f && facts.code.get(f.sid); if (c && w.includes(c) && !cat.info[i].odd && ![...out.keys()].some(j => cat.info[j].f === f)) out.set(i, p); } } return out; }
 /* where the number is printed: at the left since 2017, at the right before that */
 const side = r => { let a = 0, b = 0; for (const [i] of r.slice(0, 5)) { const y = cat.rows[i][5] ? 2020 : cat.info[i].f?.year || 0; if (!y || y > 2015 && y < 2018) a = b = 1; else if (y > 2016) a = 1; else b = 1; } return a && b ? 2 : a ? 0 : 1; };
-/* the language printed next to the number, for cards already known */
-async function speech(im, f, k) { if (k.state !== 'sure' || k.lang || !facts.code.has(k.sid) || k.spoke > 6 || f.w < 200) return; k.lang = tongue(k.texts, k.sid); if (!k.lang) { k.spoke = (k.spoke || 0) + 1; k.texts.push(...await read(im, k.flip ? [f.q[2], f.q[3], f.q[0], f.q[1]] : f.q, 0, 1)); k.lang = tongue(k.texts, k.sid); } if (k.lang) post({ type: 'lang', track: k.id, s: session, lang: k.lang }); }
-const shelf = new Map(), done = new Set(); // the collections and the cards already seen in this scan
 const had = k => { const top = k.r[0][1]; return k.r.some(([i, s]) => s > top - .04 && done.has(describe(i).key)); };
 async function decide(k, last) {
   let r = k.r, pick = -1, why = ''; const top = r[0], other = r.find(x => !same(x[0], top[0])), gap = top[1] - (other ? other[1] : 0), said = [];
@@ -192,68 +147,33 @@ async function decide(k, last) {
   if (sure.length && (sure.length === 1 || sure[0][1] > sure[1][1] * 1.8)) { pick = sure[0][0]; why = 'code'; }
   else if (said.length) { said.sort((a, b) => b[1] - (cat.info[b[0]].odd ? .03 : 0) - a[1] + (cat.info[a[0]].odd ? .03 : 0)); pick = said[0][0]; why = 'number'; }
   else if ((top[1] > T.sure && gap > T.gap || top[1] > T.less && gap > T.clear) && (k.n > 1 || last)) { pick = top[0]; why = 'picture'; }
-  if (pick >= 0) { const tie = r.filter(x => same(x[0], pick)); k.state = 'sure'; k.pick = pick; k.sent = k.best; k.key = describe(pick).key; k.name = describe(pick).name; k.sid = describe(pick).sid; shelf.set(k.sid, (shelf.get(k.sid) || 0) + 1); done.add(k.key); post({ type: 'card', track: k.id, s: session, card: describe(pick), why, score: +score(k.v, pick).toFixed(3), n: k.n, photo: k.pic, t: k.t0, tie: tie.length }); k.pic = null; }
+  if (pick >= 0) { const tie = r.filter(x => same(x[0], pick)); k.state = 'sure'; k.pick = pick; k.key = describe(pick).key; k.name = describe(pick).name; k.sid = describe(pick).sid; shelf.set(k.sid, (shelf.get(k.sid) || 0) + 1); done.add(k.key); post({ type: 'card', track: k.id, s: session, card: describe(pick), why, score: +score(k.v, pick).toFixed(3), n: k.n, photo: k.pic, t: k.t0, tie: tie.length }); k.pic = null; }
 }
 function choices(k) { const out = [], seen = new Set(); const add = i => { const c = describe(i); if (!seen.has(c.key)) { seen.add(c.key); out.push(c); } }; for (const n of k.reads.keys()) for (const i of cat.by.get(n) || []) if (score(k.v, i) > .35) add(i); for (const [i, s] of k.r) if (s > k.score - .2) add(i); const nm = out[0] && plain(out[0].name); return out.slice(0, 8).map((c, i) => [c, i - (plain(c.name) === nm && shelf.has(c.sid) ? 20 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 6); } // a reprint is most likely from a collection that this child is already showing
-let again = null, last = false;
-function sweep(t, all) { // cards that left the picture without a sure answer are kept to ask about
-  tracks = tracks.filter(k => { if (!all && t - k.t < 2500) return true; if (k.state === 'see' && had(k)) return false; if (again && k.state === 'see' && (k.score > .5 || k.n > 1 && k.score > .42)) { again.push([k.t0 / 1000 - .25, k.t / 1000 + .25, k]); return false; } if (k.state === 'see' && k.score > (last ? .6 : T.ask) && (k.n > 2 || k.still || k.n > 1 && k.r[0][1] - (k.r.find(x => plain(short(cat.rows[x[0]][1])) !== plain(short(cat.rows[k.r[0][0]][1]))) || [0, 0])[1] > .1)) { const cards = choices(k), a = k.r[0], b = k.r.find(x => !same(x[0], a[0])), nm = i => plain(short(cat.rows[i][1])), z = k.r.find(x => nm(x[0]) !== nm(a[0])); post({ type: 'ask', track: k.id, s: session, cards, score: +k.score.toFixed(3), photo: k.pic, t: k.t0, z: k.t, edition: (k.score > .74 || a[1] - (z ? z[1] : 0) > .1) && !!b && cards.length > 1 && nm(b[0]) === nm(a[0]) }); } return false; });
+const doubt = k => { if (k.state !== 'see' || !k.r || had(k)) return false; const nm = i => plain(short(cat.rows[i][1])), a = k.r[0], z = k.r.find(x => nm(x[0]) !== nm(a[0])), clear = a[1] - (z ? z[1] : 0) > .1; return k.score > T.ask && (k.n > 1 || k.still || clear) || k.score > .6 && clear; };
+function question(k) { if (!doubt(k)) return; const cards = choices(k), a = k.r[0], nm = i => plain(short(cat.rows[i][1])), b = k.r.find(x => !same(x[0], a[0])), z = k.r.find(x => nm(x[0]) !== nm(a[0])); post({ type: 'ask', track: k.id, s: session, cards, score: +k.score.toFixed(3), photo: k.pic, t: k.t0, z: k.t, edition: (k.score > .74 || a[1] - (z ? z[1] : 0) > .1) && !!b && cards.length > 1 && nm(b[0]) === nm(a[0]) }); }
+function shut(k, later) { tracks.delete(k.id); if (k.state === 'see' && k.r) later ? waiting.push(k) : question(k); }
+async function view(m) { // one view sent by the helper that watches
+  if (m.s !== session || stop === session) { m.im.close(); port.postMessage({ type: 'read', gid: m.gid, state: 'off' }); return; }
+  let k = tracks.get(m.gid); if (!k) tracks.set(m.gid, k = fresh(m.gid, m)); try { if (k.state !== 'sure') k = await study(k, m); } finally { m.im.close(); port.postMessage({ type: 'read', gid: m.gid, state: k.state, name: k.name || '', key: k.key || '', had: k.state !== 'sure' && !!k.r && had(k), score: k.score }); }
 }
-async function frame(m) {
-  dbg = !!m.debug;
-  const im = m.image, W = im.width, H = im.height, t = m.t, t0 = performance.now(), still = m.mode === 'photo', out = [], seen = [], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = middle;
-  const add = async f => { const c = mid(f.q); if (seen.some(o => far(o.c, c) < Math.min(o.f.w, f.w) * .5)) return null; const o = { f, c }; seen.push(o); const k = await one(im, f, t, still); if (k) { k.still = still; out.push({ track: k.id, q: f.q.map(p => [p[0] / W, p[1] / H]), state: k.state, name: k.name || '', key: k.key || '', score: k.score, wait: k.state === 'see' && k.n < 9 && (f.seen ?? 1) > .55 && !had(k) }); } return o; };
-  let sharp = 0; const found = await spot(im);
-  if (still) { const more = []; for (const [cx, cy] of [[.3, .3], [.7, .3], [.3, .7], [.7, .7]]) more.push(...await spot(im, Math.max(0, W * cx - W * .3), Math.max(0, H * cy - H * .3), W * .6, H * .6)); for (const c of more) { const at = c.m, o = found.findIndex(z => far(z.m, at) < Math.min(z.w, c.w) * .5); if (o < 0) { if (c.s > .45 && c.w < W * .42) found.push(c); } else if (c.w < W * .3 && c.s > found[o].s - .1) found[o] = c; } }
-  /* the same card with its edges looked up close: better on a table, sometimes worse inside a pocket */
-  const fine = async (f, how) => { if (f.seen < .97) return null; let q = f.q; if (how) { const s = Math.max(f.h, f.w * 1.39) * 1.28, x = Math.max(0, f.m[0] - s / 2), y = Math.max(0, f.m[1] - s / 2), r = await find(im, x, y, Math.min(W, x + s) - x, Math.min(H, y + s) - y); if (!r.ok || r.sharp < .03 || far(mid(r.q), f.m) > f.w * .2 || Math.abs(r.w / f.w - 1) > .3) return null; q = r.q; } q = snap(im, q); const z = shape(q); return z.ok ? { ...f, q, w: z.w, h: z.h, fine: 1 + how } : null; };
-  const rate = async f => { const q = f.fine ? f.q : around(f.q, f.k || .975), l = await look(im, q); if (!l) return 0; const a = search(await print(false), 1)[0][1]; return Math.max(a, search(await print(true), 1)[0][1]); };
-  if (found.length) {
-    sharp = Math.max(...found.map(c => c.sharp)); const near = f => tracks.reduce((b, k) => { const d = Math.hypot(k.cx - f.m[0], k.cy - f.m[1]); return t - k.t < 900 && d < f.w * .4 && d < (b ? b.d : 1e9) ? { k, d } : b; }, null)?.k; // what is not known yet goes first
-    const l = found.filter(f => f.seen > .4 && f.w > 90).map(f => ({ f, k: near(f) })).map(x => ({ ...x, o: (x.k?.state === 'sure' ? 2 : 0) + (x.f.seen < .9 ? 1 : 0) + (m.mode === 'live' ? Math.random() * .5 : 0) - x.f.s * .3 })).sort((a, b) => a.o - b.o), room = m.mode === 'live' ? 2 : still ? 60 : 9; let n = 0;
-    for (const { f, k } of l) { f.k = k?.state !== 'sure' && (k?.n || 0) % 4 === 2 ? .95 : .975; if (n < room && !(k && k.state === 'see' && k.n > 12 && !still && k.n + ++k.skip & 3)) { n++; let g = f; if (still) { let top = await rate(f); for (const how of [0, 1]) { if (top > .9) break; const c = await fine(f, how), v = c ? await rate(c) : 0; if (v > top) { top = v; g = c; } } } else { const c = k?.state === 'sure' ? 0 : (k?.n || 0) % 4; if (c === 1 || c === 3) g = await fine(f, c === 3) || f; } await add(g); } else if (k && k.f !== t) { k.t = t; k.cx = f.m[0]; k.cy = f.m[1]; out.push({ track: k.id, q: f.q.map(p => [p[0] / W, p[1] / H]), state: k.state, name: k.name || '', key: k.key || '', score: k.score }); } }
-  }
-  if (!found.length || still && !out.some(c => c.state === 'sure') || m.mode !== 'photo' && found.length === 1 && out[0]?.state === 'see' && (misses++ & 3) === 3) { // nothing, or nothing clear: the other way of looking, one card at a time
-  if (still && found.length) { tracks = tracks.filter(k => k.f !== t); out.length = 0; } seen.length = 0;
-  let f = await find(im, 0, 0, W, H, true); sharp = Math.max(sharp, f.sharp);
-  const close = async (f, k = 1.28) => { const c = mid(f.q), s = Math.max(f.h, f.w * 1.39) * k, x = Math.max(0, c[0] - s / 2), y = Math.max(0, c[1] - s / 2), w = Math.min(W, x + s) - x, h = Math.min(H, y + s) - y, r = await find(im, x, y, w, h); return r.ok ? r : f; };
-  if (f.ok && f.w < W * .6) f = await close(f);
-  if (!f.ok || f.sharp < .028) { // many cards at once confuse the first look: try smaller pieces of the picture
-    const cuts = still || m.mode === 'video' && f.sharp > .012 ? [[.5, .5, .5], [.5, .5, .36], [.25, .25, .5], [.75, .25, .5], [.25, .75, .5], [.75, .75, .5]] : f.sharp > .012 && (misses++ & 1) ? [[.5, .5, misses & 2 ? .6 : .4]] : [];
-    for (const [cx, cy, k] of cuts) { const s = Math.max(W, H) * k, x = Math.max(0, Math.min(W - s, W * cx - s / 2)), y = Math.max(0, Math.min(H - s, H * cy - s / 2)), r = await find(im, x, y, Math.min(W, s), Math.min(H, s)); if (r.ok && r.sharp > .035) { f = r.w < s * .55 ? await close(r) : r; break; } }
-  }
-  if (f.ok) {
-    let first = await add(f), room = m.mode === 'live' ? 1 : still ? 40 : 5, line = first ? [first] : [];
-    // several cards on a table or in an album page: look right next to the ones already found
-    if (f.w < Math.min(W, H) * .5) while (line.length && room > 0) { const o = line.shift(), q = o.f.q, ux = [(q[1][0] - q[0][0] + q[2][0] - q[3][0]) / 2, (q[1][1] - q[0][1] + q[2][1] - q[3][1]) / 2], uy = [(q[3][0] - q[0][0] + q[2][0] - q[1][0]) / 2, (q[3][1] - q[0][1] + q[2][1] - q[1][1]) / 2]; const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]]; if (m.mode === 'live') dirs.sort(() => Math.random() - .5);
-      for (const [a, b] of dirs) { if (room <= 0) break; const c = [o.c[0] + (ux[0] * a + uy[0] * b) * 1.09, o.c[1] + (ux[1] * a + uy[1] * b) * 1.09]; if (c[0] < o.f.w * .3 || c[1] < o.f.w * .3 || c[0] > W - o.f.w * .3 || c[1] > H - o.f.w * .3 || seen.some(z => far(z.c, c) < o.f.w * .5)) continue; room--; const s = o.f.h * 1.3, x = Math.max(0, c[0] - s / 2), y = Math.max(0, c[1] - s / 2), w = Math.min(W, x + s) - x, h = Math.min(H, y + s) - y, z = await find(im, x, y, w, h); if (z.ok && z.sharp > .03 && Math.abs(z.w / o.f.w - 1) < .4) { const n = await add(m.mode === 'live' ? z : await close(z, 1.13)); if (n) line.push(n); } } }
-  }
-  }
-  for (let i = out.length - 1; i > 0; i--) if (out[i].key && out.slice(0, i).some(o => o.key === out[i].key && over(o.q, out[i].q) > .15)) out.splice(i, 1); // one card seen twice is not two cards
-  const res = { type: 'frame', id: m.id, s: session, t, cards: out, sharp, light, ms: Math.round(performance.now() - t0) }; let show = null; if (m.show) { const k = 900 / Math.max(W, H), c = new OffscreenCanvas(Math.round(W * k), Math.round(H * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); show = res.view = c.transferToImageBitmap(); }
-  im.close(); sweep(t, still); post({ ...res, ...m.tell }, show ? [show] : []); return out;
+async function better(m) { const k = tracks.get(m.gid); try { if (m.s === session && k?.state === 'sure') { const q = snap(m.im, m.q); post({ type: 'photo', track: k.id, s: session, photo: await photo(m.im, shape(q).ok ? q : around(m.q, .985), k.flip) }); } } finally { m.im.close(); } }
+
+/* ---------- photos ---------- */
+let still = 1e6;
+async function picture(m) {
+  const im = m.image, W = im.width, H = im.height, t0 = performance.now(), out = [], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), l = await spot(im), light = seen.light;
+  for (const n of W * H > 6e6 ? [2, 3] : [2]) for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const w = W * (n === 2 ? .6 : .42), h = H * (n === 2 ? .6 : .42), x = (W - w) * (n > 1 ? a / (n - 1) : 0), y = (H - h) * (n > 1 ? b / (n - 1) : 0); for (const c of await spot(im, x, y, w, h, .42)) { const cutOff = c.q.some(p => p[0] < x + 2 && x > 2 || p[1] < y + 2 && y > 2 || p[0] > x + w - 2 && x + w < W - 2 || p[1] > y + h - 2 && y + h < H - 2), i = l.findIndex(z => far(z.m, c.m) < Math.min(z.w, c.w, z.h, c.h) * .5 || over(z.q, c.q) > .55); if (i < 0) { if (!cutOff) l.push(c); } else if (!cutOff && Math.max(c.w, c.h) < Math.min(w, h) * .8 && c.s > l[i].s - .12 && Math.max(l[i].w, l[i].h) < Math.max(W, H) * .4) l[i] = c; } }
+  const give = async f => { const v = flat(im, (await tight(im, f.q)).q); if (!v) return null; const k = fresh(still++, { t: m.t }); k.still = true; const r = await study(k, { ...v, seen: f.seen, score: f.s, t: m.t }, true); if (r.state !== 'sure') question(r); out.push({ track: r.id, q: f.q.map(p => [p[0] / W, p[1] / H]), state: r.state, name: r.name || '', key: r.key || '', score: r.score }); return r; };
+  for (const f of l.filter(f => f.seen > .45 && Math.min(f.w, f.h) > 60).sort((a, b) => b.w * b.h - a.w * a.h).slice(0, 60)) await give(f);
+  if (!out.some(c => c.state === 'sure')) for (const [cx, cy, k] of [[.5, .5, 1], [.5, .5, .6], [.5, .5, .4]]) { const s = Math.max(W, H) * k, x = Math.max(0, W * cx - s / 2), y = Math.max(0, H * cy - s / 2), r = await find(im, x, y, Math.min(W - x, s), Math.min(H - y, s)); if (r.ok && r.sharp > .03) { const g = await give({ q: r.q, seen: inside(r.q, W, H), s: .6, w: r.w, h: r.h, m: middle(r.q) }); if (g?.state === 'sure') break; } }
+  for (let i = out.length - 1; i > 0; i--) if (out[i].key && out.slice(0, i).some(o => o.key === out[i].key && over(o.q, out[i].q) > .15)) out.splice(i, 1); im.close(); post({ type: m.type === 'shot' ? 'shot' : 'frame', id: m.id, s: session, t: m.t, cards: out, light, ms: Math.round(performance.now() - t0) });
 }
-/* ---------- a whole video, start to end, without needing the page in front ---------- */
-let halt = 0, watching = true, awake = () => {};
-let filmAt = 0; async function film(m) {
-  const { openFilm, play } = await import('./film.mjs'); let v; try { v = await openFilm(m.file); } catch (e) { post({ type: 'film-no', s: m.s, why: String(e?.message || e) }); return; }
-  post({ type: 'film', s: m.s, len: v.len, W: v.W, H: v.H, codec: v.cfg.codec }); const over = () => halt === m.s, D = v.len; let at = Math.max(0, Math.min(D - .5, m.from || 0)), tries = 0, prev = null, calm = false, seeing = false, count = -1, looked = 0; again = []; last = false;
-  const k = Math.min(1, 2560 / Math.max(v.W, v.H)), w = Math.round(v.W * k), h = Math.round(v.H * k), upright = f => { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.translate(w / 2, h / 2); x.rotate(v.turn * Math.PI / 2); const a = v.turn & 1 ? h : w, b = v.turn & 1 ? w : h; x.drawImage(f, -a / 2, -b / 2, a, b); return c.transferToImageBitmap(); };
-  const moved = g => { if (!prev) return 99; let d = 0; for (let i = 0; i < 9216; i += 5) d += Math.abs(g[i] - prev[i]); return d / 1844; };
-  const use = pass => async (f, t, g) => { // nothing changed and everything in the picture is already known: no need to look again
-    if (calm && moved(g) < 2.2) { for (const c of tracks) c.t = Math.max(c.t, t * 1000); at = t; if (++looked % 8 === 0) post({ type: 'film-at', s: m.s, at: t, len: D, pass }); return; }
-    const out = await frame({ id: 1, t: t * 1000, mode: 'video', image: upright(f), show: watching, tell: { at: t, len: D, pass } }); if (!pass) at = t; prev = g.slice(); seeing = out.some(c => c.wait); calm = !out.some(c => c.state === 'see') && out.length === count; count = out.length; };
-  const go = async (a, b, win, pass) => { for (let from = a, stuck = 0, was = -1; ;) { try { return await play(v, from, b, win, use(pass), over); } catch (e) { if (over()) return false; stuck = at > was + .05 ? 0 : stuck + 1; was = at; if (pass && stuck >= 2) return true; if (stuck >= (watching ? 2 : 5) || ++tries > 60) { filmAt = at; throw e; } post({ type: 'film-wait', s: m.s, why: String(e?.message || e) }); if (!watching) await new Promise(r => { awake = r; setTimeout(r, 20000); }); else await new Promise(r => setTimeout(r, 500)); from = pass ? a : at; } } };
-  try {
-    if (!await go(at, D, () => seeing ? .07 : .15, 0)) return; sweep(0, true); // now slowly, only where a card went by and could not be read
-    const list = again.filter(x => !had(x[2])).map(x => [Math.max(0, x[0]), Math.min(D, x[1])]).sort((a, b) => a[0] - b[0]).reduce((l, x) => { const p = l[l.length - 1]; if (p && x[0] <= p[1] + .2) p[1] = Math.max(p[1], x[1]); else l.push(x); return l; }, []); again = null; last = true; let i = 0;
-    for (const [a, b] of list) { calm = false; prev = null; post({ type: 'film-at', s: m.s, at: D, len: D, pass: 1, i: ++i, n: list.length }); if (!await go(a, b, () => .05, 1)) return; sweep(0, true); }
-  } finally { again = null; last = false; if (!over()) sweep(0, true); }
-}
-let line = Promise.resolve(); self.onmessage = ({ data: m }) => { if (m.type === 'halt') { halt = m.s; awake(); return; } if (m.type === 'see') { watching = m.on; if (m.on) awake(); return; } line = line.then(async () => {
-  if (m.type === 'init') { if (m.only) SIZE.list = 1; await load(m); }
-  else if (m.type === 'frame') await frame(m);
-  else if (m.type === 'film') { try { await film(m); } catch (e) { post({ type: 'film-no', s: m.s, why: String(e.message || e), at: filmAt }); return; } post({ type: 'film-end', s: m.s, halted: halt === m.s }); }
-  else if (m.type === 'end') { sweep(0, true); post({ type: 'ended', s: session }); }
-  else if (m.type === 'start') { tracks = []; shelf.clear(); done.clear(); session = m.s; again = null; last = false; }
-}).catch(e => { if (m.image) try { m.image.close(); } catch (_) {} post({ type: 'error', on: m.type, id: m.id, s: m.s, message: String(e?.message || e) }); }); };
+let line = Promise.resolve(); const next = (m, f) => { line = line.then(f).catch(e => { if (m.image) try { m.image.close(); } catch (_) {} post({ type: 'error', on: m.type, id: m.id, s: m.s, message: String(e?.message || e) }); }); };
+function told(m) { if (m.type === 'start') next(m, () => { session = m.s; tracks.clear(); shelf.clear(); done.clear(); waiting.length = 0; }); else if (m.type === 'view') next(m, () => view(m)); else if (m.type === 'photo') next(m, () => better(m)); else if (m.type === 'gone') next(m, () => { const k = tracks.get(m.gid); if (k) shut(k, m.later); }); else if (m.type === 'end') next(m, () => { for (const k of [...tracks.values()]) shut(k); for (const k of waiting.splice(0)) question(k); post({ type: 'ended', s: session }); }); }
+self.onmessage = ({ data: m }) => { if (m.type === 'halt') { stop = m.s; return; } next(m, async () => {
+  if (m.type === 'init') { port = m.port; if (port) port.onmessage = e => told(e.data); if (m.only) SIZE.list = 1; await load(m); }
+  else if (m.type === 'start') { session = m.s; tracks.clear(); shelf.clear(); done.clear(); waiting.length = 0; }
+  else if (m.type === 'frame' || m.type === 'shot') await picture(m);
+  else if (m.type === 'end') { for (const k of waiting.splice(0)) question(k); post({ type: 'ended', s: session }); }
+}); };
