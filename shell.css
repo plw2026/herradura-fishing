@@ -45,3 +45,29 @@ body.kw-shell #v-home .kwGames .kwGame:first-child{grid-column:auto;aspect-ratio
 body.kw-shell #v-home .kwGames .kwGame{min-height:clamp(210px,31vw,314px)}
 body.kw-shell #v-home .kwGames .kwGame b{font-size:clamp(17px,3vw,24px)}
 body.kw-shell #v-home .kwGame[data-go=mx] i,body.kw-shell #v-games .kwGame[data-go=mx] i{background:linear-gradient(120deg,#e5ff89,#c1f644)!important}
+
+/* Featured stadium match on both game shelves. */
+body.kw-shell :is(#v-home,#v-games) .kwGames .kwGame[data-go=soccer]{
+ grid-column:1/-1!important;aspect-ratio:auto;width:100%;height:clamp(244px,31vw,398px);max-height:none;min-height:0;
+ background:#061022;isolation:isolate
+}
+body.kw-shell :is(#v-home,#v-games) .kwGames .kwGame[data-go=soccer] img{
+ inset:0 0 0 auto;height:100%;width:74%;object-fit:cover;object-position:center 35%
+}
+body.kw-shell :is(#v-home,#v-games) .kwGames .kwGame[data-go=soccer] .in{
+ inset:0;display:flex;flex-direction:column;align-items:start;justify-content:center;gap:9px;
+ padding:clamp(20px,3vw,44px);background:linear-gradient(90deg,#05112b 0%,#06112bf7 26%,transparent 50%)
+}
+body.kw-shell :is(#v-home,#v-games) .kwGames .kwGame[data-go=soccer] b{
+ color:white;font:italic 1000 clamp(30px,4.4vw,65px)/.92 system-ui;letter-spacing:-.055em;text-transform:uppercase;max-width:6em
+}
+body.kw-shell .kwGames .kwGame[data-go=soccer] small{display:block;max-width:31%;font-weight:650}
+body.kw-shell .kwGames .kwGame[data-go=soccer] i{background:#deff52!important;color:#0b1429!important;border:0}
+@media(max-width:710px){
+ body.kw-shell :is(#v-home,#v-games) .kwGames .kwGame[data-go=soccer]{height:clamp(231px,59vw,343px)}
+ body.kw-shell :is(#v-home,#v-games) .kwGames .kwGame[data-go=soccer] img{width:100%}
+ body.kw-shell :is(#v-home,#v-games) .kwGames .kwGame[data-go=soccer] .in{padding:16px;flex-direction:row;align-items:flex-end;justify-content:space-between;background:linear-gradient(transparent 42%,#021331f7)}
+ body.kw-shell :is(#v-home,#v-games) .kwGames .kwGame[data-go=soccer] b{font-size:clamp(23px,6vw,36px);max-width:none}
+ body.kw-shell .kwGames .kwGame[data-go=soccer] small{display:none}
+}
+

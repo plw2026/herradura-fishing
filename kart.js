@@ -43,3 +43,33 @@
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
   if(location.hash==='#mx')addEventListener('DOMContentLoaded',()=>window.KWShell?.go('mx'));
 })();
+
+/* Moto Soccer is loaded when the match lobby opens. */
+(() => {
+  if(document.getElementById('v-soccer'))return;
+  const css=document.createElement('link');
+  css.rel='stylesheet';css.href='soccer/style.css?v=1';document.head.append(css);
+  const root=document.createElement('section');
+  root.className='view';root.id='v-soccer';root.setAttribute('aria-label','Moto Soccer');
+  document.querySelector('main').append(root);
+  const nav=document.createElement('button');nav.dataset.v='soccer';nav.textContent='Moto Soccer';
+  document.getElementById('mainNav').append(nav);
+  let game,seq=0;
+  async function sync(){
+    const n=++seq;
+    if(!root.classList.contains('show')){game?.close();return}
+    const es=document.documentElement.lang.startsWith('es');
+    root.innerHTML='<div class="msScrim"><h2>MOTO SOCCER</h2></div>';
+    try{
+      game=await import('./soccer/game.mjs?v=1');
+      if(n===seq)game.open();
+    }catch(e){
+      console.error('Moto Soccer',e);
+      if(n!==seq)return;
+      root.innerHTML='<div class="msScrim"><div class="msCard"><p>'+(es?'No se pudo cargar el estadio.':'Could not load the stadium.')+'</p><button>'+(es?'Volver':'Back')+'</button></div></div>';
+      root.querySelector('button').onclick=()=>KWShell.go('games');
+    }
+  }
+  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
+  if(location.hash==='#soccer')addEventListener('DOMContentLoaded',()=>window.KWShell?.go('soccer'));
+})();

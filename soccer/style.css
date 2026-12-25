@@ -1,0 +1,178 @@
+#v-soccer.view{position:absolute;inset:0;overflow:hidden;padding:0;color:#f8fbff;background:#081023;isolation:isolate;user-select:none;-webkit-user-select:none;font-family:Gabarito,system-ui,sans-serif;--pad:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));--top:max(12px,env(safe-area-inset-top));--bottom:max(12px,env(safe-area-inset-bottom));--citron:#dcff4c;--light:#b9c5de;--edge:#c9e7ff24}
+#v-soccer *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#v-soccer [hidden]{display:none!important}
+#v-soccer>canvas,#v-soccer .msUI,#v-soccer .msHud{position:absolute;inset:0;width:100%;height:100%}
+#v-soccer .msUI{overflow:auto;overscroll-behavior:contain;background:linear-gradient(130deg,#0e19358c,#130c2273),url(kickoff.webp?v=1) center/cover}
+#v-soccer[data-screen=play] .msUI{background:none;touch-action:none;overflow:hidden}
+#v-soccer button{color:white;background:#19263e;padding:9px 14px;border:1px solid var(--edge);font:800 15px/1.12 Gabarito,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:14px;min-width:0;min-height:44px;touch-action:manipulation;cursor:pointer;box-shadow:inset 0 1px 1px #fff1;transition:background .18s,transform .12s,border-color .18s}
+#v-soccer button:active{transform:scale(.96)}
+#v-soccer button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#v-soccer button[aria-pressed=true]{border-color:var(--citron);background:#dfff491a;color:var(--citron)}
+#v-soccer p{font-size:16px;line-height:1.34;color:#c8d3eb;margin:8px 0 14px}
+#v-soccer small{color:var(--light);font:850 12px/1.25 Gabarito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.12em}
+#v-soccer h2{font:italic 1000 clamp(28px,3.3vw,43px)/1 system-ui;letter-spacing:-.05em;text-transform:uppercase;margin:6px 0 16px;color:#fff}
+#v-soccer svg{flex:none;width:21px;height:21px}
+#v-soccer img{pointer-events:none}
+#v-soccer button.msBack,#v-soccer .msIcon{border-radius:26px;background:#061126cc;backdrop-filter:blur(15px);border:1px solid #fff4}
+#v-soccer .msIcon{padding:0;width:44px;height:44px}
+#v-soccer .msPrimary{font-size:19px;color:#0d1929;background:linear-gradient(165deg,#f5ff99,#d9fc43 59%,#adf03b);min-height:54px;border:0;border-radius:17px;width:100%;box-shadow:inset 0 -4px #4767063b,0 6px 28px #bff32019;letter-spacing:-.01em}
+#v-soccer .msPrimary svg{stroke-width:3}
+#v-soccer .msLobby{display:grid;grid-template-columns:minmax(0,1fr) clamp(445px,40%,590px);height:100%;background:#070f22}
+#v-soccer .msCover{position:relative;display:flex;align-items:end;overflow:hidden;padding:0 clamp(24px,3vw,66px) clamp(23px,6vh,84px);background:linear-gradient(0deg,#050e20 3%,#03091ad9 16%,transparent 53%),url(kickoff.webp?v=1) center 4%/100% auto no-repeat,linear-gradient(#250f40,#0a1a33)}
+#v-soccer .msCover::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#081025 0%,#04112300 38%),radial-gradient(at 15% 90%,#1277dc44,transparent 45%),radial-gradient(at 92% 90%,#ff402538,transparent 50%);pointer-events:none}
+#v-soccer .msNav{position:absolute;left:var(--pad);right:var(--pad);top:var(--top);display:flex;justify-content:space-between;z-index:2}
+#v-soccer .msTitle{position:relative;z-index:1;filter:drop-shadow(1px 4px 17px #030b21b0)}
+#v-soccer .msTitle small{color:#f8fbff;letter-spacing:.2em}
+#v-soccer .msTitle h1{font:italic 1000 clamp(54px,8.7vw,150px)/.854 system-ui;letter-spacing:-.075em;margin:16px 0 23px -4px;color:#fff;text-shadow:0 .045em #07336c}
+#v-soccer .msTitle h1 em{display:block;color:var(--citron)}
+#v-soccer .msTitle div{display:flex;gap:9px;align-items:center;color:#ecf4ff;font-weight:800;font-size:clamp(14px,1.42vw,20px)}
+#v-soccer .msTitle div i{width:20px;height:12px;transform:skew(-24deg);background:repeating-linear-gradient(90deg,var(--citron) 0 4px,transparent 4px 7px)}
+#v-soccer .msTitle span{color:#88a6c6}
+#v-soccer .msPanel{display:flex;overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 max(var(--pad),2vw);background:radial-gradient(100% 60% at 12% 0,#15326987,transparent),radial-gradient(60% 45% at 100% 100%,#56245248,transparent),#080f20;border-left:1px solid #7691bd3b}
+#v-soccer .msChoices{margin:auto;width:100%;padding-top:max(20px,var(--top));display:flex;flex-direction:column;gap:13px}
+#v-soccer .msChoices h2{margin:0 0 3px}
+#v-soccer .msTabs,#v-soccer .msRoster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#v-soccer .msTabs button{flex-direction:column;padding:10px 2px;gap:5px;font-size:14px}
+#v-soccer .msTabs button[aria-pressed=true]{background:var(--citron);color:#0b1b2a}
+#v-soccer p.msInfo{font-size:14px;margin:-5px 0 1px}
+#v-soccer .msT0{--team:#39ddff;--tint:#105ed8;--shade:#062151}
+#v-soccer .msT1{--team:#ff995b;--tint:#df3b19;--shade:#571622}
+#v-soccer .msPair{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);align-items:center;text-align:center}
+#v-soccer .msPair em{font:italic 1000 17px system-ui;color:#fdffec}
+#v-soccer .msPair .msCaptain{position:relative;display:flex;align-items:center;justify-content:start;text-align:left;gap:8px;background:linear-gradient(110deg,var(--tint),var(--shade) 87%);color:white;border:2px solid #ffffff18;border-radius:16px;overflow:hidden;padding:0 3px 0 0}
+#v-soccer .msPair button.msCaptain[aria-pressed=true]{border-color:var(--team);box-shadow:0 0 0 3px #ffffff0c}
+#v-soccer .msCaptain img{height:clamp(56px,8vh,82px);width:38%;object-fit:cover;object-position:center 23%;mask-image:linear-gradient(90deg,#000 74%,transparent)}
+#v-soccer .msCaptain small{display:block;font-size:10px;letter-spacing:.075em;color:#fff}
+#v-soccer .msCaptain b{display:block;font-size:clamp(17px,1.8vw,23px);letter-spacing:-.025em}
+#v-soccer .msPick{margin:5px 0 -4px}
+#v-soccer .msPick span{color:var(--citron)}
+#v-soccer .msKid{padding:2px 3px 2px 2px;justify-content:start;position:relative;border:1px solid #b3d7fc1a;background:#1a2945b0;gap:6px;font-size:clamp(12px,1.19vw,15px)}
+#v-soccer .msKid img{object-fit:cover;width:34%;height:clamp(39px,5.6vh,57px);border-radius:11px}
+#v-soccer .msKid[aria-pressed=true]{color:#fff;background:var(--shade);border-color:var(--team)}
+#v-soccer .msKid i{position:absolute;right:-3px;top:-5px;font:900 11px/17px system-ui;width:17px;border-radius:50%;color:#0a1120;background:var(--team)}
+#v-soccer .msSelect{display:grid;grid-template-columns:1fr 29% 29%;align-items:center;gap:7px}
+#v-soccer .msSelect button{min-height:41px}
+#v-soccer .msFoot{padding:10px 0 max(17px,var(--bottom));position:sticky;bottom:0;background:linear-gradient(transparent,#080f20 22%);z-index:3}
+#v-soccer .msScrim{display:flex;position:absolute;inset:0;background:linear-gradient(40deg,#060e26b9,#13264f40);overflow-y:auto;padding:var(--top) var(--pad) var(--bottom);backdrop-filter:blur(11px);z-index:8;touch-action:pan-y}
+#v-soccer .msCard{padding:clamp(16px,3.7vh,30px);border-radius:28px;border:1px solid #d5f0ff45;box-shadow:0 22px 100px #0009,inset 0 1px #ffffff1f;background:radial-gradient(at 40% 0%,#203967,#091428 66%);margin:auto;width:min(446px,100%);text-align:center}
+#v-soccer .msCard .msPair{margin:15px 0 20px}
+#v-soccer .msCard .msCaptain img{height:56px}
+#v-soccer .msCard h2{font-size:clamp(24px,6vw,38px);overflow-wrap:anywhere}
+#v-soccer .msButtons{display:flex;gap:9px;justify-content:space-between;align-items:center;margin-top:17px}
+#v-soccer .msButtons .msBack{flex-shrink:0}
+#v-soccer .msHint{display:flex;align-items:center;text-align:left;gap:15px;padding:10px 4px}
+#v-soccer .msHint svg{width:28px;height:28px;color:var(--citron)}
+#v-soccer .msHint p{font-size:15px;margin:3px 0 0}
+#v-soccer .msHint b{font-size:18px}
+#v-soccer .msKeys{font-size:14px;font-weight:700;color:#daeafd;background:#071023;border-radius:10px;padding:11px 4px;margin-top:9px}
+#v-soccer .msOr{margin:14px auto;font-weight:800;color:#bbccdf}
+#v-soccer .msCard input{width:100%;text-align:center;letter-spacing:.17em;border-radius:15px;background:#081020cc;border:1px solid #fff3;padding:11px;font:900 24px system-ui}
+#v-soccer h2.msCode{color:var(--citron);font-size:44px;letter-spacing:.08em}
+#v-soccer .msSpinner{border-radius:50%;margin:18px auto;width:42px;height:42px;border:4px solid #ffffff30;border-right-color:var(--citron);animation:msSpin .7s linear infinite}
+@keyframes msSpin{to{transform:rotate(360deg)}}
+#v-soccer .msFinal{font:italic 1000 53px/1 system-ui;letter-spacing:-.04em}
+#v-soccer .msFinal span:first-child{color:#54e1ff}
+#v-soccer .msFinal span:last-child{color:#ff9b6e}
+#v-soccer .msCup svg{width:56px;height:56px;color:#ffdb53;filter:drop-shadow(0 0 18px #ffbe4588)}
+#v-soccer .msStat{display:grid;grid-template-columns:1fr 2fr 1fr;padding:7px;background:#ffffff07;border-bottom:1px solid #fff2;align-items:center}
+@media(max-width:840px) and (orientation:portrait),(max-width:720px) and (min-height:560px){
+ #v-soccer .msLobby{display:block;height:auto}
+ #v-soccer .msCover{height:clamp(230px,65vw,440px);padding:0 17px 15px;background-position:center,center center,center;background-size:cover,cover,cover}
+ #v-soccer .msTitle h1{font-size:clamp(35px,10vw,72px);margin:4px 0 10px}
+ #v-soccer .msTitle h1 em{display:inline}
+ #v-soccer .msTitle small{font-size:9px}
+ #v-soccer .msTitle div{font-size:13px;gap:6px}
+ #v-soccer .msPanel{display:block;overflow:visible;border:0}
+ #v-soccer .msChoices{gap:10px;padding-top:14px}
+ #v-soccer .msChoices h2{display:none}
+ #v-soccer .msFoot{padding-top:6px}
+}
+@media(max-width:500px){
+ #v-soccer .msKid{font-size:clamp(10px,3.1vw,14px);gap:3px}
+ #v-soccer .msKid img{height:36px}
+ #v-soccer .msPair{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr)}
+ #v-soccer .msPair .msCaptain{gap:2px}
+ #v-soccer .msCaptain b{font-size:clamp(13px,4.2vw,17px)}
+ #v-soccer .msCaptain small{font-size:9px}
+ #v-soccer .msTabs button{font-size:clamp(11px,3.3vw,14px);padding:7px 2px}
+ #v-soccer .msCard{padding:16px}
+}
+@media(max-height:559px) and (orientation:landscape){
+ #v-soccer .msLobby{grid-template-columns:39% 61%}
+ #v-soccer .msTitle h1{font-size:8vw}
+ #v-soccer .msTitle div{gap:4px;font-size:11px}
+ #v-soccer .msTitle small{font-size:10px}
+ #v-soccer .msChoices{gap:8px}
+ #v-soccer .msChoices h2{display:none}
+ #v-soccer .msTabs button{flex-direction:row;font-size:12px}
+ #v-soccer .msCover{padding:0 15px 18px}
+ #v-soccer .msKid{gap:3px;font-size:11px}
+ #v-soccer .msFoot{padding:6px 0 var(--bottom)}
+ #v-soccer .msPrimary{min-height:46px;font-size:16px}
+ #v-soccer .msCard h2{margin-bottom:6px;font-size:23px}
+ #v-soccer .msHint{padding:4px}
+ #v-soccer .msCard .msPair{margin:7px 0}
+ #v-soccer .msHint p{font-size:13px}
+ #v-soccer .msCard .msButtons{margin-top:9px}
+}
+@media(hover:hover){
+ #v-soccer .msPanel button:hover{border-color:#efffc0;transform:translateY(-1px)}
+ #v-soccer .msPrimary:hover{filter:brightness(1.1)}
+}
+
+/* Stadium overlay */
+#v-soccer .msHud{pointer-events:none;--bar:clamp(44px,7vh,60px);--stick:clamp(60px,min(14vh,21vw),120px)}
+#v-soccer .msBoard{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;width:min(470px,calc(100% - 120px));height:var(--bar);border-radius:17px;border:1px solid #d4edff60;overflow:hidden;box-shadow:0 4px 20px #0006;background:#061528e6}
+#v-soccer .msScore{display:flex;align-items:center;gap:6px;background:linear-gradient(110deg,var(--shade),var(--tint));padding:0 5px;box-shadow:inset 0 -3px var(--team)}
+#v-soccer .msScore.msT1{flex-direction:row-reverse;text-align:right;background:linear-gradient(65deg,var(--tint),var(--shade))}
+#v-soccer .msScore img{height:calc(var(--bar) - 2px);width:calc(var(--bar)*.85);object-fit:cover}
+#v-soccer .msScore small{display:block;font-size:10px;color:#fff}
+#v-soccer .msScore b{font-size:16px}
+#v-soccer .msScore strong{margin-left:auto;font:italic 1000 31px/.9 system-ui;padding:0 8px 4px;color:white}
+#v-soccer .msT1 strong{margin:0 auto 0 0}
+#v-soccer .msClock{display:grid;place-content:center;font:900 22px/1 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.04em;min-width:80px;color:#fff}
+#v-soccer .msHurry{color:#fcff6b}
+#v-soccer .msOT{font-size:13px;max-width:80px;text-align:center}
+#v-soccer .msTools{position:absolute;top:var(--top);right:var(--pad);display:flex;gap:7px}
+#v-soccer .msTools button{pointer-events:auto}
+#v-soccer .msMessage{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+#v-soccer .msGoal,#v-soccer .msCount{font:italic 1000 min(15vw,21vh)/1 system-ui;letter-spacing:-.06em;color:white;filter:drop-shadow(0 6px 17px #091329ad);text-shadow:0 .06em var(--tint,#1f3e71),0 .1em #08142f;animation:msAppear .26s cubic-bezier(.18,.78,.36,1.4)}
+#v-soccer .msGoal small{background:var(--shade);color:var(--team);display:table;margin:16px auto 0;border-radius:30px;padding:7px 25px;font-size:clamp(16px,2vw,26px);text-shadow:none}
+#v-soccer .msReplay,#v-soccer .msStatusBar{position:absolute;top:calc(var(--top) + var(--bar) + 8px);font:italic 900 clamp(13px,2vw,22px)/1.15 system-ui;letter-spacing:-.02em;text-transform:uppercase;color:var(--team,var(--citron));background:#060e25e6;padding:6px 15px;border-radius:14px;box-shadow:0 2px 10px #03071757}
+#v-soccer .msStatusBar{left:50%;transform:translateX(-50%);white-space:nowrap}
+#v-soccer .msStatusBar:empty{display:none}
+#v-soccer .msPads{position:absolute;bottom:var(--bottom);left:var(--pad);right:var(--pad);display:flex;justify-content:space-between;align-items:center}
+#v-soccer .msSingle .msPad{width:100%;justify-content:space-between}
+#v-soccer .msPad{display:flex;align-items:center;gap:clamp(5px,3vw,45px)}
+#v-soccer .msShared .msT1.msPad{flex-direction:row-reverse}
+#v-soccer .msStick,#v-soccer .msShot{width:var(--stick);height:var(--stick);display:grid;place-items:center;border-radius:50%;touch-action:none;pointer-events:auto;background:radial-gradient(circle,#19284082 0 48%,#0e172cbc 49%);border:2px solid var(--team);box-shadow:0 4px 23px #0006,inset 0 0 0 4px #ffffff14;position:relative}
+#v-soccer .msStick i{pointer-events:none;width:47%;height:47%;border-radius:50%;background:radial-gradient(at 34% 17%,white,var(--team) 19%,var(--tint) 75%);box-shadow:0 3px 12px #0008,inset 0 -3px #20305c78;border:1px solid #fff9}
+#v-soccer .msShot{width:calc(var(--stick)*.8);height:calc(var(--stick)*.8);min-width:48px;min-height:48px;background:conic-gradient(var(--team) var(--charge,360deg),#0f1927aa 0);border:0;padding:0;align-content:center;gap:1px;isolation:isolate;font-size:clamp(9px,min(1.6vh,2.55vw),14px);text-transform:uppercase;font-weight:950}
+#v-soccer .msShot:before{content:"";position:absolute;inset:4px;border-radius:50%;background:linear-gradient(var(--tint),var(--shade));z-index:-1}
+#v-soccer .msShot svg{width:calc(var(--stick)*.29);height:calc(var(--stick)*.29);color:white;filter:drop-shadow(0 1px 6px var(--team))}
+#v-soccer .msShot.cool:before{background:#121d37}
+#v-soccer .msShot.active{transform:scale(.9);box-shadow:0 0 22px var(--team)}
+@keyframes msAppear{0%{transform:scale(.6) rotate(-6deg);opacity:0}100%{transform:scale(1);opacity:1}}
+@media(max-width:725px){
+ #v-soccer .msTools{left:var(--pad);justify-content:space-between}
+ #v-soccer .msBoard{width:min(405px,calc(100% - 132px))}
+ #v-soccer .msScore img{width:37px}
+ #v-soccer .msScore strong{padding:0 4px 3px}
+ #v-soccer .msScore b{font-size:14px}
+}
+@media(max-width:516px){
+ #v-soccer .msBoard{height:45px}
+ #v-soccer .msClock{font-size:17px;min-width:54px}
+ #v-soccer .msClock.msOT{font-size:11px;max-width:54px}
+ #v-soccer .msScore div{display:none}
+ #v-soccer .msScore img{height:42px;width:34px}
+ #v-soccer .msScore{gap:2px;padding:0 2px}
+ #v-soccer .msScore strong{font-size:24px;padding:0 5px 3px}
+}
+@media(max-width:340px){#v-soccer .msScore img{display:none}#v-soccer .msScore strong{margin:auto}}
+@media(max-height:499px){#v-soccer.view{--top:max(5px,env(safe-area-inset-top));--bottom:max(6px,env(safe-area-inset-bottom))}}
+@media(min-width:841px) and (min-height:560px){
+ #v-soccer .msCover{background:linear-gradient(0deg,#050e20 0%,#03091aea 21%,#0c1747a6 65%),url(kickoff.webp?v=1) center/cover}
+ #v-soccer .msCover:after{content:"";position:absolute;top:0;width:100%;left:0;aspect-ratio:1.6;max-height:94%;background:url(kickoff.webp?v=1) center 16%/cover;mask-image:linear-gradient(black 60%,transparent);-webkit-mask-image:linear-gradient(black 60%,transparent)}
+}
+@media(prefers-reduced-motion:reduce){#v-soccer *{animation:none!important;transition:none!important}}
