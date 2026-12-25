@@ -35,7 +35,7 @@
   let rate; const dollars = () => rate ||= get('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD', true).then(r => +r?.rates?.USD || 0).catch(() => { rate = null; return 0; });
   async function of(c) {
     const hit = await find(c), card = hit && await get('cards/' + encodeURIComponent(hit.id)), tcg = card?.pricing?.tcgplayer, day = tcg?.updated || card?.pricing?.cardmarket?.updated || ''; const got = card ? list(card, c.tps) : { opts: [], more: [] }; let opts = got.opts; const v = { at: Date.now(), day, id: hit?.id || '', opts, more: got.more };
-    if (!opts.some(o => !o.eur && !o.tag)) { const b = await second(c); if (b) { v.day = b.day; v.old = 1; opts = b.opts; } else if (b === undefined) v.at -= 6e7; }
+    if (!opts.some(o => !o.eur && !o.tag)) { const b = await second(c); if (b) { v.day = b.day; v.old = 1; opts = b.opts; } else if (b === undefined) v.soon = 1; } // that service did not answer: ask again in an hour
     if (!/^(common|uncommon)?$/i.test(c.rar || '')) opts = opts.filter(o => !o.eur || o.m > .3); /* a rare card for cents is a mix-up over there */ const x = opts.some(o => o.eur) ? await dollars() : 0; v.opts = opts.map(o => o.eur && x ? { ...o, m: num(o.m * x), low: num(o.low * x), eur: 0, eu: 1 } : o);
     v.def = usual(v.opts, c)?.key || ''; return v;
   }
