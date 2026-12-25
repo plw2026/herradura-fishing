@@ -27,7 +27,15 @@ const FX = (() => {
   const midnight = () => { const p = crParts(Date.now()); return crMidnight(p.y, p.m, p.d); };
   function moonSvg(age) { const r = 26; const k = Math.cos(2 * Math.PI * age / 29.530588853), wax = age < 14.765, rx = Math.abs(k) * r, s = wax ? 1 : 0, inner = (k > 0) === wax ? 0 : 1; return '<svg class="fxMoon" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="' + r + '" fill="#0c2a3a"/><path d="M0 ' + -r + 'A' + r + ' ' + r + ' 0 0 ' + s + ' 0 ' + r + 'A' + rx.toFixed(2) + ' ' + r + ' 0 0 ' + inner + ' 0 ' + -r + 'Z" fill="#fff3cf"/><g fill="#d9c48f" opacity=".32"><circle cx="-8" cy="-7" r="5"/><circle cx="7" cy="5" r="6.500"/><circle cx="-5" cy="12" r="3"/><circle cx="10" cy="-12" r="2.500"/></g></svg>'; }
   // half-circle meter: how good it is right now
-  function gauge(score) { const f = Math.min(1, score / 8), pt = (u, r) => { const a = Math.PI * (1 - u); return [(60 + Math.cos(a) * r).toFixed(1), (62 - Math.sin(a) * r).toFixed(1)]; }, arc = (u, v, c) => { const a = pt(u, 48), b = pt(v, 48); return '<path d="M' + a + 'A48 48 0 0 1 ' + b + '" stroke="' + c + '" stroke-width="11" fill="none" stroke-linecap="round"/>'; }, n = pt(Math.max(.03, Math.min(.97, f)), 48); return '<svg class="fxGauge" viewBox="0 0 120 74" aria-hidden="true">' + KWChart.Q.map((c, i) => arc(.02 + i * .255, .20 + i * .255, c)).join('') + '<circle cx="' + n[0] + '" cy="' + n[1] + '" r="9.500" fill="#fff" stroke="#0f2f3f" stroke-width="4"/><g transform="translate(39 36) scale(1.750)" fill="none" stroke="#c9f8d8" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round">' + P.fish + '</g></svg>'; }
+  function gauge(score) {
+    const f = Math.min(1,Math.max(0,score/8));
+    const point = (u,r) => [60-Math.cos(Math.PI*u)*r,64-Math.sin(Math.PI*u)*r].map(v=>v.toFixed(2)).join(',');
+    const arc = (u,v,r) => 'M'+point(u,r)+'A'+r+' '+r+' 0 0 1 '+point(v,r);
+    const ticks=Array.from({length:33},(_,i)=>'<path d="M'+point(i/32,i%4?41:37)+'L'+point(i/32,43)+'" stroke="#caf0f4" opacity="'+(i%4?.35:.8)+'" stroke-width="'+(i%4?.9:1.4)+'"/>').join('');
+    const segments=KWChart.Q.map((col,i)=>'<path d="'+arc(i*.25+.01,i*.25+.24,50)+'" fill="none" stroke="'+col+'" stroke-width="7"/>').join('');
+    return '<svg class="fxGauge" viewBox="0 0 120 74" aria-hidden="true"><path d="'+arc(0,1,50)+'" fill="none" stroke="#031725" stroke-width="12"/>'+segments+ticks+
+      '<g transform="rotate('+(f*180-90)+' 60 64)"><path d="M57 63L60 13L63 63Z" fill="#ffcf79" stroke="#061928" stroke-width="1"/><circle cx="60" cy="14" r="5" fill="#ffcf79" stroke="#0b1c30" stroke-width="2"/></g><circle cx="60" cy="64" r="8" fill="#091c2b" stroke="#7092a7" stroke-width="1"/><circle cx="60" cy="64" r="4" fill="#ffe2a2"/></svg>';
+  }
   return { ic, DAY, DS, MO, WHY, level, word, dayWord, span, chips, metres, slotAt, midnight, moonSvg, gauge, cache: new Map() };
 })();
 const fxDay = t0 => { let a = FX.cache.get(t0); if (!a) { a = analyzeDay(t0); FX.cache.set(t0, a); if (FX.cache.size > 40) FX.cache.delete(FX.cache.keys().next().value); } return a; };

@@ -4,14 +4,116 @@
   const app = document.getElementById('app'), nav = document.getElementById('mainNav'), $ = id => document.getElementById(id); if (!app || !nav || window.KWShell) return;
   document.head.appendChild($('shellStyle')); document.head.appendChild($('themeStyle')); document.body.classList.add('kw-shell');
   const es = () => (document.documentElement.lang || 'es').startsWith('es'), t = (e, s) => es() ? s : e, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const I = { pokemon: '<rect x="8.500" y="3.500" width="11" height="15.500" rx="2" transform="rotate(8 14 11)"/><path d="M5.800 6.500L4.300 17.200a2 2 0 0 0 1.700 2.300l5.500.8M14.800 7.500l-3 4.200h3.400l-2.600 4"/>', home: '<path d="M4 11l8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500H15v-6H9v6H5.500A1.500 1.500 0 0 1 4 19z"/>', music: '<path d="M9 18V5.500l11-2.500v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', fish: '<path d="M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2z"/><circle cx="8" cy="11" r=".9"/>', games: '<path d="M7.500 8h9a4.500 4.500 0 0 1 4.400 5.500l-.8 3.300a2.500 2.500 0 0 1-4.300 1L14 16h-4l-1.800 1.800a2.500 2.500 0 0 1-4.300-1l-.8-3.300A4.500 4.500 0 0 1 7.500 8zM8.500 10.500v3M7 12h3M15 11h.01M17 13h.01"/>', movies: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M8 5v14M16 5v14M3.500 9.700H8M3.500 14.300H8M16 9.700h4.500M16 14.300h4.500"/>', walkie: '<path d="M8 8V3M6.500 8h9A1.500 1.500 0 0 1 17 9.500v10a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1 7 19.500v-11M10 12h4M10 15h4"/><path d="M20 9a5 5 0 0 1 0 6"/>', map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>', water: '<path d="M2 7q2.500-2.500 5 0t5 0 5 0 5 0M2 12.500q2.500-2.500 5 0t5 0 5 0 5 0M2 18q2.500-2.500 5 0t5 0 5 0 5 0"/>', spots: '<path d="M12 21s-7-6.500-7-12a7 7 0 0 1 14 0c0 5.500-7 12-7 12z"/><circle cx="12" cy="9" r="2.500"/>', setup: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', studio: '<path d="M12 3v12M8 11l4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>', play: '<path d="M8 5v14l11-7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', go: '<path d="M9 5l7 7-7 7"/>' };
-  const ic = n => '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[n] + '</svg>';
+  // Draw the menu and shortcuts on the same 24 unit grid.
+  const I = {
+    home:'<path class="tone" d="M2 10.5 10.5 3q1.5-1.3 3 0L22 10.5M4.5 9.5v9A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-9"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/>',
+    music:'<path class="tone" d="m8.5 9 12-3V2.5l-12 3z"/><path d="M8.5 9v8.6M20.5 6v8.6"/><g class="solid" transform="rotate(-18 12 16)"><ellipse cx="4.8" cy="16.3" rx="3.7" ry="2.85"/><ellipse cx="17.1" cy="17.1" rx="3.7" ry="2.85"/></g>',
+    movies:'<path class="tone" d="M2.5 10.5h19v8.25q0 2.25-2.25 2.25H4.75Q2.5 21 2.5 18.75Z"/><path d="m2.5 10.5-.86-3.4Q1.22 5.3 3 4.95l14.8-3.07q1.88-.39 2.23 1.42l.56 2.92zM5.2 4.67l3.6 4.25m2.44-5.46 3.5 4.06"/><path class="solid" d="M10.3 13.1q0-.85.8-.4l4.22 2.42q.9.5 0 1L11.1 18.6q-.8.4-.8-.44z"/>',
+    pokemon:'<path d="M7.200 5.600 3.900 6.500Q2.300 7 2.700 8.600l2.600 9.700q.500 1.500 2 1.200"/><rect class="tone" x="8.700" y="3" width="12" height="17" rx="2.300" transform="rotate(7 14.700 11.500)"/><path class="solid" d="m15.700 6.300-4 5.900h2.700l-1.200 4.700 4.400-6.300h-2.900z"/>',
+    fish:'<path class="tone" d="M2 12C6 6 11 5 17 10l4.6-3q-1.4 5 0 10L17 14C11 19 6 18 2 12Z"/><path d="M7 7.7q3-3 7-3l-1.5 3.1M9 17l3 2.8 1.4-3.4M8.3 8.5q2.3 3.5 0 7"/><circle class="solid" cx="6.3" cy="11.6" r="1.05"/>',
+    games:'<path class="tone" d="M8 6h8q4 0 5 5l1.1 6Q22 22 18.5 19L15 16H9l-3.5 3Q2 22 2 17l1-6q1-5 5-5Z"/><path d="M6 11h4m-2-2v4"/><g class="solid"><circle cx="15" cy="12" r="1.1"/><circle cx="17.7" cy="10" r="1.1"/></g>',
+    walkie:'<path d="M8.2 8.2a5.3 5.3 0 0 0 0 7.6m7.6 0a5.3 5.3 0 0 0 0-7.6M5.2 5.2a9.6 9.6 0 0 0 0 13.6m13.6 0a9.6 9.6 0 0 0 0-13.6M12 13v8"/><circle class="solid" cx="12" cy="12" r="2.55"/>',
+    map:'<path class="tone" d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3z"/><path d="M9 3v15m6-12v15"/>',
+    water:'<path d="M2 18q2.5-2.3 5 0t5 0 5 0 5 0M2 13c5 0 6-9 13-9q6 0 7 5c-5-4-9 3-4 4q2-1 4 0M4 13q2-1 4 0t5 0"/>',
+    spots:'<path class="tone" d="M12 22Q4.3 14 4.3 9A7.7 7.7 0 0 1 19.7 9Q19.7 14 12 22Z"/><circle cx="12" cy="9.5" r="2.8"/>',
+    setup:'<path class="tone" d="m9 4 1-2h4l1 2 2 1.2 2.5.1 2 3.5-1.3 2v2.4l1.3 2-2 3.5-2.5.1L15 20l-1 2h-4l-1-2-2-1.2-2.5-.1-2-3.5 1.3-2v-2.4l-1.3-2 2-3.5L7 5.2Z"/><circle cx="12" cy="12" r="3.5"/>',
+    studio:'<path d="M2.5 10v4M7 5v14m5-16v18m5-14v10m4.5-7v4"/>',
+    play:'<path d="M7 5.5q0-1.6 1.6-.8l11 6.4q1.5.9 0 1.8l-11 6.4q-1.6.8-1.6-.8Z"/>',
+    pause:'<path d="M8 5v14M16 5v14"/>',go:'<path d="M5 12h14m-6-6 6 6-6 6"/>'
+  };
+  const ic = n => '<svg class="kwGlyph" viewBox="0 0 24 24" aria-hidden="true">' + I[n] + '</svg>';
   const GROUP = { home: ['home'], music: ['music', 'studio'], movies: ['movies'], pokemon: ['pokemon'], fishing: ['fish', 'map', 'water', 'spots'], games: ['games', 'game', 'arena', 'kart'], walkie: ['walkie'] };
   const NAME = { home: ['Home', 'Inicio'], music: ['Music', 'Música'], fishing: ['Fishing', 'Pesca'], games: ['Games', 'Juegos'], movies: ['Movies', 'Cine'], pokemon: ['Pokémon', 'Pokémon'], walkie: ['Radio', 'Radio'], fish: ['Best times', 'Mejores horas'], map: ['Map', 'Mapa'], water: ['Sea', 'Mar'], spots: ['Spots', 'Puntos'], setup: ['Settings', 'Ajustes'], studio: ['Add music', 'Agregar música'] }, nm = k => NAME[k][es() ? 1 : 0];
   let last = { fishing: 'fish', music: 'music' }, cur = '', group = 'home';
+  const cinema = $('v-movies');
+  if (cinema) {
+    const setBadge = () => {
+      const title = cinema.querySelector('.kwHi h2');
+      if (title && !title.querySelector('.kwGlyph')) title.insertAdjacentHTML('afterbegin',ic('movies'));
+    };
+    new MutationObserver(setBadge).observe(cinema,{childList:true});
+    setBadge();
+  }
   const bar = document.createElement('div'); bar.id = 'kwBar'; bar.setAttribute('role', 'tablist'); bar.innerHTML = Object.keys(GROUP).map(g => '<button role="tab" data-g="' + g + '">' + ic(g === 'fishing' ? 'fish' : g) + '<span></span></button>').join(''); app.appendChild(bar);
   const sub = document.createElement('div'); sub.id = 'kwSub'; sub.setAttribute('role', 'tablist'); sub.hidden = true; app.querySelector('header').after(sub);
   const gear = document.createElement('button'); gear.id = 'kwGear'; gear.innerHTML = ic('setup'); app.querySelector('header').appendChild(gear); gear.onclick = () => go('setup');
+  // Draw from the same displayed values as the marine table. Missing readings
+  // produce gaps. A slider selects a forecast row without changing the forecast.
+  let selectedMetric=1;
+  function seaGraph(view) {
+    const flow=view.querySelector('.seaFlow'),table=flow?.querySelector('table');
+    if (!table || flow.previousElementSibling?.classList.contains('forecast')) return;
+    const data=Array.from(table.tBodies[0]?.rows||[],r=>Array.from(r.cells,c=>c.textContent.trim()));
+    if(data.length<2)return;
+    const headings=Array.from(table.tHead?.rows[0]?.cells||[],c=>c.textContent);
+    const val=s=>{const m=/^([0-9]+(?:[.,][0-9]+)?)\s*(?:m|s|kn|%)$/.exec(s);return m?Number(m[1].replace(',','.')):null};
+    const series=headings.map((name,i)=>({name,i,values:data.map(row=>val(row[i]))})).filter(s=>s.i>0&&s.values.filter(v=>v!==null).length>1);
+    if(!series.length)return;
+    const div=document.createElement('div');
+    div.className='forecast';
+    div.innerHTML='<div class="fcControls"></div><output><span></span><b></b></output><div class="fcPlot"><div class="fcScale" aria-hidden="true"><span></span><span></span><span>0</span></div><svg viewBox="0 0 600 152" preserveAspectRatio="none" role="slider" tabindex="0" aria-valuemin="1"></svg></div><div class="fcAxis"><span></span><span></span></div>';
+    const graph=div.querySelector('svg'),out=div.querySelector('output'),controls=div.querySelector('.fcControls'),axis=div.querySelector('.fcAxis');
+    const count=data.length,x=j=>12+576*j/(count-1);
+    let index=0,current,limit;
+    axis.firstChild.textContent=data[0][0];axis.lastChild.textContent=data[count-1][0];
+    graph.setAttribute('aria-valuemax',count);
+    function pick(j) {
+      index=Math.max(0,Math.min(count-1,j));
+      graph.querySelector('.marker').setAttribute('transform','translate('+x(index)+' 0)');
+      const reading=current.values[index],point=graph.querySelector('.fcPoint');
+      point.setAttribute('visibility',reading===null?'hidden':'visible');
+      point.setAttribute('transform','translate(0 '+(136-reading/limit*122)+')');
+      const [date,value]=[data[index][0],data[index][current.i]];
+      out.firstChild.textContent=date;out.lastChild.textContent=value;
+      graph.setAttribute('aria-valuenow',index+1);
+      graph.setAttribute('aria-valuetext',date+' · '+value);
+    }
+    function plot(s) {
+      selectedMetric=s.i;current=s;
+      const peak=Math.max(.1,...s.values.filter(v=>v!==null));
+      const unit=peak<=.5?.2:peak<=2?.5:peak<=8?1:peak<=25?2:10;
+      const max=limit=s.i===5?100:Math.ceil(peak/unit)*unit;
+      const scale=div.querySelector('.fcScale');
+      scale.firstChild.textContent=String(Number(max.toFixed(2)));
+      scale.children[1].textContent=String(Number((max/2).toFixed(2)));
+      const y=v=>136-v/max*122;
+      let line='',shade='',dots='',a=0;
+      s.values.forEach((v,j)=>{
+        if(v===null)return;
+        const start=!j||s.values[j-1]===null;
+        if(start)a=x(j);
+        const cmd=(start?'M':'L')+x(j)+' '+y(v);
+        line+=cmd;shade+=cmd;
+        if(j===count-1||s.values[j+1]===null)shade+='V136H'+a+'Z';
+        dots+='<path d="M'+x(j)+' '+y(v)+'h.01" vector-effect="non-scaling-stroke"/>';
+      });
+      graph.setAttribute('aria-label',s.name);
+      graph.innerHTML='<defs><linearGradient id="kwArea" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4debce" stop-opacity=".46"/><stop offset="1" stop-color="#28cabb" stop-opacity=".03"/></linearGradient></defs>'+
+        '<path d="M12 14H588M12 75H588M12 136H588" fill="none" stroke="#8dbbce" stroke-opacity=".29" stroke-dasharray="3 5"/>'+
+        '<path fill="url(#kwArea)" d="'+shade+'"/><path fill="none" stroke="#60efdb" stroke-linejoin="round" stroke-width="2.3" vector-effect="non-scaling-stroke" d="'+line+'"/>'+
+        '<g stroke="#b5fff3" stroke-width="5" stroke-linecap="round">'+dots+'</g><g class="marker"><path d="M0 5V141" stroke="#ffd786" stroke-width="1.65" vector-effect="non-scaling-stroke"/><g class="fcPoint" stroke-linecap="round"><path d="M0 0h.01" vector-effect="non-scaling-stroke" stroke="#092334" stroke-width="14"/><path d="M0 0h.01" vector-effect="non-scaling-stroke" stroke="#ffcf7d" stroke-width="9"/></g></g>';
+      Array.from(controls.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(series[j]===s)));
+      pick(index);
+    }
+    for(const s of series){
+      const b=document.createElement('button');b.type='button';b.textContent=s.name;
+      b.onclick=()=>plot(s);controls.appendChild(b);
+    }
+    const point=e=>{const b=graph.getBoundingClientRect();pick(Math.round(((e.clientX-b.left)*600/b.width-12)/576*(count-1)))};
+    graph.onpointerdown=e=>{try{graph.setPointerCapture(e.pointerId)}catch(_){}point(e)};
+    graph.onpointermove=e=>{if(graph.hasPointerCapture?.(e.pointerId))point(e)};
+    graph.onkeydown=e=>{
+      const k={ArrowRight:index+1,ArrowUp:index+1,ArrowLeft:index-1,ArrowDown:index-1,Home:0,End:count-1}[e.key];
+      if(typeof k==='number'){e.preventDefault();pick(k)}
+    };
+    plot(series.find(s=>s.i===selectedMetric)||series[0]);
+    flow.before(div);
+  }
+  const water=$('v-water');
+  if(water){
+    new MutationObserver(()=>seaGraph(water)).observe(water,{childList:true});
+    seaGraph(water);
+  }
   function go(v) { const b = nav.querySelector('[data-v="' + v + '"]'); if (b) b.click(); else if (typeof selectView === 'function') selectView(v); }
   bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g; go(g === 'fishing' ? (group === 'fishing' ? 'fish' : last.fishing) : g === 'music' ? 'music' : g); };
   sub.onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
@@ -25,18 +127,23 @@
   }
   function song() { try { const s = KWApp.song(); return s ? [s.title, s.artist] : null; } catch (_) { return null; } }
   const playing = () => { try { return KWApp.playing(); } catch (_) { return false; } };
-  function paintSong() { const s = song(), m = home.querySelector('.kwSong'); if (!m) return; const on = playing(), k = [s, on, es()].join('|'); if (m.dataset.k === k) return; m.dataset.k = k; m.querySelector('small').textContent = on ? t('Now playing', 'Sonando ahora') : t('Your music', 'Tu música'); m.querySelector('b').textContent = s ? s[0] : t('Open your library', 'Abre tu biblioteca'); m.querySelector('span span').textContent = s ? s[1] || '' : ''; const b = m.querySelector('.kwPlay'); b.innerHTML = ic(on ? 'pause' : 'play'); b.classList.toggle('on', on); b.setAttribute('aria-label', on ? t('Pause', 'Pausa') : t('Play', 'Reproducir')); }
+  function paintSong() { const s = song(), m = home.querySelector('.kwSong'); if (!m) return; const on = playing(), k = [s, on, es()].join('|'); if (m.dataset.k === k) return; m.dataset.k = k; m.classList.toggle('listening',on); m.querySelector('small').textContent = on ? t('Now playing', 'Sonando ahora') : t('Your music', 'Tu música'); m.querySelector('b').textContent = s ? s[0] : t('Open your library', 'Abre tu biblioteca'); m.querySelector('span span').textContent = s ? s[1] || '' : ''; const b = m.querySelector('.kwPlay'); b.innerHTML = ic(on ? 'pause' : 'play'); b.classList.toggle('on', on); b.setAttribute('aria-label', on ? t('Pause', 'Pausa') : t('Play', 'Reproducir')); }
+  const wave = '<span class="kwWave" aria-hidden="true">' + Array.from({length:62}, (_,i)=>{
+    const amp = Math.pow(Math.sin(i*.235),2)*.52 + .36*Math.pow(Math.cos(i*1.34),2);
+    return '<i style="height:'+Math.round(10+amp*88)+'%;animation-delay:-'+(i%13)*.11+'s"></i>';
+  }).join('')+'</span>';
   function paintHome() {
     const h = +new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Costa_Rica' }) % 24, hi = h < 5 || h >= 19 ? t('Good evening', 'Buenas noches') : h < 12 ? t('Good morning', 'Buenos días') : t('Good afternoon', 'Buenas tardes'); let who = ''; try { who = KWApp.profile() || ''; } catch (_) {}
     const date = new Date().toLocaleDateString(es() ? 'es-CR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Costa_Rica' });
-    home.innerHTML = '<div class="kwWrap"><button class="hs" data-go="fish"><canvas aria-hidden="true"></canvas><span class="t"><p>' + esc(date) + '</p><h2>' + esc(hi + (who ? ', ' + who : '')) + '</h2></span><span class="b">' + fishing() + '</span></button><div class="kwCard kwSong"><button class="kwOpen" data-go="music"><img src="kw-jaguar.webp" alt="" width="84" height="84"><span><small></small><b></b><span></span></span></button><button class="kwPlay" data-play></button></div><div class="kwHead kwOut"><h3>' + t('Games', 'Juegos') + '</h3></div><div class="kwGames">' + gameCards() + '</div>' + (window.KWPoke ? KWPoke.home() : '') + (window.KWMovies ? '<div class="kwHead kwOut"><h3>' + t('Movies', 'Películas') + '</h3><button class="kwAll" data-go="movies">' + t('See all', 'Ver todas') + '</button></div>' + KWMovies.strip() : '') + '<div class="kwHead kwOut"><h3>' + t('Everything else', 'Todo lo demás') + '</h3></div><div class="kwTiles">' + ['map', 'water', 'spots', 'walkie', 'studio', 'setup'].map(v => '<button data-go="' + v + '">' + ic(v) + '<span>' + nm(v) + '</span></button>').join('') + '<button data-rest><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg><span>' + t('Verses', 'Versículos') + '</span></button></div></div>'; paintSong(); window.KWScene?.start(home.querySelector('.hs canvas'));
+    home.innerHTML = '<div class="kwWrap"><button class="hs" data-go="fish"><canvas aria-hidden="true"></canvas><span class="t"><p>' + esc(date) + '</p><h2>' + esc(hi + (who ? ', ' + who : '')) + '</h2></span><span class="b">' + fishing() + '</span></button><div class="kwCard kwSong"><button class="kwOpen" data-go="music"><img src="kw-jaguar.webp" alt="" width="84" height="84"><span><small></small><b></b><span></span></span></button>' + wave + '<button class="kwPlay" data-play></button></div><div class="kwHead kwOut"><h3>' + ic('games') + t('Games', 'Juegos') + '</h3></div><div class="kwGames">' + gameCards() + '</div>' + (window.KWPoke ? KWPoke.home() : '') + (window.KWMovies ? '<div class="kwHead kwOut"><h3>' + ic('movies') + t('Movies', 'Películas') + '</h3><button class="kwAll" data-go="movies">' + t('See all', 'Ver todas') + '</button></div>' + KWMovies.strip() : '') + '<div class="kwHead kwOut"><h3>' + ic('map') + t('Everything else', 'Todo lo demás') + '</h3></div><div class="kwTiles">' + ['map', 'water', 'spots', 'walkie', 'studio', 'setup'].map(v => '<button data-go="' + v + '">' + ic(v) + '<span>' + nm(v) + '</span></button>').join('') + '<button data-rest><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg><span>' + t('Verses', 'Versículos') + '</span></button></div></div>'; paintSong(); if (home.classList.contains('show') && !document.body.classList.contains('kw-rest')) window.KWScene?.start(home.querySelector('.hs canvas'));
   }
-  function paintGames() { games.innerHTML = '<div class="kwWrap"><div class="kwHi"><p>' + t('Pick a game', 'Elige un juego') + '</p><h2>' + t('Games', 'Juegos') + '</h2></div><div class="kwGames big">' + gameCards()  + '</div></div>'; }
+  function paintGames() { games.innerHTML = '<div class="kwWrap"><div class="kwHi"><p>' + t('Pick a game', 'Elige un juego') + '</p><h2>' + ic('games') + t('Games', 'Juegos') + '</h2></div><div class="kwGames big">' + gameCards() + '</div></div>'; }
   for (const v of [home, games]) v.addEventListener('click', e => { const p = e.target.closest('[data-play]'); if (p) { if (!song()) { go('music'); return; } try { KWApp.toggle(); } catch (_) { go('music'); } setTimeout(paintSong, 80); return; } const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
   function labels() { bar.querySelectorAll('button').forEach(b => b.querySelector('span').textContent = nm(b.dataset.g)); gear.setAttribute('aria-label', nm('setup')); if (cur) sync(true); paintHome(); paintGames(); }
   function sync(force) {
     const s = document.querySelector('section.view.show'), v = s ? s.id.slice(2) : ''; if (!v || (v === cur && force !== true)) return; const was = cur; cur = v; const g = Object.keys(GROUP).find(k => GROUP[k].includes(v)); group = g || ''; if (g && last[g]) last[g] = v === 'studio' ? 'music' : v; bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.g === g)); gear.classList.toggle('on', v === 'setup'); document.body.classList.toggle('kw-immersive', v === 'game' || v === 'arena' || v === 'kart'); document.body.dataset.view = v;
-    const tabs = g === 'fishing' ? GROUP.fishing : g === 'music' ? ['music', 'studio'] : null; sub.hidden = !tabs; if (tabs) sub.innerHTML = tabs.map(k => '<button role="tab" data-v="' + k + '" aria-selected="' + (k === v) + '">' + nm(k) + '</button>').join(''); if (v === 'home' && was !== 'home') { paintHome(); home.scrollTop = 0; } if (v === 'map') setTimeout(() => dispatchEvent(new Event('resize')), 60);
+    const tabs = g === 'fishing' ? GROUP.fishing : g === 'music' ? ['music', 'studio'] : null; sub.hidden = !tabs; if (tabs) sub.innerHTML = tabs.map(k => '<button role="tab" data-v="' + k + '" aria-selected="' + (k === v) + '">' + nm(k) + '</button>').join(''); if (v !== 'home' && was === 'home' && window.KWScene?.cur?.cv === home.querySelector('.hs canvas')) KWScene.stop();
+    if (v === 'home' && was !== 'home') { paintHome(); home.scrollTop = 0; } if (v === 'map') setTimeout(() => dispatchEvent(new Event('resize')), 60);
   }
   new MutationObserver(() => sync()).observe(app.querySelector('main'), { subtree: true, attributes: true, attributeFilter: ['class'] });
   new MutationObserver(labels).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
