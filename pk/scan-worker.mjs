@@ -41,8 +41,8 @@ const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const nums = s => { const m = String(s || '').toUpperCase().replace(/\s/g, '').match(/^([A-Z]*)0*(\d+)([A-Z]*)(?:\/([A-Z]*)0*(\d+))?/); return m ? [m[1] + m[2] + m[3], m[5] ? +m[5] : 0] : [String(s || '').toUpperCase(), 0]; };
 const short = n => String(n).replace(/\s*[-–]\s*[A-Z]*\d+[a-z]?(\/[A-Z]*\d+)?.*$/i, '').replace(/\s*[([].*$/, '').trim();
 function makeFacts(j) {
-  const by = new Map(), sets = new Map(); j.sets.forEach((s, si) => { const mine = []; sets.set(plain(s[1]), mine); for (const c of j.cards[si]) { const [n] = nums(c[0]), o = { id: s[0] + '-' + c[0], name: c[1], num: c[0], total: s[3], set: s[1], sid: s[0], year: s[5], rar: j.rarity[c[2] || 0], kind: j.type[c[3] || 0], hp: c[4] || 0, stage: j.stage[c[5] || 0], dex: c[6] || 0, from: c[7] || '', p: plain(c[1]), sp: plain(s[1]) }; mine.push(o); for (const k of [n + '/' + s[3], n]) { if (!by.has(k)) by.set(k, []); by.get(k).push(o); } } });
-  return { by, sets };
+  const by = new Map(), sets = new Map(), code = new Map(); j.sets.forEach((s, si) => { if (/^[A-Z0-9]{3}$/.test(s[6]) && s[5] > 2022) code.set(s[0], s[6]); const mine = []; sets.set(plain(s[1]), mine); for (const c of j.cards[si]) { const [n] = nums(c[0]), o = { id: s[0] + '-' + c[0], name: c[1], num: c[0], total: s[3], set: s[1], sid: s[0], year: s[5], rar: j.rarity[c[2] || 0], kind: j.type[c[3] || 0], hp: c[4] || 0, stage: j.stage[c[5] || 0], dex: c[6] || 0, from: c[7] || '', p: plain(c[1]), sp: plain(s[1]) }; mine.push(o); for (const k of [n + '/' + s[3], n]) { if (!by.has(k)) by.set(k, []); by.get(k).push(o); } } });
+  return { by, sets, code };
 }
 function fact(row) {
   const [n, tot] = nums(row[2]), nm = plain(short(row[1])), set = plain(row[3].replace(/^[A-Z0-9]+\s*:\s*/, '')), w = nm.split(' ')[0], same = c => c.p === nm ? 3 : c.p.startsWith(nm) || nm.startsWith(c.p) ? 2 : c.p.split(' ').includes(w) || nm.split(' ').includes(c.p.split(' ')[0]) ? 1 : 0;
@@ -113,13 +113,24 @@ const print = async flip => { if (flip) for (let p = 0, n = EMB * EMB; p < 3; p+
 const cos = (a, b) => { let d = 0; for (let i = 0; i < D; i++) d += a[i] * b[i]; return d; };
 
 /* ---------- the little number at the bottom ---------- */
-const OK = [0,25,26,27,28,29,93,94,425,487,631,632,933,1033,1034,1109,1217,1218,1219,1220,1221,1310,1381,1958,2156,2697,2710,2993,3316,3332,3333,3463,3506,3537,3538,3539,3587,3588,3589,3639,4136,4244,4245,4381,4389,4497,4544,4545,4546,4547,4548,4731,4741,4849,4902,4922,5033,5127,5128,5171,5193,5200,5233,5405,5493,6624], AB = '208-713H/546su9SYFDAPTrqJlxzetbLwihIBNMZCoEfUapyngQOkcvWRGdKXmVj ', NW = 320, NH = 48, WIDE = .26, TALL = .015, SPOT = [[.1, .941], [.1, .953], [.72, .964], [.72, .953], [.72, .934]];
+const OK = [0,25,26,27,28,29,93,94,425,487,631,632,933,1033,1034,1109,1217,1218,1219,1220,1221,1310,1381,1958,2156,2697,2710,2993,3316,3332,3333,3463,3506,3537,3538,3539,3587,3588,3589,3639,4136,4244,4245,4381,4389,4497,4544,4545,4546,4547,4548,4731,4741,4849,4902,4922,5033,5127,5128,5171,5193,5200,5233,5405,5493,6624], AB = '208-713H/546su9SYFDAPTrqJlxzetbLwihIBNMZCoEfUapyngQOkcvWRGdKXmVj ', NW = 320, NH = 48;
 const at = (q, u, v) => { const m = homo(q, 1, 1), z = m[6] * u + m[7] * v + 1; return [(m[0] * u + m[1] * v + m[2]) / z, (m[3] * u + m[4] * v + m[5]) / z]; };
-async function read(im, q, spots) {
-  const x = new Float32Array(spots.length * 3 * NH * NW), n = NH * NW; spots.forEach(([u, v], s) => { const c = cut(im, [at(q, u, v - TALL), at(q, u + WIDE, v - TALL), at(q, u + WIDE, v + TALL), at(q, u, v + TALL)], 620), o = s * 3 * n; warp(c.src, c.q, NW, NH, (i, r, gr, b) => { x[o + i] = b / 127.5 - 1; x[o + n + i] = gr / 127.5 - 1; x[o + 2 * n + i] = r / 127.5 - 1; }); });
-  const r = Object.values(await num.run({ x: new ort.Tensor('float32', x, [spots.length, 3, NH, NW]) }))[0], [B, T, C] = r.dims, out = [];
-  for (let b = 0; b < B; b++) { let s = '', last = 0, p = 0, k = 0; for (let t = 0; t < T; t++) { const o = (b * T + t) * C; let m = 0, v = -1; for (let i = 0; i < OK.length; i++) if (r.data[o + OK[i]] > v) { v = r.data[o + OK[i]]; m = i; } if (m && m !== last) { s += AB[m - 1]; p += v; k++; } last = m; } out.push([s, k ? p / k : 0]); } return out;
+/* Finds the line with the number by itself: letters make many small upright edges, with clean card above and below. Works with the card in a plastic pocket or cut a little off. */
+const SW = 320, SH = 236, sg = new Float32Array(SW * SH), sr = new Uint8Array(SW * SH * 3), LEFT = .02, RIGHT = .62, STRIP = .36, V0 = .845, V1 = 1.035;
+async function read(im, q, side, many) { // side: 0 left, 1 right, 2 both
+  const n = NH * NW, wins = [], at1 = [];
+  for (const u of side === 2 ? [LEFT, RIGHT] : side ? [RIGHT] : [LEFT]) {
+    const c = cut(im, [at(q, u, V0), at(q, u + STRIP, V0), at(q, u + STRIP, V1), at(q, u, V1)], 640); if (!warp(c.src, c.q, SW, SH, (i, r, gr, b) => { sr[i * 3] = b; sr[i * 3 + 1] = gr; sr[i * 3 + 2] = r; sg[i] = (r + gr + b) / 3; })) continue;
+    const e = new Float32Array(SH), x = new Float32Array(SH), sc = new Float32Array(SH).fill(-9), a0 = Math.round(SW * .03), a1 = Math.round(SW * .92), half = 20; for (let y = 0; y < SH; y++) { let t = 0; for (let k = a0; k < a1; k++) t += Math.min(60, Math.abs(sg[y * SW + k + 2] - sg[y * SW + k])); e[y] = t / (a1 - a0); }
+    for (let y = 2; y < SH - 2; y++) x[y] = (e[y - 2] + e[y - 1] + e[y] + e[y + 1] + e[y + 2]) / 5; for (let y = half; y < SH - half; y++) { let a = 0, b = 0; for (let k = -8; k < 9; k++) a += x[y + k]; for (let k = 0; k < 7; k++) b += x[y - half + k] + x[y + half - 7 + k]; sc[y] = a / 17 - b / 14; }
+    for (let k = 0; k < (side === 2 ? Math.ceil(many / 2) : many); k++) { let b = 0; for (let y = 1; y < SH; y++) if (sc[y] > sc[b]) b = y; if (sc[b] <= 0) break; const o = new Float32Array(3 * n); for (let y = 0; y < NH; y++) { const f = Math.max(0, Math.min(SH - 1.01, b - half + (y + .5) * (2 * half) / NH - .5)), a = f | 0, w = f - a; for (let z = 0; z < NW; z++) for (let c = 0; c < 3; c++) o[c * n + y * NW + z] = (sr[(a * SW + z) * 3 + c] * (1 - w) + sr[((a + 1) * SW + z) * 3 + c] * w) / 127.5 - 1; } wins.push(o); at1.push(V0 + (V1 - V0) * b / SH); for (let y = Math.max(0, b - 11); y < Math.min(SH, b + 12); y++) sc[y] = -9; }
+  }
+  if (!wins.length) return []; const x = new Float32Array(wins.length * 3 * n); wins.forEach((w, i) => x.set(w, i * 3 * n));
+  const r = Object.values(await num.run({ x: new ort.Tensor('float32', x, [wins.length, 3, NH, NW]) }))[0], [B, T, C] = r.dims, out = [];
+  for (let b = 0; b < B; b++) { let s = '', last = 0, p = 0, k = 0; for (let t = 0; t < T; t++) { const o = (b * T + t) * C; let m = 0, v = -1; for (let i = 0; i < OK.length; i++) if (r.data[o + OK[i]] > v) { v = r.data[o + OK[i]]; m = i; } if (m && m !== last) { s += AB[m - 1]; p += v; k++; } last = m; } out.push([s, k ? p / k : 0, at1[b]]); } return out;
 }
+/* What is printed before the number: the letters of the collection and the language ("POR LA 073/088"). */
+function tongue(texts, sid) { let out = ''; const code = facts.code.get(sid); if (!code) return ''; for (const [s, p] of texts) { if (p < .5) continue; const m = s.toUpperCase().match(/^(.*?)(\d{1,3})\s?\/\s?\d{2,3}/); if (!m) continue; const w = m[1].replace(/[^A-Z]/g, ''); if (w.length < code.length + 1 || w.length > code.length + 3) continue; let cut = -1; for (let i = 0; i + code.length <= w.length; i++) { let d = 0; for (let j = 0; j < code.length; j++) if (w[i + j] !== code[j]) d++; if (d <= 1) cut = i + code.length; } if (cut < 0) continue; const z = w.slice(cut); out = /^(LA|UA|IA|LR|L4|LH)$/.test(z) ? 'LA' : /^(EN|FN|EH|EM|BN)$/.test(z) ? 'EN' : /^(ES|FR|DE|IT|PT)$/.test(z) ? z : ''; if (out) return out; } return out; }
 function numbers(texts) { const out = new Map(); for (const [s, p] of texts) { if (p < .55) continue; const u = s.toUpperCase().replace(/O(?=\d)|(?<=\d)O/g, '0'); for (const m of u.matchAll(/([A-Z]{0,3}?)(\d{1,3})\s?\/\s?([A-Z]{0,2})(\d{2,3})/g)) { const pre = /^(TG|GG|SV|RC|H|SH)$/.test(m[1]) ? m[1] : '', k = pre + +m[2] + '/' + +m[4]; out.set(k, Math.max(out.get(k) || 0, p)); } for (const m of u.matchAll(/(?:SVP|MEP)\s?(?:EN)?\s?(\d{1,3})(?![\d/])/g)) { const k = +m[1] + '/0'; out.set(k, Math.max(out.get(k) || 0, p)); } for (const m of u.matchAll(/\b(SWSH|SM|XY|BW|DP|HGSS)\s?(\d{2,3})\b/g)) { const k = m[1] + +m[2] + '/0'; out.set(k, Math.max(out.get(k) || 0, p)); } } return out; }
 
 /* ---------- following each card from picture to picture ---------- */
@@ -128,20 +139,25 @@ async function photo(im, q, flip) { const W = 520, H = 726, c = cut(im, q, 900),
 let lastFlip = false;
 async function one(im, f, t, still) {
   f.q = snap(im, f.q);
-  const l = await look(im, f.q); if (!l) return null; const cx = (f.q[0][0] + f.q[2][0]) / 2, cy = (f.q[0][1] + f.q[2][1]) / 2; for (const k of tracks) if (k.state === 'sure' && k.sig && k.f !== t && t - k.t < 700 && Math.hypot(cx - k.cx, cy - k.cy) < f.w * .3) { let d = 0; for (let i = 0; i < 768; i++) d += k.sig[i] * l.sig[i]; if (d > .97) { k.t = k.f = t; k.q = f.q; k.cx = cx; k.cy = cy; k.sig = l.sig; const w = Math.max(.15, Math.min(1, (f.sharp - .015) / .04)) * Math.min(1, l.crisp / 14) * Math.min(1, f.w / 600); if (w > k.best * 1.25) { k.best = k.sent = w; post({ type: 'photo', track: k.id, s: session, photo: await photo(im, f.q, k.flip) }); } return k; } }
+  const l = await look(im, f.q); if (!l) return null; const cx = (f.q[0][0] + f.q[2][0]) / 2, cy = (f.q[0][1] + f.q[2][1]) / 2; for (const k of tracks) if (k.state === 'sure' && k.sig && k.f !== t && t - k.t < 700 && Math.hypot(cx - k.cx, cy - k.cy) < f.w * .3) { let d = 0; for (let i = 0; i < 768; i++) d += k.sig[i] * l.sig[i]; if (d > .97) { k.t = k.f = t; k.q = f.q; k.cx = cx; k.cy = cy; k.sig = l.sig; const w = Math.max(.15, Math.min(1, (f.sharp - .015) / .04)) * Math.min(1, l.crisp / 14) * Math.min(1, f.w / 600); if (w > k.best * 1.25) { k.best = k.sent = w; post({ type: 'photo', track: k.id, s: session, photo: await photo(im, f.q, k.flip) }); } await speech(im, f, k); return k; } }
   let flip = lastFlip, v = await print(flip), r = search(v, 12);
   // the same card as a moment ago? alike, and still the best (or nearly) match for what that one was
   const near = tracks.filter(k => t - k.t < 2500 && k.f !== t), mine = () => near.reduce((b, k) => { const s = cos(v, k.v); return s > (b ? b.s : T.stay) && score(v, k.pick >= 0 ? k.pick : k.r[0][0]) > r[0][1] - .07 ? { k, s } : b; }, null)?.k, hint = mine();
   if (!(hint && hint.flip === flip && r[0][1] > .6)) { const w = await print(true), r2 = search(w, 12); if (r2[0][1] > r[0][1]) { v = w; r = r2; flip = !flip; } } lastFlip = flip;
-  let k = mine(); if (!k) { k = { id: nextId++, sum: new Float32Array(D), n: 0, t0: t, best: 0, reads: new Map(), tries: 0, flip, state: 'see', pick: -1 }; tracks.push(k); }
+  let k = mine(); if (!k) { k = { id: nextId++, sum: new Float32Array(D), n: 0, t0: t, best: 0, reads: new Map(), texts: [], tries: 0, flip, state: 'see', pick: -1 }; tracks.push(k); }
   const good = Math.max(.15, Math.min(1, (f.sharp - .015) / .04)) * Math.min(1, l.crisp / 14), old = k.v; k.t = k.f = t; k.q = f.q; k.flip = flip; k.cx = cx; k.cy = cy; k.sig = l.sig; k.n++; for (let i = 0; i < D; i++) k.sum[i] += v[i] * good; let s = 0; for (const a of k.sum) s += a * a; s = 1 / Math.sqrt(s || 1); k.v = k.sum.map(a => a * s);
   const q = flip ? [f.q[2], f.q[3], f.q[0], f.q[1]] : f.q, worth = good * Math.min(1, f.w / 600), better = worth > k.best * 1.15; if (k.n > 1) r = search(k.v, 12); k.r = r; k.score = r[0][1];
-  if (k.state !== 'sure' && k.score > .4 && k.tries < 5 && (better || !k.tries) && f.w > 230) { k.tries++; for (const [n, p] of numbers(await read(im, q, SPOT))) k.reads.set(n, (k.reads.get(n) || 0) + p); }
+  if (k.state !== 'sure' && k.score > .4 && k.tries < 9 && (k.tries < 3 || better || k.n % 3 === 0) && f.w > 200) { k.tries++; const x = await read(im, q, side(r), k.score > .6 ? 2 : 3); k.texts.push(...x); for (const [n, p] of numbers(x)) k.reads.set(n, (k.reads.get(n) || 0) + p); }
   if (better) { k.best = worth; if (k.state === 'sure' && k.sent < worth / 1.2) { k.sent = worth; post({ type: 'photo', track: k.id, s: session, photo: await photo(im, f.q, flip) }); } else if (k.state !== 'sure' && k.score > .4) k.pic = await photo(im, f.q, flip); }
   if (k.state !== 'sure' && !k.pic && k.score > .4) k.pic = await photo(im, f.q, flip);
-  if (k.state !== 'sure') await decide(k, still); if (dbg) post({ type: 'raw', r: r.slice(0, 8).map(x => [cat.rows[x[0]][1], cat.rows[x[0]][2], cat.rows[x[0]][3], +x[1].toFixed(3), describe(x[0]).key]), reads: [...k.reads], crisp: l.crisp });
+  if (k.state !== 'sure') await decide(k, still); await speech(im, f, k); if (dbg) post({ type: 'raw', r: r.slice(0, 8).map(x => [cat.rows[x[0]][1], cat.rows[x[0]][2], cat.rows[x[0]][3], +x[1].toFixed(3), describe(x[0]).key]), reads: [...k.reads], crisp: l.crisp });
   return k;
 }
+/* where the number is printed: at the left since 2017, at the right before that */
+const side = r => { let a = 0, b = 0; for (const [i] of r.slice(0, 5)) { const y = cat.rows[i][5] ? 2020 : cat.info[i].f?.year || 0; if (!y || y > 2015 && y < 2018) a = b = 1; else if (y > 2016) a = 1; else b = 1; } return a && b ? 2 : a ? 0 : 1; };
+/* the language printed next to the number, for cards already known */
+async function speech(im, f, k) { if (k.state !== 'sure' || k.lang || !facts.code.has(k.sid) || k.spoke > 5 || f.w < 200) return; k.lang = tongue(k.texts, k.sid); if (!k.lang) { k.spoke = (k.spoke || 0) + 1; k.texts = await read(im, k.flip ? [f.q[2], f.q[3], f.q[0], f.q[1]] : f.q, 0, 1); k.lang = tongue(k.texts, k.sid); } if (k.lang) post({ type: 'lang', track: k.id, s: session, lang: k.lang }); }
+const shelf = new Map(); // the collections already seen in this scan
 async function decide(k, last) {
   let r = k.r, pick = -1, why = ''; const top = r[0], other = r.find(x => !same(x[0], top[0])), gap = top[1] - (other ? other[1] : 0), said = [];
   for (const [n, p] of k.reads) for (const i of cat.by.get(n) || []) { const s = score(k.v, i); if (s > T.num && s > top[1] - T.near) said.push([i, s, p]); }
@@ -150,9 +166,9 @@ async function decide(k, last) {
   }
   if (said.length) { said.sort((a, b) => b[1] - (cat.info[b[0]].odd ? .03 : 0) - a[1] + (cat.info[a[0]].odd ? .03 : 0)); pick = said[0][0]; why = 'number'; }
   else if ((top[1] > T.sure && gap > T.gap || top[1] > T.less && gap > T.clear) && (k.n > 1 || last)) { pick = top[0]; why = 'picture'; }
-  if (pick >= 0) { const tie = r.filter(x => same(x[0], pick)); k.state = 'sure'; k.pick = pick; k.sent = k.best; k.key = describe(pick).key; k.name = describe(pick).name; post({ type: 'card', track: k.id, s: session, card: describe(pick), why, score: +score(k.v, pick).toFixed(3), n: k.n, photo: k.pic, t: k.t0, tie: tie.length }); k.pic = null; }
+  if (pick >= 0) { const tie = r.filter(x => same(x[0], pick)); k.state = 'sure'; k.pick = pick; k.sent = k.best; k.key = describe(pick).key; k.name = describe(pick).name; k.sid = describe(pick).sid; shelf.set(k.sid, (shelf.get(k.sid) || 0) + 1); post({ type: 'card', track: k.id, s: session, card: describe(pick), why, score: +score(k.v, pick).toFixed(3), n: k.n, photo: k.pic, t: k.t0, tie: tie.length }); k.pic = null; }
 }
-function choices(k) { const out = [], seen = new Set(); const add = i => { const c = describe(i); if (!seen.has(c.key)) { seen.add(c.key); out.push(c); } }; for (const n of k.reads.keys()) for (const i of cat.by.get(n) || []) if (score(k.v, i) > .35) add(i); for (const [i, s] of k.r) if (s > k.score - .2) add(i); return out.slice(0, 6); }
+function choices(k) { const out = [], seen = new Set(); const add = i => { const c = describe(i); if (!seen.has(c.key)) { seen.add(c.key); out.push(c); } }; for (const n of k.reads.keys()) for (const i of cat.by.get(n) || []) if (score(k.v, i) > .35) add(i); for (const [i, s] of k.r) if (s > k.score - .2) add(i); const nm = out[0] && plain(out[0].name); return out.slice(0, 8).map((c, i) => [c, i - (plain(c.name) === nm && shelf.has(c.sid) ? 20 : 0)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, 6); } // a reprint is most likely from a collection that this child is already showing
 let again = null, last = false;
 function sweep(t, all) { // cards that left the picture without a sure answer are kept to ask about
   tracks = tracks.filter(k => { if (!all && t - k.t < 2500) return true; if (again && k.state === 'see' && (k.score > .5 || k.n > 1 && k.score > .42)) { again.push([k.t0 / 1000 - .25, k.t / 1000 + .25]); return false; } if (k.state === 'see' && k.score > (last ? .56 : T.ask) && (k.n > 2 || k.still)) { const cards = choices(k), a = k.r[0], b = k.r.find(x => !same(x[0], a[0])); post({ type: 'ask', track: k.id, s: session, cards, score: +k.score.toFixed(3), photo: k.pic, t: k.t0, z: k.t, edition: k.score > .74 && !!b && cards.length > 1 && plain(cards[0].name) === plain(cards[1].name) }); } return false; });
@@ -199,5 +215,5 @@ let line = Promise.resolve(); self.onmessage = ({ data: m }) => { if (m.type ===
   else if (m.type === 'frame') await frame(m);
   else if (m.type === 'film') { try { await film(m); } catch (e) { post({ type: 'film-no', s: m.s, why: String(e.message || e), at: filmAt }); return; } post({ type: 'film-end', s: m.s, halted: halt === m.s }); }
   else if (m.type === 'end') { sweep(0, true); post({ type: 'ended', s: session }); }
-  else if (m.type === 'start') { tracks = []; session = m.s; again = null; last = false; }
+  else if (m.type === 'start') { tracks = []; shelf.clear(); session = m.s; again = null; last = false; }
 }).catch(e => { if (m.image) try { m.image.close(); } catch (_) {} post({ type: 'error', on: m.type, id: m.id, s: m.s, message: String(e?.message || e) }); }); };
