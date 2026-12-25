@@ -25,9 +25,30 @@
   const R = document.createElement('div'); R.id = 'kwRest'; R.hidden = true; R.setAttribute('role', 'dialog'); R.setAttribute('aria-label', 'Kike World'); R.innerHTML = '<canvas aria-hidden="true"></canvas><div class="rsT"><b></b><span></span></div><button class="rsP" hidden></button><p class="rsH"></p><div class="wdBox" hidden></div>'; document.body.append(R);
   const cv = R.querySelector('canvas'), pop = R.querySelector('.rsP'), box = R.querySelector('.wdBox'), clk = R.querySelector('.rsT'), hint = R.querySelector('.rsH'); let all = null, item = null, tm = 0, tick = 0, lock = null, unlock = 0, from = null, opened = 0;
   const clock = () => { const d = new Date(), loc = es() ? 'es-CR' : 'en-US'; clk.firstChild.textContent = d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s*[ap]\.?\s*m\.?/i, ''); const s = d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }); clk.lastChild.textContent = s[0].toUpperCase() + s.slice(1); };
+  // Prefer the water below the hull or the open left edge of the bay.
+  // Use the actual card and clock sizes, including longer translations.
+  function placeReading() {
+    if (R.hidden || pop.hidden) return;
+    const W=R.clientWidth,H=R.clientHeight,w=pop.offsetWidth,h=pop.offsetHeight;
+    const wide=W>=H && H<=620;
+    const left=wide?Math.ceil(W*.42):12, right=Math.max(12,W-w-12);
+    const top=wide?12:clk.offsetTop+clk.offsetHeight+16;
+    const bottom=H-h-(wide?18:56);
+    const keel=Math.ceil(H*.585),open=Math.floor(W*.39)-w-12;
+    const between=(lo,hi)=>Math.round(lo+Math.random()*Math.max(0,hi-lo));
+    const side=open>=left && bottom>=top && (bottom<keel || Math.random()<.45);
+    const x=between(Math.min(left,right),side?open:right);
+    let y;
+    if(side) y=between(top,Math.min(bottom,Math.round(H*.6)));
+    else if(bottom>=keel) y=between(Math.max(keel,top),bottom);
+    else if(wide && top+h<H*.3) y=between(top,H*.3-h);
+    else y=Math.min(Math.max(top,bottom),Math.max(8,H-h-12));
+    pop.style.left=x+'px';pop.style.top=y+'px';
+  }
+  addEventListener('resize',placeReading);
   function show() { // a verse or a question comes up somewhere new every time
     clearTimeout(tm); if (R.hidden || !box.hidden) return; item = pick(all); const l = L(), ask = Math.random() < .62; pop.hidden = false; pop.classList.remove('in'); pop.innerHTML = ask ? '<b>' + esc(item.q[l]) + '</b><span>' + t('Tap to answer', 'Toca para responder') + '</span>' : '<b class="v">' + esc(item.v[l]) + '</b><span>' + esc(item.r[l]) + '</span>';
-    const W = R.clientWidth, H = R.clientHeight, w = pop.offsetWidth, h = pop.offsetHeight, wide = W > H && H < 620, top = wide ? 16 : clk.offsetTop + clk.offsetHeight + 18, bot = Math.max(top, H - h - 56); pop.style.left = Math.round((wide ? W * .42 : 12) + Math.random() * Math.max(0, W - w - 12 - (wide ? W * .42 : 12))) + 'px'; pop.style.top = Math.round(top + Math.random() * (bot - top)) + 'px'; void pop.offsetWidth; pop.classList.add('in');
+    placeReading(); void pop.offsetWidth; pop.classList.add('in');
     tm = setTimeout(() => { pop.classList.remove('in'); tm = setTimeout(show, 2500 + Math.random() * 9000); }, 15000 + Math.random() * 6000);
   }
   const awake = async on => { try { if (!on) { const w = lock; lock = null; await w?.release(); } else if (!lock || lock.released) { const w = await navigator.wakeLock?.request('screen'); if (R.hidden) w?.release(); else lock = w; } } catch (_) {} };
