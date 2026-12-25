@@ -173,13 +173,20 @@
   const pic = (f, w) => f.art ? '<img src="' + ART + encodeURIComponent(f.art) + '?width=' + (w || (f.wide ? 960 : 500)) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"' + (f.pos ? ' style="object-position:' + f.pos + ' 50%"' : '') + '>' : '';
   const len = f => f.m < 60 ? f.m + ' min' : Math.floor(f.m / 60) + ' h ' + (f.m % 60 ? f.m % 60 + ' min' : '');
   const left = f => { const s = seen[f.id]; return s && s.d ? Math.max(2, Math.min(100, s.t / s.d * 100)) : 0; };
-  const poster = f => '<button class="mvC" data-film="' + f.id + '"><span class="mvA" style="--h:' + f.h + '"><b>' + esc(pick(f.t)) + '</b><i>' + f.y + '</i>' + pic(f) + (f.age ? '<em>' + f.age + '+</em>' : '') + (left(f) ? '<u style="width:' + left(f) + '%"></u>' : '') + '</span><strong>' + esc(pick(f.t)) + '</strong><small>' + len(f) + ' · ' + pick(TALK[f.talk]) + '</small></button>';
+  const nativePoster = f => '<button class="mvC" data-film="' + f.id + '"><span class="mvA" style="--h:' + f.h + '"><b>' + esc(pick(f.t)) + '</b><i>' + f.y + '</i>' + pic(f) + (f.age ? '<em>' + f.age + '+</em>' : '') + (left(f) ? '<u style="width:' + left(f) + '%"></u>' : '') + '</span><strong>' + esc(pick(f.t)) + '</strong><small>' + len(f) + ' · ' + pick(TALK[f.talk]) + '</small></button>';
+  function poster(f) {
+    if (f.ext) return posterNew(f);
+    if (!hasPicker()) return nativePoster(f);
+    const label = t('AirPlay ', 'AirPlay para ') + pick(f.t);
+    return '<div class="mvQuick">' + nativePoster(f) + '<button type="button" class="mvCastNow" data-cast-film="' + f.id + '" aria-label="' + esc(label) + '">' + ic('tv') + 'AirPlay</button></div>';
+  }
   const row = (name, list) => list.length ? '<div class="kwHead kwOut"><h3>' + esc(name) + '</h3></div><div class="mvR">' + list.map(poster).join('') + '</div>' : '';
   const SITES = [['Tubi', 'https://tubitv.com/', ['Free, with ads', 'Gratis, con anuncios']], ['Pluto TV', 'https://pluto.tv/', ['Free, with ads', 'Gratis, con anuncios']], ['ViX', 'https://vix.com/es-es', ['In Spanish, part of it free', 'En español, una parte gratis']], ['Plex', 'https://watch.plex.tv/on-demand', ['Free, with ads', 'Gratis, con anuncios']]];
   const inCR = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'America/Costa_Rica'; } catch (_) { return true; } };
   let term = '';
   function paint() {
-    const star = NEW.find(f => f.id === 'n-doomsday') || NEW.find(f => f.audio.includes('latino')) || NEW[0], going = Object.entries(seen).filter(([k, s]) => by[k] && s.t > 20).sort((a, b) => b[1].at - a[1].at).map(([k]) => by[k]).slice(0, 8);
+    const all = new Map([...F, ...NEW].map(f => [f.id, f]));
+    const star = NEW.find(f => f.id === 'n-doomsday') || NEW.find(f => f.audio.includes('latino')) || NEW[0], going = Object.entries(seen).filter(([k, s]) => all.has(k) && s?.t >= 5).sort((a, b) => b[1].at - a[1].at).map(([k]) => all.get(k)).slice(0, 8);
     view.innerHTML = '<div class="kwWrap mvW"><div class="kwHi"><p>' + t('All the latest movies from this year — watch right here in the app', 'Todas las películas más nuevas de este año — míralas aquí mismo en la app') + '</p><h2>' + t('Movies', 'Películas') + '</h2></div><div id="mvOn"></div>'
       + '<a class="mvHero" href="' + esc(playerUrl(star)) + '" target="_blank" rel="noopener noreferrer" data-ext="' + esc(star.id) + '">' + picNew(star, true) + '<span><b>' + esc(pick(star.t)) + '</b><small>' + esc(pick(star.d)) + '</small><i>' + ic('play') + t('Watch right here · full movie', 'Ver aquí mismo · película completa') + '</i></span></a>'
       + row(t('Keep watching', 'Seguir viendo'), going) + ROWS.map(([k, n]) => rowNew(pick(n), NEW.filter(f => f.in.includes(k)))).join('')
@@ -190,19 +197,85 @@
   view.addEventListener('submit', e => { e.preventDefault(); const q = view.querySelector('[name=q]').value.trim(), b = e.submitter?.dataset.find || 'where'; if (!q) { view.querySelector('[name=q]').focus(); return; } open(b === 'tubi' ? 'https://tubitv.com/search/' + encodeURIComponent(q) : 'https://www.justwatch.com/' + (inCR() ? 'cr/buscar' : 'us/search') + '?q=' + encodeURIComponent(q), '_blank', 'noopener'); });
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   view.addEventListener('input', e => { if (e.target.name !== 'q') return; term = e.target.value; const q = plain(term.trim()), hit = q.length > 1 ? NEW.concat(F).filter(f => plain(f.t.join(' ')).includes(q)).slice(0, 8) : []; view.querySelector('.mvF').innerHTML = hit.length ? '<p>' + t('Here in the app', 'Aquí en la app') + '</p><div class="mvR">' + hit.map(f => f.ext ? posterNew(f) : poster(f)).join('') + '</div>' : ''; });
-  document.addEventListener('pointerdown', e => { const f = by[e.target.closest?.('[data-film]')?.dataset.film]; if (f && navigator.onLine) void find(f.src[0]); }, { passive: true });
+  function prepareSource(e) {
+    const hit = e.target.closest?.('[data-film],[data-cast-film]');
+    const f = by[hit?.dataset.castFilm || hit?.dataset.film];
+    if (f && navigator.onLine) void find(f.src[0]);
+    if (frameOn && !handoff && !mediaURL && e.target.closest?.('[data-m="tv"]')) askSource();
+  }
+  document.addEventListener('pointerdown', prepareSource, { passive: true });
+  document.addEventListener('focusin', prepareSource);
+  document.addEventListener('click', e => {
+    const f = by[e.target.closest?.('[data-cast-film]')?.dataset.castFilm];
+    if (!f) return;
+    play(f);
+    cast(); // retain the original tap, even before metadata arrives
+  });
   // a poster whose picture does not arrive keeps its own drawn cover
   for (const n of ['error', 'load']) document.addEventListener(n, e => { const i = e.target; if (i.tagName === 'IMG' && i.closest?.('.mvA,.mvHero')) i.classList.add(n === 'load' ? 'in' : 'no'); }, true);
   document.addEventListener('click', e => { const a = e.target.closest?.('[data-ext]'); if (a) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return; e.preventDefault(); const f = NEW.find(x => x.id === a.dataset.ext); if (f) playExt(f); return; } const b = e.target.closest?.('[data-film]'); if (b && by[b.dataset.film]) play(by[b.dataset.film]); });
 
   /* ---------- the player ---------- */
   const box = document.createElement('div'); box.id = 'mvP'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.hidden = true;
-  box.innerHTML = '<div class="mvT"><button class="mvK" data-m="back">' + ic('back') + '</button><b></b><div class="mvFrameHead" hidden><p class="mvFrameTrade" aria-live="polite"></p><button type="button" class="mvReturn" data-m="return" hidden></button><a class="mvFrameOpen" target="_blank" rel="noopener noreferrer"></a></div><button class="mvK tv" data-m="tv">' + ic('tv') + '<span></span></button></div><div class="mvV"><video playsinline webkit-playsinline x-webkit-airplay="allow" controls preload="auto"></video><iframe class="mvFrame" allowfullscreen title="" referrerpolicy="no-referrer" loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" hidden></iframe><p class="mvFrameFb" hidden></p><div class="mvM" hidden></div></div><div class="mvI"></div><dialog class="mvAir" aria-labelledby="mvAirTitle"></dialog>';
+  box.innerHTML = '<div class="mvT"><button class="mvK" data-m="back">' + ic('back') + '</button><b></b><div class="mvFrameHead" hidden><p class="mvFrameTrade" aria-live="polite"></p><button type="button" class="mvReturn" data-m="return" hidden></button><a class="mvFrameOpen" target="_blank" rel="noopener noreferrer"></a></div><button type="button" class="mvK mvFold" data-m="fold"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M12 12h7v5h-7z" fill="currentColor"/></svg><span></span></button><button class="mvK tv" data-m="tv">' + ic('tv') + '<span></span></button><button type="button" class="mvK mvStop" data-m="stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg></button></div><div class="mvV"><video playsinline webkit-playsinline x-webkit-airplay="allow" controls preload="auto"></video><iframe class="mvFrame" allowfullscreen title="" referrerpolicy="no-referrer" loading="lazy" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" hidden></iframe><p class="mvFrameFb" hidden></p><div class="mvM" hidden></div></div><div class="mvI"></div><dialog class="mvAir" aria-labelledby="mvAirTitle"></dialog>';
   document.body.appendChild(box); const video = box.querySelector('video'), msg = box.querySelector('.mvM'); video.disableRemotePlayback = false;
   let frame = box.querySelector('.mvFrame');
   const frameHead = box.querySelector('.mvFrameHead'), frameTrade = box.querySelector('.mvFrameTrade'), frameOpen = box.querySelector('.mvFrameOpen'), frameFb = box.querySelector('.mvFrameFb');
   let frameOn = false, frameTimer = 0, frameTurn = 0, frameHref = '';
   let film = null, at = 0, turn = 0, wait = 0, saved = 0, near = null, resume = 0, viaPlain = false;
+  let externalAir = false, folded = false, framePlaying = false, frameDuration = 0, pendingSeek = 0, pickerUntil = 0;
+  let resumeRouteUntil = 0, background = null, pauseByUser = false, controlTouch = 0, lostTV = false;
+  let wake = null, awakeWanted = false, wakePending = false;
+  const foldButton = box.querySelector('.mvFold'), stopButton = box.querySelector('.mvStop');
+  function fold(value) {
+    folded = value;
+    box.classList.toggle('mvFolded', value);
+    box.setAttribute('aria-modal', String(!value));
+    document.body.classList.toggle('mv-open', !value && !box.hidden);
+    updateTVButton();
+  }
+  function openPlayer() {
+    box.hidden = false; box.classList.add('on'); fold(false);
+  }
+  function minimize() {
+    if (!film) return;
+    mark(true); dismissAir(); fold(true); paint();
+  }
+  function restore() {
+    if (!film) return;
+    openPlayer(); info(); paintOn();
+  }
+  function wantsTV() {
+    return onTV() || video.remote?.state === 'connecting' || (pickerUntil > Date.now() && nativeActive());
+  }
+  function wakeLabel() {
+    if (!air.open) return;
+    const key = air.querySelector('[data-m="awake"]');
+    if (!key) return;
+    key.setAttribute('aria-pressed', String(!!wake && !wake.released));
+    key.textContent = wake && !wake.released ? t('Allow auto-lock', 'Permitir bloqueo automático') :
+      t('Keep screen on for mirroring', 'Mantener pantalla activa al duplicar');
+  }
+  async function screenOn(want) {
+    awakeWanted = !!want;
+    if (!want || document.hidden || onTV()) {
+      const old = wake; wake = null;
+      try { await old?.release(); } catch (_) {}
+    } else if (!wakePending && (!wake || wake.released) && navigator.wakeLock?.request) {
+      wakePending = true;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (awakeWanted && !document.hidden && !onTV()) {
+          wake = lock; lock.addEventListener('release', wakeLabel);
+        } else await lock.release();
+      } catch (_) {
+        awakeWanted = false;
+        const tip = air.querySelector('.mvWakeInfo');
+        if (tip) tip.textContent = t('Screen lock is controlled by this device.', 'Este dispositivo controla el bloqueo de pantalla.');
+      } finally { wakePending = false; }
+    }
+    wakeLabel();
+  }
   /* The TV opens the film by itself, straight from its address, and many TVs give up when that address sends them somewhere else. So the phone finds out first on which archive.org machine the file really is. */
   const REAL = 'kw.movies.real', real = new Map(); try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(REAL)) || {})) if (v.at > Date.now() - 216e5) real.set(k, v); } catch (_) {}
   const asking = new Map(); function find(s) { if (real.has(s)) return Promise.resolve(real.get(s).u); if (asking.has(s)) return asking.get(s); const [item, ...rest] = s.split('/'), p = fetch('https://archive.org/metadata/' + encodeURIComponent(item), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: window.AbortSignal?.timeout?.(8000) }).then(r => r.ok ? r.json() : null).then(m => { if (!m?.dir || !/^[\w.-]+\.archive\.org$/.test(m.server || '') || !m.files?.some(f => f.name === rest.join('/'))) return ''; const u = 'https://' + m.server + m.dir + '/' + path(rest.join('/')); real.set(s, { u, at: Date.now() }); try { localStorage.setItem(REAL, JSON.stringify(Object.fromEntries(real))); } catch (_) {} return u; }).catch(() => '').finally(() => asking.delete(s)); asking.set(s, p); return p; }
@@ -341,6 +414,7 @@
     if (!langs.includes(extLang)) extLang = langs[0] || 'latino';
     const href = playerUrl(film, extLang);
     resetSource();
+    pendingSeek = seen[film.id]?.t || 0;
     // Give each language and title a distinct window so late messages cannot select a previous movie.
     const nextFrame = frame.cloneNode(false);
     nextFrame.removeAttribute('src');
@@ -365,14 +439,16 @@
   function playExt(f) {
     if (!f || !f.tt) return;
     try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
-    if (film === f && handoff && onTV()) {
-      box.hidden = false; box.classList.add('on'); document.body.classList.add('mv-open');
-      infoExt(); paintOn(); return;
+    if (film === f && (folded || handoff || framePlaying)) {
+      restore(); return;
     }
     mark(true);
-    if (!film || !film.ext || film.id !== f.id) extLang = (f.audio || []).includes('latino') ? 'latino' : ((f.audio || [])[0] || 'latino');
+    if (film !== f) {
+      const previous = seen[f.id]?.lang;
+      extLang = f.audio?.includes(previous) ? previous : (f.audio?.includes('latino') ? 'latino' : f.audio?.[0] || 'latino');
+    }
     film = f;
-    box.hidden = false; box.classList.add('on'); document.body.classList.add('mv-open');
+    openPlayer();
     openExtFrame();
     infoExt();
     box.querySelector('.mvI').scrollTop = 0;
@@ -384,13 +460,24 @@
   const providerOrigin = 'https://playlatinsrc.co';
   const air = box.querySelector('.mvAir');
   let handoff = false, mediaURL = '', frameTime = 0, pickerTurn = -1;
+  function setPlaybackMode() {
+    try {
+      const session = navigator.audioSession;
+      if (session && session.type !== 'playback' && session.type !== 'play-and-record') session.type = 'playback';
+    } catch (_) {}
+  }
   function playbackMode() {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+    // A deliberate movie start releases any previous walkie-talkie audio mode.
+    try { if (navigator.audioSession?.type === 'play-and-record') navigator.audioSession.type = 'playback'; } catch (_) {}
+    setPlaybackMode();
     try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
   }
   function resetSource() {
     turn++; clearTimeout(wait); resetRoute(); dismissAir();
     if (handoff) keys(false);
+    screenOn(false);
+    externalAir = framePlaying = false; frameDuration = pendingSeek = 0;
+    background = null; autoPauseAt = 0; pauseByUser = false; controlTouch = 0; lostTV = false;
     handoff = false; mediaURL = ''; frameTime = resume = 0;
     video.pause();
     if (video.hasAttribute('src')) { video.removeAttribute('src'); video.load(); }
@@ -401,7 +488,7 @@
   }
   function askSource() {
     if (handoff) return;
-    command('getSource'); command('getCurrentTime');
+    command('getSource'); command('getCurrentTime'); if (!frameDuration) command('getDuration');
   }
   function playableSource(data) {
     const raw = typeof data === 'string' ? data : data?.src || data?.url || data?.file;
@@ -415,6 +502,18 @@
       return u.href;
     } catch (_) { return ''; }
   }
+  function readFramePosition(pos, duration) {
+    if (Number.isFinite(duration) && duration > 0) frameDuration = duration;
+    if (Number.isFinite(pos) && pos >= 0 && !pendingSeek) frameTime = pos;
+  }
+  function resumeProvider() {
+    if (!pendingSeek) return;
+    const target = pendingSeek;
+    pendingSeek = 0;
+    if (frameDuration && target >= frameDuration - 2) return;
+    frameTime = target;
+    command('seek', [target]);
+  }
   addEventListener('message', e => {
     if (!frameOn || !film?.ext || handoff || e.source !== frame.contentWindow || e.origin !== providerOrigin) return;
     const msg = e.data;
@@ -422,46 +521,70 @@
     const payload = msg.data ?? msg.payload;
     const type = msg.type;
     if (type === 'playlatinsrc:sourceused' || type === 'playlatinsrc:ready' || type === 'playlatinsrc:error') {
-      mediaURL = ''; frameTime = 0;
+      mediaURL = ''; framePlaying = false;
+      if (frameTime >= 5) { mark(true); pendingSeek = frameTime; }
+      frameTime = 0; frameDuration = 0;
       if (type !== 'playlatinsrc:error') askSource();
     } else if (type === 'playlatinsrc:play' || type === 'playlatinsrc:loadedmetadata') {
-      askSource();
+      if (type === 'playlatinsrc:play') framePlaying = true;
+      readFramePosition(msg.currentTime ?? payload?.currentTime, msg.duration ?? payload?.duration);
+      resumeProvider(); askSource();
+    } else if (type === 'playlatinsrc:pause' || type === 'playlatinsrc:seeked') {
+      if (type === 'playlatinsrc:pause') framePlaying = false;
+      readFramePosition(msg.currentTime ?? payload?.currentTime, msg.duration ?? payload?.duration);
+      mark(true);
+    } else if (type === 'playlatinsrc:ended') {
+      framePlaying = false; frameTime = pendingSeek = 0;
+      delete seen[film.id]; keep(); screenOn(false);
+      if (folded) stopMovie();
+      return;
     } else if (type === 'playlatinsrc:timeupdate') {
       const pos = msg.currentTime ?? payload?.currentTime;
-      if (Number.isFinite(pos) && pos >= 0) frameTime = pos;
+      if (pendingSeek && Number.isFinite(pos)) {
+        if (Math.abs(pos - pendingSeek) < 3) pendingSeek = 0;
+        else { resumeProvider(); return; }
+      }
+      readFramePosition(pos, msg.duration ?? payload?.duration);
+      mark(false);
       return;
     } else if (type === 'playlatinsrc:response') {
       const name = msg.command ?? payload?.command;
       const result = msg.result ?? msg.value ?? payload?.result ?? payload?.value ?? payload;
       if (name === 'getSource') mediaURL = playableSource(result);
-      if (name === 'getCurrentTime' && Number.isFinite(result) && result >= 0) frameTime = result;
+      if (name === 'getCurrentTime') {
+        readFramePosition(result);
+        if (document.hidden) mark(true);
+      }
+      if (name === 'getDuration') readFramePosition(null, result);
     } else return;
     updateTVButton();
     if (air.open) air.querySelector('[data-m="send"]').hidden = !(mediaURL && hasPicker());
   });
   function useProviderVideo() {
     if (!frameOn || handoff || !mediaURL || !hasPicker()) return;
-    command('pause');
-    handoff = true; resume = frameTime; turn++;
+    mark(true); command('pause'); framePlaying = false;
+    handoff = true; resume = frameTime || pendingSeek; pendingSeek = 0; turn++;
     clearTimeout(frameTimer); frameFb.hidden = true;
     infoExt();
     start(mediaURL);
     const my = turn;
-    wait = setTimeout(() => { if (my === turn && handoff && video.readyState < 1) restoreFrame(true); }, 18000);
+    wait = setTimeout(() => { if (my === turn && handoff && video.readyState < 1 && !document.hidden && !onTV()) restoreFrame(true); }, 18000);
   }
   function restoreFrame(failed) {
     if (!handoff) return;
-    if (box.hidden) { stopFrame(); film = null; paintOn(); return; }
-    const position = video.currentTime || frameTime;
+    mark(true);
+    const position = video.currentTime || resume || frameTime || seen[film.id]?.t || 0;
     resetSource();
     infoExt();
+    frameTime = position;
     if (position > 0) command('seek', [position]);
-    if (failed) showAir(t('This source could not open in the Apple player.', 'Esta fuente no se pudo abrir en el reproductor de Apple.'));
+    if (failed && !document.hidden && !folded) showAir(t('This source could not open in the Apple player.', 'Esta fuente no se pudo abrir en el reproductor de Apple.'));
     else askSource();
   }
 
   function tvLabel() {
     if (onTV()) return t('Change TV', 'Cambiar TV');
+    if (lostTV && !onTV()) return t('Reconnect TV', 'Reconectar TV');
     if (frameOn && !handoff) return t('AirPlay options', 'Opciones de AirPlay');
     if (hasPicker()) return 'AirPlay';
     return canTV() ? t('Watch on TV', 'Ver en la TV') : t('AirPlay help', 'Ayuda de AirPlay');
@@ -469,7 +592,10 @@
   function updateTVButton() {
     const button = box.querySelector('.tv');
     const embedded = frameOn && !handoff;
-    button.querySelector('span').textContent = onTV() ? t('On TV', 'En la TV') : 'AirPlay';
+    foldButton.setAttribute('aria-label', folded ? t('Restore movie', 'Ampliar película') : t('Mini player', 'Minirreproductor'));
+    foldButton.querySelector('span').textContent = folded ? t('Open', 'Abrir') : '';
+    stopButton.setAttribute('aria-label', t('Stop movie', 'Detener película'));
+    button.querySelector('span').textContent = onTV() ? t('On TV', 'En la TV') : lostTV ? t('Reconnect', 'Reconectar') : 'AirPlay';
     button.classList.toggle('on', onTV());
     button.setAttribute('aria-label', !hasPicker() && !onTV() ? t('AirPlay options', 'Opciones de AirPlay') : tvLabel());
     box.classList.toggle('near', !!near && !embedded);
@@ -485,6 +611,7 @@
   }
   function showAir(reason = '') {
     const external = frameOn && !handoff;
+    if (external) externalAir = true;
     const how = external
       ? t('In Safari, play the movie and open the video full screen. Tap the AirPlay icon in the video controls if shown, then choose your TV.',
           'En Safari, inicia la película y abre el video en pantalla completa. Si ves el icono de AirPlay en los controles, tócalo y elige tu TV.')
@@ -495,13 +622,15 @@
       '<button type="button" class="mvB gold big" data-m="send" hidden>' + t('Choose TV', 'Elegir TV') + '</button>' +
       '<p>' + t('Connect both devices to the same Wi-Fi.', 'Conecta ambos dispositivos al mismo Wi-Fi.') + ' ' + how + '</p>' +
       '<p><b>' + t('No AirPlay icon?', '¿No ves el icono de AirPlay?') + '</b> ' +
-      t('On iPhone, iPad or Mac, open Control Center → Screen Mirroring and select your TV. This shares your entire screen. Some services block video mirroring.',
-        'En iPhone, iPad o Mac, abre el Centro de control → Duplicar pantalla y elige tu TV. Se comparte toda la pantalla. Algunos servicios bloquean el video al duplicar.') + '</p>' +
+      t('Control Center → Screen Mirroring shares everything on screen. Keep the movie open and the phone unlocked. For lock-screen playback, use the video’s AirPlay button when available.',
+        'Centro de control → Duplicar pantalla comparte toda la pantalla. Deja la película abierta y el teléfono desbloqueado. Para bloquearlo, usa AirPlay en el video si está disponible.') + '</p>' +
+      (navigator.wakeLock?.request && !onTV() ? '<button class="mvB big" type="button" data-m="awake"></button><small class="mvWakeInfo" role="status"></small>' : '') +
       (!external && !hasPicker() && canTV() ? '<button class="mvB gold big" type="button" data-m="cast">' + t('Use browser casting', 'Transmitir con el navegador') + '</button>' : '') +
       (external && document.fullscreenEnabled && frame.requestFullscreen ? '<button class="mvB gold big" type="button" data-m="expand">' + t('Full screen', 'Pantalla completa') + '</button>' : '') +
       '<button type="button" class="mvB big" data-m="dismiss">' + t('Back to movie', 'Volver a la película') + '</button>';
     air.querySelector('[data-m="send"]').hidden = !(external && mediaURL && hasPicker());
     if (!air.open) air.showModal();
+    wakeLabel();
   }
   function start(u) {
     video.src = u;
@@ -524,38 +653,60 @@
     viaPlain = !!plain || !real.has(s); start(viaPlain ? BASE + path(s) : real.get(s).u);
     // Resolve redirects early, but never reload a video under an open picker.
     if (viaPlain && !plain) find(s).then(u => {
-      if (u && my === turn && pickerTurn !== my && !onTV() && video.remote?.state !== 'connecting'
+      if (u && my === turn && pickerTurn !== my && !document.hidden && !onTV() && video.remote?.state !== 'connecting'
           && video.readyState < 1 && video.currentTime < 1) { viaPlain = false; start(u); }
     });
     wait = setTimeout(() => {
       if (my !== turn || video.readyState >= 1) return;
-      if (onTV()) return retryHint();
+      if (wantsTV() || document.hidden) return retryHint();
       next();
     }, 20000);
   }
   const next = () => { if (!viaPlain) load(at, true); else load(at + 1); }; // the same file by the normal address first, then another copy
   function play(f) {
+    if (film === f && nativeActive() && !video.error) { restore(); return; }
+    mark(true); autoPauseAt = 0; controlTouch = 0;
     if (frameOn) stopFrame();
     try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
-    box.hidden = false; box.classList.add('on'); document.body.classList.add('mv-open'); if (film === f && video.src && !video.error) { info(); video.play().catch(() => {}); return; }
-    mark(true); film = f; resume = 0; resetRoute(); dismissAir(); info(); box.querySelector('.mvI').scrollTop = 0; load(0); if (navigator.onLine) f.src.slice(1).forEach(s => void find(s));
+    background = null; lostTV = pauseByUser = false; screenOn(false); openPlayer();
+    film = f; resume = 0; resetRoute(); dismissAir(); info(); box.querySelector('.mvI').scrollTop = 0; load(0); if (navigator.onLine) f.src.slice(1).forEach(s => void find(s));
   }
-  function mark(force) { if (!film || film.ext || frameOn || !video.duration || !isFinite(video.duration)) return; if (!force && Date.now() - saved < 5000) return; saved = Date.now(); const c = video.currentTime, d = video.duration; if (c > d - Math.min(60, d * .06)) delete seen[film.id]; else if (c > 5) seen[film.id] = { t: Math.round(c), d: Math.round(d), at: Date.now() }; keep(); }
+  function mark(force) {
+    if (!film || (!nativeActive() && !(frameOn && film.ext))) return;
+    const native = nativeActive();
+    const c = native ? video.currentTime : frameTime;
+    const d = native ? video.duration : frameDuration;
+    if (!Number.isFinite(c) || c < 5 || (native && video.ended)) return;
+    if (!force && Date.now() - saved < 4000 && seen[film.id]) return;
+    saved = Date.now();
+    if (Number.isFinite(d) && d > 0 && c > d - Math.min(12, d * .02)) delete seen[film.id];
+    else seen[film.id] = {t: Math.round(c), d: Number.isFinite(d) ? Math.round(d) : 0, at: saved,
+      ...(film.ext ? {lang:extLang} : {})};
+    keep();
+  }
+  // Reposition the same player without removing its video or the provider frame.
+  // An iframe's own AirPlay route isn't visible to the outer document.
   function close() {
+    if (folded) { restore(); return; }
+    if (wantsTV() || (frameOn && !handoff && (externalAir || framePlaying || awakeWanted))) {
+      minimize(); return;
+    }
+    stopMovie();
+  }
+  function stopMovie() {
     mark(true); dismissAir();
     box.classList.remove('on'); box.hidden = true; document.body.classList.remove('mv-open');
-    if (!onTV()) {
-      if (frameOn) stopFrame(); else resetSource();
-      film = null; keys(false);
-    }
+    fold(false);
+    if (frameOn) stopFrame(); else resetSource();
+    film = null; keys(false);
     paint();
   }
-  function paintOn() { const o = view.querySelector('#mvOn'); if (o) o.innerHTML = film && box.hidden && onTV() ? '<button class="mvTv" data-' + (film.ext ? 'ext' : 'film') + '="' + film.id + '">' + ic('tv') + '<span><small>' + t('On the TV', 'En la TV') + '</small><b>' + esc(pick(film.t)) + '</b></span></button>' : ''; }
+  function paintOn() { const o = view.querySelector('#mvOn'); if (o) o.innerHTML = film && folded && onTV() ? '<button class="mvTv" data-' + (film.ext ? 'ext' : 'film') + '="' + film.id + '">' + ic('tv') + '<span><small>' + t('On the TV', 'En la TV') + '</small><b>' + esc(pick(film.t)) + '</b></span></button>' : ''; }
   // WebKit and Remote Playback may announce the same route. Keep only one
   // session, and do not change the file or restart a paused movie on disconnect.
   let route = null, retry = false;
   function resetRoute() {
-    clearTimeout(route?.timer); route = null; retry = false; pickerTurn = -1;
+    clearTimeout(route?.timer); route = null; retry = false; pickerTurn = -1; pickerUntil = 0; resumeRouteUntil = 0;
   }
   function retryHint() {
     retry = true;
@@ -567,21 +718,37 @@
     if (onTV()) {
       if (route) return;
       const session = route = { from: video.currentTime || 0, started: false };
-      retry = false;
+      const rejoin = lostTV && Date.now() < resumeRouteUntil && video.paused && !pauseByUser && !video.ended;
+      resumeRouteUntil = 0;
+      lostTV = retry = false; pickerUntil = 0;
+      screenOn(false); setPlaybackMode(); keys(true); syncPlayback(true);
       say(''); info(); paintOn();
       const tip = box.querySelector('#mvTip');
-      if (tip) tip.textContent = t('TV connected. Press Play if paused.', 'TV conectada. Si está en pausa, pulsa Reproducir.');
+      if (tip) tip.textContent = t('TV connected. Use the mini player to browse while the movie plays.', 'TV conectada. Usa el minirreproductor para navegar sin salir de la película.');
+      if (rejoin && !window.KWApp?.playing?.() && navigator.audioSession?.state !== 'interrupted') {
+        video.play()?.catch(() => {});
+      } else recoverTV();
       session.timer = setTimeout(() => {
         if (session === route && !session.started && !video.paused) retryHint();
       }, 18000);
       return;
     }
-    if (!route && retry) return;
+    if (!route && (lostTV || retry)) return;
+    mark(true);
     const dropped = route && !route.started && !video.ended;
+    lostTV = !!route && !video.ended;
     resetRoute();
-    if (box.hidden) { close(); return; }
+    // A route change, even in the background, must not clear the media element.
+    if (lostTV && (document.hidden || folded) && !video.paused && !pauseByUser) {
+      resumeRouteUntil = Date.now() + 15000;
+      video.pause();
+    }
     info(); paintOn();
     if (dropped) retryHint();
+    else if (lostTV) {
+      const hint = box.querySelector('#mvTip');
+      if (hint) hint.textContent = t('TV disconnected. Tap Reconnect to continue here.', 'TV desconectada. Toca Reconectar para continuar aquí.');
+    }
   }
   function routeProgress() {
     if (route && !route.started && onTV() && video.currentTime > route.from + 2) {
@@ -596,7 +763,7 @@
       askSource(); showAir(); return;
     }
     if (!canTV()) { showAir(); return; }
-    playbackMode();
+    playbackMode(); pauseByUser = false;
     if (frameOn && !handoff) useProviderVideo();
     if (!nativeActive() || video.error) {
       if (handoff) restoreFrame(true);
@@ -617,8 +784,11 @@
     if (!nativeActive()) return;
     retry = false;
     const my = pickerTurn = turn;
+    if (!onTV()) pickerUntil = Date.now() + 15000;
     const failed = e => {
-      if (my !== turn || box.hidden || onTV() || e?.name === 'AbortError' || e?.name === 'NotAllowedError') return;
+      if (my !== turn) return;
+      pickerUntil = 0;
+      if (box.hidden || onTV() || e?.name === 'AbortError' || e?.name === 'NotAllowedError') return;
       showAir(t('The TV picker is unavailable. Make sure AirPlay is enabled on the TV.', 'No se pudo abrir el selector de TV. Revisa que AirPlay esté activado en la TV.'));
     };
     // The system picker requires the original tap, before any awaited work.
@@ -634,11 +804,14 @@
     } catch (e) { failed(e); }
   }
   box.addEventListener('click', e => {
-    const el = e.target.closest('[data-ext-lang]'); if (el && film && film.ext) { extLang = el.dataset.extLang; openExtFrame(); infoExt(); return; }
+    const el = e.target.closest('[data-ext-lang]'); if (el && film && film.ext) { if (extLang === el.dataset.extLang) return; mark(true); extLang = el.dataset.extLang; openExtFrame(); infoExt(); return; }
     const chip = e.target.closest('[data-audio]'); if (chip) { watchFilter = chip.dataset.audio; refreshWatchDirectory(); return; }
     const ph = e.target.closest('[data-play-here]'); if (ph) { const key = ph.dataset.playHere, sep = key.indexOf(':'), ptier = key.slice(0, sep), pid = key.slice(sep + 1), prov = (providerCatalog[ptier] || []).find(x => x.id === pid && x.frameable); if (prov) openFrame(prov); return; }
     const b = e.target.closest('[data-m]'); if (!b) return;
     const m = b.dataset.m; if (m === 'dismiss') dismissAir();
+    else if (m === 'fold') folded ? restore() : minimize();
+    else if (m === 'stop') stopMovie();
+    else if (m === 'awake') screenOn(!wake || wake.released);
     else if (m === 'expand') expandPlayer();
     else if (m === 'send') { dismissAir(); cast(); }
     else if (m === 'return') restoreFrame(false);
@@ -651,18 +824,99 @@
     else if (m === 'again') load(0);
     else if (m === 'go') { say(''); video.play().catch(() => {}); } else if (m === 'zero') { video.currentTime = 0; delete seen[film.id]; keep(); video.play().catch(() => {}); info(); }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !air.open && !box.hidden && !document.fullscreenElement) close(); });
-  video.addEventListener('loadedmetadata', () => { if (!nativeActive()) return; clearTimeout(wait); if (resume > 1 && resume < video.duration - 5) { const r = resume; resume = 0; try { video.currentTime = r; } catch (_) {} return; } if (film.ext) return; const s = seen[film?.id]; if (s && s.t > 20 && s.t < video.duration - 20) try { video.currentTime = s.t; } catch (_) {} });
-  video.addEventListener('playing', () => { if (!nativeActive()) return; say(''); clearTimeout(wait); try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {} keys(true); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !air.open && !folded && !box.hidden && !document.fullscreenElement) close(); });
+  video.addEventListener('loadedmetadata', () => {
+    if (!nativeActive()) return;
+    clearTimeout(wait);
+    const pos = resume || seen[film.id]?.t || 0;
+    resume = 0;
+    if (pos > 1 && pos < video.duration - 2) try { video.currentTime = pos; } catch (_) {}
+    syncPlayback(true);
+  });
+  video.addEventListener('playing', () => { if (!nativeActive()) return; say(''); clearTimeout(wait); try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {} pauseByUser = false; keys(true); syncPlayback(true); });
   video.addEventListener('error', () => {
     if (!nativeActive() || !video.error) return;
+    mark(true);
     if (handoff) { restoreFrame(true); return; }
     if (video.currentTime > 1) resume = video.currentTime;
-    if (box.hidden) { resetSource(); film = null; keys(false); paintOn(); return; }
     next();
   });
-  video.addEventListener('timeupdate', () => { mark(false); routeProgress(); }); video.addEventListener('pause', () => mark(true)); addEventListener('pagehide', () => mark(true));
-  video.addEventListener('ended', () => { if (!nativeActive() || film.ext) return; delete seen[film.id]; keep(); if (box.hidden) return; const l = F.filter(f => f.in.includes(film.in[film.in.length - 1])), n = l[(l.indexOf(film) + 1) % l.length]; if (document.fullscreenElement) document.exitFullscreen?.(); try { video.webkitExitFullscreen?.(); } catch (_) {} say('<p>' + t('The end', 'Fin') + '</p><button class="mvB gold" data-film="' + n.id + '">' + ic('play') + t('Next: ', 'Sigue: ') + esc(pick(n.t)) + '</button><button class="mvB" data-m="go">' + t('Watch again', 'Verla otra vez') + '</button>'); });
+  let positionStamp = 0, autoPauseAt = 0, ownSession = false;
+  function syncPlayback(force) {
+    const s = navigator.mediaSession;
+    if (!s || !nativeActive() || window.KWApp?.playing?.()) return;
+    const state = video.ended ? 'none' : video.paused ? 'paused' : 'playing';
+    try { if (s.playbackState !== state) s.playbackState = state; } catch (_) {}
+    if (!force && Date.now() - positionStamp < 2000) return;
+    const duration = video.duration;
+    if (!(duration > 0 && Number.isFinite(duration))) return;
+    positionStamp = Date.now();
+    try {
+      s.setPositionState?.({duration, position: Math.max(0, Math.min(video.currentTime || 0, duration)), playbackRate: video.playbackRate || 1});
+    } catch (_) {}
+  }
+  function pauseMovie() {
+    pauseByUser = true; background = null; resumeRouteUntil = 0;
+    video.pause(); mark(true); syncPlayback(true);
+  }
+  // Recover only a pause coincident with backgrounding. Never send audio to the
+  // phone after route loss, or loop play() over an intentional lock-screen pause.
+  function recoverTV() {
+    const state = background;
+    if (!state || state.turn !== turn || !state.interrupted || pauseByUser || !onTV()
+        || !video.paused || video.ended || video.error || window.KWApp?.playing?.()) return;
+    if (navigator.audioSession?.state === 'interrupted') return;
+    const stage = document.hidden ? 'hidden' : 'visible';
+    if (state[stage]) return;
+    state[stage] = true;
+    setPlaybackMode();
+    video.play()?.catch(() => {
+      if (turn !== state.turn || !video.paused) return;
+      const hint = box.querySelector('#mvTip');
+      if (hint) hint.textContent = t('Press Play to continue from your saved position.', 'Pulsa Reproducir para continuar desde donde quedaste.');
+    });
+  }
+  function saveBeforeBackground() {
+    if (!film) return;
+    mark(true);
+    if (frameOn && !handoff) { command('getCurrentTime'); return; }
+    if (!wantsTV() || pauseByUser || video.ended) return;
+    const justPaused = video.paused && Date.now() - autoPauseAt < 1000;
+    if (video.paused && !justPaused) return;
+    if (!background || background.turn !== turn || background.returned) {
+      background = {turn, left:Date.now(), interrupted:justPaused};
+    }
+    setPlaybackMode(); syncPlayback(true); recoverTV();
+  }
+  function foreground() {
+    if (!film || document.hidden) return;
+    if (awakeWanted && !onTV()) screenOn(true);
+    if (!nativeActive()) return;
+    if (onTV() !== !!route) onRoute();
+    if (onTV()) { setPlaybackMode(); keys(true); syncPlayback(true); recoverTV(); }
+    if (background) background.returned = true;
+  }
+  document.addEventListener('visibilitychange', () => document.hidden ? saveBeforeBackground() : foreground());
+  addEventListener('pagehide', saveBeforeBackground);
+  addEventListener('pageshow', foreground);
+  try { navigator.audioSession?.addEventListener?.('statechange', recoverTV); } catch (_) {}
+  for (const event of ['pointerdown', 'keydown']) video.addEventListener(event, () => { controlTouch = Date.now(); });
+  video.addEventListener('pause', () => {
+    if (!nativeActive() || !video.paused) return;
+    mark(true); syncPlayback(true);
+    if (pauseByUser || video.ended || Date.now() - controlTouch < 650) { background = null; autoPauseAt = 0; return; }
+    autoPauseAt = Date.now();
+    if (background && !background.returned && autoPauseAt - background.left < 1500) {
+      background.interrupted = true; recoverTV();
+    } else background = null;
+  });
+  video.addEventListener('play', () => {
+    if (!nativeActive()) return;
+    pauseByUser = false; autoPauseAt = 0; syncPlayback(true);
+  });
+  video.addEventListener('seeked', () => { mark(true); syncPlayback(true); });
+  video.addEventListener('timeupdate', () => { mark(false); routeProgress(); syncPlayback(false); });
+  video.addEventListener('ended', () => { if (!nativeActive()) return; background = null; screenOn(false); syncPlayback(true); delete seen[film.id]; keep(); if (folded) { stopMovie(); return; } if (film.ext) return; const l = F.filter(f => f.in.includes(film.in[film.in.length - 1])), n = l[(l.indexOf(film) + 1) % l.length]; if (document.fullscreenElement) document.exitFullscreen?.(); try { video.webkitExitFullscreen?.(); } catch (_) {} say('<p>' + t('The end', 'Fin') + '</p><button class="mvB gold" data-film="' + n.id + '">' + ic('play') + t('Next: ', 'Sigue: ') + esc(pick(n.t)) + '</button><button class="mvB" data-m="go">' + t('Watch again', 'Verla otra vez') + '</button>'); });
   function availability(available) { near = available; updateTVButton(); }
   video.addEventListener('webkitplaybacktargetavailabilitychanged', e => availability(e.availability === 'available'));
   video.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', onRoute);
@@ -670,9 +924,31 @@
     for (const n of ['connect', 'disconnect']) video.remote.addEventListener(n, onRoute);
     try { video.remote.watchAvailability?.(availability)?.catch(() => {}); } catch (_) {}
   }
-  document.addEventListener('kw:music', () => { try { if (film && !video.paused && !onTV() && window.KWApp?.playing()) video.pause(); } catch (_) {} });
+  document.addEventListener('kw:music', () => { try { if (film && !video.paused && !wantsTV() && window.KWApp?.playing()) video.pause(); } catch (_) {} });
   /** While a movie plays, the lock screen and the headphones control the movie. The music takes them back by itself when a song starts. */
-  function keys(on) { const s = navigator.mediaSession; if (!s) return; const k = on ? { play: () => video.play(), pause: () => video.pause(), stop: () => video.pause(), seekbackward: () => { video.currentTime = Math.max(0, video.currentTime - 10); }, seekforward: () => { video.currentTime += 10; }, seekto: e => { video.currentTime = e.seekTime; }, previoustrack: null, nexttrack: null } : { play: null, pause: null, stop: null, seekbackward: null, seekforward: null, seekto: null }; for (const n in k) try { s.setActionHandler(n, k[n]); } catch (_) {} try { if (on && film) s.metadata = new MediaMetadata({ title: pick(film.t), artist: String(film.y), album: 'Kike World', artwork: [film.art ? { src: ART + encodeURIComponent(film.art) + '?width=500', sizes: '500x750' } : { src: 'icon-512.png?v=kw1', sizes: '512x512', type: 'image/png' }] }); } catch (_) {} }
+  function keys(on) {
+    const s = navigator.mediaSession;
+    if (!s || (!on && !ownSession)) return;
+    if (window.KWApp?.playing?.()) { ownSession = false; return; }
+    ownSession = on;
+    const actions = {
+      play: () => { pauseByUser = false; playVideo(); },
+      pause: pauseMovie, stop: pauseMovie,
+      seekbackward: () => { video.currentTime = Math.max(0, video.currentTime - 10); },
+      seekforward: () => { video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 10); },
+      seekto: e => { video.currentTime = e.seekTime; }, previoustrack: null, nexttrack: null
+    };
+    for (const [name, fn] of Object.entries(actions)) try { s.setActionHandler(name, on ? fn : null); } catch (_) {}
+    if (!on) {
+      try { s.playbackState = 'none'; s.metadata = null; s.setPositionState?.(); } catch (_) {}
+      return;
+    }
+    try {
+      if (film) s.metadata = new MediaMetadata({ title: pick(film.t), artist: String(film.y), album: 'Kike World',
+        artwork: [film.art ? { src: ART + encodeURIComponent(film.art) + '?width=500', sizes:'500x750', type:'image/jpeg' } :
+          { src:'icon-512.png?v=kw1', sizes:'512x512', type:'image/png' }] });
+    } catch (_) {}
+  }
 
   new MutationObserver(() => { if (view.classList.contains('show') !== shown) { shown = !shown; if (shown) { paint(); view.scrollTop = 0; } } }).observe(view, { attributes: true, attributeFilter: ['class'] }); let shown = false;
   new MutationObserver(() => { paint(); if (film) info(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

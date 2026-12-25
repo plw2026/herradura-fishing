@@ -81,3 +81,22 @@
 #mvP .mvAir button{min-height:44px;font-size:15px}
 #mvP .mvAir button+button{margin-top:8px}
 @media(orientation:landscape) and (max-height:620px){#mvP .mvFrameHead{flex:0 1 auto;max-width:42%}#mvP .mvFrameTrade{display:none}#mvP .mvFrameOpen,#mvP .mvReturn{max-width:100%}}
+
+/* A single live media element stays on screen when the app changes views. */
+.mvQuick{position:relative;flex:none;scroll-snap-align:start}
+.mvQuick>.mvC{scroll-snap-align:none}
+.mvCastNow{position:absolute;top:9px;left:8px;display:flex;align-items:center;gap:5px;padding:0 10px;min-height:40px;border-radius:22px;border:1px solid #fffa;background:#061825e8;color:#fff;font-size:13px;font-weight:750;box-shadow:0 2px 8px #0005}
+#mvP .mvFold span:empty,#mvP .mvStop{display:none}
+#mvP .mvWakeInfo{display:block;color:var(--gold);margin:6px 0}
+html #mvP.mvFolded{inset:auto max(10px,env(safe-area-inset-right)) calc(92px + env(safe-area-inset-bottom)) auto;width:min(288px,calc(100vw - 20px));height:auto;grid-template-rows:auto auto;box-sizing:border-box;overflow:hidden;border:1px solid #a1d7ef55;border-radius:17px;box-shadow:0 6px 26px #0009;background:#0d2836}
+#mvP.mvFolded .mvT{padding:5px;gap:4px;flex-wrap:nowrap;justify-content:space-between}
+#mvP.mvFolded .mvT b,#mvP.mvFolded [data-m="back"],#mvP.mvFolded .mvFrameHead,#mvP.mvFolded .mvI,#mvP.mvFolded .mvFrameFb{display:none}
+#mvP.mvFolded .mvK{display:inline-flex;min-height:42px;min-width:42px;padding:0 8px;font-size:13px;gap:4px}
+#mvP.mvFolded .mvK svg{width:19px;height:19px}
+#mvP.mvFolded .mvV{padding:0;aspect-ratio:16/9;min-width:0;min-height:0}
+#mvP.mvFolded .mvV video,#mvP.mvFolded .mvFrame{height:100%;max-height:100%;width:100%}
+#mvP.mvFolded .mvM{padding:5px;overflow:auto;gap:5px}
+#mvP.mvFolded .mvM p{font-size:12px}
+#mvP.mvFolded .mvM .mvB{min-height:36px;padding:4px 8px;font-size:13px}
+@media(max-width:430px){html #mvP.mvFolded{width:min(258px,calc(100vw - 20px))}#mvP .mvT{gap:5px}#mvP .mvK{padding:0 9px}}
+@media(orientation:landscape) and (max-height:620px){html #mvP.mvFolded{bottom:calc(66px + env(safe-area-inset-bottom));width:252px}#mvP .mvFrameHead{max-width:32%}}
