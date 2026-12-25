@@ -1,5 +1,5 @@
 import {createRoom} from '../arena-room.js?v=2';
-import {names,frame} from './match.mjs?v=1';
+import {names,frame} from './match.mjs?v=2';
 export const code=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
 const count=(x,n)=>Number.isInteger(x)&&x>=0&&x<n;
 const ok=(x,n,bound=1e5)=>Array.isArray(x)&&x.length===n&&x.every(z=>Number.isFinite(z)&&Math.abs(z)<=bound);

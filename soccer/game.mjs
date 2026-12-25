@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
-import {names,clamp,createGame,advance,frame,blendFrame,DT} from './match.mjs?v=1';
-import {arena} from './stadium.mjs?v=1';
-import {connect,code} from './online.mjs?v=1';
+import {names,clamp,createGame,advance,frame,blendFrame,DT} from './match.mjs?v=2';
+import {arena} from './stadium.mjs?v=2';
+import {connect,code} from './online.mjs?v=2';
 import {enable,quiet,sound,drive} from './audio.mjs?v=1';
 
 const root=document.getElementById('v-soccer'),$=s=>root.querySelector(s);
@@ -121,7 +121,7 @@ function network(host,key){
   }
  });
 }
-import {receive as receiveSnapshot} from './online.mjs?v=1';
+import {receive as receiveSnapshot} from './online.mjs?v=2';
 function resize(){
  const w=root.clientWidth,h=root.clientHeight;
  if(!renderer||!w||!h)return;

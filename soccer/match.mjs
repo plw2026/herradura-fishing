@@ -155,7 +155,7 @@ function ballStep(g,dt,emit){
   b.x-=nx*(d-r);b.z-=nz*(d-r);b.vx-=nx*v*1.8;b.vz-=nz*v*1.8;
  }
  g.quiet=Math.hypot(b.vx,b.vz)<.8?g.quiet+dt:0;
- if(g.quiet>3.3){b.vx=-Math.sign(b.x||1)*2.6;b.vz=-Math.sign(b.z||1)*3.55;b.vy=4.6;g.quiet=0;emit('bounce')}
+ if(g.quiet>3.3&&g.last>=0){b.vx=-Math.sign(b.x||1)*2.6;b.vz=-Math.sign(b.z||1)*3.55;b.vy=4.6;g.quiet=0;emit('bounce')}
 }
 export function advance(g,inputs,emit=()=>{}){
  if(g.phase==='over')return;
