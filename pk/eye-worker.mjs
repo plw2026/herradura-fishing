@@ -1,12 +1,12 @@
 /* Kike World — the one that watches: follows every card in the camera or the video, keeps the best views of each one and hands only those to the reader.
    A card is read a few times at most, and a video is watched once, plus one short second look at what went by too fast. Nothing leaves the phone. */
 import * as ort from './ort.wasm.min.mjs';
-import { here, big, only, openEye, openEdge, tight, spot, seen, alike, flat, canvas, middle, over } from './see.mjs';
+import { here, big, only, openEye, tight, spot, seen, alike, flat, canvas, middle, over } from './see.mjs?v=2';
 const post = (m, t) => self.postMessage(m, t || []);
 let session = 0, port = null, G = [], nextId = 1, lag = 0, free = () => {}, halt = 0, watching = true, awake = () => {}, filmAt = 0, missed = null, pass = 0, prevT = 0;
 const VIEWS = { live: 9, film: 4 }; // how many times one card may be read before it is left alone
 
-async function load() { const [wasm, eye, edge] = await Promise.all([big('ort.wasm'), big('cards2.onnx', v => post({ type: 'progress', ratio: v })), big('edges.onnx').catch(() => null)]); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = { mjs: here('./ort-wasm-simd-threaded.mjs') }; ort.env.wasm.wasmBinary = wasm; await openEye(ort, eye); await openEdge(ort, edge); void only(['cards.onnx']); post({ type: 'ready' }); }
+async function load() { const [wasm, eye] = await Promise.all([big('ort.wasm'), big('cards2.onnx', v => post({ type: 'progress', ratio: v }))]); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = { mjs: here('./ort-wasm-simd-threaded.mjs') }; ort.env.wasm.wasmBinary = wasm; await openEye(ort, eye); void only(['cards.onnx']); post({ type: 'ready' }); }
 
 /* how crisp the print of the card is, at its real size */
 const cz = canvas(160, 160), gz = new Float32Array(160 * 160);
@@ -26,17 +26,17 @@ async function glance(im, t, mode) {
 }
 /* the best view so far of this card: whole, big, crisp and not moving */
 function keepView(g, f, im, t) {
-  if (g.state === 'off' || g.state === 'sure' && g.pics > 1) return; if (f.seen < .5) return; const c = crisp(im, f); g.crisp = c; const v = Math.hypot(g.vx, g.vy) * 33 / f.w, Q = f.seen ** 3 * Math.min(1, Math.min(f.w, f.h) / 560) ** .8 * Math.min(1, c / .35) * (1 / (1 + 4 * v)) * (.5 + .5 * Math.min(1, f.s / .8));
-  if (g.state === 'sure' && Q < g.sentQ * 1.6) return; if (g.pend && Q < g.pend.Q * 1.1 || g.sent && Q < g.sentQ * .45) return;
+  if (g.state === 'off' || g.state === 'sure' && g.pics > 1) return; if (f.seen < .5) return; const c = crisp(im, f); g.rise = c > (g.crisp || 0) * 1.03; g.crisp = c; const v = Math.hypot(g.vx, g.vy) * 33 / f.w, Q = f.seen ** 3 * Math.min(1, Math.min(f.w, f.h) / 560) ** .8 * Math.min(1, c / .95) ** .9 * (1 / (1 + 4 * v)) * (.5 + .5 * Math.min(1, f.s / .8)); // the print gets sharper for about a second after the hand stops: the sharpest moment is the one to read
+  if (g.state === 'sure' && Q < g.sentQ * 1.6) return; if (g.pend && Q < g.pend.Q * 1.04 || g.sent && (Q < g.sentQ * .6 || t - g.sentT < 150 && Q < g.sentQ * 1.15)) return;
   const M = .72, xs = f.q.map(p => p[0]), ys = f.q.map(p => p[1]), mw = (Math.max(...xs) - Math.min(...xs)) * M / 2, mh = (Math.max(...ys) - Math.min(...ys)) * M / 2, x0 = Math.floor(Math.max(0, Math.min(...xs) - mw)), y0 = Math.floor(Math.max(0, Math.min(...ys) - mh)), x1 = Math.ceil(Math.min(im.width, Math.max(...xs) + mw)), y1 = Math.ceil(Math.min(im.height, Math.max(...ys) + mh)), k = Math.min(1, 800 / Math.min(f.w, f.h)), w = Math.max(8, Math.round((x1 - x0) * k)), h = Math.max(8, Math.round((y1 - y0) * k)), x = canvas(w, h); x.drawImage(im, x0, y0, x1 - x0, y1 - y0, 0, 0, w, h);
-  g.pend = { Q, t, im: x.canvas, q: f.q.map(p => [(p[0] - x0) * w / (x1 - x0), (p[1] - y0) * h / (y1 - y0)]), k, seen: f.seen, s: f.s, sig: f.sig, edge: x0 === 0 || y0 === 0 || x1 === im.width || y1 === im.height }; if (Q > g.best) { g.best = Q; g.bestT = t; }
+  g.pend = { Q, t, im: x.canvas, q: f.q.map(p => [(p[0] - x0) * w / (x1 - x0), (p[1] - y0) * h / (y1 - y0)]), k, seen: f.seen, s: f.s, sig: f.sig, edge: x0 === 0 || y0 === 0 || x1 === im.width || y1 === im.height }; g.pendT = t; if (Q > g.best) { g.best = Q; g.bestT = t; }
 }
 async function send(g) { const p = g.pend; g.pend = null; const e = await tight(p.im, p.q), v = flat(p.im, e.q, 1 / p.k); if (!v) return; const b = v.im.transferToImageBitmap(); g.sent++; g.sentQ = Math.max(g.sentQ, p.Q); g.sentT = p.t; g.sentSig = p.sig; if (g.state === 'sure') { g.pics = (g.pics || 0) + 1; port.postMessage({ type: 'photo', gid: g.id, s: session, im: b, q: v.q }, [b]); return; } g.wait++; lag++; port.postMessage({ type: 'view', gid: g.id, s: session, im: b, q: v.q, w: v.w, h: v.h, src: v.src, seen: p.seen, score: p.s, sure: e.sure, t: p.t, t0: g.t0 }, [b]); }
 /* who gets read now */
 async function feed(t, mode, all) {
   const most = VIEWS[mode] || 4, room = mode === 'live' ? 2 : 3;
   for (const g of G) if (!g.lost && (all || t - g.t > (mode === 'live' ? 500 : 350))) g.lost = true;
-  const l = G.filter(g => g.pend && !g.wait && (g.state === 'sure' ? g.lost || t - g.sentT > 1200 : g.state === 'see' && g.sent < most && (g.lost ? !g.sent || g.pend.seen > .6 : g.sent ? g.pend.Q > g.sentQ * 1.12 && t - g.sentT > 180 || t - g.sentT > (g.sent < 4 ? 420 : 1300) && g.pend.seen > .7 : g.n > 1 && (g.pend.seen > .93 && t - g.t0 > 90 || t - g.t0 > 700))));
+  const l = G.filter(g => g.pend && !g.wait && (g.state === 'sure' ? g.lost || t - g.sentT > 1200 : g.state === 'see' && g.sent < most && (g.lost ? !g.sent || g.pend.seen > .6 : mode === 'film' ? t - Math.max(g.t0, g.sentT) > 600 && t - g.pendT > 260 && g.pend.seen > .8 && (!g.sent || g.pend.Q > g.sentQ * 1.1) || t - Math.max(g.t0, g.sentT) > 1500 : g.sent ? g.pend.Q > g.sentQ * 1.12 && t - g.sentT > 180 || t - g.sentT > (g.sent < 4 ? 420 : 1300) && g.pend.seen > .7 : g.n > 1 && (g.pend.seen > .93 && t - g.t0 > 90 && !g.rise || t - g.t0 > 600))));
   l.sort((a, b) => (a.state === 'sure') - (b.state === 'sure') || a.sent - b.sent || b.lost - a.lost || b.pend.Q - a.pend.Q); for (const g of l) { if (lag >= room && !all) break; await send(g); }
   G = G.filter(g => { if (!g.lost) { if (g.state === 'see' && g.sent >= most && !g.wait) g.state = 'off'; return true; } if (g.wait || g.pend && g.state === 'see' && g.sent < most && (!g.sent || g.pend.seen > .6)) return true; if (g.state !== 'sure' && g.sent) port.postMessage({ type: 'gone', gid: g.id, s: session, later: !!missed }); if (missed && g.state !== 'sure' && !g.had && g.top > .5 && g.n > 1) missed.push(g); return false; });
 }

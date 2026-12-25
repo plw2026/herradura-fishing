@@ -1,5 +1,0 @@
-<!doctype html><meta charset=utf8><meta name=robots content=noindex><title>check</title><h1 id=h>…</h1><pre id=o style="white-space:pre-wrap;font-size:11px"></pre><script src="t1p.js"></script><script type="module">
-const o=document.getElementById('o'),h=document.getElementById('h'),J=await(await fetch('t1g.json?'+Date.now())).json(),L=[],T={n:0};let sum=0,q=J.cards.slice();
-await Promise.all([1,2,3,4].map(async()=>{while(q.length){const g=q.shift();try{const v=await KWPrice.of(g.c),d=v.opts.find(x=>x.key===v.def);if(d)sum+=d.m*g.n;L.push(g.c.key+' '+g.c.name+' x'+g.n+' | '+(d?d.m+(d.eu?'~':'')+(d.est?'mid':''):'NONE')+' | '+v.opts.map(x=>x.k+(x.tag?'+'+x.tag:'')+(x.id?'#'+x.id:'')+'='+x.m).join(' ')+' | '+v.id)}catch(e){L.push(g.c.key+' ERR '+e.message)}h.textContent=L.length}}));
-L.sort();o.textContent='total '+sum.toFixed(2)+'\n'+L.join('\n');h.textContent='FINISHED';
-</script>
