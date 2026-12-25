@@ -46,7 +46,7 @@ function makeFacts(j) {
 }
 function fact(row) {
   const [n, tot] = nums(row[2]), nm = plain(short(row[1])), set = plain(row[3].replace(/^[A-Z0-9]+\s*:\s*/i, '')), w = nm.split(' ')[0], same = c => c.p === nm ? 3 : c.p.startsWith(nm) || nm.startsWith(c.p) ? 2 : c.p.split(' ').includes(w) || nm.split(' ').includes(c.p.split(' ')[0]) ? 1 : 0;
-  let best = null, top = 0; for (const c of (tot && facts.by.get(n + '/' + tot)) || facts.by.get(n) || []) { const a = same(c); if (!a) continue; const b = c.sp === set ? 3 : set && (set.includes(c.sp) || c.sp.includes(set)) ? 2 : 0; if (!tot && !b && !/[A-Z]/.test(n)) continue; const s = a * 2 + b; if (s > top) { top = s; best = c; } } return best;
+  let best = null, top = 0; for (const c of (tot && facts.by.get(n + '/' + tot)) || facts.by.get(n) || []) { const a = same(c); if (!a) continue; const b = c.sp === set ? 3 : set && (set.includes(c.sp) || c.sp.includes(set)) || (/promo/.test(set) && /promo/.test(c.sp)) ? 2 : 0; if (!tot && !b && !/[A-Z]/.test(n)) continue; const s = a * 2 + b; if (s > top) { top = s; best = c; } } return best;
 }
 function join(lists) {
   const rows = lists.flatMap((l, i) => l.rows.map(r => [...r, i])), vec = new Float32Array(rows.length * D); let at = 0; for (const l of lists) { for (let i = 0; i < l.vec.length; i++) vec[at++] = half[l.vec[i]]; }
@@ -98,7 +98,7 @@ const print = async flip => { if (flip) for (let p = 0, n = EMB * EMB; p < 3; p+
 const cos = (a, b) => { let d = 0; for (let i = 0; i < D; i++) d += a[i] * b[i]; return d; };
 
 /* ---------- the little number at the bottom ---------- */
-const OK = [0,25,26,27,28,29,93,94,425,487,631,632,933,1033,1034,1109,1217,1218,1219,1220,1221,1310,1381,1958,2156,2697,2710,2993,3316,3332,3333,3463,3506,3537,3538,3539,3587,3588,3589,3639,4136,4244,4245,4381,4389,4497,4544,4545,4546,4547,4548,4731,4741,4849,4902,4922,5033,5127,5128,5171,5193,5200,5233,5405,5493,6624], AB = '208-713H/546su9SYFDAPTrqJlxzetbLwihIBNMZCoEfUapyngQOkcvWRGdKXmVj ', NW = 256, NH = 48, SPOT = [[.04, .944], [.04, .957], [.04, .968], [.6, .944], [.6, .957], [.6, .968]];
+const OK = [0,25,26,27,28,29,93,94,425,487,631,632,933,1033,1034,1109,1217,1218,1219,1220,1221,1310,1381,1958,2156,2697,2710,2993,3316,3332,3333,3463,3506,3537,3538,3539,3587,3588,3589,3639,4136,4244,4245,4381,4389,4497,4544,4545,4546,4547,4548,4731,4741,4849,4902,4922,5033,5127,5128,5171,5193,5200,5233,5405,5493,6624], AB = '208-713H/546su9SYFDAPTrqJlxzetbLwihIBNMZCoEfUapyngQOkcvWRGdKXmVj ', NW = 320, NH = 48, SPOT = [[.04, .944], [.04, .957], [.04, .968], [.6, .944], [.6, .957], [.6, .968]];
 const at = (q, u, v) => { const m = homo(q, 1, 1), z = m[6] * u + m[7] * v + 1; return [(m[0] * u + m[1] * v + m[2]) / z, (m[3] * u + m[4] * v + m[5]) / z]; };
 async function read(im, q, spots) {
   const x = new Float32Array(spots.length * 3 * NH * NW), n = NH * NW; spots.forEach(([u, v], s) => { const c = cut(im, [at(q, u, v - .017), at(q, u + .36, v - .017), at(q, u + .36, v + .017), at(q, u, v + .017)], 620), o = s * 3 * n; warp(c.src, c.q, NW, NH, (i, r, gr, b) => { x[o + i] = b / 127.5 - 1; x[o + n + i] = gr / 127.5 - 1; x[o + 2 * n + i] = r / 127.5 - 1; }); });
