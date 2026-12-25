@@ -41,12 +41,13 @@ const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, 
 const nums = s => { const m = String(s || '').toUpperCase().replace(/\s/g, '').match(/^([A-Z]*)0*(\d+)([A-Z]*)(?:\/([A-Z]*)0*(\d+))?/); return m ? [m[1] + m[2] + m[3], m[5] ? +m[5] : 0] : [String(s || '').toUpperCase(), 0]; };
 const short = n => String(n).replace(/\s*[-–]\s*[A-Z]*\d+[a-z]?(\/[A-Z]*\d+)?.*$/i, '').replace(/\s*[([].*$/, '').trim();
 function makeFacts(j) {
-  const by = new Map(), all = new Map(); j.sets.forEach((s, si) => { for (const c of j.cards[si]) { const [n] = nums(c[0]), o = { id: s[0] + '-' + c[0], name: c[1], num: c[0], total: s[3], set: s[1], sid: s[0], year: s[5], rar: j.rarity[c[2] || 0], kind: j.type[c[3] || 0], hp: c[4] || 0, stage: j.stage[c[5] || 0], dex: c[6] || 0, from: c[7] || '', p: plain(c[1]), sp: plain(s[1]) }; all.set(o.id, o); for (const k of [n + '/' + s[3], n]) { if (!by.has(k)) by.set(k, []); by.get(k).push(o); } } });
-  return { by, all };
+  const by = new Map(), sets = new Map(); j.sets.forEach((s, si) => { const mine = []; sets.set(plain(s[1]), mine); for (const c of j.cards[si]) { const [n] = nums(c[0]), o = { id: s[0] + '-' + c[0], name: c[1], num: c[0], total: s[3], set: s[1], sid: s[0], year: s[5], rar: j.rarity[c[2] || 0], kind: j.type[c[3] || 0], hp: c[4] || 0, stage: j.stage[c[5] || 0], dex: c[6] || 0, from: c[7] || '', p: plain(c[1]), sp: plain(s[1]) }; mine.push(o); for (const k of [n + '/' + s[3], n]) { if (!by.has(k)) by.set(k, []); by.get(k).push(o); } } });
+  return { by, sets };
 }
 function fact(row) {
-  const [n, tot] = nums(row[2]), nm = plain(short(row[1])), set = plain(row[3].replace(/^[A-Z0-9]+\s*:\s*/i, '')), w = nm.split(' ')[0], same = c => c.p === nm ? 3 : c.p.startsWith(nm) || nm.startsWith(c.p) ? 2 : c.p.split(' ').includes(w) || nm.split(' ').includes(c.p.split(' ')[0]) ? 1 : 0;
-  let best = null, top = 0; for (const c of (tot && facts.by.get(n + '/' + tot)) || facts.by.get(n) || []) { const a = same(c); if (!a) continue; const b = c.sp === set ? 3 : set && (set.includes(c.sp) || c.sp.includes(set)) || (/promo/.test(set) && /promo/.test(c.sp)) ? 2 : 0; if (!tot && !b && !/[A-Z]/.test(n)) continue; const s = a * 2 + b; if (s > top) { top = s; best = c; } } return best;
+  const [n, tot] = nums(row[2]), nm = plain(short(row[1])), set = plain(row[3].replace(/^[A-Z0-9]+\s*:\s*/, '')), w = nm.split(' ')[0], same = c => c.p === nm ? 3 : c.p.startsWith(nm) || nm.startsWith(c.p) ? 2 : c.p.split(' ').includes(w) || nm.split(' ').includes(c.p.split(' ')[0]) ? 1 : 0;
+  const digits = n.replace(/\D/g, ''), mine = (facts.sets.get(set) || []).filter(c => same(c) > 1), home = mine.find(c => nums(c.num)[0] === n) || digits && mine.find(c => nums(c.num)[0].replace(/_.*$/, '').replace(/\D/g, '') === digits); if (home) return home;
+  const year = +(row[3].match(/\b(?:19|20)\d\d\b/) || [0])[0]; let best = null, top = 0; for (const c of (tot && facts.by.get(n + '/' + tot)) || facts.by.get(n) || []) { const a = same(c); if (!a) continue; const b = c.sp === set ? 3 : set && (set.includes(c.sp) || c.sp.includes(set)) || (/promo/.test(set) && /promo/.test(c.sp)) || year && year === c.year ? 2 : 0; if (!tot && !b && !/[A-Z]/.test(n)) continue; const s = a * 2 + b; if (s > top) { top = s; best = c; } } return best;
 }
 function join(lists) {
   const rows = lists.flatMap((l, i) => l.rows.map(r => [...r, i])), vec = new Float32Array(rows.length * D); let at = 0; for (const l of lists) { for (let i = 0; i < l.vec.length; i++) vec[at++] = half[l.vec[i]]; }
@@ -141,6 +142,9 @@ async function one(im, f, t, still) {
 async function decide(k, last) {
   let r = k.r, pick = -1, why = ''; const top = r[0], other = r.find(x => !same(x[0], top[0])), gap = top[1] - (other ? other[1] : 0), said = [];
   for (const [n, p] of k.reads) for (const i of cat.by.get(n) || []) { const s = score(k.v, i); if (s > T.num && s > top[1] - T.near) said.push([i, s, p]); }
+  if (!said.length && k.reads.size) { // a symbol next to the number is sometimes read as one more digit: accept it when only one of the look-alikes fits
+    const fit = r.filter(([i, s]) => s > top[1] - .1 && s > T.less && cat.info[i].t && [...k.reads.keys()].some(x => { const [a, b] = x.split('/'), t = String(cat.info[i].t); return a === cat.info[i].n && b !== '0' && (b.startsWith(t) || t.startsWith(b) || b.length === t.length && [...b].filter((c, j) => c !== t[j]).length === 1); })); if (fit.length && fit.every(x => same(x[0], fit[0][0]))) said.push([fit[0][0], fit[0][1], .5]);
+  }
   if (said.length) { said.sort((a, b) => b[1] - (cat.info[b[0]].odd ? .03 : 0) - a[1] + (cat.info[a[0]].odd ? .03 : 0)); pick = said[0][0]; why = 'number'; }
   else if ((top[1] > T.sure && gap > T.gap || top[1] > T.less && gap > T.clear) && (k.n > 1 || last)) { pick = top[0]; why = 'picture'; }
   if (pick >= 0) { const tie = r.filter(x => same(x[0], pick)); k.state = 'sure'; k.pick = pick; k.sent = k.best; k.key = describe(pick).key; k.name = describe(pick).name; post({ type: 'card', track: k.id, s: session, card: describe(pick), why, score: +score(k.v, pick).toFixed(3), n: k.n, photo: k.pic, t: k.t0, tie: tie.length }); k.pic = null; }
@@ -154,7 +158,7 @@ async function frame(m) {
   const im = m.image, W = im.width, H = im.height, t = m.t, t0 = performance.now(), still = m.mode === 'photo', out = [], seen = [], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = q => [(q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4];
   const add = async f => { const c = mid(f.q); if (seen.some(o => far(o.c, c) < Math.min(o.f.w, f.w) * .5)) return null; const o = { f, c }; seen.push(o); const k = await one(im, f, t, still); if (k) { k.still = still; out.push({ track: k.id, q: f.q.map(p => [p[0] / W, p[1] / H]), state: k.state, name: k.name || '', key: k.key || '', score: k.score }); } return o; };
   let f = await find(im, 0, 0, W, H, true), sharp = f.sharp;
-  const close = async f => { const c = mid(f.q), s = Math.max(f.h, f.w * 1.39) * 1.28, x = Math.max(0, c[0] - s / 2), y = Math.max(0, c[1] - s / 2), w = Math.min(W, x + s) - x, h = Math.min(H, y + s) - y, r = await find(im, x, y, w, h); return r.ok ? r : f; };
+  const close = async (f, k = 1.28) => { const c = mid(f.q), s = Math.max(f.h, f.w * 1.39) * k, x = Math.max(0, c[0] - s / 2), y = Math.max(0, c[1] - s / 2), w = Math.min(W, x + s) - x, h = Math.min(H, y + s) - y, r = await find(im, x, y, w, h); return r.ok ? r : f; };
   if (f.ok && f.w < W * .6) f = await close(f);
   if (!f.ok || f.sharp < .028) { // many cards at once confuse the first look: try smaller pieces of the picture
     const cuts = still || m.mode === 'video' && f.sharp > .012 ? [[.5, .5, .5], [.5, .5, .36], [.25, .25, .5], [.75, .25, .5], [.25, .75, .5], [.75, .75, .5]] : f.sharp > .012 && (misses++ & 1) ? [[.5, .5, misses & 2 ? .6 : .4]] : [];
@@ -164,7 +168,7 @@ async function frame(m) {
     let first = await add(f), room = m.mode === 'live' ? 1 : still ? 40 : 5, line = first ? [first] : [];
     // several cards on a table or in an album page: look right next to the ones already found
     if (f.w < Math.min(W, H) * .5) while (line.length && room > 0) { const o = line.shift(), q = o.f.q, ux = [(q[1][0] - q[0][0] + q[2][0] - q[3][0]) / 2, (q[1][1] - q[0][1] + q[2][1] - q[3][1]) / 2], uy = [(q[3][0] - q[0][0] + q[2][0] - q[1][0]) / 2, (q[3][1] - q[0][1] + q[2][1] - q[1][1]) / 2]; const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]]; if (m.mode === 'live') dirs.sort(() => Math.random() - .5);
-      for (const [a, b] of dirs) { if (room <= 0) break; const c = [o.c[0] + (ux[0] * a + uy[0] * b) * 1.09, o.c[1] + (ux[1] * a + uy[1] * b) * 1.09]; if (c[0] < o.f.w * .3 || c[1] < o.f.w * .3 || c[0] > W - o.f.w * .3 || c[1] > H - o.f.w * .3 || seen.some(z => far(z.c, c) < o.f.w * .5)) continue; room--; const s = o.f.h * 1.3, x = Math.max(0, c[0] - s / 2), y = Math.max(0, c[1] - s / 2), w = Math.min(W, x + s) - x, h = Math.min(H, y + s) - y, z = await find(im, x, y, w, h); if (z.ok && z.sharp > .03 && Math.abs(z.w / o.f.w - 1) < .4) { const n = await add(z); if (n) line.push(n); } } }
+      for (const [a, b] of dirs) { if (room <= 0) break; const c = [o.c[0] + (ux[0] * a + uy[0] * b) * 1.09, o.c[1] + (ux[1] * a + uy[1] * b) * 1.09]; if (c[0] < o.f.w * .3 || c[1] < o.f.w * .3 || c[0] > W - o.f.w * .3 || c[1] > H - o.f.w * .3 || seen.some(z => far(z.c, c) < o.f.w * .5)) continue; room--; const s = o.f.h * 1.3, x = Math.max(0, c[0] - s / 2), y = Math.max(0, c[1] - s / 2), w = Math.min(W, x + s) - x, h = Math.min(H, y + s) - y, z = await find(im, x, y, w, h); if (z.ok && z.sharp > .03 && Math.abs(z.w / o.f.w - 1) < .4) { const n = await add(m.mode === 'live' ? z : await close(z, 1.13)); if (n) line.push(n); } } }
   }
   im.close(); sweep(t, still); post({ type: 'frame', id: m.id, s: session, cards: out, sharp, light, ms: Math.round(performance.now() - t0) });
 }
