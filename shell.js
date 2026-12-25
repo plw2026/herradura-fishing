@@ -9,6 +9,7 @@
     home:'<path class="tone" d="M2 10.5 10.5 3q1.5-1.3 3 0L22 10.5M4.5 9.5v9A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-9"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/>',
     music:'<path class="tone" d="m8.5 9 12-3V2.5l-12 3z"/><path d="M8.5 9v8.6M20.5 6v8.6"/><g class="solid" transform="rotate(-18 12 16)"><ellipse cx="4.8" cy="16.3" rx="3.7" ry="2.85"/><ellipse cx="17.1" cy="17.1" rx="3.7" ry="2.85"/></g>',
     movies:'<path class="tone" d="M2.5 10.5h19v8.25q0 2.25-2.25 2.25H4.75Q2.5 21 2.5 18.75Z"/><path d="m2.5 10.5-.86-3.4Q1.22 5.3 3 4.95l14.8-3.07q1.88-.39 2.23 1.42l.56 2.92zM5.2 4.67l3.6 4.25m2.44-5.46 3.5 4.06"/><path class="solid" d="M10.3 13.1q0-.85.8-.4l4.22 2.42q.9.5 0 1L11.1 18.6q-.8.4-.8-.44z"/>',
+    tube:'<path d="m8.600 2.600 3.400 3.900 3.400-3.900"/><rect class="tone" x="2.500" y="6.500" width="19" height="13.500" rx="4"/><path class="solid" d="M10.100 10.700q0-1 .9-.5l4.200 2.500q.9.550 0 1.100l-4.200 2.500q-.9.500-.9-.5z"/>',
     pokemon:'<path d="M7.200 5.600 3.900 6.500Q2.300 7 2.700 8.600l2.600 9.700q.500 1.500 2 1.200"/><rect class="tone" x="8.700" y="3" width="12" height="17" rx="2.300" transform="rotate(7 14.700 11.500)"/><path class="solid" d="m15.700 6.300-4 5.900h2.700l-1.200 4.700 4.400-6.300h-2.900z"/>',
     fish:'<path class="tone" d="M2 12C6 6 11 5 17 10l4.6-3q-1.4 5 0 10L17 14C11 19 6 18 2 12Z"/><path d="M7 7.7q3-3 7-3l-1.5 3.1M9 17l3 2.8 1.4-3.4M8.3 8.5q2.3 3.5 0 7"/><circle class="solid" cx="6.3" cy="11.6" r="1.05"/>',
     games:'<path class="tone" d="M8 6h8q4 0 5 5l1.1 6Q22 22 18.5 19L15 16H9l-3.5 3Q2 22 2 17l1-6q1-5 5-5Z"/><path d="M6 11h4m-2-2v4"/><g class="solid"><circle cx="15" cy="12" r="1.1"/><circle cx="17.7" cy="10" r="1.1"/></g>',
@@ -22,8 +23,8 @@
     pause:'<path d="M8 5v14M16 5v14"/>',go:'<path d="M5 12h14m-6-6 6 6-6 6"/>'
   };
   const ic = n => '<svg class="kwGlyph" viewBox="0 0 24 24" aria-hidden="true">' + I[n] + '</svg>';
-  const GROUP = { home: ['home'], music: ['music', 'studio'], movies: ['movies'], pokemon: ['pokemon'], fishing: ['fish', 'map', 'water', 'spots'], games: ['games', 'game', 'arena', 'kart'], walkie: ['walkie'] };
-  const NAME = { home: ['Home', 'Inicio'], music: ['Music', 'Música'], fishing: ['Fishing', 'Pesca'], games: ['Games', 'Juegos'], movies: ['Movies', 'Cine'], pokemon: ['Pokémon', 'Pokémon'], walkie: ['Radio', 'Radio'], fish: ['Best times', 'Mejores horas'], map: ['Map', 'Mapa'], water: ['Sea', 'Mar'], spots: ['Spots', 'Puntos'], setup: ['Settings', 'Ajustes'], studio: ['Add music', 'Agregar música'] }, nm = k => NAME[k][es() ? 1 : 0];
+  const GROUP = { home: ['home'], music: ['music', 'studio'], movies: ['movies'], tube: ['tube'], pokemon: ['pokemon'], fishing: ['fish', 'map', 'water', 'spots'], games: ['games', 'game', 'arena', 'kart'], walkie: ['walkie'] };
+  const NAME = { home: ['Home', 'Inicio'], music: ['Music', 'Música'], fishing: ['Fishing', 'Pesca'], games: ['Games', 'Juegos'], movies: ['Movies', 'Cine'], tube: ['YouTube', 'YouTube'], pokemon: ['Pokémon', 'Pokémon'], walkie: ['Radio', 'Radio'], fish: ['Best times', 'Mejores horas'], map: ['Map', 'Mapa'], water: ['Sea', 'Mar'], spots: ['Spots', 'Puntos'], setup: ['Settings', 'Ajustes'], studio: ['Add music', 'Agregar música'] }, nm = k => NAME[k][es() ? 1 : 0];
   let last = { fishing: 'fish', music: 'music' }, cur = '', group = 'home';
   const cinema = $('v-movies');
   if (cinema) {
