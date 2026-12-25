@@ -1,0 +1,158 @@
+/* Kike World — reads trading cards on the phone itself; no picture leaves the device.
+   Finding the card and comparing its picture: models and ideas from CollectorVision (HanClinto, AGPL-3.0, see NOTICE.txt); this file is shared under the same licence.
+   Reading the little number: PP-OCRv4 (PaddlePaddle, Apache-2.0). */
+import * as ort from './ort.wasm.min.mjs';
+const here = f => new URL(f, import.meta.url).href, BOX = 'kw-pk-1', D = 128, DET = 384, EMB = 448, MEAN = [.485, .456, .406], STD = [.229, .224, .225];
+const post = (m, t) => self.postMessage(m, t || []);
+let det, emb, num, cat = null, facts = null, busyLoad = null, tracks = [], nextId = 1, session = 0;
+
+/* ---------- downloads: kept on the phone after the first time ---------- */
+async function big(name, part) {
+  const box = await caches.open(BOX), key = here('./big/' + name), hit = await box.match(key); if (hit) { part(1); return hit.arrayBuffer(); }
+  const r = await fetch(key); if (!r.ok) throw Error('download ' + name); const total = SIZE[name], rd = r.body.getReader(), bits = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; bits.push(value); n += value.length; part(Math.min(1, n / total)); }
+  const blob = new Blob(bits); await box.put(key, new Response(blob, { headers: { 'content-type': 'application/octet-stream' } })).catch(() => {}); return blob.arrayBuffer();
+}
+const SIZE = { 'ort.wasm': 12361745, 'cornelius.onnx': 4407545, 'milo.onnx': 5191100, 'numbers.onnx': 5445294, list: 7000000 };
+async function load(opt) {
+  const got = {}, sum = Object.values(SIZE).reduce((a, b) => a + b, 0) + (opt.jp ? SIZE.list : 0), tell = (k, v, s) => { got[k] = v * (s || SIZE[k]); post({ type: 'progress', ratio: Object.values(got).reduce((a, b) => a + b, 0) / sum }); };
+  const [wasm, a, b, c] = await Promise.all(['ort.wasm', 'cornelius.onnx', 'milo.onnx', 'numbers.onnx'].map(n => big(n, v => tell(n, v))));
+  ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = { mjs: here('./ort-wasm-simd-threaded.mjs') }; ort.env.wasm.wasmBinary = wasm;
+  const o = { executionProviders: ['wasm'] }; det = await ort.InferenceSession.create(a, o); emb = await ort.InferenceSession.create(b, o); num = await ort.InferenceSession.create(c, o);
+  facts = facts || makeFacts(await (await fetch(here('./cards.json'))).json());
+  const lists = opt.list ? [opt.list] : [await list('pokemon', v => tell('list', v))]; if (opt.jp) lists.push(await list('pokemon-japan', v => tell('jp', v, SIZE.list)));
+  cat = join(lists); post({ type: 'ready', rows: cat.n, matched: cat.known, miss: opt.debug ? cat.rows.filter((r, i) => !cat.info[i].f).map(r => r.slice(1, 4).join(' | ')) : null });
+}
+/* The list of every card and the fingerprint of its picture. Refreshed every two weeks when there is internet. */
+async function list(game, part) {
+  const box = await caches.open(BOX), k1 = here('./big/' + game + '.json'), k2 = here('./big/' + game + '.bin'), h = await box.match(k1), saved = h && { head: await h.json(), bin: await (await box.match(k2))?.arrayBuffer() };
+  const old = saved?.bin && saved.bin.byteLength === saved.head.rows.length * D * 2; if (old && (!navigator.onLine || Date.now() - saved.head.at < 12096e5)) { part(1); return { rows: saved.head.rows, vec: new Uint16Array(saved.bin) }; }
+  try {
+    const { BrowserCatalogV2 } = await import('./catalog-v2.mjs'); part(.1); const c = await BrowserCatalogV2.forGame(game, { cache: null }); part(.95);
+    const rows = [], keep = []; c.records.forEach((r, i) => { const m = r.metadata || {}, n = m.collector_number || ''; if (r.faceIndex || (!n && !/energy/i.test(r.name)) || /code card|booster|\bbox\b|\btin\b|theme deck|elite trainer/i.test(r.name)) return; rows.push([r.id, r.name, n, m.set || '', m.rarity || '']); keep.push(i); });
+    const vec = new Uint16Array(rows.length * D); keep.forEach((i, j) => vec.set(c.embeddings.subarray(i * D, i * D + D), j * D));
+    await box.put(k2, new Response(vec.buffer.slice(0))).then(() => box.put(k1, new Response(JSON.stringify({ at: Date.now(), rows })))).catch(() => {}); part(1); return { rows, vec };
+  } catch (e) { if (old) { part(1); return { rows: saved.head.rows, vec: new Uint16Array(saved.bin) }; } throw e; }
+}
+const half = (() => { const t = new Float32Array(65536); for (let v = 0; v < 65536; v++) { const s = v & 32768 ? -1 : 1, e = v >> 10 & 31, f = v & 1023; t[v] = e === 0 ? s * 2 ** -14 * f / 1024 : e === 31 ? 0 : s * 2 ** (e - 15) * (1 + f / 1024); } return t; })();
+
+/* ---------- which card is which: the picture list and the facts file name things differently ---------- */
+const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+const nums = s => { const m = String(s || '').toUpperCase().replace(/\s/g, '').match(/^([A-Z]*)0*(\d+)([A-Z]*)(?:\/([A-Z]*)0*(\d+))?/); return m ? [m[1] + m[2] + m[3], m[5] ? +m[5] : 0] : [String(s || '').toUpperCase(), 0]; };
+const short = n => String(n).replace(/\s*[-–]\s*[A-Z]*\d+[a-z]?(\/[A-Z]*\d+)?.*$/i, '').replace(/\s*[([].*$/, '').trim();
+function makeFacts(j) {
+  const by = new Map(), all = new Map(); j.sets.forEach((s, si) => { for (const c of j.cards[si]) { const [n] = nums(c[0]), o = { id: s[0] + '-' + c[0], name: c[1], num: c[0], total: s[3], set: s[1], sid: s[0], year: s[5], rar: j.rarity[c[2] || 0], kind: j.type[c[3] || 0], hp: c[4] || 0, stage: j.stage[c[5] || 0], dex: c[6] || 0, from: c[7] || '', p: plain(c[1]), sp: plain(s[1]) }; all.set(o.id, o); for (const k of [n + '/' + s[3], n]) { if (!by.has(k)) by.set(k, []); by.get(k).push(o); } } });
+  return { by, all };
+}
+function fact(row) {
+  const [n, tot] = nums(row[2]), nm = plain(short(row[1])), set = plain(row[3].replace(/^[A-Z0-9]+\s*:\s*/i, '')), w = nm.split(' ')[0], same = c => c.p === nm ? 3 : c.p.startsWith(nm) || nm.startsWith(c.p) ? 2 : c.p.split(' ').includes(w) || nm.split(' ').includes(c.p.split(' ')[0]) ? 1 : 0;
+  let best = null, top = 0; for (const c of (tot && facts.by.get(n + '/' + tot)) || facts.by.get(n) || []) { const a = same(c); if (!a) continue; const b = c.sp === set ? 3 : set && (set.includes(c.sp) || c.sp.includes(set)) ? 2 : 0; if (!tot && !b && !/[A-Z]/.test(n)) continue; const s = a * 2 + b; if (s > top) { top = s; best = c; } } return best;
+}
+function join(lists) {
+  const rows = lists.flatMap((l, i) => l.rows.map(r => [...r, i])), vec = new Float32Array(rows.length * D); let at = 0; for (const l of lists) { for (let i = 0; i < l.vec.length; i++) vec[at++] = half[l.vec[i]]; }
+  const by = new Map(); let known = 0; const info = rows.map((r, i) => { const f = r[5] ? null : fact(r), [n, t] = nums(r[2]); if (f) known++; const k = n + '/' + t; if (!by.has(k)) by.set(k, []); by.get(k).push(i); return { f, n, t, odd: /deck exclusive|prerelease|staff|stamp|league|battle academy|jumbo|championship|play pokemon|miscellaneous|burger|trick or trade|mcdonald/i.test(r[3] + ' ' + r[1]) }; });
+  return { rows, vec, info, by, n: rows.length, known };
+}
+function describe(i) {
+  const r = cat.rows[i], f = cat.info[i].f, jp = r[5] === 1; if (f) return { key: f.id, name: f.name, num: f.num, total: f.total, set: f.set, sid: f.sid, year: f.year, rar: f.rar || r[4], kind: f.kind, hp: f.hp, stage: f.stage, dex: f.dex, from: f.from };
+  const [a, b] = String(r[2]).split('/'); return { key: 't-' + r[0], name: short(r[1]) || r[1], num: a || '', total: +(b || '').replace(/\D/g, '') || 0, set: r[3].replace(/^[A-Z0-9]+\s*:\s*/, ''), sid: (jp ? 'jp-' : 't-') + plain(r[3]).replace(/ /g, '-'), year: 0, rar: r[4], kind: '', hp: 0, stage: '', dex: 0, from: '', jp };
+}
+const same = (i, j) => { const a = cat.info[i], b = cat.info[j]; return i === j || (a.f && a.f === b.f) || (a.n === b.n && a.t === b.t && plain(short(cat.rows[i][1])) === plain(short(cat.rows[j][1])) && cat.rows[i][5] === cat.rows[j][5]); };
+function search(q, k) { const s = new Float32Array(k).fill(-9), at = new Int32Array(k).fill(-1), v = cat.vec; for (let r = 0, o = 0; r < cat.n; r++, o += D) { let d = 0; for (let c = 0; c < D; c += 4) d += v[o + c] * q[c] + v[o + c + 1] * q[c + 1] + v[o + c + 2] * q[c + 2] + v[o + c + 3] * q[c + 3]; if (d <= s[k - 1]) continue; let p = k - 1; while (p && d > s[p - 1]) { s[p] = s[p - 1]; at[p] = at[p - 1]; p--; } s[p] = d; at[p] = r; } return Array.from(at, (i, j) => [i, s[j]]).filter(x => x[0] >= 0); }
+const score = (q, i) => { let d = 0; for (let c = 0, o = i * D; c < D; c++) d += cat.vec[o + c] * q[c]; return d; };
+
+/* ---------- pictures ---------- */
+const canvas = (w, h) => { const c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; return x; };
+const cd = canvas(DET, DET); let cw = null;
+function area(im, x, y, w, h, ow, oh) { ow = Math.max(8, Math.round(ow)); oh = Math.max(8, Math.round(oh)); if (!cw || cw.canvas.width < ow || cw.canvas.height < oh) cw = canvas(Math.max(ow, cw?.canvas.width || 0), Math.max(oh, cw?.canvas.height || 0)); cw.drawImage(im, x, y, w, h, 0, 0, ow, oh); return cw.getImageData(0, 0, ow, oh); }
+const inD = new Float32Array(3 * DET * DET), inE = new Float32Array(3 * EMB * EMB), LUT = [0, 1, 2].map(c => Float32Array.from({ length: 256 }, (_, v) => (v / 255 - MEAN[c]) / STD[c]));
+function order(p, W, H) { // corners clockwise with a short side on top
+  const cx = (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4, cy = (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4, q = p.map(a => [a[0] * W, a[1] * H]).sort((a, b) => Math.atan2(a[1] - cy * H, a[0] - cx * W) - Math.atan2(b[1] - cy * H, b[0] - cx * W));
+  let s = 0; for (let i = 1; i < 4; i++) if (q[i][0] + q[i][1] < q[s][0] + q[s][1]) s = i; const o = [0, 1, 2, 3].map(i => q[(s + i) % 4]), L = i => Math.hypot(o[i][0] - o[(i + 1) % 4][0], o[i][1] - o[(i + 1) % 4][1]); return L(0) + L(2) > L(1) + L(3) ? [o[3], o[0], o[1], o[2]] : o;
+}
+function shape(q) { const L = i => Math.hypot(q[i][0] - q[(i + 1) % 4][0], q[i][1] - q[(i + 1) % 4][1]), w = (L(0) + L(2)) / 2, h = (L(1) + L(3)) / 2; let pos = 0; for (let i = 0; i < 4; i++) { const a = q[(i + 3) % 4], b = q[i], c = q[(i + 1) % 4]; if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0) pos++; } return { w, h, r: w / h, ok: pos === 4 && w > 20 && w / h > .5 && w / h < .95 && Math.min(L(0), L(2)) / Math.max(L(0), L(2)) > .6 && Math.min(L(1), L(3)) / Math.max(L(1), L(3)) > .6 }; }
+let light = 128, dbg = false;
+async function find(im, x, y, w, h, whole) {
+  cd.drawImage(im, x, y, w, h, 0, 0, DET, DET); const d = cd.getImageData(0, 0, DET, DET).data, n = DET * DET; let l = 0; for (let i = 0, j = 0; i < n; i++, j += 4) { inD[i] = LUT[0][d[j]]; inD[n + i] = LUT[1][d[j + 1]]; inD[2 * n + i] = LUT[2][d[j + 2]]; if (!(i & 31)) l += d[j + 1]; } if (whole) light = l / (n / 32);
+  const o = await det.run({ image: new ort.Tensor('float32', inD, [1, 3, DET, DET]) }), c = o.corners.data, sharp = o.sharpness.data[0], q = order([0, 2, 4, 6].map(i => [Math.min(1, Math.max(0, c[i])), Math.min(1, Math.max(0, c[i + 1]))]), w, h).map(p => [p[0] + x, p[1] + y]), s = shape(q);
+  return { q, sharp, w: s.w, h: s.h, ok: s.ok && sharp > .02 };
+}
+function homo(q, W, H) { // from the straight card (W x H) to the picture
+  const s = [[0, 0], [W, 0], [W, H], [0, H]], a = []; for (let i = 0; i < 4; i++) { const [x, y] = s[i], [u, v] = q[i]; a.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]); }
+  for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r; [a[c], a[p]] = [a[p], a[c]]; const k = a[c][c]; if (Math.abs(k) < 1e-12) return null; for (let j = c; j < 9; j++) a[c][j] /= k; for (let r = 0; r < 8; r++) if (r !== c && a[r][c]) { const f = a[r][c]; for (let j = c; j < 9; j++) a[r][j] -= f * a[c][j]; } } return a.map(r => r[8]);
+}
+function warp(src, q, W, H, put) { // put(i, r, g, b)
+  const m = homo(q, W, H); if (!m) return false; const { data: d, width: w, height: h } = src; let i = 0;
+  for (let y = 0; y < H; y++) { let X = m[1] * (y + .5) + m[2], Y = m[4] * (y + .5) + m[5], Z = m[7] * (y + .5) + 1; for (let x = 0; x < W; x++, i++) { const u = x + .5, z = 1 / (m[6] * u + Z); let fx = (m[0] * u + X) * z - .5, fy = (m[3] * u + Y) * z - .5; fx = fx < 0 ? 0 : fx > w - 1.001 ? w - 1.001 : fx; fy = fy < 0 ? 0 : fy > h - 1.001 ? h - 1.001 : fy; const ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, p = (iy * w + ix) * 4, r = p + w * 4, A = (1 - ax) * (1 - ay), B = ax * (1 - ay), C = (1 - ax) * ay, E = ax * ay; put(i, d[p] * A + d[p + 4] * B + d[r] * C + d[r + 4] * E, d[p + 1] * A + d[p + 5] * B + d[r + 1] * C + d[r + 5] * E, d[p + 2] * A + d[p + 6] * B + d[r + 2] * C + d[r + 6] * E); } } return true;
+}
+function cut(im, q, wide) { // the piece of the picture that holds the card, at most `wide` points across the card
+  const xs = q.map(p => p[0]), ys = q.map(p => p[1]), x0 = Math.max(0, Math.min(...xs) - 4), y0 = Math.max(0, Math.min(...ys) - 4), x1 = Math.min(im.width, Math.max(...xs) + 4), y1 = Math.min(im.height, Math.max(...ys) + 4), k = Math.min(1, wide / shape(q).w), src = area(im, x0, y0, x1 - x0, y1 - y0, (x1 - x0) * k, (y1 - y0) * k), kx = src.width / (x1 - x0), ky = src.height / (y1 - y0); return { src, q: q.map(p => [(p[0] - x0) * kx, (p[1] - y0) * ky]) };
+}
+const g = new Float32Array(EMB * EMB);
+async function look(im, q) { // fingerprint both ways up, and how crisp the picture is
+  const c = cut(im, q, 620), n = EMB * EMB; if (!warp(c.src, c.q, EMB, EMB, (i, r, gr, b) => { g[i] = gr; inE[i] = (r / 255 - MEAN[0]) / STD[0]; inE[n + i] = (gr / 255 - MEAN[1]) / STD[1]; inE[2 * n + i] = (b / 255 - MEAN[2]) / STD[2]; })) return null;
+  let e = 0, k = 0; for (let y = 24; y < EMB - 24; y += 2) for (let x = 24; x < EMB - 24; x += 2) { const i = y * EMB + x, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - EMB] - g[i + EMB]; e += l * l; k++; }
+  return { crisp: Math.sqrt(e / k) };
+}
+const print = async flip => { if (flip) for (let p = 0, n = EMB * EMB; p < 3; p++) inE.subarray(p * n, p * n + n).reverse(); const o = await emb.run({ image: new ort.Tensor('float32', inE, [1, 3, EMB, EMB]) }), v = Float32Array.from(o.embedding.data); let s = 0; for (const a of v) s += a * a; s = 1 / Math.sqrt(s || 1); for (let i = 0; i < D; i++) v[i] *= s; return v; };
+const cos = (a, b) => { let d = 0; for (let i = 0; i < D; i++) d += a[i] * b[i]; return d; };
+
+/* ---------- the little number at the bottom ---------- */
+const OK = [0,25,26,27,28,29,93,94,425,487,631,632,933,1033,1034,1109,1217,1218,1219,1220,1221,1310,1381,1958,2156,2697,2710,2993,3316,3332,3333,3463,3506,3537,3538,3539,3587,3588,3589,3639,4136,4244,4245,4381,4389,4497,4544,4545,4546,4547,4548,4731,4741,4849,4902,4922,5033,5127,5128,5171,5193,5200,5233,5405,5493,6624], AB = '208-713H/546su9SYFDAPTrqJlxzetbLwihIBNMZCoEfUapyngQOkcvWRGdKXmVj ', NW = 256, NH = 48, SPOT = [[.04, .944], [.04, .957], [.04, .968], [.6, .944], [.6, .957], [.6, .968]];
+const at = (q, u, v) => { const m = homo(q, 1, 1), z = m[6] * u + m[7] * v + 1; return [(m[0] * u + m[1] * v + m[2]) / z, (m[3] * u + m[4] * v + m[5]) / z]; };
+async function read(im, q, spots) {
+  const x = new Float32Array(spots.length * 3 * NH * NW), n = NH * NW; spots.forEach(([u, v], s) => { const c = cut(im, [at(q, u, v - .017), at(q, u + .36, v - .017), at(q, u + .36, v + .017), at(q, u, v + .017)], 620), o = s * 3 * n; warp(c.src, c.q, NW, NH, (i, r, gr, b) => { x[o + i] = b / 127.5 - 1; x[o + n + i] = gr / 127.5 - 1; x[o + 2 * n + i] = r / 127.5 - 1; }); });
+  const r = Object.values(await num.run({ x: new ort.Tensor('float32', x, [spots.length, 3, NH, NW]) }))[0], [B, T, C] = r.dims, out = [];
+  for (let b = 0; b < B; b++) { let s = '', last = 0, p = 0, k = 0; for (let t = 0; t < T; t++) { const o = (b * T + t) * C; let m = 0, v = -1; for (let i = 0; i < OK.length; i++) if (r.data[o + OK[i]] > v) { v = r.data[o + OK[i]]; m = i; } if (m && m !== last) { s += AB[m - 1]; p += v; k++; } last = m; } out.push([s, k ? p / k : 0]); } return out;
+}
+function numbers(texts) { const out = new Map(); for (const [s, p] of texts) { if (p < .55) continue; const u = s.toUpperCase().replace(/O(?=\d)|(?<=\d)O/g, '0'); for (const m of u.matchAll(/([A-Z]{0,3}?)(\d{1,3})\s?\/\s?([A-Z]{0,2})(\d{2,3})/g)) { const pre = /^(TG|GG|SV|RC|H|SH)$/.test(m[1]) ? m[1] : '', k = pre + +m[2] + '/' + +m[4]; out.set(k, Math.max(out.get(k) || 0, p)); } for (const m of u.matchAll(/\b(SWSH|SM|XY|BW|DP|HGSS)\s?(\d{2,3})\b/g)) { const k = m[1] + +m[2] + '/0'; out.set(k, Math.max(out.get(k) || 0, p)); } } return out; }
+
+/* ---------- following each card from picture to picture ---------- */
+const T = { sure: .78, gap: .07, num: .5, near: .16, ask: .5, stay: .62 };
+async function photo(im, q, flip) { const W = 520, H = 726, c = cut(im, q, 900), x = canvas(W, H), d = x.createImageData(W, H), n = W * H; warp(c.src, c.q, W, H, (i, r, gr, b) => { const j = (flip ? n - 1 - i : i) * 4; d.data[j] = r; d.data[j + 1] = gr; d.data[j + 2] = b; d.data[j + 3] = 255; }); x.putImageData(d, 0, 0); return x.canvas.convertToBlob({ type: 'image/jpeg', quality: .86 }); }
+let lastFlip = false;
+async function one(im, f, t, still) {
+  const l = await look(im, f.q); if (!l) return null; let flip = lastFlip, v = await print(flip), r = search(v, 12);
+  // the same card as a moment ago? alike, and still the best (or nearly) match for what that one was
+  const near = tracks.filter(k => t - k.t < 2500 && k.f !== t), mine = () => near.reduce((b, k) => { const s = cos(v, k.v); return s > (b ? b.s : T.stay) && score(v, k.pick >= 0 ? k.pick : k.r[0][0]) > r[0][1] - .07 ? { k, s } : b; }, null)?.k, hint = mine();
+  if (!(hint && hint.flip === flip && r[0][1] > .6)) { const w = await print(true), r2 = search(w, 12); if (r2[0][1] > r[0][1]) { v = w; r = r2; flip = !flip; } } lastFlip = flip;
+  let k = mine(); if (!k) { k = { id: nextId++, sum: new Float32Array(D), n: 0, t0: t, best: 0, reads: new Map(), tries: 0, flip, state: 'see', pick: -1 }; tracks.push(k); }
+  const good = Math.max(.15, Math.min(1, (f.sharp - .015) / .04)) * Math.min(1, l.crisp / 14), old = k.v; k.t = k.f = t; k.q = f.q; k.flip = flip; k.n++; for (let i = 0; i < D; i++) k.sum[i] += v[i] * good; let s = 0; for (const a of k.sum) s += a * a; s = 1 / Math.sqrt(s || 1); k.v = k.sum.map(a => a * s);
+  const q = flip ? [f.q[2], f.q[3], f.q[0], f.q[1]] : f.q, worth = good * Math.min(1, f.w / 600), better = worth > k.best * 1.15; if (k.n > 1) r = search(k.v, 12); k.r = r; k.score = r[0][1];
+  if (k.state !== 'sure' && k.score > .4 && k.tries < 5 && (better || !k.tries) && f.w > 230) { k.tries++; for (const [n, p] of numbers(await read(im, q, SPOT))) k.reads.set(n, (k.reads.get(n) || 0) + p); }
+  if (better) { k.best = worth; if (k.state === 'sure' && k.sent < worth / 1.2) { k.sent = worth; post({ type: 'photo', track: k.id, s: session, photo: await photo(im, f.q, flip) }); } else if (k.state !== 'sure' && k.score > .4) k.pic = await photo(im, f.q, flip); }
+  if (k.state !== 'sure') await decide(k, still); if (dbg) post({ type: 'raw', r: r.slice(0, 8).map(x => [cat.rows[x[0]][1], cat.rows[x[0]][2], cat.rows[x[0]][3], +x[1].toFixed(3), describe(x[0]).key]), reads: [...k.reads], crisp: l.crisp });
+  return k;
+}
+async function decide(k, last) {
+  let r = k.r, pick = -1, why = ''; const top = r[0], other = r.find(x => !same(x[0], top[0])), gap = top[1] - (other ? other[1] : 0), said = [];
+  for (const [n, p] of k.reads) for (const i of cat.by.get(n) || []) { const s = score(k.v, i); if (s > T.num && s > top[1] - T.near) said.push([i, s, p]); }
+  if (said.length) { said.sort((a, b) => b[1] - (cat.info[b[0]].odd ? .03 : 0) - a[1] + (cat.info[a[0]].odd ? .03 : 0)); pick = said[0][0]; why = 'number'; }
+  else if (top[1] > T.sure && gap > T.gap && (k.n > 1 || last)) { pick = top[0]; why = 'picture'; }
+  if (pick >= 0) { const tie = r.filter(x => same(x[0], pick)); k.state = 'sure'; k.pick = pick; k.sent = k.best; k.key = describe(pick).key; k.name = describe(pick).name; post({ type: 'card', track: k.id, s: session, card: describe(pick), why, score: +score(k.v, pick).toFixed(3), n: k.n, photo: k.pic, t: k.t0, tie: tie.length }); k.pic = null; }
+}
+function choices(k) { const out = [], seen = new Set(); const add = i => { const c = describe(i); if (!seen.has(c.key)) { seen.add(c.key); out.push(c); } }; for (const n of k.reads.keys()) for (const i of cat.by.get(n) || []) if (score(k.v, i) > .35) add(i); for (const [i, s] of k.r) if (s > k.score - .2) add(i); return out.slice(0, 6); }
+function sweep(t, all) { // cards that left the picture without a sure answer are kept to ask about
+  tracks = tracks.filter(k => { if (!all && t - k.t < 2500) return true; if (k.state === 'see' && k.score > T.ask && (k.n > 2 || k.still)) post({ type: 'ask', track: k.id, s: session, cards: choices(k), score: +k.score.toFixed(3), photo: k.pic }); return false; });
+}
+async function frame(m) {
+  dbg = !!m.debug;
+  const im = m.image, W = im.width, H = im.height, t = m.t, t0 = performance.now(), still = m.mode === 'photo', out = [], seen = [], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), mid = q => [(q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4];
+  const add = async f => { const c = mid(f.q); if (seen.some(o => far(o.c, c) < Math.min(o.f.w, f.w) * .5)) return null; const o = { f, c }; seen.push(o); const k = await one(im, f, t, still); if (k) { k.still = still; out.push({ track: k.id, q: f.q.map(p => [p[0] / W, p[1] / H]), state: k.state, name: k.name || '', key: k.key || '', score: k.score }); } return o; };
+  let f = await find(im, 0, 0, W, H, true), sharp = f.sharp;
+  const close = async f => { const c = mid(f.q), s = Math.max(f.h, f.w * 1.39) * 1.28, x = Math.max(0, c[0] - s / 2), y = Math.max(0, c[1] - s / 2), w = Math.min(W, x + s) - x, h = Math.min(H, y + s) - y, r = await find(im, x, y, w, h); return r.ok ? r : f; };
+  if (f.ok && f.w < W * .6) f = await close(f);
+  if (f.ok) {
+    let first = await add(f), room = m.mode === 'live' ? 1 : still ? 40 : 5, line = first ? [first] : [];
+    // several cards on a table or in an album page: look right next to the ones already found
+    if (f.w < Math.min(W, H) * .5) while (line.length && room > 0) { const o = line.shift(), q = o.f.q, ux = [(q[1][0] - q[0][0] + q[2][0] - q[3][0]) / 2, (q[1][1] - q[0][1] + q[2][1] - q[3][1]) / 2], uy = [(q[3][0] - q[0][0] + q[2][0] - q[1][0]) / 2, (q[3][1] - q[0][1] + q[2][1] - q[1][1]) / 2]; const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]]; if (m.mode === 'live') dirs.sort(() => Math.random() - .5);
+      for (const [a, b] of dirs) { if (room <= 0) break; const c = [o.c[0] + (ux[0] * a + uy[0] * b) * 1.09, o.c[1] + (ux[1] * a + uy[1] * b) * 1.09]; if (c[0] < o.f.w * .3 || c[1] < o.f.w * .3 || c[0] > W - o.f.w * .3 || c[1] > H - o.f.w * .3 || seen.some(z => far(z.c, c) < o.f.w * .5)) continue; room--; const s = o.f.h * 1.3, x = Math.max(0, c[0] - s / 2), y = Math.max(0, c[1] - s / 2), w = Math.min(W, x + s) - x, h = Math.min(H, y + s) - y, z = await find(im, x, y, w, h); if (z.ok && z.sharp > .03 && Math.abs(z.w / o.f.w - 1) < .4) { const n = await add(z); if (n) line.push(n); } } }
+  }
+  im.close(); sweep(t, still); post({ type: 'frame', id: m.id, s: session, cards: out, sharp, light, ms: Math.round(performance.now() - t0) });
+}
+let line = Promise.resolve(); self.onmessage = ({ data: m }) => { line = line.then(async () => {
+  if (m.type === 'init') { if (m.only) SIZE.list = 1; await load(m); }
+  else if (m.type === 'frame') await frame(m);
+  else if (m.type === 'end') { sweep(0, true); post({ type: 'ended', s: session }); }
+  else if (m.type === 'start') { tracks = []; session = m.s; }
+}).catch(e => { if (m.image) try { m.image.close(); } catch (_) {} post({ type: 'error', on: m.type, id: m.id, message: String(e?.message || e) }); }); };

@@ -1,0 +1,10 @@
+Card scanner of Kike World — third-party parts and licences
+
+- big/cornelius.onnx, big/milo.onnx, catalog-v2.mjs: CollectorVision, (c) HanClinto and contributors, https://github.com/HanClinto/CollectorVision, AGPL-3.0 (LICENSE-CollectorVision-AGPL-3.0.txt). Unchanged copies. A commercial licence is offered by its author.
+- scan-worker.mjs: written for Kike World, uses those models and follows the same method; shared under AGPL-3.0. The full source of this app is in https://github.com/plw2026/herradura-fishing.
+- Card list and picture fingerprints: CollectorVision Catalog, https://github.com/HanClinto/CollectorVisionCatalog, MIT. Downloaded by the phone, not stored here.
+- big/numbers.onnx: PP-OCRv4 mobile recognition model, (c) PaddlePaddle authors, https://github.com/PaddlePaddle/PaddleOCR, Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0). Changed: weights stored in half precision.
+- big/ort.wasm, ort.wasm.min.mjs, ort-wasm-simd-threaded.mjs: ONNX Runtime Web 1.24.3, (c) Microsoft, MIT.
+- cards.json: names, numbers, sets, rarities, types and HP taken from https://github.com/PokemonTCG/pokemon-tcg-data.
+
+Pokémon and card names belong to their owners. This is a family app, not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK or The Pokémon Company. The pictures in each album are photos taken by the person who scans.
