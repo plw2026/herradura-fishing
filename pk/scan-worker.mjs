@@ -88,6 +88,18 @@ function warp(src, q, W, H, put) { // put(i, r, g, b)
 function cut(im, q, wide) { // the piece of the picture that holds the card, at most `wide` points across the card
   const xs = q.map(p => p[0]), ys = q.map(p => p[1]), x0 = Math.max(0, Math.min(...xs) - 4), y0 = Math.max(0, Math.min(...ys) - 4), x1 = Math.min(im.width, Math.max(...xs) + 4), y1 = Math.min(im.height, Math.max(...ys) + 4), k = Math.min(1, wide / shape(q).w), src = area(im, x0, y0, x1 - x0, y1 - y0, (x1 - x0) * k, (y1 - y0) * k), kx = src.width / (x1 - x0), ky = src.height / (y1 - y0); return { src, q: q.map(p => [(p[0] - x0) * kx, (p[1] - y0) * ky]) };
 }
+/* the finder is off by about two hundredths of a card: move each side to the edge that is really there, so the photo comes out clean */
+function snap(im, q) {
+  const mx = (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, my = (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4, c = cut(im, q.map(p => [mx + (p[0] - mx) * 1.14, my + (p[1] - my) * 1.14]), 640), d = c.src.data, w = c.src.width, h = c.src.height, cc = [(c.q[0][0] + c.q[1][0] + c.q[2][0] + c.q[3][0]) / 4, (c.q[0][1] + c.q[1][1] + c.q[2][1] + c.q[3][1]) / 4], S = c.q.map(p => [cc[0] + (p[0] - cc[0]) / 1.14, cc[1] + (p[1] - cc[1]) / 1.14]);
+  const m = homo(S, 1, 1); if (!m) return q; const N = 37, K = 26, R = .054, A = 63 / 88, px = (u, v, o) => { const k = 1 / (m[6] * u + m[7] * v + 1), x = Math.max(0, Math.min(w - 1.01, (m[0] * u + m[1] * v + m[2]) * k)), y = Math.max(0, Math.min(h - 1.01, (m[3] * u + m[4] * v + m[5]) * k)), a = x | 0, b = y | 0, e = x - a, f = y - b, i = (b * w + a) * 4, j = i + w * 4; for (let n = 0; n < 3; n++) o[n] += (d[i + n] * (1 - e) + d[i + 4 + n] * e) * (1 - f) + (d[j + n] * (1 - e) + d[j + 4 + n] * e) * f; };
+  const line = side => { const pts = []; for (let k = 0; k < K; k++) { const t = .13 + .74 * k / (K - 1), P = []; for (let i = 0; i < N; i++) { const s = -R + 2 * R * i / (N - 1), o = [0, 0, 0]; for (const j of [-.012, 0, .012]) side === 0 ? px(t + j, s * A, o) : side === 1 ? px(1 - s, t + j, o) : side === 2 ? px(t + j, 1 - s * A, o) : px(s, t + j, o); P.push(o); } const G = P.map((o, i) => i < 1 || i > N - 2 ? 0 : Math.abs(P[i + 1][0] - P[i - 1][0]) + Math.abs(P[i + 1][1] - P[i - 1][1]) + Math.abs(P[i + 1][2] - P[i - 1][2])), M = Math.max(...G); if (M < 45) continue; const cut = Math.max(33, M * .2), at = []; for (let i = 1; i < N - 1; i++) if (G[i] > cut && G[i] >= G[i - 1] && G[i] > G[i + 1]) { const e = G[i - 1] - 2 * G[i] + G[i + 1], f = e ? .5 * (G[i - 1] - G[i + 1]) / e : 0; at.push(-R + 2 * R * (i + Math.max(-.5, Math.min(.5, f))) / (N - 1)); } if (at.length) pts.push([t - .5, at]); }
+    // the outermost straight edge that most of the side agrees on; the frame printed inside the card is also straight, but further in
+    let best = null; const near = (a, b, p) => { let m = 1, v = 0; for (const x of p[1]) { const e = Math.abs(x - a - b * p[0]); if (e < m) { m = e; v = x; } } return m < .006 ? v : null; };
+    for (let i = 0; i < N && !(best && -R + 2 * R * i / (N - 1) > best.a + .009); i++) { const a = -R + 2 * R * i / (N - 1); for (let b = -.05; b <= .051; b += .01) { let n = 0; for (const p of pts) if (near(a, b, p) !== null) n++; if (n > K * .6 && (!best || n > best.n)) best = { a, b, n }; } }
+    if (!best) return [0, 0]; let n = 0, x = 0, y = 0, xx = 0, xy = 0; for (const p of pts) { const v = near(best.a, best.b, p); if (v === null) continue; n++; x += p[0]; y += v; xx += p[0] * p[0]; xy += p[0] * v; } const b = (n * xy - x * y) / (n * xx - x * x || 1), a = (y - b * x) / n; return [a - b * .5, b]; };
+  const [T, Rr, B, L] = [0, 1, 2, 3].map(line), meet = (ha, hb, va, vb) => { const v = (ha + hb * va) / (1 - hb * vb); return [va + vb * v, v]; }; // v = ha + hb u ; u = va + vb v
+  const uv = [meet(T[0] * A, T[1] * A, L[0], L[1]), meet(T[0] * A, T[1] * A, 1 - Rr[0], -Rr[1]), meet(1 - B[0] * A, -B[1] * A, 1 - Rr[0], -Rr[1]), meet(1 - B[0] * A, -B[1] * A, L[0], L[1])], M = homo(q, 1, 1); return uv.map(([u, v]) => { const k = M[6] * u + M[7] * v + 1; return [(M[0] * u + M[1] * v + M[2]) / k, (M[3] * u + M[4] * v + M[5]) / k]; });
+}
 const g = new Float32Array(EMB * EMB);
 async function look(im, q) { // fingerprint both ways up, and how crisp the picture is
   const c = cut(im, q, 620), n = EMB * EMB; if (!warp(c.src, c.q, EMB, EMB, (i, r, gr, b) => { g[i] = gr; inE[i] = (r / 255 - MEAN[0]) / STD[0]; inE[n + i] = (gr / 255 - MEAN[1]) / STD[1]; inE[2 * n + i] = (b / 255 - MEAN[2]) / STD[2]; })) return null;
@@ -108,10 +120,11 @@ async function read(im, q, spots) {
 function numbers(texts) { const out = new Map(); for (const [s, p] of texts) { if (p < .55) continue; const u = s.toUpperCase().replace(/O(?=\d)|(?<=\d)O/g, '0'); for (const m of u.matchAll(/([A-Z]{0,3}?)(\d{1,3})\s?\/\s?([A-Z]{0,2})(\d{2,3})/g)) { const pre = /^(TG|GG|SV|RC|H|SH)$/.test(m[1]) ? m[1] : '', k = pre + +m[2] + '/' + +m[4]; out.set(k, Math.max(out.get(k) || 0, p)); } for (const m of u.matchAll(/(?:SVP|MEP)\s?(?:EN)?\s?(\d{1,3})(?![\d/])/g)) { const k = +m[1] + '/0'; out.set(k, Math.max(out.get(k) || 0, p)); } for (const m of u.matchAll(/\b(SWSH|SM|XY|BW|DP|HGSS)\s?(\d{2,3})\b/g)) { const k = m[1] + +m[2] + '/0'; out.set(k, Math.max(out.get(k) || 0, p)); } } return out; }
 
 /* ---------- following each card from picture to picture ---------- */
-const T = { sure: .78, gap: .07, num: .5, near: .16, ask: .5, stay: .62 };
+const T = { sure: .78, gap: .07, less: .68, clear: .13, num: .5, near: .16, ask: .64, stay: .62 }; // measured with 126 real cards tilted, blurred, dark and shiny; other things stay under .59
 async function photo(im, q, flip) { const W = 520, H = 726, c = cut(im, q, 900), x = canvas(W, H), d = x.createImageData(W, H), n = W * H; warp(c.src, c.q, W, H, (i, r, gr, b) => { const j = (flip ? n - 1 - i : i) * 4; d.data[j] = r; d.data[j + 1] = gr; d.data[j + 2] = b; d.data[j + 3] = 255; }); x.putImageData(d, 0, 0); return x.canvas.convertToBlob({ type: 'image/jpeg', quality: .86 }); }
 let lastFlip = false;
 async function one(im, f, t, still) {
+  f.q = snap(im, f.q);
   const l = await look(im, f.q); if (!l) return null; let flip = lastFlip, v = await print(flip), r = search(v, 12);
   // the same card as a moment ago? alike, and still the best (or nearly) match for what that one was
   const near = tracks.filter(k => t - k.t < 2500 && k.f !== t), mine = () => near.reduce((b, k) => { const s = cos(v, k.v); return s > (b ? b.s : T.stay) && score(v, k.pick >= 0 ? k.pick : k.r[0][0]) > r[0][1] - .07 ? { k, s } : b; }, null)?.k, hint = mine();
@@ -121,6 +134,7 @@ async function one(im, f, t, still) {
   const q = flip ? [f.q[2], f.q[3], f.q[0], f.q[1]] : f.q, worth = good * Math.min(1, f.w / 600), better = worth > k.best * 1.15; if (k.n > 1) r = search(k.v, 12); k.r = r; k.score = r[0][1];
   if (k.state !== 'sure' && k.score > .4 && k.tries < 5 && (better || !k.tries) && f.w > 230) { k.tries++; for (const [n, p] of numbers(await read(im, q, SPOT))) k.reads.set(n, (k.reads.get(n) || 0) + p); }
   if (better) { k.best = worth; if (k.state === 'sure' && k.sent < worth / 1.2) { k.sent = worth; post({ type: 'photo', track: k.id, s: session, photo: await photo(im, f.q, flip) }); } else if (k.state !== 'sure' && k.score > .4) k.pic = await photo(im, f.q, flip); }
+  if (k.state !== 'sure' && !k.pic && k.score > .4) k.pic = await photo(im, f.q, flip);
   if (k.state !== 'sure') await decide(k, still); if (dbg) post({ type: 'raw', r: r.slice(0, 8).map(x => [cat.rows[x[0]][1], cat.rows[x[0]][2], cat.rows[x[0]][3], +x[1].toFixed(3), describe(x[0]).key]), reads: [...k.reads], crisp: l.crisp });
   return k;
 }
@@ -128,12 +142,12 @@ async function decide(k, last) {
   let r = k.r, pick = -1, why = ''; const top = r[0], other = r.find(x => !same(x[0], top[0])), gap = top[1] - (other ? other[1] : 0), said = [];
   for (const [n, p] of k.reads) for (const i of cat.by.get(n) || []) { const s = score(k.v, i); if (s > T.num && s > top[1] - T.near) said.push([i, s, p]); }
   if (said.length) { said.sort((a, b) => b[1] - (cat.info[b[0]].odd ? .03 : 0) - a[1] + (cat.info[a[0]].odd ? .03 : 0)); pick = said[0][0]; why = 'number'; }
-  else if (top[1] > T.sure && gap > T.gap && (k.n > 1 || last)) { pick = top[0]; why = 'picture'; }
+  else if ((top[1] > T.sure && gap > T.gap || top[1] > T.less && gap > T.clear) && (k.n > 1 || last)) { pick = top[0]; why = 'picture'; }
   if (pick >= 0) { const tie = r.filter(x => same(x[0], pick)); k.state = 'sure'; k.pick = pick; k.sent = k.best; k.key = describe(pick).key; k.name = describe(pick).name; post({ type: 'card', track: k.id, s: session, card: describe(pick), why, score: +score(k.v, pick).toFixed(3), n: k.n, photo: k.pic, t: k.t0, tie: tie.length }); k.pic = null; }
 }
 function choices(k) { const out = [], seen = new Set(); const add = i => { const c = describe(i); if (!seen.has(c.key)) { seen.add(c.key); out.push(c); } }; for (const n of k.reads.keys()) for (const i of cat.by.get(n) || []) if (score(k.v, i) > .35) add(i); for (const [i, s] of k.r) if (s > k.score - .2) add(i); return out.slice(0, 6); }
 function sweep(t, all) { // cards that left the picture without a sure answer are kept to ask about
-  tracks = tracks.filter(k => { if (!all && t - k.t < 2500) return true; if (k.state === 'see' && k.score > T.ask && (k.n > 2 || k.still)) post({ type: 'ask', track: k.id, s: session, cards: choices(k), score: +k.score.toFixed(3), photo: k.pic }); return false; });
+  tracks = tracks.filter(k => { if (!all && t - k.t < 2500) return true; if (k.state === 'see' && k.score > T.ask && (k.n > 2 || k.still)) { const cards = choices(k), a = k.r[0], b = k.r.find(x => !same(x[0], a[0])); post({ type: 'ask', track: k.id, s: session, cards, score: +k.score.toFixed(3), photo: k.pic, t: k.t0, edition: k.score > .74 && !!b && cards.length > 1 && plain(cards[0].name) === plain(cards[1].name) }); } return false; });
 }
 async function frame(m) {
   dbg = !!m.debug;
