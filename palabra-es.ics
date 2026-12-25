@@ -1,0 +1,4683 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Kike World//Palabra//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Kike World
+NAME:Kike World
+X-APPLE-CALENDAR-COLOR:#5FD6D3
+COLOR:mediumturquoise
+REFRESH-INTERVAL;VALUE=DURATION:P7D
+X-PUBLISHED-TTL:P7D
+BEGIN:VEVENT
+UID:kw-luk2-11-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261225T085100
+DTEND:20261225T085600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién nació en la ciudad de David?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-11&l=es\n\nPorque os ha nacido hoy\, en
+  la ciudad de David\, un Salvador\, que es Cristo el Señor.\nLucas 2:11
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-11&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién nació en la ciudad de David?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-7-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261225T144100
+DTEND:20261225T144600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Dónde acostó María al niño Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-7&l=es\n\nDio a luz a su hijo primogén
+ ito. Lo envolvió en cintas de tela y lo puso en un pesebre\, porque no h
+ abía sitio para ellos en la posada.\nLucas 2:7
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-7&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Dónde acostó María al niño Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat1-21-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261225T190600
+DTEND:20261225T191100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nombre le pusieron al hijo de María?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat1-21&l=es\n\nElla dará a luz un hijo. Le
+  pondrás el nombre de Jesús\, porque es él quien salvará a su pueblo 
+ de sus pecados.\nMateo 1:21
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat1-21&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nombre le pusieron al hijo de María?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk22-19-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261226T081600
+DTEND:20261226T082100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué partió Jesús para sus amigos en la última cena?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk22-19&l=es\n\nTomó el pan y\, después d
+ e dar gracias\, lo partió y les dio diciendo: “Esto es mi cuerpo que s
+ e entrega por vosotros. Haced esto en memoria mía”.\nLucas 22:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk22-19&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué partió Jesús para sus amigos en la última cena?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn2-9-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261226T123500
+DTEND:20261226T124000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:En una boda\, ¿en qué convirtió Jesús el agua?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn2-9&l=es\n\nCuando el dueño del banquete
+  probó el agua convertida en vino\, y no sabía de dónde procedía (per
+ o los criados que habían sacado el agua sí lo sabían)\, el dueño del 
+ banquete llamó al novio…\nJuan 2:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn2-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:En una boda\, ¿en qué convirtió Jesús el agua?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn13-5-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261226T191800
+DTEND:20261226T192300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué les lavó Jesús a sus discípulos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn13-5&l=es\n\nLuego echó agua en un lebri
+ llo y se puso a lavar los pies de los discípulos y a enjugarlos con la t
+ oalla que le envolvía.\nJuan 13:5
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn13-5&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué les lavó Jesús a sus discípulos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk23-34-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261227T100300
+DTEND:20261227T100800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué pidió Jesús por los que le hacían daño?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk23-34&l=es\n\nJesús dijo: “Padre\, per
+ dónalos\, porque no saben lo que hacen”. Repartiendo sus vestidos entr
+ e ellos\, echaron suertes.\nLucas 23:34
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk23-34&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué pidió Jesús por los que le hacían daño?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat6-33-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261227T152500
+DTEND:20261227T153000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dice Jesús que hay que buscar primero?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat6-33&l=es\n\nPero buscad primero el Reino
+  de Dios y su justicia\, y todas estas cosas se os darán también a voso
+ tros.\nMateo 6:33
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat6-33&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dice Jesús que hay que buscar primero?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat17-20-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261227T174200
+DTEND:20261227T174700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿De qué tamaño basta que sea nuestra fe?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat17-20&l=es\n\nLes dijo: Por vuestra incre
+ dulidad. Porque ciertamente os digo que si tenéis fe como un grano de mo
+ staza\, le diréis a este monte: Muévete de aquí para allá\, y se move
+ rá\; y nada os será imposible.\nMateo 17:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat17-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿De qué tamaño basta que sea nuestra fe?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk10-52-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261228T084500
+DTEND:20261228T085000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué recibió el hombre ciego cuando creyó en Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk10-52&l=es\n\nJesús le dijo: “Vete. Tu
+  fe te ha curado”. Inmediatamente recibió la vista y siguió a Jesús 
+ por el camino.\nMarcos 10:52
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk10-52&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué recibió el hombre ciego cuando creyó en Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn14-2-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261228T125900
+DTEND:20261228T130400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué fue Jesús a preparar para nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn14-2&l=es\n\nEn la casa de mi Padre hay m
+ uchas casas. Si no fuera así\, os lo habría dicho. Voy a preparar un lu
+ gar para vosotros.\nJuan 14:2
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn14-2&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué fue Jesús a preparar para nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn6-35-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261228T193900
+DTEND:20261228T194400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dijo Jesús que él es?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn6-35&l=es\n\nJesús les dijo: Yo soy el p
+ an de vida. El que viene a mí no tendrá hambre\, y el que cree en mí n
+ unca tendrá sed.\nJuan 6:35
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn6-35&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dijo Jesús que él es?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat22-37-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261229T111300
+DTEND:20261229T111800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuál es el mandamiento más grande?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat22-37&l=es\n\nJesús le dijo: “Amarás 
+ al Señor tu Dios con todo tu corazón\, con toda tu alma y con toda tu m
+ ente”.\nMateo 22:37
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat22-37&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuál es el mandamiento más grande?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn13-34-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261229T125900
+DTEND:20261229T130400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuál es el mandamiento nuevo que dio Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn13-34&l=es\n\nUn nuevo mandamiento os doy
+ : que os améis unos a otros. Como yo os he amado\, amaos también vosotr
+ os unos a otros.\nJuan 13:34
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn13-34&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuál es el mandamiento nuevo que dio Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk19-5-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261229T190400
+DTEND:20261229T190900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quién llamó Jesús para que bajara del árbol?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk19-5&l=es\n\nCuando Jesús llegó al luga
+ r\, levantó la vista y lo vio\, y le dijo: “Zaqueo\, date prisa en baj
+ ar\, porque hoy tengo que quedarme en tu casa.”\nLucas 19:5
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk19-5&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quién llamó Jesús para que bajara del árbol?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn3-16-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261230T094100
+DTEND:20261230T094600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué recibe el que cree en Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn3-16&l=es\n\nPorque tanto amó Dios al mu
+ ndo\, que dio a su Hijo unigénito\, para que todo el que crea en él no 
+ perezca\, sino que tenga vida eterna.\nJuan 3:16
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn3-16&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué recibe el que cree en Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat3-17-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261230T144900
+DTEND:20261230T145400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dijo Dios desde el cielo sobre Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat3-17&l=es\n\nHe aquí que una voz de los 
+ cielos decía: “Este es mi Hijo amado\, en quien me complazco.”\nMate
+ o 3:17
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat3-17&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dijo Dios desde el cielo sobre Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rom8-39-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261230T180700
+DTEND:20261230T181200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nos puede separar del amor de Dios?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rom8-39&l=es\n\n…ni la altura\, ni la prof
+ undidad\, ni ninguna otra cosa creada podrá separarnos del amor de Dios 
+ que está en Cristo Jesús\, nuestro Señor.\nRomanos 8:39
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rom8-39&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nos puede separar del amor de Dios?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn14-27-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261231T111900
+DTEND:20261231T112400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nos dejó Jesús para no tener miedo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn14-27&l=es\n\nLa paz os dejo. Mi paz os d
+ oy\; no os la doy como la da el mundo. No dejes que tu corazón se turbe\
+ , ni que tenga miedo.\nJuan 14:27
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn14-27&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nos dejó Jesús para no tener miedo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-11-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261231T141000
+DTEND:20261231T141500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién nació en la ciudad de David?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-11&l=es\n\nPorque os ha nacido hoy\, en
+  la ciudad de David\, un Salvador\, que es Cristo el Señor.\nLucas 2:11
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-11&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién nació en la ciudad de David?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat7-12-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20261231T175900
+DTEND:20261231T180400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo hay que tratar a los demás?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat7-12&l=es\n\nPor tanto\, todo lo que quer
+ áis que os hagan los hombres\, también se lo haréis vosotros a ellos\;
+  porque esto es la ley y los profetas.\nMateo 7:12
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat7-12&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo hay que tratar a los demás?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat2-11-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270101T103900
+DTEND:20270101T104400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué regalos le llevaron los sabios a Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat2-11&l=es\n\nEntraron en la casa y vieron
+  al niño con María\, su madre\, y se postraron y lo adoraron. Abriendo 
+ sus tesoros\, le ofrecieron regalos: oro\, incienso y mirra.\nMateo 2:11
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat2-11&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué regalos le llevaron los sabios a Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat19-14-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270101T133600
+DTEND:20270101T134100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quiénes quería Jesús que dejaran acercarse a él?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat19-14&l=es\n\nPero Jesús les dijo: “De
+ jad a los niños y no les prohibáis que vengan a mí\, porque el Reino d
+ e los Cielos es de los que son como ellos.”\nMateo 19:14
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat19-14&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quiénes quería Jesús que dejaran acercarse a él?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-heb13-8-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270101T193100
+DTEND:20270101T193600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cambia Jesús con el tiempo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=heb13-8&l=es\n\nJesucristo es el mismo ayer\
+ , hoy y siempre.\nHebreos 13:8
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=heb13-8&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cambia Jesús con el tiempo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn13-5-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270102T090800
+DTEND:20270102T091300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué les lavó Jesús a sus discípulos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn13-5&l=es\n\nLuego echó agua en un lebri
+ llo y se puso a lavar los pies de los discípulos y a enjugarlos con la t
+ oalla que le envolvía.\nJuan 13:5
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn13-5&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué les lavó Jesús a sus discípulos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rev3-20-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270102T155400
+DTEND:20270102T155900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Dónde está Jesús llamando?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rev3-20&l=es\n\nHe aquí que yo estoy a la p
+ uerta y llamo. Si alguien oye mi voz y abre la puerta\, entonces entraré
+  a él y cenaré con él\, y él conmigo.\nApocalipsis 3:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rev3-20&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Dónde está Jesús llamando?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat18-22-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270102T185700
+DTEND:20270102T190200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuántas veces dijo Jesús que hay que perdonar?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat18-22&l=es\n\nJesús le dijo: No te digo 
+ hasta siete veces\, sino hasta setenta veces siete.\nMateo 18:22
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat18-22&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuántas veces dijo Jesús que hay que perdonar?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn15-5-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270103T111000
+DTEND:20270103T111500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:Si Jesús es la vid\, ¿qué somos nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn15-5&l=es\n\nYo soy la vid. Vosotros sois
+  los sarmientos. El que permanece en mí y yo en él da mucho fruto\, por
+ que sin mí no podéis hacer nada.\nJuan 15:5
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn15-5&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Si Jesús es la vid\, ¿qué somos nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn11-35-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270103T155300
+DTEND:20270103T155800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo Jesús cuando murió su amigo Lázaro?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn11-35&l=es\n\nJesús lloró.\nJuan 11:35
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn11-35&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo Jesús cuando murió su amigo Lázaro?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn14-2-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270103T183700
+DTEND:20270103T184200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué fue Jesús a preparar para nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn14-2&l=es\n\nEn la casa de mi Padre hay m
+ uchas casas. Si no fuera así\, os lo habría dicho. Voy a preparar un lu
+ gar para vosotros.\nJuan 14:2
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn14-2&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué fue Jesús a preparar para nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat4-19-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270104T110700
+DTEND:20270104T111200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué les dijo Jesús a los pescadores que iban a ser?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat4-19&l=es\n\nLes dijo: “Venid en pos de
+  mí\, y os haré pescadores de hombres”.\nMateo 4:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat4-19&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué les dijo Jesús a los pescadores que iban a ser?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-1pe5-7-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270104T150900
+DTEND:20270104T151400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hacemos con nuestras preocupaciones?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=1pe5-7&l=es\n\n…echando todas vuestras pre
+ ocupaciones sobre él\, porque él se ocupa de vosotros.\n1 Pedro 5:7
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=1pe5-7&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hacemos con nuestras preocupaciones?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat5-14-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270104T173400
+DTEND:20270104T173900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dice Jesús que somos nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat5-14&l=es\n\nVosotros sois la luz del mun
+ do. Una ciudad situada en una colina no se puede ocultar.\nMateo 5:14
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat5-14&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dice Jesús que somos nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk19-10-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270105T105300
+DTEND:20270105T105800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quiénes vino a buscar Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk19-10&l=es\n\nPorque el Hijo del Hombre h
+ a venido a buscar y a salvar lo que se había perdido.\nLucas 19:10
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk19-10&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quiénes vino a buscar Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-php2-10-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270105T130700
+DTEND:20270105T131200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué harán todos ante el nombre de Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=php2-10&l=es\n\n…para que ante el nombre d
+ e Jesús se doble toda rodilla de los que están en el cielo\, en la tier
+ ra y debajo de la tierra…\nFilipenses 2:10
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=php2-10&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué harán todos ante el nombre de Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk15-4-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270105T173800
+DTEND:20270105T174300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hace el pastor cuando pierde una de sus cien ovejas?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk15-4&l=es\n\n¿Quién de vosotros\, si tu
+ viera cien ovejas y perdiera una de ellas\, no dejaría las noventa y nue
+ ve en el desierto e iría tras la que se perdió\, hasta encontrarla?\nLu
+ cas 15:4
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk15-4&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hace el pastor cuando pierde una de sus cien ovejas?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk21-3-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270106T084100
+DTEND:20270106T084600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién dio más\, según Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk21-3&l=es\n\nY dijo: En verdad os digo qu
+ e esta viuda pobre ha echado más que todos ellos…\nLucas 21:3
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk21-3&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién dio más\, según Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk19-10-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270106T161900
+DTEND:20270106T162400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quiénes vino a buscar Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk19-10&l=es\n\nPorque el Hijo del Hombre h
+ a venido a buscar y a salvar lo que se había perdido.\nLucas 19:10
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk19-10&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quiénes vino a buscar Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat19-14-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270106T183600
+DTEND:20270106T184100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quiénes quería Jesús que dejaran acercarse a él?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat19-14&l=es\n\nPero Jesús les dijo: “De
+ jad a los niños y no les prohibáis que vengan a mí\, porque el Reino d
+ e los Cielos es de los que son como ellos.”\nMateo 19:14
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat19-14&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quiénes quería Jesús que dejaran acercarse a él?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn6-35-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270107T093800
+DTEND:20270107T094300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dijo Jesús que él es?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn6-35&l=es\n\nJesús les dijo: Yo soy el p
+ an de vida. El que viene a mí no tendrá hambre\, y el que cree en mí n
+ unca tendrá sed.\nJuan 6:35
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn6-35&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dijo Jesús que él es?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat5-9-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270107T151700
+DTEND:20270107T152200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo serán llamados los que hacen la paz?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat5-9&l=es\n\nBenditos sean los pacificador
+ es\, porque serán llamados hijos de Dios.\nMateo 5:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat5-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo serán llamados los que hacen la paz?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-46-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270107T195400
+DTEND:20270107T195900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Dónde encontraron al niño Jesús después de tres días?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-46&l=es\n\nAl cabo de tres días lo enc
+ ontraron en el templo\, sentado en medio de los maestros\, escuchándolos
+  y haciéndoles preguntas.\nLucas 2:46
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-46&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Dónde encontraron al niño Jesús después de tres días?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat14-19-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270108T105800
+DTEND:20270108T110300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Con qué dio de comer Jesús a toda la gente?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat14-19&l=es\n\nMandó a las multitudes que
+  se sentaran sobre la hierba\; tomó los cinco panes y los dos peces\, y 
+ mirando al cielo\, bendijo\, partió y dio los panes a los discípulos\; 
+ y los discípulos dieron a las multitudes.\nMateo 14:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat14-19&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Con qué dio de comer Jesús a toda la gente?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk17-15-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270108T155200
+DTEND:20270108T155700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:De diez enfermos que Jesús sanó\, ¿qué hizo uno de ellos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk17-15&l=es\n\nUno de ellos\, al ver que e
+ staba sanado\, se volvió glorificando a Dios a gran voz.\nLucas 17:15
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk17-15&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:De diez enfermos que Jesús sanó\, ¿qué hizo uno de ellos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat7-7-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270108T194900
+DTEND:20270108T195400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dice Jesús que pasa cuando pedimos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat7-7&l=es\n\nPedid y se os dará. Buscad y
+  encontraréis. Llamad\, y se os abrirá.\nMateo 7:7
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat7-7&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dice Jesús que pasa cuando pedimos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-php4-13-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270109T093300
+DTEND:20270109T093800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién nos da fuerzas para todo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=php4-13&l=es\n\nTodo lo puedo en Cristo\, qu
+ e me fortalece.\nFilipenses 4:13
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=php4-13&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién nos da fuerzas para todo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat28-6-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270109T123500
+DTEND:20270109T124000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Por qué no estaba Jesús en la tumba?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat28-6&l=es\n\nNo está aquí\, porque ha r
+ esucitado\, tal como dijo. Venid a ver el lugar donde yacía el Señor.\n
+ Mateo 28:6
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat28-6&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Por qué no estaba Jesús en la tumba?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk10-33-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270109T192200
+DTEND:20270109T192700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:En la historia de Jesús\, ¿quién ayudó al hombre herido?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk10-33&l=es\n\nPero un samaritano\, que ib
+ a de camino\, llegó donde él estaba. Al verlo\, se compadeció…\nLuca
+ s 10:33
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk10-33&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:En la historia de Jesús\, ¿quién ayudó al hombre herido?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat5-9-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270110T102300
+DTEND:20270110T102800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo serán llamados los que hacen la paz?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat5-9&l=es\n\nBenditos sean los pacificador
+ es\, porque serán llamados hijos de Dios.\nMateo 5:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat5-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo serán llamados los que hacen la paz?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn11-25-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270110T140100
+DTEND:20270110T140600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dijo Jesús que él es?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn11-25&l=es\n\nJesús le dijo: Yo soy la r
+ esurrección y la vida. El que cree en mí seguirá viviendo\, aunque mue
+ ra.\nJuan 11:25
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn11-25&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dijo Jesús que él es?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-7-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270110T194600
+DTEND:20270110T195100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Dónde acostó María al niño Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-7&l=es\n\nDio a luz a su hijo primogén
+ ito. Lo envolvió en cintas de tela y lo puso en un pesebre\, porque no h
+ abía sitio para ellos en la posada.\nLucas 2:7
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-7&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Dónde acostó María al niño Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat16-16-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270111T082900
+DTEND:20270111T083400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién dijo Pedro que es Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat16-16&l=es\n\nSimón Pedro respondió: 
+ “Tú eres el Cristo\, el Hijo de Dios vivo”.\nMateo 16:16
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat16-16&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién dijo Pedro que es Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk15-20-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270111T141700
+DTEND:20270111T142200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo el padre cuando vio volver a su hijo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk15-20&l=es\n\nSe levantó y vino a su pad
+ re. Pero cuando aún estaba lejos\, su padre lo vio y se compadeció\, co
+ rrió\, se echó a su cuello y lo besó.\nLucas 15:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk15-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo el padre cuando vio volver a su hijo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn14-27-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270111T184100
+DTEND:20270111T184600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nos dejó Jesús para no tener miedo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn14-27&l=es\n\nLa paz os dejo. Mi paz os d
+ oy\; no os la doy como la da el mundo. No dejes que tu corazón se turbe\
+ , ni que tenga miedo.\nJuan 14:27
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn14-27&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nos dejó Jesús para no tener miedo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-1jn1-9-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270112T081500
+DTEND:20270112T082000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:Si le contamos a Dios lo que hicimos mal\, ¿qué hace?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=1jn1-9&l=es\n\nSi confesamos nuestros pecado
+ s\, él es fiel y justo para perdonarnos los pecados y limpiarnos de toda
+  maldad.\n1 Juan 1:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=1jn1-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Si le contamos a Dios lo que hicimos mal\, ¿qué hace?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-heb13-8-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270112T141800
+DTEND:20270112T142300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cambia Jesús con el tiempo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=heb13-8&l=es\n\nJesucristo es el mismo ayer\
+ , hoy y siempre.\nHebreos 13:8
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=heb13-8&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cambia Jesús con el tiempo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rom10-9-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270112T185800
+DTEND:20270112T190300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué decimos con la boca y creemos con el corazón?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rom10-9&l=es\n\n…que si confiesas con tu b
+ oca que Jesús es el Señor y crees en tu corazón que Dios lo resucitó 
+ de entre los muertos\, te salvarás.\nRomanos 10:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rom10-9&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué decimos con la boca y creemos con el corazón?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rev3-20-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270113T082000
+DTEND:20270113T082500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Dónde está Jesús llamando?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rev3-20&l=es\n\nHe aquí que yo estoy a la p
+ uerta y llamo. Si alguien oye mi voz y abre la puerta\, entonces entraré
+  a él y cenaré con él\, y él conmigo.\nApocalipsis 3:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rev3-20&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Dónde está Jesús llamando?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-52-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270113T133500
+DTEND:20270113T134000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿En qué crecía Jesús cuando era niño?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-52&l=es\n\nY Jesús crecía en sabidur
+ ía y en estatura\, y en gracia ante Dios y los hombres.\nLucas 2:52
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-52&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿En qué crecía Jesús cuando era niño?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat5-44-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270113T191900
+DTEND:20270113T192400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nos pide Jesús hacer con los que nos tratan mal?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat5-44&l=es\n\nPero yo os digo: amad a vues
+ tros enemigos\, bendecid a los que os maldicen\, haced el bien a los que 
+ os odian y orad por los que os maltratan y os persiguen…\nMateo 5:44
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat5-44&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nos pide Jesús hacer con los que nos tratan mal?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn13-34-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270114T091800
+DTEND:20270114T092300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuál es el mandamiento nuevo que dio Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn13-34&l=es\n\nUn nuevo mandamiento os doy
+ : que os améis unos a otros. Como yo os he amado\, amaos también vosotr
+ os unos a otros.\nJuan 13:34
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn13-34&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuál es el mandamiento nuevo que dio Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn1-29-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270114T135000
+DTEND:20270114T135500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo llamó Juan el Bautista a Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn1-29&l=es\n\nAl día siguiente\, vio a Je
+ sús que se acercaba a él\, y dijo: ¡He aquí el Cordero de Dios\, que 
+ quita el pecado del mundo!\nJuan 1:29
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn1-29&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo llamó Juan el Bautista a Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-2co5-17-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270114T200000
+DTEND:20270114T200500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué es el que está en Cristo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=2co5-17&l=es\n\nPor tanto\, si alguien está
+  en Cristo\, es una nueva creación. Las cosas viejas han pasado. He aqu
+ í que todas las cosas se han hecho nuevas.\n2 Corintios 5:17
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=2co5-17&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué es el que está en Cristo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat14-31-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270115T110600
+DTEND:20270115T111100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo Jesús cuando Pedro se hundía?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat14-31&l=es\n\nInmediatamente\, Jesús ext
+ endió la mano\, lo agarró y le dijo: “Hombre de poca fe\, ¿por qué 
+ dudaste?”\nMateo 14:31
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat14-31&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo Jesús cuando Pedro se hundía?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn13-5-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270115T161200
+DTEND:20270115T161700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué les lavó Jesús a sus discípulos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn13-5&l=es\n\nLuego echó agua en un lebri
+ llo y se puso a lavar los pies de los discípulos y a enjugarlos con la t
+ oalla que le envolvía.\nJuan 13:5
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn13-5&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué les lavó Jesús a sus discípulos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn2-9-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270115T194900
+DTEND:20270115T195400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:En una boda\, ¿en qué convirtió Jesús el agua?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn2-9&l=es\n\nCuando el dueño del banquete
+  probó el agua convertida en vino\, y no sabía de dónde procedía (per
+ o los criados que habían sacado el agua sí lo sabían)\, el dueño del 
+ banquete llamó al novio…\nJuan 2:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn2-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:En una boda\, ¿en qué convirtió Jesús el agua?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat8-26-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270116T100800
+DTEND:20270116T101300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo Jesús con el viento y el mar?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat8-26&l=es\n\nLes dijo: “¿Por qué ten
+ éis miedo\, hombres de poca fe?”. Entonces se levantó\, reprendió al
+  viento y al mar\, y se produjo una gran calma.\nMateo 8:26
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat8-26&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo Jesús con el viento y el mar?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rom10-9-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270116T123800
+DTEND:20270116T124300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué decimos con la boca y creemos con el corazón?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rom10-9&l=es\n\n…que si confiesas con tu b
+ oca que Jesús es el Señor y crees en tu corazón que Dios lo resucitó 
+ de entre los muertos\, te salvarás.\nRomanos 10:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rom10-9&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué decimos con la boca y creemos con el corazón?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rom5-8-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270116T174500
+DTEND:20270116T175000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo nos mostró Dios su amor?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rom5-8&l=es\n\nPero Dios nos encomienda su p
+ ropio amor\, pues siendo aún pecadores\, Cristo murió por nosotros.\nRo
+ manos 5:8
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rom5-8&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo nos mostró Dios su amor?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat14-25-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270117T101800
+DTEND:20270117T102300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo llegó Jesús hasta la barca de sus amigos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat14-25&l=es\n\nEn la cuarta vigilia de la 
+ noche\, Jesús se acercó a ellos\, caminando sobre el mar.\nMateo 14:25
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat14-25&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo llegó Jesús hasta la barca de sus amigos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat7-7-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270117T124600
+DTEND:20270117T125100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dice Jesús que pasa cuando pedimos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat7-7&l=es\n\nPedid y se os dará. Buscad y
+  encontraréis. Llamad\, y se os abrirá.\nMateo 7:7
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat7-7&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dice Jesús que pasa cuando pedimos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-1jn1-9-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270117T194000
+DTEND:20270117T194500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:Si le contamos a Dios lo que hicimos mal\, ¿qué hace?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=1jn1-9&l=es\n\nSi confesamos nuestros pecado
+ s\, él es fiel y justo para perdonarnos los pecados y limpiarnos de toda
+  maldad.\n1 Juan 1:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=1jn1-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Si le contamos a Dios lo que hicimos mal\, ¿qué hace?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rom5-8-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270118T101700
+DTEND:20270118T102200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo nos mostró Dios su amor?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rom5-8&l=es\n\nPero Dios nos encomienda su p
+ ropio amor\, pues siendo aún pecadores\, Cristo murió por nosotros.\nRo
+ manos 5:8
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rom5-8&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo nos mostró Dios su amor?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk10-52-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270118T161300
+DTEND:20270118T161800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué recibió el hombre ciego cuando creyó en Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk10-52&l=es\n\nJesús le dijo: “Vete. Tu
+  fe te ha curado”. Inmediatamente recibió la vista y siguió a Jesús 
+ por el camino.\nMarcos 10:52
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk10-52&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué recibió el hombre ciego cuando creyó en Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn11-35-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270118T175500
+DTEND:20270118T180000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo Jesús cuando murió su amigo Lázaro?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn11-35&l=es\n\nJesús lloró.\nJuan 11:35
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn11-35&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo Jesús cuando murió su amigo Lázaro?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk17-15-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270119T085100
+DTEND:20270119T085600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:De diez enfermos que Jesús sanó\, ¿qué hizo uno de ellos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk17-15&l=es\n\nUno de ellos\, al ver que e
+ staba sanado\, se volvió glorificando a Dios a gran voz.\nLucas 17:15
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk17-15&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:De diez enfermos que Jesús sanó\, ¿qué hizo uno de ellos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn14-27-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270119T142000
+DTEND:20270119T142500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nos dejó Jesús para no tener miedo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn14-27&l=es\n\nLa paz os dejo. Mi paz os d
+ oy\; no os la doy como la da el mundo. No dejes que tu corazón se turbe\
+ , ni que tenga miedo.\nJuan 14:27
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn14-27&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nos dejó Jesús para no tener miedo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat8-26-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270119T195700
+DTEND:20270119T200200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo Jesús con el viento y el mar?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat8-26&l=es\n\nLes dijo: “¿Por qué ten
+ éis miedo\, hombres de poca fe?”. Entonces se levantó\, reprendió al
+  viento y al mar\, y se produjo una gran calma.\nMateo 8:26
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat8-26&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo Jesús con el viento y el mar?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat28-20-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270120T084400
+DTEND:20270120T084900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Hasta cuándo prometió Jesús estar con nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat28-20&l=es\n\n…enseñándoles a observa
+ r todo lo que os he mandado. He aquí que yo estoy con vosotros todos los
+  días\, hasta el fin del mundo. Amén.\nMateo 28:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat28-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Hasta cuándo prometió Jesús estar con nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn20-29-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270120T143600
+DTEND:20270120T144100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quiénes son dichosos\, según Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn20-29&l=es\n\nJesús le dijo: “Porque m
+ e has visto\, has creído. Dichosos los que no han visto y han creído”
+ .\nJuan 20:29
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn20-29&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quiénes son dichosos\, según Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat6-33-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270120T175600
+DTEND:20270120T180100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dice Jesús que hay que buscar primero?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat6-33&l=es\n\nPero buscad primero el Reino
+  de Dios y su justicia\, y todas estas cosas se os darán también a voso
+ tros.\nMateo 6:33
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat6-33&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dice Jesús que hay que buscar primero?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat11-28-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270121T081900
+DTEND:20270121T082400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué les da Jesús a los que están cansados?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat11-28&l=es\n\nVenid a mí todos los que e
+ stáis fatigados y agobiados\, y yo os haré descansar.\nMateo 11:28
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat11-28&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué les da Jesús a los que están cansados?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat14-25-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270121T142800
+DTEND:20270121T143300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo llegó Jesús hasta la barca de sus amigos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat14-25&l=es\n\nEn la cuarta vigilia de la 
+ noche\, Jesús se acercó a ellos\, caminando sobre el mar.\nMateo 14:25
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat14-25&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo llegó Jesús hasta la barca de sus amigos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn11-25-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270121T181300
+DTEND:20270121T181800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dijo Jesús que él es?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn11-25&l=es\n\nJesús le dijo: Yo soy la r
+ esurrección y la vida. El que cree en mí seguirá viviendo\, aunque mue
+ ra.\nJuan 11:25
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn11-25&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dijo Jesús que él es?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-1jn4-19-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270122T100800
+DTEND:20270122T101300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Por qué amamos a Dios?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=1jn4-19&l=es\n\nNosotros le amamos\, porque 
+ él nos amó primero.\n1 Juan 4:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=1jn4-19&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Por qué amamos a Dios?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-46-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270122T133300
+DTEND:20270122T133800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Dónde encontraron al niño Jesús después de tres días?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-46&l=es\n\nAl cabo de tres días lo enc
+ ontraron en el templo\, sentado en medio de los maestros\, escuchándolos
+  y haciéndoles preguntas.\nLucas 2:46
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-46&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Dónde encontraron al niño Jesús después de tres días?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn20-29-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270122T182700
+DTEND:20270122T183200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quiénes son dichosos\, según Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn20-29&l=es\n\nJesús le dijo: “Porque m
+ e has visto\, has creído. Dichosos los que no han visto y han creído”
+ .\nJuan 20:29
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn20-29&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quiénes son dichosos\, según Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat7-7-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270123T093700
+DTEND:20270123T094200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dice Jesús que pasa cuando pedimos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat7-7&l=es\n\nPedid y se os dará. Buscad y
+  encontraréis. Llamad\, y se os abrirá.\nMateo 7:7
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat7-7&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dice Jesús que pasa cuando pedimos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rom5-8-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270123T124000
+DTEND:20270123T124500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo nos mostró Dios su amor?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rom5-8&l=es\n\nPero Dios nos encomienda su p
+ ropio amor\, pues siendo aún pecadores\, Cristo murió por nosotros.\nRo
+ manos 5:8
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rom5-8&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo nos mostró Dios su amor?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk10-52-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270123T200200
+DTEND:20270123T200700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué recibió el hombre ciego cuando creyó en Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk10-52&l=es\n\nJesús le dijo: “Vete. Tu
+  fe te ha curado”. Inmediatamente recibió la vista y siguió a Jesús 
+ por el camino.\nMarcos 10:52
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk10-52&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué recibió el hombre ciego cuando creyó en Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat18-22-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270124T082500
+DTEND:20270124T083000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuántas veces dijo Jesús que hay que perdonar?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat18-22&l=es\n\nJesús le dijo: No te digo 
+ hasta siete veces\, sino hasta setenta veces siete.\nMateo 18:22
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat18-22&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuántas veces dijo Jesús que hay que perdonar?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat5-14-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270124T145300
+DTEND:20270124T145800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dice Jesús que somos nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat5-14&l=es\n\nVosotros sois la luz del mun
+ do. Una ciudad situada en una colina no se puede ocultar.\nMateo 5:14
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat5-14&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dice Jesús que somos nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn1-29-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270124T194600
+DTEND:20270124T195100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo llamó Juan el Bautista a Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn1-29&l=es\n\nAl día siguiente\, vio a Je
+ sús que se acercaba a él\, y dijo: ¡He aquí el Cordero de Dios\, que 
+ quita el pecado del mundo!\nJuan 1:29
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn1-29&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo llamó Juan el Bautista a Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat7-12-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270125T110600
+DTEND:20270125T111100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo hay que tratar a los demás?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat7-12&l=es\n\nPor tanto\, todo lo que quer
+ áis que os hagan los hombres\, también se lo haréis vosotros a ellos\;
+  porque esto es la ley y los profetas.\nMateo 7:12
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat7-12&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo hay que tratar a los demás?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk16-15-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270125T154800
+DTEND:20270125T155300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A dónde mandó Jesús a llevar la buena noticia?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk16-15&l=es\n\nLes dijo: Id por todo el mu
+ ndo y predicad la Buena Nueva a toda la creación.\nMarcos 16:15
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk16-15&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A dónde mandó Jesús a llevar la buena noticia?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat3-17-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270125T185000
+DTEND:20270125T185500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dijo Dios desde el cielo sobre Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat3-17&l=es\n\nHe aquí que una voz de los 
+ cielos decía: “Este es mi Hijo amado\, en quien me complazco.”\nMate
+ o 3:17
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat3-17&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dijo Dios desde el cielo sobre Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn2-9-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270126T095400
+DTEND:20270126T095900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:En una boda\, ¿en qué convirtió Jesús el agua?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn2-9&l=es\n\nCuando el dueño del banquete
+  probó el agua convertida en vino\, y no sabía de dónde procedía (per
+ o los criados que habían sacado el agua sí lo sabían)\, el dueño del 
+ banquete llamó al novio…\nJuan 2:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn2-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:En una boda\, ¿en qué convirtió Jesús el agua?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat5-44-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270126T133800
+DTEND:20270126T134300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nos pide Jesús hacer con los que nos tratan mal?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat5-44&l=es\n\nPero yo os digo: amad a vues
+ tros enemigos\, bendecid a los que os maldicen\, haced el bien a los que 
+ os odian y orad por los que os maltratan y os persiguen…\nMateo 5:44
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat5-44&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nos pide Jesús hacer con los que nos tratan mal?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk17-15-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270126T194500
+DTEND:20270126T195000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:De diez enfermos que Jesús sanó\, ¿qué hizo uno de ellos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk17-15&l=es\n\nUno de ellos\, al ver que e
+ staba sanado\, se volvió glorificando a Dios a gran voz.\nLucas 17:15
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk17-15&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:De diez enfermos que Jesús sanó\, ¿qué hizo uno de ellos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat6-9-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270127T081600
+DTEND:20270127T082100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo nos enseñó Jesús a llamar a Dios cuando oramos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat6-9&l=es\n\nOrad así: ‘Padre nuestro q
+ ue estás en el cielo\, que tu nombre sea santificado’.\nMateo 6:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat6-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo nos enseñó Jesús a llamar a Dios cuando oramos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk10-45-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270127T140800
+DTEND:20270127T141300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Para qué vino Jesús al mundo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk10-45&l=es\n\nPorque también el Hijo del
+  Hombre no ha venido a ser servido\, sino a servir\, y a dar su vida en r
+ escate por muchos.\nMarcos 10:45
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk10-45&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Para qué vino Jesús al mundo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn8-12-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270127T173800
+DTEND:20270127T174300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:Si seguimos a Jesús\, ¿dónde no vamos a caminar?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn8-12&l=es\n\nPor eso\, Jesús les habló 
+ de nuevo\, diciendo: “Yo soy la luz del mundo. El que me sigue no camin
+ ará en la oscuridad\, sino que tendrá la luz de la vida”.\nJuan 8:12
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn8-12&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Si seguimos a Jesús\, ¿dónde no vamos a caminar?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat1-21-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270128T103700
+DTEND:20270128T104200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nombre le pusieron al hijo de María?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat1-21&l=es\n\nElla dará a luz un hijo. Le
+  pondrás el nombre de Jesús\, porque es él quien salvará a su pueblo 
+ de sus pecados.\nMateo 1:21
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat1-21&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nombre le pusieron al hijo de María?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat2-11-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270128T161700
+DTEND:20270128T162200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué regalos le llevaron los sabios a Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat2-11&l=es\n\nEntraron en la casa y vieron
+  al niño con María\, su madre\, y se postraron y lo adoraron. Abriendo 
+ sus tesoros\, le ofrecieron regalos: oro\, incienso y mirra.\nMateo 2:11
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat2-11&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué regalos le llevaron los sabios a Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn14-6-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270128T180300
+DTEND:20270128T180800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Por quién llegamos a Dios el Padre?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn14-6&l=es\n\nJesús le dijo: Yo soy el ca
+ mino\, la verdad y la vida. Nadie viene al Padre sino por mí.\nJuan 14:6
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn14-6&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Por quién llegamos a Dios el Padre?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat5-14-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270129T104500
+DTEND:20270129T105000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dice Jesús que somos nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat5-14&l=es\n\nVosotros sois la luz del mun
+ do. Una ciudad situada en una colina no se puede ocultar.\nMateo 5:14
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat5-14&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dice Jesús que somos nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat1-21-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270129T123200
+DTEND:20270129T123700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nombre le pusieron al hijo de María?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat1-21&l=es\n\nElla dará a luz un hijo. Le
+  pondrás el nombre de Jesús\, porque es él quien salvará a su pueblo 
+ de sus pecados.\nMateo 1:21
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat1-21&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nombre le pusieron al hijo de María?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat19-26-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270129T184500
+DTEND:20270129T185000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Para quién es todo posible?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat19-26&l=es\n\nMirándolos\, Jesús dijo: 
+ “Para los hombres esto es imposible\, pero para Dios todo es posible”
+ .\nMateo 19:26
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat19-26&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Para quién es todo posible?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-heb13-8-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270130T111500
+DTEND:20270130T112000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cambia Jesús con el tiempo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=heb13-8&l=es\n\nJesucristo es el mismo ayer\
+ , hoy y siempre.\nHebreos 13:8
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=heb13-8&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cambia Jesús con el tiempo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk15-4-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270130T141800
+DTEND:20270130T142300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hace el pastor cuando pierde una de sus cien ovejas?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk15-4&l=es\n\n¿Quién de vosotros\, si tu
+ viera cien ovejas y perdiera una de ellas\, no dejaría las noventa y nue
+ ve en el desierto e iría tras la que se perdió\, hasta encontrarla?\nLu
+ cas 15:4
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk15-4&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hace el pastor cuando pierde una de sus cien ovejas?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk19-10-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270130T180600
+DTEND:20270130T181100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quiénes vino a buscar Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk19-10&l=es\n\nPorque el Hijo del Hombre h
+ a venido a buscar y a salvar lo que se había perdido.\nLucas 19:10
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk19-10&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quiénes vino a buscar Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rom10-9-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270131T085600
+DTEND:20270131T090100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué decimos con la boca y creemos con el corazón?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rom10-9&l=es\n\n…que si confiesas con tu b
+ oca que Jesús es el Señor y crees en tu corazón que Dios lo resucitó 
+ de entre los muertos\, te salvarás.\nRomanos 10:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rom10-9&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué decimos con la boca y creemos con el corazón?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn8-12-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270131T123200
+DTEND:20270131T123700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:Si seguimos a Jesús\, ¿dónde no vamos a caminar?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn8-12&l=es\n\nPor eso\, Jesús les habló 
+ de nuevo\, diciendo: “Yo soy la luz del mundo. El que me sigue no camin
+ ará en la oscuridad\, sino que tendrá la luz de la vida”.\nJuan 8:12
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn8-12&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Si seguimos a Jesús\, ¿dónde no vamos a caminar?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn3-16-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270131T185700
+DTEND:20270131T190200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué recibe el que cree en Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn3-16&l=es\n\nPorque tanto amó Dios al mu
+ ndo\, que dio a su Hijo unigénito\, para que todo el que crea en él no 
+ perezca\, sino que tenga vida eterna.\nJuan 3:16
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn3-16&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué recibe el que cree en Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk1-37-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270201T093700
+DTEND:20270201T094200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué cosa es imposible para Dios?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk1-37&l=es\n\nPorque nada de lo dicho por 
+ Dios es imposible.\nLucas 1:37
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk1-37&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué cosa es imposible para Dios?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn10-11-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270201T124700
+DTEND:20270201T125200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hace el buen pastor por sus ovejas?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn10-11&l=es\n\nYo soy el buen pastor. El b
+ uen pastor da su vida por las ovejas.\nJuan 10:11
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn10-11&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hace el buen pastor por sus ovejas?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk15-20-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270201T195800
+DTEND:20270201T200300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo el padre cuando vio volver a su hijo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk15-20&l=es\n\nSe levantó y vino a su pad
+ re. Pero cuando aún estaba lejos\, su padre lo vio y se compadeció\, co
+ rrió\, se echó a su cuello y lo besó.\nLucas 15:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk15-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo el padre cuando vio volver a su hijo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-act1-9-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270202T084600
+DTEND:20270202T085100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué cubrió a Jesús cuando subió al cielo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=act1-9&l=es\n\nCuando dijo estas cosas\, mie
+ ntras ellos miraban\, fue alzado\, y una nube lo recibió fuera de su vis
+ ta.\nHechos 1:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=act1-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué cubrió a Jesús cuando subió al cielo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn3-16-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270202T135400
+DTEND:20270202T135900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué recibe el que cree en Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn3-16&l=es\n\nPorque tanto amó Dios al mu
+ ndo\, que dio a su Hijo unigénito\, para que todo el que crea en él no 
+ perezca\, sino que tenga vida eterna.\nJuan 3:16
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn3-16&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué recibe el que cree en Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn15-5-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270202T194500
+DTEND:20270202T195000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:Si Jesús es la vid\, ¿qué somos nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn15-5&l=es\n\nYo soy la vid. Vosotros sois
+  los sarmientos. El que permanece en mí y yo en él da mucho fruto\, por
+ que sin mí no podéis hacer nada.\nJuan 15:5
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn15-5&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Si Jesús es la vid\, ¿qué somos nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk15-20-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270203T083300
+DTEND:20270203T083800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo el padre cuando vio volver a su hijo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk15-20&l=es\n\nSe levantó y vino a su pad
+ re. Pero cuando aún estaba lejos\, su padre lo vio y se compadeció\, co
+ rrió\, se echó a su cuello y lo besó.\nLucas 15:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk15-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo el padre cuando vio volver a su hijo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rom8-39-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270203T132500
+DTEND:20270203T133000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nos puede separar del amor de Dios?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rom8-39&l=es\n\n…ni la altura\, ni la prof
+ undidad\, ni ninguna otra cosa creada podrá separarnos del amor de Dios 
+ que está en Cristo Jesús\, nuestro Señor.\nRomanos 8:39
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rom8-39&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nos puede separar del amor de Dios?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk21-3-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270203T184000
+DTEND:20270203T184500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién dio más\, según Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk21-3&l=es\n\nY dijo: En verdad os digo qu
+ e esta viuda pobre ha echado más que todos ellos…\nLucas 21:3
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk21-3&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién dio más\, según Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-eph2-8-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270204T100800
+DTEND:20270204T101300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo somos salvos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=eph2-8&l=es\n\n…porque por gracia habéis 
+ sido salvados por medio de la fe\, y esto no de vosotros mismos\; es don 
+ de Dios…\nEfesios 2:8
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=eph2-8&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo somos salvos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-1jn1-9-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270204T124800
+DTEND:20270204T125300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:Si le contamos a Dios lo que hicimos mal\, ¿qué hace?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=1jn1-9&l=es\n\nSi confesamos nuestros pecado
+ s\, él es fiel y justo para perdonarnos los pecados y limpiarnos de toda
+  maldad.\n1 Juan 1:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=1jn1-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Si le contamos a Dios lo que hicimos mal\, ¿qué hace?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn11-43-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270204T184100
+DTEND:20270204T184600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quién llamó Jesús para que saliera de la tumba?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn11-43&l=es\n\nCuando hubo dicho esto\, gr
+ itó a gran voz: “¡Lázaro\, ven afuera!”\nJuan 11:43
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn11-43&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quién llamó Jesús para que saliera de la tumba?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat22-39-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270205T084900
+DTEND:20270205T085400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quién hay que amar como a uno mismo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat22-39&l=es\n\nEl segundo también es ést
+ e: “Amarás a tu prójimo como a ti mismo”.\nMateo 22:39
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat22-39&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quién hay que amar como a uno mismo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn6-35-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270205T124300
+DTEND:20270205T124800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dijo Jesús que él es?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn6-35&l=es\n\nJesús les dijo: Yo soy el p
+ an de vida. El que viene a mí no tendrá hambre\, y el que cree en mí n
+ unca tendrá sed.\nJuan 6:35
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn6-35&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dijo Jesús que él es?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn1-3-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270205T192000
+DTEND:20270205T192500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién hizo todas las cosas\, según este versículo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn1-3&l=es\n\nTodas las cosas fueron hechas
+  por medio de él. Sin él no se hizo nada de lo que se ha hecho.\nJuan 1
+ :3
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn1-3&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién hizo todas las cosas\, según este versículo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-2co5-17-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270206T091200
+DTEND:20270206T091700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué es el que está en Cristo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=2co5-17&l=es\n\nPor tanto\, si alguien está
+  en Cristo\, es una nueva creación. Las cosas viejas han pasado. He aqu
+ í que todas las cosas se han hecho nuevas.\n2 Corintios 5:17
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=2co5-17&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué es el que está en Cristo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn15-13-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270206T154500
+DTEND:20270206T155000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuál es el amor más grande?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn15-13&l=es\n\nNadie tiene mayor amor que 
+ el que da la vida por sus amigos.\nJuan 15:13
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn15-13&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuál es el amor más grande?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-act1-9-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270206T193700
+DTEND:20270206T194200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué cubrió a Jesús cuando subió al cielo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=act1-9&l=es\n\nCuando dijo estas cosas\, mie
+ ntras ellos miraban\, fue alzado\, y una nube lo recibió fuera de su vis
+ ta.\nHechos 1:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=act1-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué cubrió a Jesús cuando subió al cielo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat5-44-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270207T100200
+DTEND:20270207T100700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nos pide Jesús hacer con los que nos tratan mal?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat5-44&l=es\n\nPero yo os digo: amad a vues
+ tros enemigos\, bendecid a los que os maldicen\, haced el bien a los que 
+ os odian y orad por los que os maltratan y os persiguen…\nMateo 5:44
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat5-44&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nos pide Jesús hacer con los que nos tratan mal?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat7-12-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270207T123100
+DTEND:20270207T123600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo hay que tratar a los demás?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat7-12&l=es\n\nPor tanto\, todo lo que quer
+ áis que os hagan los hombres\, también se lo haréis vosotros a ellos\;
+  porque esto es la ley y los profetas.\nMateo 7:12
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat7-12&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo hay que tratar a los demás?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat18-20-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270207T180000
+DTEND:20270207T180500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién está con nosotros cuando dos o tres se reúnen en su nom
+ bre?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat18-20&l=es\n\nPorque donde hay dos o tres
+  reunidos en mi nombre\, allí estoy yo en medio de ellos.\nMateo 18:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat18-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién está con nosotros cuando dos o tres se reúnen en su
+  nombre?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn11-25-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270208T094900
+DTEND:20270208T095400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dijo Jesús que él es?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn11-25&l=es\n\nJesús le dijo: Yo soy la r
+ esurrección y la vida. El que cree en mí seguirá viviendo\, aunque mue
+ ra.\nJuan 11:25
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn11-25&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dijo Jesús que él es?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk10-33-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270208T125600
+DTEND:20270208T130100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:En la historia de Jesús\, ¿quién ayudó al hombre herido?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk10-33&l=es\n\nPero un samaritano\, que ib
+ a de camino\, llegó donde él estaba. Al verlo\, se compadeció…\nLuca
+ s 10:33
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk10-33&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:En la historia de Jesús\, ¿quién ayudó al hombre herido?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat22-37-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270208T192700
+DTEND:20270208T193200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuál es el mandamiento más grande?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat22-37&l=es\n\nJesús le dijo: “Amarás 
+ al Señor tu Dios con todo tu corazón\, con toda tu alma y con toda tu m
+ ente”.\nMateo 22:37
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat22-37&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuál es el mandamiento más grande?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rom8-39-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270209T105700
+DTEND:20270209T110200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué nos puede separar del amor de Dios?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rom8-39&l=es\n\n…ni la altura\, ni la prof
+ undidad\, ni ninguna otra cosa creada podrá separarnos del amor de Dios 
+ que está en Cristo Jesús\, nuestro Señor.\nRomanos 8:39
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rom8-39&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué nos puede separar del amor de Dios?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk1-37-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270209T123900
+DTEND:20270209T124400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué cosa es imposible para Dios?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk1-37&l=es\n\nPorque nada de lo dicho por 
+ Dios es imposible.\nLucas 1:37
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk1-37&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué cosa es imposible para Dios?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat28-20-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270209T194600
+DTEND:20270209T195100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Hasta cuándo prometió Jesús estar con nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat28-20&l=es\n\n…enseñándoles a observa
+ r todo lo que os he mandado. He aquí que yo estoy con vosotros todos los
+  días\, hasta el fin del mundo. Amén.\nMateo 28:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat28-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Hasta cuándo prometió Jesús estar con nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn1-29-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270210T085100
+DTEND:20270210T085600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo llamó Juan el Bautista a Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn1-29&l=es\n\nAl día siguiente\, vio a Je
+ sús que se acercaba a él\, y dijo: ¡He aquí el Cordero de Dios\, que 
+ quita el pecado del mundo!\nJuan 1:29
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn1-29&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo llamó Juan el Bautista a Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk21-3-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270210T143400
+DTEND:20270210T143900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién dio más\, según Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk21-3&l=es\n\nY dijo: En verdad os digo qu
+ e esta viuda pobre ha echado más que todos ellos…\nLucas 21:3
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk21-3&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién dio más\, según Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-php4-13-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270210T195000
+DTEND:20270210T195500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién nos da fuerzas para todo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=php4-13&l=es\n\nTodo lo puedo en Cristo\, qu
+ e me fortalece.\nFilipenses 4:13
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=php4-13&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién nos da fuerzas para todo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat19-26-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270211T081600
+DTEND:20270211T082100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Para quién es todo posible?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat19-26&l=es\n\nMirándolos\, Jesús dijo: 
+ “Para los hombres esto es imposible\, pero para Dios todo es posible”
+ .\nMateo 19:26
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat19-26&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Para quién es todo posible?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk5-6-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270211T123900
+DTEND:20270211T124400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué pasó cuando Pedro echó la red como le dijo Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk5-6&l=es\n\nCuando hicieron esto\, pescar
+ on una gran cantidad de peces\, y su red se rompía.\nLucas 5:6
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk5-6&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué pasó cuando Pedro echó la red como le dijo Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-eph2-8-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270211T200800
+DTEND:20270211T201300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo somos salvos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=eph2-8&l=es\n\n…porque por gracia habéis 
+ sido salvados por medio de la fe\, y esto no de vosotros mismos\; es don 
+ de Dios…\nEfesios 2:8
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=eph2-8&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo somos salvos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn14-6-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270212T095800
+DTEND:20270212T100300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Por quién llegamos a Dios el Padre?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn14-6&l=es\n\nJesús le dijo: Yo soy el ca
+ mino\, la verdad y la vida. Nadie viene al Padre sino por mí.\nJuan 14:6
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn14-6&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Por quién llegamos a Dios el Padre?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat14-31-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270212T150100
+DTEND:20270212T150600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo Jesús cuando Pedro se hundía?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat14-31&l=es\n\nInmediatamente\, Jesús ext
+ endió la mano\, lo agarró y le dijo: “Hombre de poca fe\, ¿por qué 
+ dudaste?”\nMateo 14:31
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat14-31&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo Jesús cuando Pedro se hundía?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat28-6-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270212T182200
+DTEND:20270212T182700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Por qué no estaba Jesús en la tumba?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat28-6&l=es\n\nNo está aquí\, porque ha r
+ esucitado\, tal como dijo. Venid a ver el lugar donde yacía el Señor.\n
+ Mateo 28:6
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat28-6&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Por qué no estaba Jesús en la tumba?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk5-6-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270213T094100
+DTEND:20270213T094600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué pasó cuando Pedro echó la red como le dijo Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk5-6&l=es\n\nCuando hicieron esto\, pescar
+ on una gran cantidad de peces\, y su red se rompía.\nLucas 5:6
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk5-6&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué pasó cuando Pedro echó la red como le dijo Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-2co5-17-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270213T130100
+DTEND:20270213T130600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué es el que está en Cristo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=2co5-17&l=es\n\nPor tanto\, si alguien está
+  en Cristo\, es una nueva creación. Las cosas viejas han pasado. He aqu
+ í que todas las cosas se han hecho nuevas.\n2 Corintios 5:17
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=2co5-17&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué es el que está en Cristo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat16-16-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270213T190000
+DTEND:20270213T190500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién dijo Pedro que es Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat16-16&l=es\n\nSimón Pedro respondió: 
+ “Tú eres el Cristo\, el Hijo de Dios vivo”.\nMateo 16:16
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat16-16&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién dijo Pedro que es Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk8-54-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270214T083500
+DTEND:20270214T084000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué le dijo Jesús a la niña que había muerto?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk8-54&l=es\n\nPero él los echó a todos f
+ uera\, y tomándola de la mano\, la llamó diciendo: “¡Niña\, levánt
+ ate!”\nLucas 8:54
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk8-54&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué le dijo Jesús a la niña que había muerto?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat8-26-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270214T125400
+DTEND:20270214T125900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo Jesús con el viento y el mar?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat8-26&l=es\n\nLes dijo: “¿Por qué ten
+ éis miedo\, hombres de poca fe?”. Entonces se levantó\, reprendió al
+  viento y al mar\, y se produjo una gran calma.\nMateo 8:26
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat8-26&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo Jesús con el viento y el mar?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-1pe5-7-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270214T173600
+DTEND:20270214T174100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hacemos con nuestras preocupaciones?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=1pe5-7&l=es\n\n…echando todas vuestras pre
+ ocupaciones sobre él\, porque él se ocupa de vosotros.\n1 Pedro 5:7
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=1pe5-7&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hacemos con nuestras preocupaciones?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn11-43-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270215T091900
+DTEND:20270215T092400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quién llamó Jesús para que saliera de la tumba?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn11-43&l=es\n\nCuando hubo dicho esto\, gr
+ itó a gran voz: “¡Lázaro\, ven afuera!”\nJuan 11:43
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn11-43&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quién llamó Jesús para que saliera de la tumba?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn1-3-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270215T161300
+DTEND:20270215T161800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién hizo todas las cosas\, según este versículo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn1-3&l=es\n\nTodas las cosas fueron hechas
+  por medio de él. Sin él no se hizo nada de lo que se ha hecho.\nJuan 1
+ :3
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn1-3&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién hizo todas las cosas\, según este versículo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk8-54-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270215T180400
+DTEND:20270215T180900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué le dijo Jesús a la niña que había muerto?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk8-54&l=es\n\nPero él los echó a todos f
+ uera\, y tomándola de la mano\, la llamó diciendo: “¡Niña\, levánt
+ ate!”\nLucas 8:54
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk8-54&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué le dijo Jesús a la niña que había muerto?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk19-5-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270216T090000
+DTEND:20270216T090500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quién llamó Jesús para que bajara del árbol?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk19-5&l=es\n\nCuando Jesús llegó al luga
+ r\, levantó la vista y lo vio\, y le dijo: “Zaqueo\, date prisa en baj
+ ar\, porque hoy tengo que quedarme en tu casa.”\nLucas 19:5
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk19-5&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quién llamó Jesús para que bajara del árbol?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat4-19-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270216T151400
+DTEND:20270216T151900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué les dijo Jesús a los pescadores que iban a ser?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat4-19&l=es\n\nLes dijo: “Venid en pos de
+  mí\, y os haré pescadores de hombres”.\nMateo 4:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat4-19&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué les dijo Jesús a los pescadores que iban a ser?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk23-34-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270216T191600
+DTEND:20270216T192100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué pidió Jesús por los que le hacían daño?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk23-34&l=es\n\nJesús dijo: “Padre\, per
+ dónalos\, porque no saben lo que hacen”. Repartiendo sus vestidos entr
+ e ellos\, echaron suertes.\nLucas 23:34
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk23-34&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué pidió Jesús por los que le hacían daño?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn15-13-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270217T092800
+DTEND:20270217T093300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuál es el amor más grande?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn15-13&l=es\n\nNadie tiene mayor amor que 
+ el que da la vida por sus amigos.\nJuan 15:13
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn15-13&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuál es el amor más grande?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk10-16-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270217T161800
+DTEND:20270217T162300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hacía Jesús con los niños?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk10-16&l=es\n\nLos tomó en sus brazos y l
+ os bendijo\, imponiéndoles las manos.\nMarcos 10:16
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk10-16&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hacía Jesús con los niños?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-52-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270217T200600
+DTEND:20270217T201100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿En qué crecía Jesús cuando era niño?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-52&l=es\n\nY Jesús crecía en sabidur
+ ía y en estatura\, y en gracia ante Dios y los hombres.\nLucas 2:52
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-52&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿En qué crecía Jesús cuando era niño?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn8-12-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270218T084500
+DTEND:20270218T085000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:Si seguimos a Jesús\, ¿dónde no vamos a caminar?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn8-12&l=es\n\nPor eso\, Jesús les habló 
+ de nuevo\, diciendo: “Yo soy la luz del mundo. El que me sigue no camin
+ ará en la oscuridad\, sino que tendrá la luz de la vida”.\nJuan 8:12
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn8-12&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Si seguimos a Jesús\, ¿dónde no vamos a caminar?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat17-20-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270218T151000
+DTEND:20270218T151500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿De qué tamaño basta que sea nuestra fe?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat17-20&l=es\n\nLes dijo: Por vuestra incre
+ dulidad. Porque ciertamente os digo que si tenéis fe como un grano de mo
+ staza\, le diréis a este monte: Muévete de aquí para allá\, y se move
+ rá\; y nada os será imposible.\nMateo 17:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat17-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿De qué tamaño basta que sea nuestra fe?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat14-19-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270218T173600
+DTEND:20270218T174100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Con qué dio de comer Jesús a toda la gente?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat14-19&l=es\n\nMandó a las multitudes que
+  se sentaran sobre la hierba\; tomó los cinco panes y los dos peces\, y 
+ mirando al cielo\, bendijo\, partió y dio los panes a los discípulos\; 
+ y los discípulos dieron a las multitudes.\nMateo 14:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat14-19&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Con qué dio de comer Jesús a toda la gente?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn11-35-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270219T084100
+DTEND:20270219T084600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo Jesús cuando murió su amigo Lázaro?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn11-35&l=es\n\nJesús lloró.\nJuan 11:35
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn11-35&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo Jesús cuando murió su amigo Lázaro?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat18-22-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270219T144100
+DTEND:20270219T144600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuántas veces dijo Jesús que hay que perdonar?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat18-22&l=es\n\nJesús le dijo: No te digo 
+ hasta siete veces\, sino hasta setenta veces siete.\nMateo 18:22
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat18-22&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuántas veces dijo Jesús que hay que perdonar?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-11-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270219T182800
+DTEND:20270219T183300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién nació en la ciudad de David?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-11&l=es\n\nPorque os ha nacido hoy\, en
+  la ciudad de David\, un Salvador\, que es Cristo el Señor.\nLucas 2:11
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-11&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién nació en la ciudad de David?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat3-17-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270220T094800
+DTEND:20270220T095300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dijo Dios desde el cielo sobre Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat3-17&l=es\n\nHe aquí que una voz de los 
+ cielos decía: “Este es mi Hijo amado\, en quien me complazco.”\nMate
+ o 3:17
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat3-17&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dijo Dios desde el cielo sobre Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-php4-13-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270220T162800
+DTEND:20270220T163300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién nos da fuerzas para todo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=php4-13&l=es\n\nTodo lo puedo en Cristo\, qu
+ e me fortalece.\nFilipenses 4:13
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=php4-13&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién nos da fuerzas para todo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat14-25-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270220T185900
+DTEND:20270220T190400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo llegó Jesús hasta la barca de sus amigos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat14-25&l=es\n\nEn la cuarta vigilia de la 
+ noche\, Jesús se acercó a ellos\, caminando sobre el mar.\nMateo 14:25
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat14-25&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo llegó Jesús hasta la barca de sus amigos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk10-45-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270221T111200
+DTEND:20270221T111700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Para qué vino Jesús al mundo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk10-45&l=es\n\nPorque también el Hijo del
+  Hombre no ha venido a ser servido\, sino a servir\, y a dar su vida en r
+ escate por muchos.\nMarcos 10:45
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk10-45&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Para qué vino Jesús al mundo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat21-9-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270221T155400
+DTEND:20270221T155900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué gritaba la gente cuando Jesús entró en Jerusalén?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat21-9&l=es\n\nLas multitudes que iban dela
+ nte de él\, y las que le seguían\, no dejaban de gritar: “¡Hosanna a
+ l hijo de David! ¡Bendito el que viene en nombre del Señor! ¡Hosanna e
+ n las alturas!”\nMateo 21:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat21-9&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué gritaba la gente cuando Jesús entró en Jerusalén?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-1jn4-19-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270221T184200
+DTEND:20270221T184700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Por qué amamos a Dios?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=1jn4-19&l=es\n\nNosotros le amamos\, porque 
+ él nos amó primero.\n1 Juan 4:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=1jn4-19&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Por qué amamos a Dios?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat28-6-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270222T080900
+DTEND:20270222T081400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Por qué no estaba Jesús en la tumba?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat28-6&l=es\n\nNo está aquí\, porque ha r
+ esucitado\, tal como dijo. Venid a ver el lugar donde yacía el Señor.\n
+ Mateo 28:6
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat28-6&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Por qué no estaba Jesús en la tumba?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk19-5-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270222T162900
+DTEND:20270222T163400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quién llamó Jesús para que bajara del árbol?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk19-5&l=es\n\nCuando Jesús llegó al luga
+ r\, levantó la vista y lo vio\, y le dijo: “Zaqueo\, date prisa en baj
+ ar\, porque hoy tengo que quedarme en tu casa.”\nLucas 19:5
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk19-5&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quién llamó Jesús para que bajara del árbol?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-rev3-20-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270222T180000
+DTEND:20270222T180500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Dónde está Jesús llamando?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=rev3-20&l=es\n\nHe aquí que yo estoy a la p
+ uerta y llamo. Si alguien oye mi voz y abre la puerta\, entonces entraré
+  a él y cenaré con él\, y él conmigo.\nApocalipsis 3:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=rev3-20&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Dónde está Jesús llamando?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-php2-10-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270223T092200
+DTEND:20270223T092700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué harán todos ante el nombre de Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=php2-10&l=es\n\n…para que ante el nombre d
+ e Jesús se doble toda rodilla de los que están en el cielo\, en la tier
+ ra y debajo de la tierra…\nFilipenses 2:10
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=php2-10&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué harán todos ante el nombre de Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn14-6-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270223T133900
+DTEND:20270223T134400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Por quién llegamos a Dios el Padre?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn14-6&l=es\n\nJesús le dijo: Yo soy el ca
+ mino\, la verdad y la vida. Nadie viene al Padre sino por mí.\nJuan 14:6
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn14-6&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Por quién llegamos a Dios el Padre?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat21-9-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270223T191200
+DTEND:20270223T191700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué gritaba la gente cuando Jesús entró en Jerusalén?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat21-9&l=es\n\nLas multitudes que iban dela
+ nte de él\, y las que le seguían\, no dejaban de gritar: “¡Hosanna a
+ l hijo de David! ¡Bendito el que viene en nombre del Señor! ¡Hosanna e
+ n las alturas!”\nMateo 21:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat21-9&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué gritaba la gente cuando Jesús entró en Jerusalén?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat17-20-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270224T100400
+DTEND:20270224T100900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿De qué tamaño basta que sea nuestra fe?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat17-20&l=es\n\nLes dijo: Por vuestra incre
+ dulidad. Porque ciertamente os digo que si tenéis fe como un grano de mo
+ staza\, le diréis a este monte: Muévete de aquí para allá\, y se move
+ rá\; y nada os será imposible.\nMateo 17:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat17-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿De qué tamaño basta que sea nuestra fe?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-1jn4-19-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270224T125600
+DTEND:20270224T130100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Por qué amamos a Dios?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=1jn4-19&l=es\n\nNosotros le amamos\, porque 
+ él nos amó primero.\n1 Juan 4:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=1jn4-19&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Por qué amamos a Dios?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn10-11-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270224T190000
+DTEND:20270224T190500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hace el buen pastor por sus ovejas?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn10-11&l=es\n\nYo soy el buen pastor. El b
+ uen pastor da su vida por las ovejas.\nJuan 10:11
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn10-11&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hace el buen pastor por sus ovejas?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk16-15-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270225T105900
+DTEND:20270225T110400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A dónde mandó Jesús a llevar la buena noticia?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk16-15&l=es\n\nLes dijo: Id por todo el mu
+ ndo y predicad la Buena Nueva a toda la creación.\nMarcos 16:15
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk16-15&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A dónde mandó Jesús a llevar la buena noticia?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat28-20-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270225T144400
+DTEND:20270225T144900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Hasta cuándo prometió Jesús estar con nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat28-20&l=es\n\n…enseñándoles a observa
+ r todo lo que os he mandado. He aquí que yo estoy con vosotros todos los
+  días\, hasta el fin del mundo. Amén.\nMateo 28:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat28-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Hasta cuándo prometió Jesús estar con nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat11-28-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270225T200300
+DTEND:20270225T200800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué les da Jesús a los que están cansados?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat11-28&l=es\n\nVenid a mí todos los que e
+ stáis fatigados y agobiados\, y yo os haré descansar.\nMateo 11:28
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat11-28&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué les da Jesús a los que están cansados?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat18-20-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270226T085900
+DTEND:20270226T090400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién está con nosotros cuando dos o tres se reúnen en su nom
+ bre?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat18-20&l=es\n\nPorque donde hay dos o tres
+  reunidos en mi nombre\, allí estoy yo en medio de ellos.\nMateo 18:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat18-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién está con nosotros cuando dos o tres se reúnen en su
+  nombre?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn15-5-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270226T141200
+DTEND:20270226T141700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:Si Jesús es la vid\, ¿qué somos nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn15-5&l=es\n\nYo soy la vid. Vosotros sois
+  los sarmientos. El que permanece en mí y yo en él da mucho fruto\, por
+ que sin mí no podéis hacer nada.\nJuan 15:5
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn15-5&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Si Jesús es la vid\, ¿qué somos nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat14-31-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270226T185000
+DTEND:20270226T185500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hizo Jesús cuando Pedro se hundía?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat14-31&l=es\n\nInmediatamente\, Jesús ext
+ endió la mano\, lo agarró y le dijo: “Hombre de poca fe\, ¿por qué 
+ dudaste?”\nMateo 14:31
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat14-31&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hizo Jesús cuando Pedro se hundía?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk15-4-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270227T110800
+DTEND:20270227T111300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hace el pastor cuando pierde una de sus cien ovejas?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk15-4&l=es\n\n¿Quién de vosotros\, si tu
+ viera cien ovejas y perdiera una de ellas\, no dejaría las noventa y nue
+ ve en el desierto e iría tras la que se perdió\, hasta encontrarla?\nLu
+ cas 15:4
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk15-4&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hace el pastor cuando pierde una de sus cien ovejas?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk22-19-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270227T143400
+DTEND:20270227T143900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué partió Jesús para sus amigos en la última cena?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk22-19&l=es\n\nTomó el pan y\, después d
+ e dar gracias\, lo partió y les dio diciendo: “Esto es mi cuerpo que s
+ e entrega por vosotros. Haced esto en memoria mía”.\nLucas 22:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk22-19&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué partió Jesús para sus amigos en la última cena?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat4-19-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270227T173500
+DTEND:20270227T174000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué les dijo Jesús a los pescadores que iban a ser?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat4-19&l=es\n\nLes dijo: “Venid en pos de
+  mí\, y os haré pescadores de hombres”.\nMateo 4:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat4-19&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué les dijo Jesús a los pescadores que iban a ser?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn20-29-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270228T085300
+DTEND:20270228T085800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quiénes son dichosos\, según Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn20-29&l=es\n\nJesús le dijo: “Porque m
+ e has visto\, has creído. Dichosos los que no han visto y han creído”
+ .\nJuan 20:29
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn20-29&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quiénes son dichosos\, según Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk8-54-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270228T145400
+DTEND:20270228T145900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué le dijo Jesús a la niña que había muerto?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk8-54&l=es\n\nPero él los echó a todos f
+ uera\, y tomándola de la mano\, la llamó diciendo: “¡Niña\, levánt
+ ate!”\nLucas 8:54
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk8-54&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué le dijo Jesús a la niña que había muerto?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk16-15-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270228T175600
+DTEND:20270228T180100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A dónde mandó Jesús a llevar la buena noticia?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk16-15&l=es\n\nLes dijo: Id por todo el mu
+ ndo y predicad la Buena Nueva a toda la creación.\nMarcos 16:15
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk16-15&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A dónde mandó Jesús a llevar la buena noticia?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat19-14-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270301T092700
+DTEND:20270301T093200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quiénes quería Jesús que dejaran acercarse a él?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat19-14&l=es\n\nPero Jesús les dijo: “De
+ jad a los niños y no les prohibáis que vengan a mí\, porque el Reino d
+ e los Cielos es de los que son como ellos.”\nMateo 19:14
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat19-14&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quiénes quería Jesús que dejaran acercarse a él?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-eph2-8-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270301T142000
+DTEND:20270301T142500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo somos salvos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=eph2-8&l=es\n\n…porque por gracia habéis 
+ sido salvados por medio de la fe\, y esto no de vosotros mismos\; es don 
+ de Dios…\nEfesios 2:8
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=eph2-8&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo somos salvos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk10-16-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270301T200000
+DTEND:20270301T200500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hacía Jesús con los niños?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk10-16&l=es\n\nLos tomó en sus brazos y l
+ os bendijo\, imponiéndoles las manos.\nMarcos 10:16
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk10-16&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hacía Jesús con los niños?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat7-24-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270302T090900
+DTEND:20270302T091400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Sobre qué construyó su casa el hombre prudente?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat7-24&l=es\n\nPor tanto\, todo el que oiga
+  estas palabras mías y las ponga en práctica\, lo compararé a un hombr
+ e prudente que construyó su casa sobre una roca.\nMateo 7:24
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat7-24&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Sobre qué construyó su casa el hombre prudente?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn11-43-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270302T144200
+DTEND:20270302T144700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quién llamó Jesús para que saliera de la tumba?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn11-43&l=es\n\nCuando hubo dicho esto\, gr
+ itó a gran voz: “¡Lázaro\, ven afuera!”\nJuan 11:43
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn11-43&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quién llamó Jesús para que saliera de la tumba?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk1-37-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270302T174700
+DTEND:20270302T175200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué cosa es imposible para Dios?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk1-37&l=es\n\nPorque nada de lo dicho por 
+ Dios es imposible.\nLucas 1:37
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk1-37&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué cosa es imposible para Dios?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat6-33-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270303T094900
+DTEND:20270303T095400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué dice Jesús que hay que buscar primero?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat6-33&l=es\n\nPero buscad primero el Reino
+  de Dios y su justicia\, y todas estas cosas se os darán también a voso
+ tros.\nMateo 6:33
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat6-33&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué dice Jesús que hay que buscar primero?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-act1-9-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270303T130300
+DTEND:20270303T130800
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué cubrió a Jesús cuando subió al cielo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=act1-9&l=es\n\nCuando dijo estas cosas\, mie
+ ntras ellos miraban\, fue alzado\, y una nube lo recibió fuera de su vis
+ ta.\nHechos 1:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=act1-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué cubrió a Jesús cuando subió al cielo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk22-19-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270303T173900
+DTEND:20270303T174400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué partió Jesús para sus amigos en la última cena?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk22-19&l=es\n\nTomó el pan y\, después d
+ e dar gracias\, lo partió y les dio diciendo: “Esto es mi cuerpo que s
+ e entrega por vosotros. Haced esto en memoria mía”.\nLucas 22:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk22-19&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué partió Jesús para sus amigos en la última cena?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn10-11-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270304T103500
+DTEND:20270304T104000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hace el buen pastor por sus ovejas?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn10-11&l=es\n\nYo soy el buen pastor. El b
+ uen pastor da su vida por las ovejas.\nJuan 10:11
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn10-11&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hace el buen pastor por sus ovejas?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat16-16-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270304T154200
+DTEND:20270304T154700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién dijo Pedro que es Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat16-16&l=es\n\nSimón Pedro respondió: 
+ “Tú eres el Cristo\, el Hijo de Dios vivo”.\nMateo 16:16
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat16-16&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién dijo Pedro que es Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-php2-10-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270304T200900
+DTEND:20270304T201400
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué harán todos ante el nombre de Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=php2-10&l=es\n\n…para que ante el nombre d
+ e Jesús se doble toda rodilla de los que están en el cielo\, en la tier
+ ra y debajo de la tierra…\nFilipenses 2:10
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=php2-10&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué harán todos ante el nombre de Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-1pe5-7-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270305T095400
+DTEND:20270305T095900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hacemos con nuestras preocupaciones?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=1pe5-7&l=es\n\n…echando todas vuestras pre
+ ocupaciones sobre él\, porque él se ocupa de vosotros.\n1 Pedro 5:7
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=1pe5-7&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hacemos con nuestras preocupaciones?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat19-26-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270305T150200
+DTEND:20270305T150700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Para quién es todo posible?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat19-26&l=es\n\nMirándolos\, Jesús dijo: 
+ “Para los hombres esto es imposible\, pero para Dios todo es posible”
+ .\nMateo 19:26
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat19-26&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Para quién es todo posible?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn13-34-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270305T192000
+DTEND:20270305T192500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuál es el mandamiento nuevo que dio Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn13-34&l=es\n\nUn nuevo mandamiento os doy
+ : que os améis unos a otros. Como yo os he amado\, amaos también vosotr
+ os unos a otros.\nJuan 13:34
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn13-34&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuál es el mandamiento nuevo que dio Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-52-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270306T093200
+DTEND:20270306T093700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿En qué crecía Jesús cuando era niño?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-52&l=es\n\nY Jesús crecía en sabidur
+ ía y en estatura\, y en gracia ante Dios y los hombres.\nLucas 2:52
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-52&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿En qué crecía Jesús cuando era niño?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk23-34-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270306T145700
+DTEND:20270306T150200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué pidió Jesús por los que le hacían daño?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk23-34&l=es\n\nJesús dijo: “Padre\, per
+ dónalos\, porque no saben lo que hacen”. Repartiendo sus vestidos entr
+ e ellos\, echaron suertes.\nLucas 23:34
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk23-34&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué pidió Jesús por los que le hacían daño?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat2-11-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270306T193500
+DTEND:20270306T194000
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué regalos le llevaron los sabios a Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat2-11&l=es\n\nEntraron en la casa y vieron
+  al niño con María\, su madre\, y se postraron y lo adoraron. Abriendo 
+ sus tesoros\, le ofrecieron regalos: oro\, incienso y mirra.\nMateo 2:11
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat2-11&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué regalos le llevaron los sabios a Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk10-16-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270307T081400
+DTEND:20270307T081900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué hacía Jesús con los niños?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk10-16&l=es\n\nLos tomó en sus brazos y l
+ os bendijo\, imponiéndoles las manos.\nMarcos 10:16
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk10-16&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué hacía Jesús con los niños?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat14-19-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270307T131000
+DTEND:20270307T131500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Con qué dio de comer Jesús a toda la gente?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat14-19&l=es\n\nMandó a las multitudes que
+  se sentaran sobre la hierba\; tomó los cinco panes y los dos peces\, y 
+ mirando al cielo\, bendijo\, partió y dio los panes a los discípulos\; 
+ y los discípulos dieron a las multitudes.\nMateo 14:19
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat14-19&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Con qué dio de comer Jesús a toda la gente?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk5-6-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270307T195700
+DTEND:20270307T200200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué pasó cuando Pedro echó la red como le dijo Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk5-6&l=es\n\nCuando hicieron esto\, pescar
+ on una gran cantidad de peces\, y su red se rompía.\nLucas 5:6
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk5-6&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué pasó cuando Pedro echó la red como le dijo Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-46-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270308T085200
+DTEND:20270308T085700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Dónde encontraron al niño Jesús después de tres días?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-46&l=es\n\nAl cabo de tres días lo enc
+ ontraron en el templo\, sentado en medio de los maestros\, escuchándolos
+  y haciéndoles preguntas.\nLucas 2:46
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-46&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Dónde encontraron al niño Jesús después de tres días?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat22-37-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270308T143800
+DTEND:20270308T144300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuál es el mandamiento más grande?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat22-37&l=es\n\nJesús le dijo: “Amarás 
+ al Señor tu Dios con todo tu corazón\, con toda tu alma y con toda tu m
+ ente”.\nMateo 22:37
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat22-37&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuál es el mandamiento más grande?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat7-24-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270308T195600
+DTEND:20270308T200100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Sobre qué construyó su casa el hombre prudente?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat7-24&l=es\n\nPor tanto\, todo el que oiga
+  estas palabras mías y las ponga en práctica\, lo compararé a un hombr
+ e prudente que construyó su casa sobre una roca.\nMateo 7:24
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat7-24&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Sobre qué construyó su casa el hombre prudente?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn14-2-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270309T092800
+DTEND:20270309T093300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué fue Jesús a preparar para nosotros?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn14-2&l=es\n\nEn la casa de mi Padre hay m
+ uchas casas. Si no fuera así\, os lo habría dicho. Voy a preparar un lu
+ gar para vosotros.\nJuan 14:2
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn14-2&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué fue Jesús a preparar para nosotros?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat11-28-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270309T150800
+DTEND:20270309T151300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué les da Jesús a los que están cansados?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat11-28&l=es\n\nVenid a mí todos los que e
+ stáis fatigados y agobiados\, y yo os haré descansar.\nMateo 11:28
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat11-28&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué les da Jesús a los que están cansados?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat6-9-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270309T182000
+DTEND:20270309T182500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo nos enseñó Jesús a llamar a Dios cuando oramos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat6-9&l=es\n\nOrad así: ‘Padre nuestro q
+ ue estás en el cielo\, que tu nombre sea santificado’.\nMateo 6:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat6-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo nos enseñó Jesús a llamar a Dios cuando oramos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk10-33-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270310T104100
+DTEND:20270310T104600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:En la historia de Jesús\, ¿quién ayudó al hombre herido?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk10-33&l=es\n\nPero un samaritano\, que ib
+ a de camino\, llegó donde él estaba. Al verlo\, se compadeció…\nLuca
+ s 10:33
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk10-33&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:En la historia de Jesús\, ¿quién ayudó al hombre herido?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat18-20-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270310T160800
+DTEND:20270310T161300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién está con nosotros cuando dos o tres se reúnen en su nom
+ bre?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat18-20&l=es\n\nPorque donde hay dos o tres
+  reunidos en mi nombre\, allí estoy yo en medio de ellos.\nMateo 18:20
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat18-20&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién está con nosotros cuando dos o tres se reúnen en su
+  nombre?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat5-9-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270310T195400
+DTEND:20270310T195900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo serán llamados los que hacen la paz?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat5-9&l=es\n\nBenditos sean los pacificador
+ es\, porque serán llamados hijos de Dios.\nMateo 5:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat5-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo serán llamados los que hacen la paz?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat21-9-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270311T100100
+DTEND:20270311T100600
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Qué gritaba la gente cuando Jesús entró en Jerusalén?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat21-9&l=es\n\nLas multitudes que iban dela
+ nte de él\, y las que le seguían\, no dejaban de gritar: “¡Hosanna a
+ l hijo de David! ¡Bendito el que viene en nombre del Señor! ¡Hosanna e
+ n las alturas!”\nMateo 21:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat21-9&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Qué gritaba la gente cuando Jesús entró en Jerusalén?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat22-39-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270311T123800
+DTEND:20270311T124300
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quién hay que amar como a uno mismo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat22-39&l=es\n\nEl segundo también es ést
+ e: “Amarás a tu prójimo como a ti mismo”.\nMateo 22:39
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat22-39&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quién hay que amar como a uno mismo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mrk10-45-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270311T180600
+DTEND:20270311T181100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Para qué vino Jesús al mundo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mrk10-45&l=es\n\nPorque también el Hijo del
+  Hombre no ha venido a ser servido\, sino a servir\, y a dar su vida en r
+ escate por muchos.\nMarcos 10:45
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mrk10-45&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Para qué vino Jesús al mundo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-luk2-7-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270312T110600
+DTEND:20270312T111100
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Dónde acostó María al niño Jesús?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=luk2-7&l=es\n\nDio a luz a su hijo primogén
+ ito. Lo envolvió en cintas de tela y lo puso en un pesebre\, porque no h
+ abía sitio para ellos en la posada.\nLucas 2:7
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=luk2-7&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Dónde acostó María al niño Jesús?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat6-9-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270312T133700
+DTEND:20270312T134200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cómo nos enseñó Jesús a llamar a Dios cuando oramos?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat6-9&l=es\n\nOrad así: ‘Padre nuestro q
+ ue estás en el cielo\, que tu nombre sea santificado’.\nMateo 6:9
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat6-9&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cómo nos enseñó Jesús a llamar a Dios cuando oramos?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat22-39-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270312T173700
+DTEND:20270312T174200
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿A quién hay que amar como a uno mismo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat22-39&l=es\n\nEl segundo también es ést
+ e: “Amarás a tu prójimo como a ti mismo”.\nMateo 22:39
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat22-39&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿A quién hay que amar como a uno mismo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn1-3-0-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270313T081200
+DTEND:20270313T081700
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Quién hizo todas las cosas\, según este versículo?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn1-3&l=es\n\nTodas las cosas fueron hechas
+  por medio de él. Sin él no se hizo nada de lo que se ha hecho.\nJuan 1
+ :3
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn1-3&l=e
+ s
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Quién hizo todas las cosas\, según este versículo?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-mat7-24-1-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270313T123400
+DTEND:20270313T123900
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Sobre qué construyó su casa el hombre prudente?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=mat7-24&l=es\n\nPor tanto\, todo el que oiga
+  estas palabras mías y las ponga en práctica\, lo compararé a un hombr
+ e prudente que construyó su casa sobre una roca.\nMateo 7:24
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=mat7-24&l=
+ es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Sobre qué construyó su casa el hombre prudente?
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:kw-jhn15-13-2-es@kikeworld
+DTSTAMP:20261224T000000Z
+DTSTART:20270313T195000
+DTEND:20270313T195500
+RRULE:FREQ=DAILY;INTERVAL=79
+SUMMARY:¿Cuál es el amor más grande?
+DESCRIPTION:Toca el enlace para responder: https://plw2026.github.io/herra
+ dura-fishing/palabra.html?id=jhn15-13&l=es\n\nNadie tiene mayor amor que 
+ el que da la vida por sus amigos.\nJuan 15:13
+URL:https://plw2026.github.io/herradura-fishing/palabra.html?id=jhn15-13&l
+ =es
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:¿Cuál es el amor más grande?
+END:VALARM
+END:VEVENT
+END:VCALENDAR

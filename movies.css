@@ -68,3 +68,5 @@
 #mvP .mvI a.mvProvider{margin:0 0 12px}
 #mvP .mvI h3{margin:16px 0 10px;font-size:18px}
 #mvP .mvFrame{border-radius:0;outline:none}
+
+.mvCode{color:var(--mute);font-size:12.5px}
