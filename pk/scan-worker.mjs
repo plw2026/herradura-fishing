@@ -71,7 +71,7 @@ function order(p, W, H) { // corners clockwise with a short side on top
   let s = 0; for (let i = 1; i < 4; i++) if (q[i][0] + q[i][1] < q[s][0] + q[s][1]) s = i; const o = [0, 1, 2, 3].map(i => q[(s + i) % 4]), L = i => Math.hypot(o[i][0] - o[(i + 1) % 4][0], o[i][1] - o[(i + 1) % 4][1]); return L(0) + L(2) > L(1) + L(3) ? [o[3], o[0], o[1], o[2]] : o;
 }
 function shape(q) { const L = i => Math.hypot(q[i][0] - q[(i + 1) % 4][0], q[i][1] - q[(i + 1) % 4][1]), w = (L(0) + L(2)) / 2, h = (L(1) + L(3)) / 2; let pos = 0; for (let i = 0; i < 4; i++) { const a = q[(i + 3) % 4], b = q[i], c = q[(i + 1) % 4]; if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0) pos++; } return { w, h, r: w / h, ok: pos === 4 && w > 20 && w / h > .5 && w / h < .95 && Math.min(L(0), L(2)) / Math.max(L(0), L(2)) > .6 && Math.min(L(1), L(3)) / Math.max(L(1), L(3)) > .6 }; }
-let light = 128, dbg = false;
+let light = 128, dbg = false, misses = 0;
 async function find(im, x, y, w, h, whole) {
   cd.drawImage(im, x, y, w, h, 0, 0, DET, DET); const d = cd.getImageData(0, 0, DET, DET).data, n = DET * DET; let l = 0; for (let i = 0, j = 0; i < n; i++, j += 4) { inD[i] = LUT[0][d[j]]; inD[n + i] = LUT[1][d[j + 1]]; inD[2 * n + i] = LUT[2][d[j + 2]]; if (!(i & 31)) l += d[j + 1]; } if (whole) light = l / (n / 32);
   const o = await det.run({ image: new ort.Tensor('float32', inD, [1, 3, DET, DET]) }), c = o.corners.data, sharp = o.sharpness.data[0], q = order([0, 2, 4, 6].map(i => [Math.min(1, Math.max(0, c[i])), Math.min(1, Math.max(0, c[i + 1]))]), w, h).map(p => [p[0] + x, p[1] + y]), s = shape(q);
@@ -142,6 +142,10 @@ async function frame(m) {
   let f = await find(im, 0, 0, W, H, true), sharp = f.sharp;
   const close = async f => { const c = mid(f.q), s = Math.max(f.h, f.w * 1.39) * 1.28, x = Math.max(0, c[0] - s / 2), y = Math.max(0, c[1] - s / 2), w = Math.min(W, x + s) - x, h = Math.min(H, y + s) - y, r = await find(im, x, y, w, h); return r.ok ? r : f; };
   if (f.ok && f.w < W * .6) f = await close(f);
+  if (!f.ok || f.sharp < .028) { // many cards at once confuse the first look: try smaller pieces of the picture
+    const cuts = still || m.mode === 'video' && f.sharp > .012 ? [[.5, .5, .5], [.5, .5, .36], [.25, .25, .5], [.75, .25, .5], [.25, .75, .5], [.75, .75, .5]] : f.sharp > .012 && (misses++ & 1) ? [[.5, .5, misses & 2 ? .6 : .4]] : [];
+    for (const [cx, cy, k] of cuts) { const s = Math.max(W, H) * k, x = Math.max(0, Math.min(W - s, W * cx - s / 2)), y = Math.max(0, Math.min(H - s, H * cy - s / 2)), r = await find(im, x, y, Math.min(W, s), Math.min(H, s)); if (r.ok && r.sharp > .035) { f = r.w < s * .55 ? await close(r) : r; break; } }
+  }
   if (f.ok) {
     let first = await add(f), room = m.mode === 'live' ? 1 : still ? 40 : 5, line = first ? [first] : [];
     // several cards on a table or in an album page: look right next to the ones already found
