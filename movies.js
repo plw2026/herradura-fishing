@@ -688,12 +688,41 @@
     background = null; lostTV = pauseByUser = false; screenOn(false); openPlayer();
     film = f; resume = 0; resetRoute(); dismissAir(); info(); box.querySelector('.mvI').scrollTop = 0; load(0); if (navigator.onLine) f.src.slice(1).forEach(s => void find(s));
   }
+  // Treat a drastically short runtime as incomplete, even if WebKit fires ended.
+  function shortStream() {
+    return !film?.ext && film?.m >= 10 && video.duration > 0 && video.duration < film.m * 60 * .5;
+  }
+  function earlyEnd() {
+    const position = tv?.position || video.currentTime || seen[film.id]?.t || 0;
+    if (!shortStream() && !(tv && Number.isFinite(video.duration) && position > 5 && Math.max(position, video.currentTime) < video.duration - 20)) return false;
+    if (tv) { clearTimeout(tv.timer); recordIssue(t('Video ended early', 'El video terminó antes de tiempo')); }
+    const last = Math.max(position, seen[film.id]?.t || 0);
+    if (last >= 5) {
+      seen[film.id] = { t: Math.round(last), d: shortStream() ? film.m * 60 : Math.round(video.duration), at: Date.now(),
+        ...(film.ext ? {lang:extLang} : {}) };
+      keep();
+    }
+    const other = !film.ext && film.src.length > 1;
+    say('<p>' + t('The stream ended early.', 'El video terminó antes de tiempo.') + '</p>' +
+      '<button class="mvB gold" data-m="resumeStream">' +
+      (other ? t('Try another copy', 'Probar otra copia') : t('Try again', 'Intentar de nuevo')) + '</button>');
+    return true;
+  }
+  function reopenStream() {
+    if (!nativeActive() || !video.ended) return;
+    const pos = seen[film.id]?.t || 0;
+    resume = Math.max(0, pos - 3);
+    if (film.ext) start(mediaURL);
+    else if (film.src.length > 1) load((at + 1) % film.src.length);
+    else load(at, !viaPlain);
+  }
   function mark(force) {
     if (!film || (!nativeActive() && !(frameOn && film.ext))) return;
     const native = nativeActive();
     const c = native ? moviePosition() : frameTime;
-    const d = native ? video.duration : frameDuration;
+    const d = native ? (shortStream() ? film.m * 60 : video.duration) : frameDuration;
     if (!Number.isFinite(c) || c < 5 || (native && (video.ended || initialSeek))) return;
+    if (native && shortStream() && seen[film.id]?.t >= video.duration - 2 && c < seen[film.id].t) return;
     if (!force && Date.now() - saved < 4000 && seen[film.id]) return;
     saved = Date.now();
     if (Number.isFinite(d) && d > 0 && c > d - Math.min(12, d * .02)) delete seen[film.id];
@@ -837,7 +866,7 @@
     lostTV = !!route && !video.ended;
     const playingAtLoss = !video.paused || (autoPauseAt && Date.now() - autoPauseAt < 1500);
     clearConnection();
-    // Pause local output during a drop. Resume only on a confirmed TV connection.
+    if (tv) tv.interrupted = false;
     if (lostTV && tv && !tv.failed) {
       recordIssue(tv.waiting ? t('TV disconnected while buffering', 'TV desconectada durante la carga')
         : t('TV disconnected', 'TV desconectada'));
@@ -932,6 +961,7 @@
       else cast();
     }
     else if (m === 'again') load(0);
+    else if (m === 'resumeStream') reopenStream();
     else if (m === 'go') { say(''); video.play().catch(() => {}); } else if (m === 'zero') { if (tv) tv.position = 0; resume = 0; video.currentTime = 0; delete seen[film.id]; keep(); video.play().catch(() => {}); info(); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !air.open && !folded && !box.hidden && !document.fullscreenElement) close(); });
@@ -995,6 +1025,7 @@
   }
   function pauseMovie() {
     pauseByUser = true; background = null; resumeRouteUntil = 0;
+    if (tv) tv.interrupted = false;
     video.pause(); mark(true); syncPlayback(true);
   }
   // Recover only a pause coincident with backgrounding. Never send audio to the
@@ -1038,7 +1069,23 @@
   document.addEventListener('visibilitychange', () => document.hidden ? saveBeforeBackground() : foreground());
   addEventListener('pagehide', saveBeforeBackground);
   addEventListener('pageshow', foreground);
-  try { navigator.audioSession?.addEventListener?.('statechange', () => { recoverTV(); retryNetwork(); }); } catch (_) {}
+  function audioChanged() {
+    const state = navigator.audioSession?.state;
+    if (state === 'interrupted') {
+      if (tv && onTV() && !pauseByUser && (!video.paused || Date.now() - autoPauseAt < 1500)) tv.interrupted = true;
+      return;
+    }
+    if (tv?.interrupted && state === 'active') {
+      tv.interrupted = false;
+      if (video.paused && canResumeTV() && !video.error) {
+        background = null;
+        playVideo();
+        return;
+      }
+    }
+    recoverTV(); retryNetwork();
+  }
+  try { navigator.audioSession?.addEventListener?.('statechange', audioChanged); } catch (_) {}
   for (const event of ['pointerdown', 'keydown']) video.addEventListener(event, () => { controlTouch = Date.now(); });
   video.addEventListener('pause', () => {
     if (!nativeActive() || !video.paused) return;
@@ -1046,12 +1093,14 @@
     if (Date.now() - controlTouch < 650 && !video.error && !lostTV) pauseByUser = true;
     if (pauseByUser || video.ended) { background = null; autoPauseAt = 0; return; }
     autoPauseAt = Date.now();
+    if (tv && onTV() && navigator.audioSession?.state === 'interrupted') tv.interrupted = true;
     if (background && !background.returned && autoPauseAt - background.left < 1500) {
       background.interrupted = true; recoverTV();
     } else background = null;
   });
   video.addEventListener('play', () => {
     if (!nativeActive()) return;
+    if (tv) tv.interrupted = false;
     pauseByUser = false; autoPauseAt = 0; syncPlayback(true);
   });
   video.addEventListener('seeked', () => { mark(true); syncPlayback(true); });
@@ -1060,7 +1109,19 @@
     if (tv && video.readyState >= 3 && !video.paused) tv.waiting = false;
     mark(false); routeProgress(); syncPlayback(false);
   });
-  video.addEventListener('ended', () => { if (!nativeActive()) return; if (tv) { clearTimeout(tv.timer); tv.position = 0; tv.started = false; } resumeRouteUntil = 0; background = null; screenOn(false); syncPlayback(true); delete seen[film.id]; keep(); if (folded) { stopMovie(); return; } if (film.ext) return; const l = F.filter(f => f.in.includes(film.in[film.in.length - 1])), n = l[(l.indexOf(film) + 1) % l.length]; if (document.fullscreenElement) document.exitFullscreen?.(); try { video.webkitExitFullscreen?.(); } catch (_) {} say('<p>' + t('The end', 'Fin') + '</p><button class="mvB gold" data-film="' + n.id + '">' + ic('play') + t('Next: ', 'Sigue: ') + esc(pick(n.t)) + '</button><button class="mvB" data-m="go">' + t('Watch again', 'Verla otra vez') + '</button>'); });
+  video.addEventListener('ended', () => {
+    if (!nativeActive() || !video.ended) return;
+    resumeRouteUntil = 0; background = null; screenOn(false); syncPlayback(true);
+    if (earlyEnd()) return;
+    if (tv) { clearTimeout(tv.timer); tv.position = 0; tv.started = false; }
+    delete seen[film.id]; keep();
+    if (folded) { stopMovie(); return; }
+    if (film.ext) return;
+    const l = F.filter(f => f.in.includes(film.in[film.in.length - 1])), n = l[(l.indexOf(film) + 1) % l.length];
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    try { video.webkitExitFullscreen?.(); } catch (_) {}
+    say('<p>' + t('The end', 'Fin') + '</p><button class="mvB gold" data-film="' + n.id + '">' + ic('play') + t('Next: ', 'Sigue: ') + esc(pick(n.t)) + '</button><button class="mvB" data-m="go">' + t('Watch again', 'Verla otra vez') + '</button>');
+  });
   function availability(available) { near = available; updateTVButton(); }
   video.addEventListener('webkitplaybacktargetavailabilitychanged', e => availability(e.availability === 'available'));
   video.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', onRoute);
