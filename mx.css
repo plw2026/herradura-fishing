@@ -6,10 +6,10 @@
 #v-mx button:active,#v-mx button.pressed{transform:scale(.93)}
 #v-mx button:disabled{opacity:.45}
 #v-mx .mxGlass{border:1px solid #ffffff40;background:#081629ce;backdrop-filter:blur(14px);border-radius:24px}
-#v-mx header,#v-mx footer,#v-mx .mxBar,#v-mx h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
-#v-mx header{position:absolute;top:var(--top);left:var(--pad);right:var(--pad);z-index:3}
-#v-mx .mxMenu{height:100%;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr min(48%,600px)}
-#v-mx .mxMenu header{right:calc(min(48%,600px) + 16px)}
+#v-mx .mxTop,#v-mx footer,#v-mx .mxBar,#v-mx h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+#v-mx .mxTop{position:absolute;top:var(--top);left:var(--pad);right:var(--pad);z-index:3}
+#v-mx .mxMenu{position:relative;height:100%;grid-template-rows:minmax(0,1fr);overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr min(48%,600px)}
+#v-mx .mxMenu .mxTop{right:calc(min(48%,600px) + 16px)}
 #v-mx .mxHero{display:flex;align-items:flex-end;padding:0 4vw 8vh;min-height:350px;background:linear-gradient(0deg,#071420ed,transparent 60%),url(art/mx.webp?v=1) 52% 30% / cover}
 #v-mx small,#v-mx h3{font-size:13px;letter-spacing:.09em;text-transform:uppercase;font-weight:850;color:#d4e4ee}
 #v-mx h1,#v-mx h2{font:italic 1000 clamp(36px,6.2vw,110px)/.94 system-ui;letter-spacing:-.065em;color:white;margin:6px 0 13px;text-shadow:0 4px 20px #08142277}
@@ -57,7 +57,7 @@
 #v-mx .mxGauge i{position:absolute;top:-5px;margin-left:-4px;height:20px;width:8px;background:white;box-shadow:0 0 0 2px #081422;border-radius:6px}
 @media(pointer:coarse){#v-mx [data-hold] small{display:none}}
 @media(max-width:750px) and (orientation:portrait){
- #v-mx .mxMenu{display:block;background:#081422}#v-mx .mxMenu header{right:var(--pad)}
+ #v-mx .mxMenu{display:block;background:#081422}#v-mx .mxMenu .mxTop{right:var(--pad)}
  #v-mx .mxHero{min-height:240px;height:32vh;padding:0 18px 17px;background-position:center,center 28%}
  #v-mx h1{font-size:clamp(36px,11vw,64px);margin:3px 0}
  #v-mx .mxPanel{overflow:visible;padding-top:14px;gap:9px}
@@ -67,7 +67,7 @@
 }
 @media(max-height:510px) and (orientation:landscape){
  #v-mx .mxGauge{bottom:var(--bot);width:25%;font-size:12px}
- #v-mx .mxMenu{grid-template-columns:36% 64%}#v-mx .mxMenu header{right:65%}
+ #v-mx .mxMenu{grid-template-columns:36% 64%}#v-mx .mxMenu .mxTop{right:65%}
  #v-mx .mxHero{min-height:0;padding:12px}#v-mx .mxCard>img{display:none}
  #v-mx .mxPeople img{height:38px}#v-mx .mxPanel{gap:7px}
  #v-mx .mxCard p{font-size:14px;margin:7px 0}
@@ -79,4 +79,4 @@
 .mxConfetti i{position:absolute;top:-18px;width:9px;height:14px;border-radius:2px;animation:mxFall 2s ease-in forwards}
 @keyframes mxFall{to{transform:translate(64px,110vh) rotateX(880deg) rotateZ(660deg)}}
 @media(orientation:landscape) and (max-height:455px) and (max-width:770px){#v-mx [data-hold]{width:54px}#v-mx [data-hold=wheel],#v-mx [data-hold=drift]{width:74px;font-size:14px}#v-mx .mxGauge{width:26%;padding:8px 10px}}
-@media(orientation:landscape) and (max-height:455px) and (max-width:576px){#v-mx .mxGauge{bottom:calc(var(--bot) + 64px);width:38%}#v-mx .mxMenu header{right:var(--pad)}#v-mx .mxPanel{padding-top:72px}}
+@media(orientation:landscape) and (max-height:455px) and (max-width:576px){#v-mx .mxGauge{bottom:calc(var(--bot) + 64px);width:38%}#v-mx .mxMenu .mxTop{right:var(--pad)}#v-mx .mxPanel{padding-top:72px}}

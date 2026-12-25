@@ -43,7 +43,7 @@ function layer(html){$('.mxLayer').innerHTML=html}
 function menu(){
  stop();phase='menu';root.dataset.stage='menu';
  const options=(items,selected,group,fn)=>'<div class="mxOpts">'+items.map(x=>btn(group+x,fn(x),'','aria-pressed="'+(x===selected)+'"')).join('')+'</div>';
- layer('<div class="mxMenu"><header>'+btn('back','‹ '+tr('Games','Juegos'),'mxGlass')+sound()+'</header><div class="mxHero"><div><small>KIKE WORLD &nbsp; / &nbsp; COSTA RICA</small><h1>DIRT <em>RUSH</em></h1><strong>MX &nbsp;•&nbsp; '+tr('Stunt Cup','Copa de trucos')+'</strong></div></div><div class="mxPanel">'+
+ layer('<div class="mxMenu"><div class="mxTop">'+btn('back','‹ '+tr('Games','Juegos'),'mxGlass')+sound()+'</div><div class="mxHero"><div><small>KIKE WORLD &nbsp; / &nbsp; COSTA RICA</small><h1>DIRT <em>RUSH</em></h1><strong>MX &nbsp;•&nbsp; '+tr('Stunt Cup','Copa de trucos')+'</strong></div></div><div class="mxPanel">'+
    options(['solo','cup'],party?'cup':'solo','',x=>x==='solo'?tr('Solo','Individual'):tr('Family cup','Copa familiar'))+
    '<h3>'+(party?tr('Pick 2–9 riders in turn order','Elige de 2 a 9 en orden de turno'):tr('Choose a rider','Elige piloto'))+'</h3><div class="mxPeople">'+names.map((n,i)=>{
     const j=riders.indexOf(i);return btn('kid'+i,face(i)+'<b>'+n+'</b>'+(j>=0?'<i>'+(party?j+1:'✓')+'</i>':''),'','style="--paint:'+colors[i]+'" aria-pressed="'+(j>=0)+'"')
@@ -94,7 +94,7 @@ async function start(){
    a=newRide(mode);liveTime=dtSum=toastTime=0;count=4;
    renderer.domElement.hidden=false;phase='race';root.dataset.stage='race';
    const hold=(action,title,key)=>'<button data-hold="'+action+'">'+title+'<small>'+key+'</small></button>';
-   layer('<div class="mxHud"><header><div class="mxScore">'+face(i)+'<div><small>'+names[i]+'</small><b id="mxPoints">0</b></div></div><strong id="mxTime">45</strong>'+btn('pause','Ⅱ','mxGlass','aria-label="'+tr('Pause','Pausa')+'"')+'</header><div id="mxCoach"></div><div id="mxPop"></div><div id="mxCount"></div><div class="mxGauge"><b></b><div><i></i></div></div><footer><div>'+hold('left','‹','←')+hold('right','›','→')+'</div><div>'+hold('drift',modeName('drift'),'D')+hold('wheel','Wheelie','W')+'</div></footer></div>');
+   layer('<div class="mxHud"><div class="mxTop"><div class="mxScore">'+face(i)+'<div><small>'+names[i]+'</small><b id="mxPoints">0</b></div></div><strong id="mxTime">45</strong>'+btn('pause','Ⅱ','mxGlass','aria-label="'+tr('Pause','Pausa')+'"')+'</div><div id="mxCoach"></div><div id="mxPop"></div><div id="mxCount"></div><div class="mxGauge"><b></b><div><i></i></div></div><footer><div>'+hold('left','‹','←')+hold('right','›','→')+'</div><div>'+hold('drift',modeName('drift'),'D')+hold('wheel','Wheelie','W')+'</div></footer></div>');
    draw(.016);last=performance.now();raf=requestAnimationFrame(tick);
  }catch(e){console.error('MX',e);stop();phase='error';layer('<div class="mxCenter"><div class="mxCard"><p>'+tr('3D could not start. Please try again.','No se pudo iniciar el juego 3D. Intenta otra vez.')+'</p>'+btn('menu',tr('Back','Volver'),'mxGo')+'</div></div>')}
 }
