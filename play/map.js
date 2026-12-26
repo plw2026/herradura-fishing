@@ -1,7 +1,7 @@
 // The commander's map: the whole field on paper, with both armies, the front line and the places where it burns.
-import {TAG,W,H,KINDS,clamp,hyp} from './world.js?v=p32';
+import {TAG,W,H,KINDS,clamp,hyp} from './world.js?v=p33';
 const PI=Math.PI;
-import {STR,count} from './sim.js?v=p32';
+import {STR,count} from './sim.js?v=p33';
 const LAND={hood:['#4a4f4a','#55564f','#6d6a5c','#4d5a3c','#4d5a3c'],summer:['#7d8a52','#6b5a45','#c2a862','#8f9a3f','#6f8f45'],autumn:['#857b52','#594836','#a48f5c','#6b5638','#73804a'],winter:['#c9d0d8','#a7a49f','#bdbcb0','#b4b3aa','#b3bcb0'],desert:['#b89a69','#a08254','#b79c60','#a88f5a','#9c9660']};
 export function paper(w,k=4){const e=document.createElement('canvas');e.width=W*k;e.height=H*k;const d=e.getContext('2d');d.scale(k,k);const L=LAND[w.cfg.biome]||LAND.winter,snow=w.cfg.biome==='winter';d.fillStyle=L[0];d.fillRect(0,0,W,H);for(const [x,z,a,b] of w.yards||[]){d.fillStyle='#4f5b41';d.fillRect(x,z,a,b)}for(const f of w.fields){d.fillStyle=L[f.t]||L[0];d.globalAlpha=.75+f.s*.25;d.fillRect(f.x,f.z,f.a,f.b);if(f.t&&k>2){d.save();d.beginPath();d.rect(f.x,f.z,f.a,f.b);d.clip();d.globalAlpha=.10;d.strokeStyle='#000';d.lineWidth=.5;const c=Math.cos(f.an),s=Math.sin(f.an),R=hyp(f.a,f.b),x=f.x+f.a/2,z=f.z+f.b/2;for(let o=-R/2;o<R/2;o+=2.4){d.beginPath();d.moveTo(x-c*R-s*o,z-s*R+c*o);d.lineTo(x+c*R-s*o,z+s*R+c*o);d.stroke()}d.restore()}d.globalAlpha=.35;d.strokeStyle=snow?'#7c858c':'#3e4a26';d.lineWidth=.6;d.strokeRect(f.x,f.z,f.a,f.b);d.globalAlpha=1}
  const path=(p,c,l)=>{d.strokeStyle=c;d.lineWidth=l;d.lineCap=d.lineJoin='round';d.beginPath();p.forEach((q,i)=>i?d.lineTo(q[0],q[1]):d.moveTo(q[0],q[1]));d.stroke()};if(w.river){path(w.river,snow?'#6f8794':'#2f5560',12.4);path(w.river,snow?'#8fa9b6':'#4c7f8c',10)}
