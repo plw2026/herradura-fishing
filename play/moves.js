@@ -1,0 +1,41 @@
+// More ways to move: extra poses for the same skeleton, worked out with simple two-bone limbs when the game loads.
+const B=['hips','spine','chest','head','armL','foreL','handL','armR','foreR','handR','thighL','shinL','footL','thighR','shinR','footR','gun'],PI=Math.PI;
+const qm=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+const qv=(q,v)=>{const [x,y,z,w]=q,a=2*(y*v[2]-z*v[1]),b=2*(z*v[0]-x*v[2]),c=2*(x*v[1]-y*v[0]);return[v[0]+w*a+y*c-z*b,v[1]+w*b+z*a-x*c,v[2]+w*c+x*b-y*a]};
+const ax=(x,y,z,a)=>{const s=Math.sin(a/2);return[x*s,y*s,z*s,Math.cos(a/2)]},eu=(p=0,y=0,r=0)=>qm(ax(0,1,0,y),qm(ax(1,0,0,p),ax(0,0,1,r)));
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],sub=(a,b)=>add(a,b,-1),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.sqrt(dot(a,a))||1e-6,nz=a=>{const l=len(a);return[a[0]/l,a[1]/l,a[2]/l]},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+// a limb bone hangs along -y; f says where its front looks
+const hang=(d,f)=>{const y=nz([-d[0],-d[1],-d[2]]);let z=sub(f,[y[0]*dot(f,y),y[1]*dot(f,y),y[2]*dot(f,y)]);z=len(z)<.01?nz(cr([1,0,0],y)):nz(z);const x=cr(y,z),t=x[0]+y[1]+z[2];let q;if(t>0){const s=Math.sqrt(t+1)*2;q=[(y[2]-z[1])/s,(z[0]-x[2])/s,(x[1]-y[0])/s,s/4]}else if(x[0]>y[1]&&x[0]>z[2]){const s=Math.sqrt(1+x[0]-y[1]-z[2])*2;q=[s/4,(y[0]+x[1])/s,(z[0]+x[2])/s,(y[2]-z[1])/s]}else if(y[1]>z[2]){const s=Math.sqrt(1+y[1]-x[0]-z[2])*2;q=[(y[0]+x[1])/s,s/4,(z[1]+y[2])/s,(z[0]-x[2])/s]}else{const s=Math.sqrt(1+z[2]-x[0]-y[1])*2;q=[(z[0]+x[2])/s,(z[1]+y[2])/s,s/4,(x[1]-y[0])/s]}return q};
+const limb=(a,t,l1,l2,bend)=>{let d=sub(t,a),L=Math.min(len(d),(l1+l2)*.995);d=nz(d);t=add(a,d,L);const c=(l1*l1+L*L-l2*l2)/(2*l1*L),s=Math.sqrt(Math.max(0,1-c*c));let b=sub(bend,[d[0]*dot(bend,d),d[1]*dot(bend,d),d[2]*dot(bend,d)]);b=nz(b);const m=add(add(a,d,l1*c),b,l1*s);return[m,t]};
+/* one pose: hips h + tilt hr, chest t, head n (relative to the body), hands L R and feet l r as places, gun g */
+function pose(o){
+ const q0=eu(...o.hr),qs=qm(q0,eu(o.t[0]*.5,o.t[1]*.5,o.t[2]*.5)),qc=qm(q0,eu(...o.t)),qh=qm(qc,eu(...o.n)),fw=qv(q0,[0,0,1]),out=[];const P={};
+ P.hips=[o.h,q0];P.spine=[add(o.h,qv(q0,[0,.1,0])),qs];P.chest=[add(P.spine[0],qv(qs,[0,.17,.01])),qc];P.head=[add(P.chest[0],qv(qc,[0,.318,.03])),qh];
+ const place=v=>o.local?add(P.chest[0],qv(qc,v)):v;
+ for(const [k,sd] of [['L',1],['R',-1]]){const a=add(P.chest[0],qv(qc,[sd*.19,.238,.02])),e=qv(qc,o['e'+k]||[sd*.6,-1,-.5]),[m,t]=limb(a,place(o[k]),.288,.268,e);P['arm'+k]=[a,hang(sub(m,a),e.map(v=>-v))];P['fore'+k]=[m,hang(sub(t,m),e.map(v=>-v))];P['hand'+k]=[t,hang(sub(t,m),e.map(v=>-v))];
+  const th=add(o.h,qv(q0,[sd*.096,-.02,0])),f=o[k==='L'?'l':'r'],kn=o['k'+k]||fw,[u,w]=limb(th,f,.432,.432,kn);P['thigh'+k]=[th,hang(sub(u,th),kn)];P['shin'+k]=[u,hang(sub(w,u),kn)];P['foot'+k]=[w,o['f'+k]?eu(...o['f'+k]):hang([0,-1,0],[fw[0],0,fw[2]])]}
+ P.gun=o.g==='R'?[add(P.handR[0],qv(eu(...(o.gr||[0,0,0])),[0,.04,.05])),eu(...(o.gr||[0,0,0]))]:[o.g||[0,-4,0],eu(...(o.gr||[0,0,0]))];
+ for(const b of B){const [p,q]=P[b];out.push(p[0],p[1],p[2],0,q[0],q[1],q[2],q[3])}return out}
+const S=o=>({h:[0,.88,0],hr:[0,0,0],t:[.06,0,0],n:[0,0,0],L:[.12,1.12,.34],R:[-.12,1.14,.22],l:[.13,.09,.14],r:[-.13,.09,-.12],g:'R',gr:[.4,.5,0],...o});
+const mix=(a,b,k)=>{const o={};for(const i of new Set([...Object.keys(a),...Object.keys(b)])){const u=a[i]??b[i],v=b[i]??a[i];o[i]=Array.isArray(u)&&Array.isArray(v)?u.map((n,j)=>n+(v[j]-n)*k):k<.5?u:v}return o};
+const keys=(n,l)=>Array.from({length:n},(_,i)=>{const t=i/(n-1);let j=0;while(j<l.length-2&&t>l[j+1][0])j++;const [a,A]=l[j],[b,C]=l[j+1],k=Math.min(1,Math.max(0,(t-a)/(b-a)));return pose(mix(A,C,k*k*(3-2*k)))}),loop=(n,f)=>Array.from({length:n},(_,i)=>pose(f(i/n*PI*2,i/n)));
+const step=(p,x,L,up)=>[x,.09+Math.max(0,Math.sin(p))*up,-Math.cos(p)*L];
+const LIE={h:[0,.15,-.35],hr:[-1.45,0,0],t:[.12,0,0],n:[.2,0,0],L:[.34,.12,-.62],R:[-.36,.12,-.7],l:[.17,.12,.42],r:[-.15,.12,.4],kL:[0,1,0],kR:[0,1,0],g:[-.7,.06,-.5],gr:[0,.6,1.4]};
+const SIT={h:[0,.2,-.12],hr:[-.35,0,0],t:[.55,0,0],n:[-.1,0,0],L:[.36,.1,-.3],R:[-.34,.12,-.28],l:[.2,.1,.6],r:[-.12,.1,.38],kL:[0,1,.2],kR:[0,1,.2],g:[-.6,.06,-.3],gr:[0,.6,1.4]};
+const KN={h:[0,.5,-.05],hr:[.1,0,0],t:[.45,0,.1],n:[-.2,0,0],L:[.24,.42,.42],R:[-.18,.72,.3],l:[.15,.09,.32],r:[-.14,.1,-.42],g:'R',gr:[.7,.3,.3]};
+export const MOVES=[
+ ['blown',keys(10,[[0,S({hr:[-.3,0,0],L:[.55,1.5,.1],R:[-.55,1.4,.2]})],[.45,{h:[0,.75,-.1],hr:[-1.0,0,.2],t:[-.25,0,0],n:[-.3,0,0],L:[.62,1.15,-.1],R:[-.62,1.25,-.3],l:[.3,.75,.62],r:[-.22,.5,.66],kL:[0,1,.3],kR:[0,1,.3],g:[-.8,1,.1],gr:[1,1,1]}],[1,LIE]]),18,0],
+ ['getup',keys(16,[[0,LIE],[.35,SIT],[.7,KN],[1,S({h:[0,.78,0],t:[.35,0,.08],n:[-.15,0,0],gr:[.6,.5,0]})]]),14,0],
+ ['daze',loop(20,p=>S({h:[Math.sin(p)*.05,.8,0],hr:[0,Math.sin(p)*.2,Math.sin(p)*.06],t:[.42+.08*Math.sin(p*2),.12*Math.sin(p),.14*Math.cos(p)],n:[.25,.3*Math.sin(p),.2*Math.cos(p)],L:[.13,1.52+.02*Math.sin(p*3),.28],eL:[1,-.1,.2],R:[-.3,.86,.2],l:step(p,.16,.17,.1),r:step(p+PI,-.16,.17,.1),gr:[1.15,.2,.1]})),11,1],
+ ['limp',loop(16,p=>S({h:[-.04+.05*Math.sin(p),.83-.045*Math.max(0,Math.sin(p+PI)),0],hr:[.05,0,.1*Math.sin(p)],t:[.3,.08*Math.sin(p),-.1],n:[-.15,0,0],L:[.17,.72,.18],eL:[1,-.4,-.3],R:[-.16,1.05,.28],l:step(p,.14,.17,.03),r:step(p+PI,-.14,.34,.13),gr:[.7,.5,0]})),17,1],
+ ['vault',keys(12,[[0,S({h:[0,.8,0],hr:[.25,0,0],l:[.13,.1,.35],r:[-.13,.25,-.35]})],[.4,{...S(),h:[0,1.12,.1],hr:[.35,-.35,-.35],t:[.2,.2,.2],L:[.3,.9,.35],l:[.35,.95,.42],r:[-.1,.85,-.3],kL:[.5,.6,.6],gr:[.2,.9,0]}],[.75,S({h:[0,.86,.05],hr:[.2,-.1,0],l:[.15,.3,.45],r:[-.15,.55,-.2]})],[1,S({h:[0,.76,0],hr:[.25,0,0],l:[.13,.09,.3],r:[-.13,.2,-.4]})]]),20,0],
+ ['bash',keys(11,[[0,S({hr:[0,-.5,0],t:[.1,-.3,0],R:[-.38,1.35,-.02],L:[-.02,1.3,.28],gr:[.2,.9,0]})],[.42,S({h:[0,.82,.12],hr:[.15,.5,0],t:[.25,.5,0],R:[.02,1.42,.55],L:[.3,1.28,.42],l:[.13,.09,-.1],r:[-.13,.12,.42],gr:[-.3,-.9,0]})],[1,S({gr:[.4,.5,0]})]]),16,0],
+ ['sur',loop(8,p=>S({h:[0,.86,0],t:[-.02,0,.02*Math.sin(p)],n:[.18,.12*Math.sin(p),0],L:[.36,1.72+.02*Math.sin(p),.12],eL:[1,-.3,0],R:[-.36,1.72-.02*Math.sin(p),.12],eR:[-1,-.3,0],l:[.13,.09,.05],r:[-.13,.09,-.04],g:[.35,.05,.65],gr:[0,.9,1.5]})),5,1],
+ ['surw',loop(16,p=>S({h:[0,.86+.015*Math.cos(p*2),0],hr:[0,.06*Math.sin(p),0],n:[.22,0,0],L:[.34,1.7,.1],eL:[1,-.3,0],R:[-.34,1.7,.1],eR:[-1,-.3,0],l:step(p,.12,.3,.12),r:step(p+PI,-.12,.3,.12),g:null})),16,1],
+ ['pistol',keys(4,[[0,{...SIT,h:[0,.17,-.3],hr:[-.75,0,0],t:[.5,0,0],R:[-.12,.72,.36],eR:[-.5,-1,0],L:[.36,.1,-.55],g:null}],[.34,{...SIT,h:[0,.17,-.3],hr:[-.75,0,0],t:[.5,0,0],R:[-.12,.8,.3],eR:[-.5,-1,0],L:[.36,.1,-.55],g:null}],[1,{...SIT,h:[0,.17,-.3],hr:[-.75,0,0],t:[.5,0,0],R:[-.12,.72,.36],eR:[-.5,-1,0],L:[.36,.1,-.55],g:null}]]),12,0],
+ ['rope',loop(6,p=>S({h:[0,.95,0],hr:[.1,0,.05*Math.sin(p)],n:[-.2,0,0],L:[.04,1.86,.16],R:[-.04,1.68,.16],eL:[1,0,-.2],eR:[-1,0,-.2],l:[.05,.32,.2],r:[-.05,.26,.14],fL:[.5,0,0],fR:[.5,0,0],g:[.12,1.15,-.2],gr:[1.3,.4,0]})),6,1],
+ ['point',keys(12,[[0,S({})],[.3,S({hr:[0,-.35,0],t:[0,-.25,0],L:[.28,1.52,.52],eL:[1,-.5,0],n:[0,.5,0],gr:[.6,.6,0]})],[.75,S({hr:[.05,-.3,0],t:[.08,-.25,0],L:[.24,1.5,.56],eL:[1,-.5,0],n:[0,.5,0],gr:[.6,.6,0]})],[1,S({})]]),16,0],
+ ['crawlh',loop(14,p=>({h:[.03*Math.sin(p),.16,-.3],hr:[1.42,.08*Math.sin(p),.05*Math.sin(p)],t:[-.25,.12*Math.sin(p),0],n:[-.55,0,0],L:[.2,.06,.62+.2*Math.sin(p)],R:[-.2,.06,.62-.2*Math.sin(p)],eL:[1,0,.3],eR:[-1,0,.3],l:[.16,.1,-1.1],r:[-.2,.1,-1.02+.14*Math.sin(p)],kL:[.4,-1,0],kR:[-.8,-.4,0],fL:[1.3,0,0],fR:[1.3,0,0],g:null})),13,1],
+ ['cheer',loop(12,p=>S({h:[0,.87+.03*Math.abs(Math.sin(p)),0],t:[-.1,0,.06*Math.sin(p)],n:[-.25,0,0],R:[-.26,1.82+.1*Math.sin(p*2),.16],eR:[-1,-.2,0],L:[.34,1.45+.12*Math.sin(p*2),.25],eL:[1,-.6,0],gr:[-1.1,.3,0]})),13,1]];
+/* put them after the poses that came with the game */
+export function extend(clips,data){let at=clips.frames;const x=[];for(const [n,f,fps,lp] of MOVES){clips.clips.push([n,at,f.length,fps,lp]);at+=f.length;for(const p of f)x.push(...p)}const o=new Float32Array(data.length+x.length);o.set(data);o.set(x,data.length);clips.frames=at;return o}

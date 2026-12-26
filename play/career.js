@@ -1,0 +1,29 @@
+// Who is playing: a name, points that never go down, and a rank that grows with them. One ladder for the army, one for the street.
+const K='gz.',rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(K+k))??d}catch{return d}},wr=(k,v)=>{try{localStorage.setItem(K+k,JSON.stringify(v))}catch{}};
+const PTS=[0,150,400,800,1400,2200,3300,4800,6800,9500,13000,18000,25000,35000];
+export const RANKS={war:[['Foot soldier','Soldado raso'],['Private','Soldado'],['Private 1st class','Soldado de 1.ª'],['Corporal','Cabo'],['Sergeant','Sargento'],['Staff sergeant','Sargento 1.º'],['Sergeant major','Sargento mayor'],['Lieutenant','Teniente'],['Captain','Capitán'],['Major','Mayor'],['Lt. colonel','Teniente coronel'],['Colonel','Coronel'],['Brigadier','General de brigada'],['General','General']],
+ hood:[['Nobody','Un don nadie'],['Lookout','Vigía'],['Runner','Mensajero'],['Corner boy','El de la esquina'],['Soldier','Soldado'],['Enforcer','Matón'],['Right hand','Mano derecha'],['Crew chief','Jefe de grupo'],['Shot caller','El que manda'],['Captain','Capitán'],['Underboss','Segundo al mando'],['Boss','Jefe'],['Big boss','Gran jefe'],['King of the city','Rey de la ciudad']]};
+export const BADGES={first:['First win','Primera victoria'],clean:['Nobody left behind','Nadie se queda atrás'],hard:['Won on hard','Ganó en difícil'],hundred:['100 stopped','100 abatidos'],five:['Five wins','Cinco victorias'],armor:['Tank breaker','Rompetanques'],saver:['Life saver','Salvavidas'],wave:['Ten waves','Diez oleadas'],block:['First block','Primera cuadra'],hood:['The whole hood','Todo el barrio'],map:['Owner of the map','Dueño del mapa'],online:['Beat a real player','Venció a un jugador real']};
+let all=rd('players',[]),cur=rd('player',null);
+const blank=n=>({i:'p'+Date.now().toString(36)+(Math.random()*1e4|0).toString(36),n,war:0,hood:0,w:0,b:0,k:0,ba:{},t:Date.now()});
+export const me=()=>all.find(p=>p.i===cur)||null,players=()=>all.slice(),keep=()=>{wr('players',all);wr('player',cur)};
+export const clean=n=>String(n||'').replace(/[<>&"'`]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+export function name(n){n=clean(n);if(!n)return null;let p=all.find(p=>p.n.toLowerCase()===n.toLowerCase()&&!p.far);if(!p){p=blank(n);all.push(p)}cur=p.i;keep();return p}
+export function rename(n){n=clean(n);const p=me();if(p&&n){p.n=n;keep()}}
+export const total=p=>(p.war||0)+(p.hood||0),lvl=v=>{let i=0;while(i<PTS.length-1&&v>=PTS[i+1])i++;return i};
+export const rank=(p,s='war')=>{const v=p?p[s]||0:0,i=lvl(v);return{i,v,t:RANKS[s][i],from:PTS[i],to:PTS[i+1]??null,f:PTS[i+1]?(v-PTS[i])/(PTS[i+1]-PTS[i]):1}};
+/* somebody met online also keeps a place on the board */
+export function met(o){if(!o?.i||!o.n)return;const v=n=>Math.max(0,Math.min(1e6,+n||0));let p=all.find(p=>p.i===o.i);if(!p){p={...blank(clean(o.n)),i:String(o.i).slice(0,20),far:1};all.push(p)}if(p.far){p.n=clean(o.n);p.war=v(o.war);p.hood=v(o.hood);keep()}}
+export const card=()=>{const p=me();return p?{i:p.i,n:p.n,war:p.war,hood:p.hood}:null};
+export const board=()=>all.slice().sort((a,b)=>total(b)-total(a)).slice(0,40);
+/* what one battle was worth */
+export function award(s,o){const p=me()||name('Player'),was=rank(p,s),m=[.8,1,1.4][o.level??1]*(o.online?1.5:1),rows=[];const add=(t,n)=>{n=Math.round(n);if(n>0)rows.push([t,n])};
+ if(o.won)add(['Victory','Victoria'],100*m*(o.big||1));else add(['You fought','Peleaste'],20*m);add(['Enemies stopped','Enemigos abatidos'],Math.min(60,o.kills||0)*3*m);add(['Vehicles destroyed','Vehículos destruidos'],(o.veh||0)*18*m);add(['Ground held','Terreno ganado'],(o.land||0)*15*m);add(['Wounded saved','Heridos salvados'],Math.min(20,o.saves||0)*5);if(o.won&&o.men&&o.lost/o.men<.25)add(['Most came home','Casi todos volvieron'],45*m);if(o.medals)add(['Medals','Medallas'],o.medals*25);
+ const sum=rows.reduce((n,r)=>n+r[1],0);p[s]=(p[s]||0)+sum;p.b++;if(o.won)p.w++;p.k+=o.kills||0;p.t=Date.now();const got=[],B=(k,c)=>{if(c&&!p.ba[k]){p.ba[k]=1;got.push(k)}};
+ B('first',o.won);B('clean',o.won&&o.lost===0);B('hard',o.won&&o.level===2);B('hundred',p.k>=100);B('five',p.w>=5);B('armor',(o.veh||0)>=2);B('saver',(o.saves||0)>=5);B('wave',(o.wave||0)>=10);B('block',o.block);B('hood',o.hoodAll);B('map',o.map);B('online',o.won&&o.online);keep();
+ const now=rank(p,s);return{rows,sum,was,now,up:now.i>was.i,got}}
+/* insignia, drawn */
+export function insignia(i,s='war',z=34){const g='#ffc14b',ch=(n,y=25)=>Array.from({length:n},(_,k)=>'<path d="M6 '+(y-k*5.4)+'l12-6 12 6" />').join(''),star=(x,y,r)=>'<path fill="'+g+'" stroke="none" d="M'+Array.from({length:10},(_,k)=>{const a=-Math.PI/2+k*Math.PI/5,q=k%2?r*.42:r;return(x+Math.cos(a)*q).toFixed(1)+' '+(y+Math.sin(a)*q).toFixed(1)}).join('L')+'Z"/>',bar=(n)=>Array.from({length:n},(_,k)=>'<rect x="'+(18-n*4+k*8+1)+'" y="8" width="6" height="20" rx="1" fill="'+g+'" stroke="none"/>').join('');
+ let b='';if(s==='hood'){const n=i<4?0:i<8?1:i<11?2:3;b=i===0?'<circle cx="18" cy="18" r="4"/>':'<path d="M6 25 8 11l6 6 4-9 4 9 6-6 2 14z" '+(i>=4?'fill="'+g+'"':'')+'/>'+Array.from({length:n},(_,k)=>star(18-(n-1)*4.5+k*9,31,3.2)).join('')+(i>0&&i<4?Array.from({length:i},(_,k)=>'<path d="M'+(11+k*6)+' 31h3"/>').join(''):'')}
+ else b=i===0?'<circle cx="18" cy="18" r="4"/>':i<=4?ch(i,24+(i>2?3:0)):i<=6?ch(3,23)+(i===5?'<path d="M6 28q12 6 24 0"/>':'<path d="M6 28q12 6 24 0"/>'+star(18,28,3.6)):i<=8?bar(i-6):i===9?'<path fill="'+g+'" stroke="none" d="M18 6c6 0 9 5 7 9 4 1 4 8-1 9-1 3-4 4-6 6-2-2-5-3-6-6-5-1-5-8-1-9-2-4 1-9 7-9z"/>':i<=11?'<path '+(i===11?'fill="'+g+'"':'')+' d="M3 13q8-1 11 4l4-6 4 6q3-5 11-4-2 9-10 9l-5 8-5-8q-8 0-10-9z"/>':star(18-(i-12)*7,18,8)+(i===13?star(25,18,8):'');
+ return'<svg class="ins" aria-hidden="true" viewBox="0 0 36 36" width="'+z+'" height="'+z+'" fill="none" stroke="'+g+'" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">'+b+'</svg>'}
