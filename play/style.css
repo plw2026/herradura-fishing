@@ -202,3 +202,5 @@ body:not([data-page=home]) .landing{max-height:calc(100dvh - 72px);overflow-y:au
 
 /* ammo under each team */
 #squads .am{position:absolute;left:6px;right:6px;bottom:0;height:3px;background:#0009;text-decoration:none;border-radius:2px;overflow:hidden}#squads .am i{display:block;height:100%;background:#ffc14b}#squads .am.lo i{background:#ff8c3a}#squads .am.no{background:#ff3c2a;animation:amno .7s steps(2) infinite}@keyframes amno{50%{background:#5a120c}}
+@media(min-width:1001px){#tray.wide{grid-template-columns:1fr 1fr;width:min(540px,60vw)}}
+@media(orientation:portrait) and (max-width:700px){#radio:has(+#tips.coach){bottom:calc(var(--bottom) + 272px)!important}}

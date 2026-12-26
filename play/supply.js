@@ -1,12 +1,12 @@
 // Bullets run out. Trucks bring more, up the road from the base to every sector you hold. Whoever stands on that road cuts it, and the front behind it goes quiet.
-import {W,H,hyp,clamp,route} from './world.js?v=p18';
-import {SQ,VEH,WPN,menOf,center,addVeh,say,orderVeh,orderSq} from './sim.js?v=p18';
+import {W,H,hyp,clamp,route} from './world.js?v=p19';
+import {SQ,VEH,WPN,menOf,center,addVeh,say,orderVeh,orderSq} from './sim.js?v=p19';
 export const uses=g=>!g.hood&&(!g.msn||!!g.msn.free||!!g.msn.log);
 const MAGS=3,R=Math.random;
 const init=g=>({st:g.pts.map(p=>p.own>=0?70:30),ln:[[],[]],cut:[{},{}],r:0,q:0,c:0,f:0,t:[7,10],raid:[95,70]});
 /* a man puts in his last magazine */
 export function spend(g,q){if(!g.lg)return false;const a=q.am??1;q.am=Math.max(0,a-1/(q.full*MAGS));if(a>.3&&q.am<=.3)g.ev.push({k:'low',s:q.s,i:q.id});if(a>0&&q.am<=0)g.ev.push({k:'dry',s:q.s,i:q.id});return q.am<=0}
-export const shell=(g,v,n)=>{if(!g.lg)return 1;v.am=Math.max(0,(v.am??1)-n);return v.am<=0?3.6:1};
+export const shell=(g,v,n)=>{if(!g.lg&&v.kind!=='bird')return 1;v.am=Math.max(0,(v.am??1)-n);return v.am<=0?3.6:1};
 /* the way a truck takes to a sector, and the places on it that count */
 const len=p=>{let l=0;for(let i=1;i<p.length;i++)l+=hyp(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return l};
 function trace(g,s,i){const h=g.w.hq[s],p=g.w.points[i],r=route(g.w,h.x+(s?-6:6),h.z,p.x+(s?6:-6),p.z+2,true,null,true);return r.length?[[h.x+(s?-6:6),h.z],...r].map(([x,z])=>[Math.round(x*10)/10,Math.round(z*10)/10]):null}
@@ -15,7 +15,7 @@ const along=(p,step)=>{const o=[];let need=0;for(let i=1;i<p.length;i++){const [
 export function lines(g,dt){const L=g.lg||=init(g);L.r-=dt;if(L.r>0)return L;L.r=.3;const N=g.pts.length*2;L.q=(L.q+1)%N;const s=L.q&1,i=L.q>>1,own=g.pts[i].own===s;if(!own){L.ln[s][i]=null;delete L.cut[s][i];return L}
  const o=L.ln[s][i];if(!o||g.t-o.t>25){const p=trace(g,s,i);L.ln[s][i]=p?{p,t:g.t,l:len(p)}:{p:[],t:g.t,l:0}}return L}
 function check(g,L){const s=L.c&1,n=g.pts.length,i=(L.c>>1)%n;L.c=(L.c+1)%(n*2);const l=L.ln[s][i];if(!l||g.pts[i].own!==s||!l.p.length)return;const pt=g.w.points[i],h=g.w.hq[s];let at=null;
- const foes=g.men.filter(m=>m.s===1-s&&m.st==='ok'),mine=g.men.filter(m=>m.s===s&&m.st==='ok'),fv=g.veh.filter(v=>v.s===1-s&&VEH[v.kind].range>0);
+ const foes=g.men.filter(m=>m.s===1-s&&m.st==='ok'),mine=g.men.filter(m=>m.s===s&&m.st==='ok'),fv=g.veh.filter(v=>v.s===1-s&&VEH[v.kind].range>0&&v.kind!=='bird');
  for(const [x,z] of along(l.p,5)){if(hyp(x-h.x,z-h.z)<20||hyp(x-pt.x,z-pt.z)<12)continue;let a=0;for(const m of foes)if(Math.abs(m.x-x)<11&&hyp(m.x-x,m.z-z)<11)a++;for(const v of fv)if(hyp(v.x-x,v.z-z)<14)a+=3;if(a<2)continue;let b=0;for(const m of mine)if(hyp(m.x-x,m.z-z)<13)b++;if(b<a){at=[Math.round(x),Math.round(z)];break}}
  const c=L.cut[s][i];if(at){if(!c)L.cut[s][i]={x:at[0],z:at[1],t:g.t,ok:0};else{c.x=at[0];c.z=at[1];c.off=0;if(!c.ok&&g.t-c.t>2.5){c.ok=1;g.ev.push({k:'cutoff',s,i,x:c.x,z:c.z})}}}
  else if(c&&(c.off=(c.off||0)+1)>1){if(c.ok)g.ev.push({k:'reopen',s,i,x:c.x,z:c.z});delete L.cut[s][i]}}
@@ -29,7 +29,7 @@ function fill(g,s,x,z,want,cost){const o=source(g,s,x,z,20);if(!o||hyp(o.x-x,o.z
 function refill(g){
  for(const q of g.sq){const l=menOf(g,q);if(!l.length)continue;let a=q.am??1;if(a>=1){if(l.some(m=>m.r==='at'&&m.rk<2||m.r==='gl'&&m.gl<3))a=.8;else continue}const c=center(g,q),n=fill(g,q.s,c.x,c.z,Math.min(1-a+.001,q.ctc>0?.035:.09),17);if(n<=0){q.am=a;continue}q.am=Math.min(1,a+n);q.fil=g.t;if(q.am>=.999){q.am=1;for(const m of l){if(m.r==='at')m.rk=4;else if(m.r==='gl')m.gl=9;else if(m.r==='r')m.g=Math.max(m.g,1)}if(q.dry){q.dry=0;g.ev.push({k:'full',s:q.s,i:q.id})}}}
  for(const v of g.veh){if(v.kind==='sup'){if((v.ld??1)<1){const o=source(g,v.s,v.x,v.z,24);if(o&&o.k==='hq'){v.ld=Math.min(1,(v.ld??1)+.12);if(v.ld>=1&&v.back){const b=v.back;v.back=null;orderVeh(g,v,b[0],b[1])}}else if(v.ld<=.05&&!v.back&&!v.path.length){v.back=[v.x,v.z];const h=g.w.hq[v.s];orderVeh(g,v,h.x+(v.s?-9:9),h.z+5);g.ev.push({k:'empty',s:v.s,i:v.id})}}continue}
-  if(!VEH[v.kind].range&&v.kind!=='bird')continue;const a=v.am??1;if(a>=1)continue;const n=fill(g,v.s,v.x,v.z,Math.min(1-a+.001,.07),20);if(n>0){v.am=Math.min(1,a+n);v.fil=g.t}}}
+  if(!VEH[v.kind].range||v.kind==='bird')continue;const a=v.am??1;if(a>=1)continue;const n=fill(g,v.s,v.x,v.z,Math.min(1-a+.001,.07),20);if(n>0){v.am=Math.min(1,a+n);v.fil=g.t}}}
 /* a squad with nothing left walks back for more and returns to its post */
 function errands(g){for(const q of g.sq){const am=q.am??1;if(am>.1||q.ctc>0||q.build||q.back||q.dry&&q.goal||g.t<(q.et||0)||g.flag?.q===q.id)continue;const ai=!g.human[q.s];if(!ai&&(q.stance===1||q.path.length&&!q.done||g.t-(q.hum||-99)<9))continue;const c=center(g,q),o=source(g,q.s,c.x,c.z,ai?400:80);q.et=g.t+12;if(!o||hyp(o.x-c.x,o.z-c.z)<REACH[o.k]-2)continue;const back={x:q.x,z:q.z,o:'move',b:q.b},hum=q.hum;if(!orderSq(g,q,o.x+(R()-.5)*7,o.z+(R()-.5)*7,'move',false))continue;q.hum=hum;q.dry=1;q.why='ammo';q.wt=g.t+20;if(!ai){q.goal=back;q.gt=g.t+hyp(o.x-c.x,o.z-c.z)/3.4+13}}}
 /* the enemy commander also knows what a road is worth */

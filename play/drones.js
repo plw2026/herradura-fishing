@@ -1,6 +1,6 @@
 // Drones the way this war uses them: a pilot with goggles sends a small racing drone with a warhead, it hunts, dives and is gone. Heavier ones hang above a trench and let go of grenades. Jammers cut the link.
-import {W,H,clamp,hyp,PI,freeNear,depth,bldAt} from './world.js?v=p18';
-import {boom,setYell,menOf,turn,pose} from './sim.js?v=p18';
+import {W,H,clamp,hyp,PI,freeNear,depth,bldAt} from './world.js?v=p19';
+import {boom,setYell,menOf,turn,pose} from './sim.js?v=p19';
 const R=Math.random;
 export const JAM=27;
 const pilotOf=(g,s,x,z)=>{let b=null,bd=1e9;for(const m of g.men)if(m.s===s&&m.r==='dr'&&m.st==='ok'&&!(m.task?.k==='pil')&&m.b<0){const d=hyp(m.x-x,m.z-z);if(d<bd){bd=d;b=m}}return b&&bd<135?b:null};
@@ -10,7 +10,7 @@ export function launch(g,s,x,z,kind='fpv',m=pilotOf(g,s,x,z)){const h=g.w.hq[s],
 /* the pilot kneels with the goggles on until it is over */
 export function piloting(g,m,dt){const t=m.task;t.t-=dt;pose(m,'kneel');const f=g.fly.find(f=>f.id===t.id);if(!f||t.t<0){m.task=null;return}m.f=turn(m.f,Math.atan2(f.x-m.x,f.z-m.z),dt*2)}
 /* what is worth a drone around here */
-function prey(g,f,x,z,r){let T=null,b=-1e9;for(const v of g.veh)if(v.s!==f.s&&v.s!==2){const d=hyp(v.x-x,v.z-z);if(d<r&&30-d>b){b=30-d;T=v}}for(const m of g.men)if(m.s!==f.s&&m.st==='ok'&&m.b<0&&m.seen>0){const d=hyp(m.x-x,m.z-z);if(d>=r)continue;let c=0;for(const o of g.men)if(o.s===m.s&&o.st==='ok'&&o.b<0&&hyp(o.x-m.x,o.z-m.z)<3)c++;const k=c*7-d+(m.r==='dr'?6:0)-(f.m==='fpv'&&depth(g.w,m.x,m.z)<-.5?7:0)+(f.m==='drop'&&depth(g.w,m.x,m.z)<-.5?6:0);if(k>b){b=k;T=m}}return T}
+function prey(g,f,x,z,r){let T=null,b=-1e9;for(const v of g.veh)if(v.s!==f.s&&v.s!==2&&v.kind!=='bird'){const d=hyp(v.x-x,v.z-z);if(d<r&&30-d>b){b=30-d;T=v}}for(const m of g.men)if(m.s!==f.s&&m.st==='ok'&&m.b<0&&m.seen>0){const d=hyp(m.x-x,m.z-z);if(d>=r)continue;let c=0;for(const o of g.men)if(o.s===m.s&&o.st==='ok'&&o.b<0&&hyp(o.x-m.x,o.z-m.z)<3)c++;const k=c*7-d+(m.r==='dr'?6:0)-(f.m==='fpv'&&depth(g.w,m.x,m.z)<-.5?7:0)+(f.m==='drop'&&depth(g.w,m.x,m.z)<-.5?6:0);if(k>b){b=k;T=m}}return T}
 /* they hear it: some fire at it, the ones under it run or throw themselves down */
 function heard(g,f,d,dt){let n=0;for(const m of g.men){if(m.s===f.s||m.st!=='ok'||m.b>=0)continue;const k=hyp(m.x-f.x,m.z-f.z);if(k>26)continue;if(!f.h){f.h=1;setYell(g,m,'drone')}
   if(k<20&&n<4&&!m.task){n++;m.f=turn(m.f,Math.atan2(f.x-m.x,f.z-m.z),dt*8);if(R()<dt*1.6)g.ev.push({k:'shot',i:m.id,x:m.x,z:m.z,y:1.5,tx:f.x+(R()-.5)*2,tz:f.z+(R()-.5)*2,ty:f.y+(R()-.5),w:m.r==='mg'?'mg':'r',f:m.f,n:3})}
@@ -40,5 +40,5 @@ export function droneTick(g,f,dt){f.t+=dt;const w=g.w;f.m||='fpv';
  if(heard(g,f,d,dt)){gone(g,f);g.ev.push({k:'boom',x:f.x,z:f.z,y:f.y,r:1.4,kind:'gren'});g.ev.push({k:'shotdown',s:f.s,x:f.x,z:f.z})}}
 /* a pilot does not wait for orders when he sees something worth it */
 export function pilots(g,dt){if((g.pl=(g.pl||0)-dt)>0)return;g.pl=.8;for(const m of g.men){if(m.r!=='dr'||m.st!=='ok')continue;m.fp??=2;m.fr=(m.fr||0)+.8;if(m.fr>42&&m.fp<3){m.fr=0;m.fp++}m.fc=(m.fc??(8+R()*8))-.8;if(m.fc>0||m.fp<=0||m.task||m.b>=0||m.sup>.5)continue;const q=g.sq.find(q=>q.id===m.q);if(!q||q.path.length&&q.ord==='rush')continue;if(q.path.length)continue;
-  let T=null,b=6;const chk=(e,v)=>{const d=hyp(e.x-m.x,e.z-m.z);if(d<20||d>88)return;const k=v-d*.12;if(k>b){b=k;T=e}};for(const v of g.veh)if(v.s!==m.s&&v.seen>0)chk(v,30);for(const e of g.men)if(e.s!==m.s&&e.st==='ok'&&e.seen>0&&e.b<0){let c=0;for(const o of g.men)if(o.s===e.s&&o.st==='ok'&&hyp(o.x-e.x,o.z-e.z)<3.5)c++;chk(e,8+c*4+(e.r==='sn'||e.r==='mg'?4:0))}
+  let T=null,b=6;const chk=(e,v)=>{const d=hyp(e.x-m.x,e.z-m.z);if(d<20||d>88)return;const k=v-d*.12;if(k>b){b=k;T=e}};for(const v of g.veh)if(v.s!==m.s&&v.seen>0&&v.kind!=='bird')chk(v,30);for(const e of g.men)if(e.s!==m.s&&e.st==='ok'&&e.seen>0&&e.b<0){let c=0;for(const o of g.men)if(o.s===e.s&&o.st==='ok'&&hyp(o.x-e.x,o.z-e.z)<3.5)c++;chk(e,8+c*4+(e.r==='sn'||e.r==='mg'?4:0))}
   if(!T){m.fc=3;continue}m.fp--;m.fc=g.human[m.s]?24:[42,28,19][g.level];launch(g,m.s,T.x,T.z,'fpv',m)}}
