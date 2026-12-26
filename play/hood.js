@@ -1,7 +1,7 @@
 // The street side: crews with invented names, five guys and their skills, money from every corner, and police who come when it gets loud.
-import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p7';
-import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p7';
-import {NAT} from './nations.js?v=p7';
+import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p8';
+import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p8';
+import {NAT} from './nations.js?v=p8';
 const S=t=>t.split(',');
 /* every crew here is invented. The player can also type a name of his own */
 export const CREWS=[['Canal Street Foxes','#ff8a2b','F'],['Ninth Avenue Ghosts','#e9edf2','9'],['Mango Lane Mob','#ffd02e','M'],['Railyard Ravens','#a86bff','R'],['Los del Puente','#28c76f','P'],['Copper Hill Wolves','#e0703a','W'],['Night Laundry Crew','#38c6ff','N'],['Tin Roof Boys','#c9d23a','T'],['Los Relámpagos','#ffe14a','L'],['Harbor Side Eels','#19b8a6','H'],['Velvet Hammers','#e0459b','V'],['Pier Eleven','#5f9bff','11'],['Brickyard Boys','#ff5d5d','B'],['La Cuadra Norte','#7ed957','C'],['Sunset Scorpions','#ff6f91','S'],['Dead End Elm','#d7a13b','E']];
@@ -13,7 +13,7 @@ crew('cr0',...CREWS[0]);crew('cr1',...CREWS[3]);NAT.cop={t:['Police','Policía']
 export const ME=['hsh','hsg','hak','hmo','hdc','hbg','hlk'],LOUD={r:.27,sg:.6,ak:.4,sn:.8,mo:.22,bg:.38,md:.25,bs:.4};
 /* your five: always a full hand of skills */
 export const FIVE=['hsh','hsg','hak','hmo','hdc'];
-export function home(g,vets,n=5){const h=g.w.hq[0],v=(vets||[]).slice(0,8),l=v.map(q=>q.kind).filter(k=>ME.includes(k));for(const k of FIVE)if(l.length<n&&!l.includes(k))l.push(k);while(l.length<n)l.push('hsh');l.forEach((k,i)=>{const p=freeNear(g.w,h.x+4+(i%4)*2.4,h.z+(i>>2)*2.4-1.2),q=addSquad(g,0,k,p.x,p.z),m=g.men.at(-1);if(v[i]){m.n=v[i].n;m.k=v[i].k||0;m.v=v[i].i}q.name=m.n})}
+export function home(g,vets,n=5,s=0){const h=g.w.hq[s],dx=s?-1:1,v=(vets||[]).slice(0,8),l=v.map(q=>q.kind).filter(k=>ME.includes(k));for(const k of FIVE)if(l.length<n&&!l.includes(k))l.push(k);while(l.length<n)l.push('hsh');l.forEach((k,i)=>{const p=freeNear(g.w,h.x+dx*(4+(i%4)*2.4),h.z+(i>>2)*2.4-1.2),q=addSquad(g,s,k,p.x,p.z),m=g.men.at(-1);if(v[i]){m.n=v[i].n;m.k=v[i].k||0;m.v=v[i].i}q.name=m.n})}
 export const rivals=(g,k,x,z,fix=1)=>{const p=freeNear(g.w,x,z),q=addSquad(g,1,k,p.x,p.z);orderSq(g,q,p.x,p.z,'hold',true);q.fixed=fix;return q};
 const alive=(g,s)=>g.men.filter(m=>m.s===s&&m.st==='ok').length;
 /* ---- the police ---- */
@@ -25,12 +25,12 @@ function police(g,dt){const P=g.pd||={lv:0,n:0,cd:0,quiet:0};P.cd-=dt;const T=g.
  for(const v of g.veh.slice()){if(v.kind!=='cop')continue;const d=v.to?hyp(v.x-v.to.x,v.z-v.to.z):0;
   if(!v.out&&(!v.path.length||d<17)){v.out=1;v.path=[];const n=v.swat?['hsw']:['hcp'];for(const k of n){const p=freeNear(g.w,v.x+Math.cos(v.f)*2.4,v.z-Math.sin(v.f)*2.4),q=addSquad(g,2,k,p.x,p.z);q.car=v.id;orderSq(g,q,v.to.x,v.to.z,'move',false)}}
   if(v.go&&!v.path.length&&hyp(v.x-v.end[0],v.z-v.end[1])<9){g.veh.splice(g.veh.indexOf(v),1)}}
- const cops=g.sq.filter(q=>q.s===2);if(!cops.length&&!g.veh.some(v=>v.kind==='cop')){if(g.heat<30)P.lv=0;P.quiet=0;return}
+ const cops=g.sq.filter(q=>q.s===2);if(!cops.length&&!g.veh.some(v=>v.kind==='cop')){if(g.heat<30)P.lv=0;else if((P.gone=(P.gone||0)+dt)>45){P.gone=0;P.lv=Math.max(0,P.lv-1)}P.quiet=0;return}P.gone=0;
  P.quiet=g.heat<14&&g.quiet>7?P.quiet+dt:0;
  for(const q of cops){const c=center(g,q);if(P.quiet>5){const v=g.veh.find(v=>v.id===q.car),t=v||{x:ends(g.w)[0][0],z:ends(g.w)[0][1]};if(!q.lv){q.lv=1;orderSq(g,q,t.x+2,t.z+2,'move',false)}if(hyp(c.x-t.x,c.z-t.z)<6||P.quiet>34){g.men=g.men.filter(m=>m.q!==q.id||m.st==='dead');if(v&&!v.go&&!g.sq.some(k=>k!==q&&k.car===v.id&&menOf(g,k).length)){v.go=1;v.path=route(g.w,v.x,v.z,v.end[0],v.end[1],true)}}}
   else{q.lv=0;if(q.ctc<=0&&g.noise&&(q.nt||0)<g.noise.t-1&&T>(q.rt||0)){q.rt=T+4;q.nt=g.noise.t;orderSq(g,q,g.noise.x+(q.id%5-2)*1.6,g.noise.z+(q.id%3-1)*2,'move',false)}}}
  // a man on the ground with an officer over him is gone
- for(const m of g.men)if(m.s===0&&m.st==='down'){const o=g.men.find(o=>o.s===2&&o.st==='ok'&&hyp(o.x-m.x,o.z-m.z)<2.6);if(o){m.ar=(m.ar||0)+dt;if(m.ar>2.4){m.st='dead';m.dn=-1;g.jail=(g.jail||0)+1;g.ev.push({k:'jail',n:m.n,x:m.x,z:m.z})}}else{m.ar=0;const c=g.men.find(o=>o.s===2&&o.st==='ok'&&!g.sq.find(q=>q.id===o.q)?.ctc&&hyp(o.x-m.x,o.z-m.z)<20);if(c){const q=g.sq.find(q=>q.id===c.q);if(q&&T>(q.rt||0)){q.rt=T+5;orderSq(g,q,m.x,m.z,'move',false)}}}}}
+ for(const m of g.men)if((m.s===0||g.pvp&&m.s===1)&&m.st==='down'){const o=g.men.find(o=>o.s===2&&o.st==='ok'&&hyp(o.x-m.x,o.z-m.z)<2.6);if(o){m.ar=(m.ar||0)+dt;if(m.ar>2.4){m.st='dead';m.dn=-1;if(m.s===0)g.jail=(g.jail||0)+1;else g.jail1=(g.jail1||0)+1;g.ev.push({k:'jail',s:m.s,n:m.n,x:m.x,z:m.z})}}else{m.ar=0;const c=g.men.find(o=>o.s===2&&o.st==='ok'&&!g.sq.find(q=>q.id===o.q)?.ctc&&hyp(o.x-m.x,o.z-m.z)<20);if(c){const q=g.sq.find(q=>q.id===c.q);if(q&&T>(q.rt||0)){q.rt=T+5;orderSq(g,q,m.x,m.z,'move',false)}}}}}
 /* ---- your car comes down the street with two men at the windows ---- */
 function rides(g,dt){for(const v of g.veh.slice()){if(v.kind!=='ride')continue;v.cd-=dt;if(v.cd<=0){v.cd=.16;let T=null,b=27;for(const e of g.men)if(e.s!==v.s&&e.s!==2&&e.st==='ok'&&e.b<0){const d=hyp(e.x-v.x,e.z-v.z);if(d<b){b=d;T=e}}if(T)hitBy(g,v,T,.30-b*.006,34)}if(!v.path.length)g.veh.splice(g.veh.indexOf(v),1)}}
 /* ---- orders only the street knows ---- */
@@ -46,7 +46,11 @@ export function street(g,s,c){const pay=n=>{if(g.cash[s]<n)return false;g.cash[s
 function offer(g,i){const p=g.w.points[i],l=[];for(const m of g.men.filter(m=>m.s===1&&(m.st==='down'||m.st==='pow')&&hyp(m.x-p.x,m.z-p.z)<30).slice(0,3)){l.push({n:m.n,k:m.k||0,kind:{r:'hsh',sg:'hsg',ak:'hak',mo:'hmo',md:'hdc',bg:'hbg',sn:'hlk',bs:'hbg'}[m.r]||'hsh'});m.st='dead';m.dn=-1}
  const pool=['hsh','hbg','hak','hlk','hsg','hdc','hmo'].sort(()=>Math.random()-.5);while(l.length<3){const n=FIRST[(Math.random()*FIRST.length)|0];if(!l.some(e=>e.n===n)&&!g.men.some(m=>m.n===n))l.push({n,k:(Math.random()*4)|0,kind:pool.pop()})}g.offer={i,l,t:g.t};g.ev.push({k:'offer',i})}
 /* ---- a tenth of a second in the hood ---- */
-export function hoodTick(g,dt=.1){police(g,dt);rides(g,dt);
+/* two real players: the same five friends each, one corner each, and one police force for both */
+export function duel(g){g.hood=1;g.pvp=1;g.heat=0;g.cap=16;g.cash=[14,14,0];g.gave={};home(g,[],5,0);home(g,[],5,1);const d=(p,s)=>hyp(p.x-g.w.hq[s].x,p.z-g.w.hq[s].z),l=g.w.points.map((p,i)=>[i,d(p,0)-d(p,1)]).sort((a,b)=>a[1]-b[1]);g.pts.forEach(p=>p.own=-1);g.pts[l[0][0]].own=0;g.pts[l.at(-1)[0]].own=1;g.gave['0:'+l[0][0]]=g.gave['1:'+l.at(-1)[0]]=1;return g}
+/* a corner taken from a real player: somebody who lives there joins you */
+function gift(g,s,i){if(g.gave[s+':'+i]||g.sq.filter(q=>q.s===s).length>=g.cap)return;g.gave[s+':'+i]=1;const p=g.w.points[i],k=['hsh','hsg','hak','hdc','hbg'][(Math.random()*5)|0],a=freeNear(g.w,p.x+(s?1.5:-1.5),p.z+1.5),q=addSquad(g,s,k,a.x,a.z);if(!s)g.join=(g.join||0)+1;g.ev.push({k:'joined',s,n:q.name,x:a.x,z:a.z,i:g.men.at(-1).id})}
+export function hoodTick(g,dt=.1){police(g,dt);rides(g,dt);if(g.pvp)g.pts.forEach((p,i)=>{const was=g.po?.[i];if(was!==undefined&&was!==p.own&&p.own>=0&&g.t>5)gift(g,p.own,i)});
  g.pts.forEach((p,i)=>{const was=g.po?.[i];if(was!==undefined&&was!==0&&p.own===0&&!g.gave?.[i]&&g.mode!=='online'){(g.gave||={})[i]=1;offer(g,i)}if(was===0&&p.own===1&&g.msn)g.msn.lost=1});g.po=g.pts.map(p=>p.own);
  for(const k of g.strike)if(k.k==='fw'&&k.t<=.11&&!k.d){k.d=1;g.ev.push({k:'fw',x:k.x+(Math.random()-.5)*5,z:k.z+(Math.random()-.5)*5,y:9+Math.random()*7})}
  // rivals who want their corner back
@@ -66,11 +70,11 @@ export const HOOD=[
   {t:['Police only shoot at men they saw shooting. Walk away or go inside a house, and wait until they leave.','La policía solo dispara a quien vio disparar. Aléjate o métete en una casa y espera a que se vayan.'],ok:g=>g.msn.i>1||g.msn.t-(g.msn.t0||1e9)>26}],
  say:[[1,'Nico',['That is our corner up there. Everybody knows it.','Esa esquina de allá es nuestra. Todo el mundo lo sabe.']]]},
 {id:41,hood:1,light:'night',seed:24,pts:[[0,1],[0,0],[1,0]],par:{m:3,f:300},t:['The store','La tienda'],b:['Whoever holds the store corner gets paid first. They keep men inside and one on the roof. Go in from the back or make them come out.','Quien tenga la esquina de la tienda cobra primero. Tienen gente adentro y uno en el techo. Entra por atrás o hazlos salir.'],lose:['All your guys go down.','Caen todos tus muchachos.'],
- start(g){strt(g,g.vets,{mine:[0,1],cash:14});guard(g,2,g.level?['hr3','hr2']:['hr3']);const p=P(g,2),b=g.w.blds.filter(b=>b.kind!=='gar').sort((a,b)=>hyp(a.x+a.a/2-p.x,a.z+a.b/2-p.z)-hyp(b.x+b.a/2-p.x,b.z+b.b/2-p.z))[0];if(b){const q=addSquad(g,1,'hr2',b.x+b.a/2,b.z-2);orderSq(g,q,b.x+b.a/2,b.z+b.b/2,'hold',true);q.fixed=1;g.msn.bx=b.x+b.a/2;g.msn.bz=b.z+b.b/2}},
+ start(g){strt(g,g.vets,{mine:[0,1],cash:14});guard(g,2,g.level>1?['hr3','hr2']:g.level?['hr3']:['hr2']);const p=P(g,2),b=g.w.blds.filter(b=>b.kind!=='gar').sort((a,b)=>hyp(a.x+a.a/2-p.x,a.z+a.b/2-p.z)-hyp(b.x+b.a/2-p.x,b.z+b.b/2-p.z))[0];if(b){const q=addSquad(g,1,'hr2',b.x+b.a/2,b.z-2);orderSq(g,q,b.x+b.a/2,b.z+b.b/2,'hold',true);q.fixed=1;g.msn.bx=b.x+b.a/2;g.msn.bz=b.z+b.b/2}},
  goals:[{t:['Take the store corner','Toma la esquina de la tienda'],at:g=>P(g,2),ok:g=>g.pts[2].own===0},{t:['Earn $400 before they regroup','Gana $400 antes de que se reagrupen'],at:g=>P(g,2),go(g){g.rv={t:g.t+24,gap:[40,30,23][g.level],max:9,n:0}},ok:g=>g.cash[0]>=40,num:g=>'$'+Math.floor(g.cash[0]*10)+' / $400',bad:g=>g.pts.every(p=>p.own!==0)}],
  say:[[1,'Dre',['A shotgun wins inside a house. Send him in first.','Una escopeta gana dentro de una casa. Mándalo primero.']],[22,'Dre',['Molotov on the front, and we go in the back.','Molotov al frente, y nosotros por atrás.']]]},
 {id:42,hood:1,light:'night',seed:31,pts:[[0,1],[1,1],[1,0]],par:{m:3,f:330},t:['The alley','El callejón'],b:['They keep their cash box in the alley behind the flats. Walk in quiet, take the box, and be gone before the sirens.','Guardan su caja de dinero en el callejón, detrás de los edificios. Entra sin ruido, llévate la caja y vete antes de las sirenas.'],lose:['All your guys go down.','Caen todos tus muchachos.'],
- start(g){strt(g,g.vets,{mine:[0],cash:16});guard(g,1,['hr3']);guard(g,2,['hr3']);const w=g.w,z=w.alley||H/2,p=freeNear(w,(w.X[0]+w.X[1])/2,z);g.msn.bx=p.x;g.msn.bz=p.z;for(const [k,dx] of g.level?[['hr3',2],['hr2',-9]]:[['hr3',2]])rivals(g,k,p.x+dx,p.z)},
+ start(g){strt(g,g.vets,{mine:[0],cash:16});guard(g,1,['hr3']);guard(g,2,['hr3']);const w=g.w,z=w.alley||H/2,p=freeNear(w,(w.X[0]+w.X[1])/2,z);g.msn.bx=p.x;g.msn.bz=p.z;for(const [k,dx] of g.level>1?[['hr3',2],['hr2',-9]]:[['hr3',2]])rivals(g,k,p.x+dx,p.z)},
  goals:[{t:['Get to the cash box in the alley','Llega a la caja en el callejón'],at:g=>({x:g.msn.bx,z:g.msn.bz}),ok:g=>g.men.some(m=>m.s===0&&m.st==='ok'&&hyp(m.x-g.msn.bx,m.z-g.msn.bz)<3)&&!g.men.some(m=>m.s===1&&m.st==='ok'&&hyp(m.x-g.msn.bx,m.z-g.msn.bz)<9)},
   {t:['Bring the box home with four guys alive','Lleva la caja a casa con cuatro vivos'],at:g=>g.w.hq[0],go(g){g.cash[0]+=20;g.heat=Math.max(g.heat,72);g.noise={x:g.msn.bx,z:g.msn.bz,t:g.t};const h=g.w.hq[1];for(let i=0;i<(g.level?2:1);i++){const q=addSquad(g,1,'hr3',h.x-2,h.z+i*3);orderSq(g,q,g.w.hq[0].x+14,g.w.hq[0].z,'move',false)}},ok:g=>g.men.filter(m=>m.s===0&&m.st==='ok'&&hyp(m.x-g.w.hq[0].x,m.z-g.w.hq[0].z)<16).length>=Math.min(4,g.men.filter(m=>m.s===0&&m.st==='ok').length)}],
  say:[[1,'Malik',['No shooting until we see the box. Noise brings the law.','Nada de tiros hasta ver la caja. El ruido trae a la ley.']]]},

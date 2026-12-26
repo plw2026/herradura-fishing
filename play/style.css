@@ -185,3 +185,5 @@ body[data-army=hood] .art{background:#141022 url(hood.webp?v=1) 50% center/cover
 
 #modal{z-index:6}#load{z-index:7}
 @media(max-height:480px) and (orientation:landscape){#men{display:none}}
+
+.top{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:3px}.top li{counter-increment:n;display:flex;align-items:center;gap:10px;background:#0f181dd0;border-radius:4px;padding:7px 12px;font-size:15px}.top li::before{content:counter(n);font:700 17px Bar;color:#8fa3aa;width:14px}.top em{margin-left:auto;font:700 20px Bar;color:var(--gold)}.top .me{outline:1.5px solid var(--gold)}.cell .on{color:#7fe08a}
