@@ -165,3 +165,8 @@ body[data-army=hood] .art{background:#141022 url(hood.webp?v=1) 50% center/cover
 @media(orientation:portrait){.half.hood{background-size:auto 60%;background-position:50% 0}}
 
 .score span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}.score:has(.mk){width:clamp(130px,17vw,250px)}.score .mk{flex:none}
+
+#fpv{position:absolute;right:calc(var(--right) + 92px);top:calc(var(--top) + 62px);width:min(320px,27vw);aspect-ratio:16/9;padding:0;border:1px solid #ffffff70;border-radius:3px;background:none;box-shadow:0 0 0 1px #0008,0 6px 26px #000a;overflow:hidden;display:block;min-height:0;pointer-events:auto}#fpv[hidden]{display:none}#fpv:hover{background:none}
+#fpv .x{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:1.5px solid #ffffffb0;border-radius:50%}#fpv .x::before,#fpv .x::after{content:'';position:absolute;background:#ffffffb0}#fpv .x::before{left:-9px;right:-9px;top:11px;height:1.5px}#fpv .x::after{top:-9px;bottom:-9px;left:11px;width:1.5px}#fpv.lk .x{border-color:#ff4b36;border-radius:3px}#fpv.lk .x::before,#fpv.lk .x::after{background:#ff4b36}
+#fpvt{position:absolute;left:8px;right:8px;top:5px;display:flex;gap:9px;align-items:center;font:600 11px/1.2 Inter,system-ui;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}#fpvt b{font:700 13px/1 Bar;letter-spacing:.05em}#fpv.lk #fpvt b{color:#ff8f7c}#fpvt i{margin-left:auto;width:34px;height:6px;border:1px solid #fffc;background:linear-gradient(90deg,#fff var(--s),transparent var(--s))}
+@media(orientation:portrait){#fpv{right:auto;left:var(--left);top:calc(var(--top) + 129px);width:47vw}}@media(max-height:480px) and (orientation:landscape){#fpv{width:22vw;top:calc(var(--top) + 48px)}#fpvt span{display:none}}

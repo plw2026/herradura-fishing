@@ -17,35 +17,52 @@ export function loft(rings,seg=8){const p=[],n=[],u=[],I=[];const k=rings.length
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(I);
  if(rings[0][0]>rings[k-1][0]){}else{for(let i=0;i<I.length;i+=3){const q=I[i+1];I[i+1]=I[i+2];I[i+2]=q}g.setIndex(I)}
  g.computeVertexNormals();const N=g.attributes.normal;for(let i=0;i<k;i++){const a=i*(seg+1),b=a+seg;const v=V(N.getX(a)+N.getX(b),N.getY(a)+N.getY(b),N.getZ(a)+N.getZ(b)).normalize();N.setXYZ(a,v.x,v.y,v.z);N.setXYZ(b,v.x,v.y,v.z)}return g}
-/* roles: 0 cloth 1 vest 2 skin 3 metal 4 boots 5 helmet 6 team band 7 pack 8 white 9 wood */
+/* roles: 0 cloth 1 vest 2 skin 3 metal 4 boots 5 helmet 6 team band 7 pack 8 white 9 wood or hair */
+/* a box with its edges taken off: catches the light the way sewn cloth and stamped steel do */
+export function rbox(x,y,z,c=.16){const k=Math.min(x,y,z)*c,X=x/2,Y=y/2,Z=z/2,p=[],I=[],n=[];const face=(o,u,v,w,U,VV,W)=>{const b=p.length/3;for(const [a,d] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const q=[0,0,0];q[u]=a*(U-k);q[v]=d*(VV-k);q[w]=o*W;p.push(...q);const m=[0,0,0];m[w]=o;m[u]=a*.34;m[v]=d*.34;const l=Math.hypot(...m);n.push(...m.map(e=>e/l))}I.push(...(((u+1)%3===v)===(o>0)?[b,b+1,b+2,b,b+2,b+3]:[b,b+2,b+1,b,b+3,b+2]))};
+ for(const o of [-1,1]){face(o,0,1,2,X,Y,Z);face(o,1,2,0,Y,Z,X);face(o,2,0,1,Z,X,Y)}
+ const at=(f,c)=>f*4+c;const quad=(a,b,c,d)=>{const A=[p.slice(a*3,a*3+3),p.slice(b*3,b*3+3),p.slice(c*3,c*3+3)],e=A[1].map((v,i)=>v-A[0][i]),f=A[2].map((v,i)=>v-A[0][i]),m=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],g=A[0].map((v,i)=>v+A[1][i]+A[2][i]);if(m[0]*g[0]+m[1]*g[1]+m[2]*g[2]>0)I.push(a,b,c,a,c,d);else I.push(a,c,b,a,d,c)},tri=(a,b,c)=>quad(a,b,c,c);
+ const key=(sx,sy,sz)=>{const l=[];for(let i=0;i<p.length/3;i++)if(Math.sign(p[i*3])===sx&&Math.sign(p[i*3+1])===sy&&Math.sign(p[i*3+2])===sz)l.push(i);const f=w=>l.find(i=>Math.abs(Math.abs(p[i*3+w])-[X,Y,Z][w])<1e-6&&Math.abs(Math.abs(p[i*3+(w+1)%3])-([X,Y,Z][(w+1)%3]-k))<1e-6);return[f(0),f(1),f(2)]};
+ const C={};for(const a of [-1,1])for(const b of [-1,1])for(const c of [-1,1])C[a+','+b+','+c]=key(a,b,c);for(const l of Object.values(C))tri(...l);
+ for(const a of [-1,1])for(const b of [-1,1]){let q=C['-1,'+a+','+b],r=C['1,'+a+','+b];quad(q[1],r[1],r[2],q[2]);q=C[a+',-1,'+b];r=C[a+',1,'+b];quad(q[0],r[0],r[2],q[2]);q=C[a+','+b+',-1'];r=C[a+','+b+',1'];quad(q[0],r[0],r[1],q[1])}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Array(p.length/3*2).fill(.5),2));g.setIndex(I.filter((v,i)=>{const t=i-i%3;return!(I[t+1]===I[t+2])}));return g}
 export function soldier(kind){
  const m=new Mesh3(),B={hips:0,spine:1,chest:2,head:3,armL:4,foreL:5,handL:6,armR:7,foreR:8,handR:9,thighL:10,shinL:11,footL:12,thighR:13,shinR:14,footR:15,gun:16};
- m.add(loft([[.12,.145,.105],[.02,.17,.125],[-.07,.165,.125],[-.13,.10,.09]]),{bone:B.hips,role:0});
- m.add(loft([[.13,.158,.115],[.09,.166,.122],[.075,.15,.11]]),{bone:B.hips,role:7}); // belt
- m.add(loft([[.2,.165,.115],[.08,.15,.108],[-.06,.15,.108]]),{bone:B.spine,role:0});
- m.add(loft([[.32,.075,.065],[.29,.15,.09],[.2,.2,.12],[.08,.185,.128],[-.04,.16,.112]]),{bone:B.chest,role:0});
- m.box(.31,.31,.075,{bone:B.chest,role:1,p:[0,.08,.115],r:[-.05,0,0]}).box(.31,.33,.06,{bone:B.chest,role:1,p:[0,.09,-.115]});
- for(const x of [-.1,0,.1])m.box(.082,.13,.05,{bone:B.chest,role:7,p:[x,-.02,.17]});m.box(.09,.07,.04,{bone:B.chest,role:7,p:[-.09,.16,.165]});
- for(const x of [-.115,.115])m.box(.06,.02,.25,{bone:B.chest,role:1,p:[x,.285,0]});
- if(kind==='md'){m.box(.36,.36,.19,{bone:B.chest,role:7,p:[0,.08,-.24]}).box(.17,.05,.012,{bone:B.chest,role:8,p:[0,.1,-.342]}).box(.05,.17,.012,{bone:B.chest,role:8,p:[0,.1,-.342]})}
- else if(kind==='at'){m.box(.27,.3,.15,{bone:B.chest,role:7,p:[0,.06,-.21]});for(const x of [-.09,.09])m.cyl(.045,.045,.62,8,{bone:B.chest,role:7,p:[x,.22,-.31],r:[.1,0,x]}).add(new T.ConeGeometry(.055,.17,8),{bone:B.chest,role:3,p:[x*1.45,.6,-.35]})}
- else{m.box(.29,.34,.15,{bone:B.chest,role:7,p:[0,.09,-.215]}).box(.2,.14,.06,{bone:B.chest,role:7,p:[0,.02,-.31]}).cyl(.05,.05,.33,7,{bone:B.chest,role:0,p:[0,.29,-.22],r:[0,0,PI/2]})}
- if(kind==='en')m.box(.05,.62,.03,{bone:B.chest,role:9,p:[.1,.12,-.33],r:[0,0,.35]}).box(.15,.2,.02,{bone:B.chest,role:3,p:[-.02,.44,-.335],r:[0,0,.35]});
- // head: face, helmet with a brim, ear cups, goggles
- m.ball(.098,10,8,{bone:B.head,role:2,p:[0,.13,.015],s:[.92,1.16,1.04]});m.cyl(.055,.065,.1,8,{bone:B.head,role:2,p:[0,.01,0]});
- m.add(new T.SphereGeometry(.137,12,7,0,PI*2,0,PI*.56),{bone:B.head,role:5,p:[0,.165,-.005],s:[.96,1.02,1.12]});m.add(loft([[.172,.14,.158],[.146,.15,.172],[.14,.135,.155]],12),{bone:B.head,role:5,p:[0,0,-.003]});
- for(const x of [-1,1])m.box(.035,.085,.07,{bone:B.head,role:3,p:[x*.118,.105,0]});m.box(.15,.04,.045,{bone:B.head,role:3,p:[0,.195,.142],r:[-.35,0,0]});
+ const b=(x,y,z,o,c)=>m.add(rbox(x,y,z,c),o),L=(r,o,s=12)=>m.add(loft(r,s),o);
+ // trousers and shirt: loose cloth that folds at the joints
+ L([[.12,.145,.108],[.03,.172,.128],[-.06,.17,.132],[-.13,.11,.098]],{bone:B.hips,role:0});
+ L([[.135,.16,.117],[.12,.169,.126],[.085,.169,.126],[.07,.156,.114]],{bone:B.hips,role:7},14);
+ for(const [x,z,w,h] of [[-.165,.02,.05,.11],[.168,-.01,.055,.13],[.07,-.135,.1,.09],[-.08,-.135,.09,.08]])b(Math.abs(x)>.15?.05:w,h,Math.abs(x)>.15?w*1.7:.05,{bone:B.hips,role:7,p:[x,.045,z]});
+ L([[.2,.165,.117],[.1,.153,.112],[.02,.160,.118],[-.06,.153,.112]],{bone:B.spine,role:0});
+ L([[.335,.07,.062],[.3,.135,.084],[.27,.176,.104],[.2,.2,.122],[.08,.186,.128],[-.04,.162,.114]],{bone:B.chest,role:0},14);
+ // plate carrier: front and back plates, side straps, shoulder pads, three magazines, radio, first-aid
+ b(.315,.33,.075,{bone:B.chest,role:1,p:[0,.075,.118],r:[-.06,0,0]},.28);b(.32,.35,.066,{bone:B.chest,role:1,p:[0,.085,-.118]},.28);for(const x of [-1,1]){b(.05,.13,.2,{bone:B.chest,role:1,p:[x*.186,.0,0]},.2);b(.07,.03,.25,{bone:B.chest,role:1,p:[x*.118,.292,0],r:[0,0,-x*.2]},.3)}
+ for(const x of [-.098,0,.098]){b(.084,.135,.052,{bone:B.chest,role:7,p:[x,-.028,.176]});b(.086,.045,.058,{bone:B.chest,role:1,p:[x,.03,.178]});b(.022,.03,.008,{bone:B.chest,role:3,p:[x,.012,.209]},.1)}
+ b(.1,.065,.035,{bone:B.chest,role:7,p:[-.085,.165,.162]});b(.052,.12,.042,{bone:B.chest,role:3,p:[.115,.16,.16]});m.cyl(.0045,.006,.34,5,{bone:B.chest,role:3,p:[.135,.36,.135],r:[-.12,0,-.12]});b(.03,.075,.02,{bone:B.chest,role:6,p:[.02,.17,.165],r:[0,0,.1]},.3);
+ if(kind==='md'){b(.35,.38,.19,{bone:B.chest,role:7,p:[0,.08,-.25]},.24);b(.2,.13,.05,{bone:B.chest,role:7,p:[0,-.03,-.36]});m.box(.16,.05,.012,{bone:B.chest,role:8,p:[0,.13,-.35]}).box(.05,.16,.012,{bone:B.chest,role:8,p:[0,.13,-.35]})}
+ else if(kind==='at'){b(.27,.3,.15,{bone:B.chest,role:7,p:[0,.06,-.22]},.24);for(const x of [-.09,.09])m.cyl(.045,.045,.62,10,{bone:B.chest,role:7,p:[x,.22,-.32],r:[.1,0,x]}).add(new T.ConeGeometry(.055,.17,10),{bone:B.chest,role:3,p:[x*1.45,.6,-.36]})}
+ else if(kind==='sn'){b(.24,.26,.1,{bone:B.chest,role:7,p:[0,.08,-.2]},.3);L([[.33,.15,.13],[.24,.225,.16],[.05,.21,.165],[-.12,.23,.17]],{bone:B.chest,role:0},9)}
+ else{b(.29,.33,.15,{bone:B.chest,role:7,p:[0,.1,-.225]},.3);b(.21,.15,.065,{bone:B.chest,role:7,p:[0,.03,-.325]},.3);m.cyl(.052,.052,.34,10,{bone:B.chest,role:0,p:[0,.3,-.225],r:[0,0,PI/2]});for(const x of [-.1,.1])m.cyl(.056,.056,.02,10,{bone:B.chest,role:1,p:[x,.3,-.225],r:[0,0,PI/2]});for(const x of [-.075,.075])b(.02,.33,.012,{bone:B.chest,role:1,p:[x,.1,-.304]},.2)}
+ if(kind==='en')m.cyl(.018,.018,.56,7,{bone:B.chest,role:9,p:[.1,.14,-.35],r:[0,0,.35]}).box(.15,.2,.02,{bone:B.chest,role:3,p:[-.02,.46,-.355],r:[0,0,.35]});
+ // a face, ear cups, chin strap and a helmet cut high over the ears
+ const H={bone:B.head};m.ball(.098,14,11,{...H,role:2,p:[0,.13,.012],s:[.9,1.2,1.03]});m.cyl(.054,.068,.12,10,{...H,role:2,p:[0,.005,-.005]});m.ball(.064,9,7,{...H,role:2,p:[0,.07,.044],s:[.95,.74,.92]});
+ for(const x of [-1,1]){m.box(.025,.010,.008,{...H,role:8,p:[x*.035,.143,.104]});m.box(.011,.011,.01,{...H,role:4,p:[x*.035,.143,.106]});m.box(.036,.009,.012,{...H,role:9,p:[x*.035,.163,.104],r:[0,0,-x*.12]});b(.036,.082,.066,{...H,role:3,p:[x*.106,.112,-.004]},.35);b(.01,.10,.016,{...H,role:4,p:[x*.083,.085,.058],r:[.45,0,x*.2]},.2)}
+ m.box(.021,.038,.03,{...H,role:2,p:[0,.119,.112],r:[-.25,0,0]});m.box(.043,.009,.01,{...H,role:4,p:[0,.079,.101]});b(.06,.02,.03,{...H,role:4,p:[0,.03,.085]},.3);m.cyl(.0035,.0035,.09,4,{...H,role:3,p:[.075,.08,.075],r:[1.2,.6,0]});
+ m.add(new T.SphereGeometry(.134,16,9,0,PI*2,0,PI*.5),{...H,role:5,p:[0,.172,-.006],s:[.96,1.04,1.13]});L([[.176,.129,.149],[.158,.131,.152],[.142,.127,.148]],{...H,role:5,p:[0,0,-.006]},16);for(const x of [-1,1]){b(.018,.06,.11,{...H,role:5,p:[x*.122,.155,-.052]},.3);b(.012,.022,.12,{...H,role:3,p:[x*.128,.196,.0]},.2)}b(.15,.075,.03,{...H,role:5,p:[0,.13,-.138],r:[.14,0,0]},.3);b(.036,.05,.016,{...H,role:3,p:[0,.226,.138],r:[-.55,0,0]},.2);b(.045,.028,.03,{...H,role:3,p:[0,.298,-.05]},.3);m.box(.04,.03,.006,{...H,role:6,p:[0,.215,-.146],r:[.4,0,0]});
+ if(kind==='r'||kind==='mg'||kind==='en'){b(.155,.047,.034,{...H,role:3,p:[0,.215,.138],r:[-.5,0,0]},.35)}
  for(const [k,s] of [['L',1],['R',-1]]){
-  m.add(loft([[.045,.05,.055],[-.02,.068,.07],[-.15,.055,.058],[-.31,.046,.05]]),{bone:B['arm'+k],role:0});m.add(loft([[-.07,.0685,.071],[-.15,.0625,.066]]),{bone:B['arm'+k],role:6});
-  m.add(loft([[.03,.047,.05],[-.12,.043,.046],[-.25,.034,.036]]),{bone:B['fore'+k],role:0});m.add(loft([[-.22,.037,.04],[-.29,.034,.042],[-.35,.02,.026]],6),{bone:B['fore'+k],role:3});
-  m.add(loft([[.04,.082,.088],[-.1,.09,.096],[-.3,.071,.077],[-.45,.062,.067]]),{bone:B['thigh'+k],role:0});m.box(.045,.15,.11,{bone:B['thigh'+k],role:7,p:[s*.088,-.17,0]});if(k==='R')m.add(loft([[-.3,.079,.085],[-.37,.074,.081]]),{bone:B['thigh'+k],role:6});
-  m.add(loft([[.04,.062,.066],[-.1,.064,.07],[-.24,.054,.057],[-.3,.055,.058]]),{bone:B['shin'+k],role:0});m.box(.095,.13,.04,{bone:B['shin'+k],role:7,p:[0,.0,.062]});m.add(loft([[-.25,.056,.06],[-.43,.05,.058]]),{bone:B['shin'+k],role:4});
-  m.box(.092,.085,.25,{bone:B['foot'+k],role:4,p:[0,-.045,.055]})}
- const G=B.gun,g=(x,y,z,p,r,role=3)=>m.box(x,y,z,{bone:G,role,p,r}),c=(r,l,p,role=3)=>m.cyl(r,r,l,7,{bone:G,role,p,r:[PI/2,0,0]});
- if(kind==='mg'){g(.055,.085,.34,[0,.01,.08]);c(.017,.55,[0,.02,.52]);g(.045,.05,.24,[0,.0,.33],undefined,9);g(.13,.12,.1,[.07,-.06,.11],undefined,7);g(.04,.1,.24,[0,-.02,-.2]);g(.02,.17,.02,[.05,-.07,.66],[0,0,.35]);g(.02,.17,.02,[-.05,-.07,.66],[0,0,-.35])}
- else if(kind==='sn'){g(.045,.065,.4,[0,0,.06],undefined,7);c(.014,.62,[0,.02,.56]);c(.027,.27,[0,.085,.1]);g(.04,.1,.28,[0,-.03,-.22],undefined,7);c(.024,.13,[0,.02,.9])}
- else if(kind==='at'){c(.058,.95,[0,.1,.05],7);c(.075,.12,[0,.1,-.42]);m.add(new T.ConeGeometry(.075,.24,9),{bone:G,role:3,p:[0,.1,.64],r:[PI/2,0,0]});g(.03,.1,.04,[0,-.0,.0]);g(.03,.09,.04,[0,.0,.3]);g(.05,.07,.09,[.07,.14,.12])}
- else{g(.044,.075,.27,[0,.0,.05]);g(.04,.05,.23,[0,.005,.29],undefined,7);c(.012,.24,[0,.012,.5]);g(.03,.15,.055,[0,-.1,.12],[.25,0,0]);g(.035,.085,.2,[0,-.015,-.18]);g(.032,.045,.12,[0,.065,.08]);g(.03,.09,.035,[0,-.07,-.03],[-.3,0,0]);c(.018,.09,[0,.012,.63])}
+  // sleeves with folds at the elbow, a cuff, and gloves with fingers round the grip
+  L([[.05,.05,.054],[-.02,.072,.074],[-.1,.066,.069],[-.17,.058,.061],[-.23,.062,.066],[-.31,.048,.052]],{bone:B['arm'+k],role:0});L([[-.07,.0725,.0745],[-.15,.0665,.0705]],{bone:B['arm'+k],role:6});b(.012,.06,.06,{bone:B['arm'+k],role:s>0?6:7,p:[s*.074,-.02,0]},.2);
+  L([[.03,.05,.054],[-.05,.054,.057],[-.12,.045,.049],[-.21,.040,.043],[-.235,.042,.045]],{bone:B['fore'+k],role:0});L([[-.225,.036,.040],[-.255,.039,.045]],{bone:B['fore'+k],role:3},9);b(.036,.075,.062,{bone:B['fore'+k],role:3,p:[0,-.295,.004]},.4);for(let i=0;i<4;i++)b(.030,.045,.0145,{bone:B['fore'+k],role:3,p:[-s*.008,-.345,-.020+i*.0158],r:[0,0,-s*.5]},.4);b(.018,.052,.018,{bone:B['fore'+k],role:3,p:[-s*.012,-.305,.045],r:[.5,0,0]},.4);
+  L([[.05,.086,.092],[-.05,.096,.102],[-.16,.088,.094],[-.3,.078,.084],[-.37,.081,.087],[-.45,.068,.073]],{bone:B['thigh'+k],role:0});b(.05,.16,.125,{bone:B['thigh'+k],role:0,p:[s*.083,-.19,0]},.3);b(.052,.035,.13,{bone:B['thigh'+k],role:7,p:[s*.086,-.12,0]},.3);if(k==='R')L([[-.3,.0835,.089],[-.37,.0845,.091]],{bone:B['thigh'+k],role:6});else b(.04,.15,.085,{bone:B['thigh'+k],role:7,p:[.092,-.30,.03]},.3);
+  L([[.05,.068,.072],[-.05,.072,.077],[-.14,.066,.073],[-.23,.063,.068],[-.285,.071,.076],[-.31,.058,.062]],{bone:B['shin'+k],role:0});b(.1,.145,.045,{bone:B['shin'+k],role:7,p:[0,.005,.066]},.4);b(.11,.02,.13,{bone:B['shin'+k],role:7,p:[0,-.05,.012]},.2);L([[-.27,.054,.058],[-.35,.052,.057],[-.43,.050,.060]],{bone:B['shin'+k],role:4});
+  b(.09,.075,.24,{bone:B['foot'+k],role:4,p:[0,-.038,.05]},.35);b(.098,.024,.262,{bone:B['foot'+k],role:3,p:[0,-.078,.055]},.2)}
+ const G=B.gun,g=(x,y,z,p,r,role=3)=>b(x,y,z,{bone:G,role,p,r},.14),c=(r,l,p,role=3,s=10)=>m.cyl(r,r,l,s,{bone:G,role,p,r:[PI/2,0,0]});
+ if(kind==='mg'){g(.055,.085,.34,[0,.01,.08]);c(.017,.55,[0,.02,.52]);c(.026,.14,[0,.02,.74]);g(.045,.05,.24,[0,.0,.33],undefined,9);g(.13,.12,.1,[.07,-.07,.11],undefined,7);for(let i=0;i<5;i++)m.cyl(.006,.006,.05,5,{bone:G,role:6,p:[.035+i*.012,.03-i*.012,.11],r:[PI/2,0,0]});g(.04,.1,.24,[0,-.02,-.2]);g(.02,.17,.02,[.05,-.07,.66],[0,0,.35]);g(.02,.17,.02,[-.05,-.07,.66],[0,0,-.35]);g(.03,.06,.03,[0,.075,.0]);g(.03,.09,.035,[0,-.07,-.04],[-.3,0,0])}
+ else if(kind==='sn'){g(.045,.065,.4,[0,0,.06],undefined,7);c(.014,.62,[0,.02,.56]);c(.026,.25,[0,.088,.1]);c(.034,.05,[0,.088,.235]);g(.02,.03,.05,[0,.06,.1]);g(.04,.1,.28,[0,-.03,-.22],undefined,7);c(.026,.17,[0,.02,.9]);g(.016,.15,.016,[.04,-.07,.42],[0,0,.35]);g(.016,.15,.016,[-.04,-.07,.42],[0,0,-.35]);g(.03,.09,.06,[0,-.07,.08])}
+ else if(kind==='at'){c(.058,.95,[0,.1,.05],7,12);c(.075,.12,[0,.1,-.42],3,12);m.add(new T.ConeGeometry(.075,.24,12),{bone:G,role:3,p:[0,.1,.64],r:[PI/2,0,0]});c(.028,.16,[0,.1,.8]);g(.03,.1,.04,[0,-.0,.0]);g(.03,.09,.04,[0,.0,.3]);g(.05,.07,.09,[.07,.14,.12])}
+ else{ // the rifle: receiver, ribbed cover, gas tube, hand guard, curved magazine, sight, sling
+  g(.040,.066,.27,[0,.002,.045]);g(.036,.022,.25,[0,.046,.045]);for(let i=0;i<5;i++)g(.038,.006,.012,[0,.058,-.03+i*.035]);g(.044,.048,.19,[0,.004,.265],undefined,7);c(.0115,.30,[0,.018,.49]);c(.0105,.2,[0,.044,.33]);c(.0165,.085,[0,.018,.655]);g(.01,.05,.012,[0,.045,.575]);g(.028,.07,.05,[0,-.062,.115],[.2,0,0]);g(.028,.07,.048,[0,-.118,.135],[.48,0,0]);g(.027,.045,.046,[0,-.16,.165],[.75,0,0]);g(.030,.085,.036,[0,-.07,-.03],[-.32,0,0]);c(.012,.1,[0,.012,-.13]);g(.032,.09,.15,[0,-.018,-.235],[.05,0,0]);g(.036,.048,.085,[0,.088,.06]);m.cyl(.015,.015,.006,10,{bone:G,role:6,p:[0,.09,.104],r:[PI/2,0,0]});g(.022,.045,.055,[0,-.028,.32],[.1,0,0]);g(.006,.05,.012,[.024,.01,.2])}
  return m.make()}
 /* ---- armour: uv picks the painted tops, skirts, links or plain paint from one sheet ---- */
 const px=(x,y)=>[x/1024,1-y/1024],skin=(v,n)=>px(620+((v.x*70+v.y*41+90)%380+380)%380,860+((v.z*22+v.y*17+70)%150+150)%150);
