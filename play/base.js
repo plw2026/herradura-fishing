@@ -1,6 +1,6 @@
 // What an army builds behind and at the front: each piece costs supplies, does one clear job and can be blown up.
-import {W,H,STRUCT,clamp,hyp,PI,ix,sight,freeNear,apply} from './world.js?v=p36';
-import {digs,SQ,VEH,SUP,shellHit,menOf,center,mutate,say,plan,aimAt} from './sim.js?v=p36';
+import {W,H,STRUCT,clamp,hyp,PI,ix,sight,freeNear,apply} from './world.js?v=p37';
+import {digs,SQ,VEH,SUP,shellHit,menOf,center,mutate,say,plan,aimAt} from './sim.js?v=p37';
 export const STR={hq:{price:0,hp:2600,w:200,max:1},barr:{price:70,hp:640,w:40,max:2},fact:{price:110,hp:820,w:54,max:2},depot:{price:60,hp:480,w:30,max:3},radar:{price:80,hp:380,w:34,max:1},fob:{price:85,hp:560,w:34,max:2},tower:{price:25,hp:190,w:14,max:4},jam:{price:40,hp:210,w:16,max:2},bunker:{price:60,hp:950,w:36,max:5},mast:{price:0,hp:520,w:0,max:9}};
 export const has=(g,s,k)=>g.site.filter(t=>t.s===s&&t.k===k).length;
 const war=g=>g.cfg.rules==='base';

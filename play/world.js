@@ -1,6 +1,6 @@
 // The battlefield: made from a seed, changed only through apply(), so a save or a rival's phone can rebuild it exactly.
-import {street} from './street.js?v=p36';
-import {quarters,WALLS} from './oasis.js?v=p36';
+import {street} from './street.js?v=p37';
+import {quarters,WALLS} from './oasis.js?v=p37';
 export let W=160,H=104,N=W*H;
 export const SIZES={s:[160,104],m:[256,164],l:[340,212],x:[480,304],g:[640,400]},HOODS={s:[160,104],m:[224,144],l:[331,227],x:[441,275],g:[552,359]},NMAX=640*400,vast=k=>k==='x'||k==='g';
 export function resize(k,T=SIZES){const [a,b]=T[k]||T.s;W=a;H=b;N=a*b}

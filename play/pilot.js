@@ -1,8 +1,8 @@
 // You fly it. The stick turns and climbs, the boost dives, and whatever you hit, you hit.
-import {W,H,clamp,hyp,PI,bldAt,sight,freeNear} from './world.js?v=p36';
-import {boom,addVeh,orderVeh,addSquad,orderSq,VEH} from './sim.js?v=p36';
-import {launch,JAM} from './drones.js?v=p36';
-import {raise,fits} from './base.js?v=p36';
+import {W,H,clamp,hyp,PI,bldAt,sight,freeNear} from './world.js?v=p37';
+import {boom,addVeh,orderVeh,addSquad,orderSq,VEH} from './sim.js?v=p37';
+import {launch,JAM} from './drones.js?v=p37';
+import {raise,fits} from './base.js?v=p37';
 const R=Math.random,ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const PTS={man:50,truck:250,tech:250,sup:250,ifv:400,aa:400,spg:500,tank:600,bird:600,mast:500,drone:250};
 const NAMES=()=>0;
@@ -21,7 +21,7 @@ export function flyHand(g,f,I,dt,big){if(f.lost||dt<=0)return null;const L=aimed
  f.tx=L?L[0].x:f.x+Math.sin(f.f)*40;f.tz=L?L[0].z:f.z+Math.cos(f.f)*40;f.p=.3;
  // does it touch anything between there and here
  const n=Math.max(1,Math.ceil(f.v*dt/.45));for(let i=1;i<=n;i++){const x=ox+(f.x-ox)*i/n,z=oz+(f.z-oz)*i/n,y=oy+(f.y-oy)*i/n;for(const [t,k] of targets(g,f)){const d=hyp(t.x-x,t.z-z),r=k==='man'?1.15:k==='drone'?1.7*big:k==='tank'||k==='ifv'||k==='spg'?2.5:k==='mast'||k==='hq'||k==='fact'?3.1:2.1,ty=k==='drone'||k==='bird'?t.y:0,h=k==='man'?2.3:k==='mast'?6:3;if(d<r&&(k==='drone'||k==='bird'?Math.abs(ty-y)<1.7*big:y<h))return{x,z,y:Math.max(.2,y),t,k}}
-  if(y<.22)return{x,z,y:.2,k:''};const b=bldAt(g.w,x,z);if(b&&y<b.h+(b.roofh||0))return{x,z,y,k:'',b};for(const o of g.w.round)if(hyp(o[1]-x,o[2]-z)<o[3]+.2&&y<(o[0]==='stack'?16:9))return{x,z,y,k:''};if(y<5.2)for(const t of g.w.trees)if(!t.fell&&t.k<3&&Math.abs(t.x-x)<.8&&Math.abs(t.z-z)<.8&&hyp(t.x-x,t.z-z)<.42+.3*(y>2?1:0))return{x,z,y,k:''}}
+  if(f.t<.6)continue;if(y<.22)return{x,z,y:.2,k:''};const b=bldAt(g.w,x,z);if(b&&y<b.h+(b.roofh||0))return{x,z,y,k:'',b};for(const o of g.w.round)if(hyp(o[1]-x,o[2]-z)<o[3]+.2&&y<(o[0]==='stack'?16:9))return{x,z,y,k:''};if(y<5.2)for(const t of g.w.trees)if(!t.fell&&t.k<3&&Math.abs(t.x-x)<.8&&Math.abs(t.z-z)<.8&&hyp(t.x-x,t.z-z)<.42+.3*(y>2?1:0))return{x,z,y,k:''}}
  return null}
 /* it went off. What did that do? */
 export function hitAt(g,f,h){const s=f.s,o=1-s,men=g.men.filter(m=>m.s===o&&m.st==='ok'&&hyp(m.x-h.x,m.z-h.z)<9),veh=g.veh.filter(v=>v.s===o&&hyp(v.x-h.x,v.z-h.z)<7).map(v=>[v,v.hp]),st=g.site.filter(t=>t.s===o&&hyp(t.x-h.x,t.z-h.z)<9).map(t=>[t,t.hp]),i=g.fly.indexOf(f);if(i>=0)g.fly.splice(i,1);let p=0,own=0;const w=[];const X=clamp(h.x,1,W-1),Z=clamp(h.z,1,H-1);
@@ -33,7 +33,7 @@ export function handTick(g,f,dt,heard){f.t+=dt;let jam=0;for(const t of g.site)i
  if(f.y<14&&f.t>1){const a=heard(g,f,9,dt*.42);if(a){f.lost=.01;f.lf=f.f;f.vy=1;f.shot=1;g.ev.push({k:'shotdown',s:f.s,x:f.x,z:f.z},{k:'boom',x:f.x,z:f.z,y:f.y,r:1.2,kind:'gren'});return}}
  const M=g.md;if(M?.fly){M.hu=(M.hu??9)-dt;if(M.hu<=0&&f.t>3){M.hu=[17,12,8][g.level]+R()*5;const l=g.men.filter(m=>m.s!==f.s&&m.r==='dr'&&m.st==='ok'),p=l.sort((a,b)=>hyp(a.x-f.x,a.z-f.z)-hyp(b.x-f.x,b.z-f.z))[0],e=launch(g,1-f.s,f.x,f.z,'hunt',null);if(p){e.x=p.x;e.z=p.z;e.y=2}else{const t=g.site.find(t=>t.k==='mast'&&t.s!==f.s);if(t){e.x=t.x;e.z=t.z;e.y=5}}e.tg=f.id;g.ev.push({k:'chase',s:f.s,i:e.id,x:e.x,z:e.z})}}}
 /* the next one leaves from the post nearest to them */
-export function nextDrone(g,s=0){const l=g.site.filter(t=>t.k==='mast'&&t.s===s),d=s?-1:1,h=l.sort((a,b)=>(b.x-a.x)*d)[l.length>1?R()*2|0:0]||g.w.hq[s],T=g.site.filter(t=>t.k==='mast'&&t.s===1-s).sort((a,b)=>hyp(a.x-h.x,a.z-h.z)-hyp(b.x-h.x,b.z-h.z))[0]||g.w.hq[1-s],f=launch(g,s,T.x,T.z,'fpv',null);f.x=h.x+d*4;f.z=h.z;f.y=7;f.v=12;f.f=Math.atan2(T.x-f.x,T.z-f.z);f.hand=1;f.bt=1;f.pt=0;f.hx=h.x;f.hz=h.z;return f}
+export function nextDrone(g,s=0){const l=g.site.filter(t=>t.k==='mast'&&t.s===s),d=s?-1:1,h=l.sort((a,b)=>(b.x-a.x)*d)[l.length>1?R()*2|0:0]||g.w.hq[s],T=g.site.filter(t=>t.k==='mast'&&t.s===1-s).sort((a,b)=>hyp(a.x-h.x,a.z-h.z)-hyp(b.x-h.x,b.z-h.z))[0]||g.w.hq[1-s],f=launch(g,s,T.x,T.z,'fpv',null);f.x=h.x+d*4;f.z=h.z;f.f=Math.atan2(T.x-f.x,T.z-f.z);f.v=12;f.y=7;for(let k=0;k<=22;k+=2){const x=f.x+Math.sin(f.f)*k,z=f.z+Math.cos(f.f)*k,b=bldAt(g.w,x,z);if(b)f.y=Math.max(f.y,Math.min(24,b.h+(b.roofh||0)+3.5));for(const o of g.w.round)if(hyp(o[1]-x,o[2]-z)<o[3]+1.5)f.y=Math.max(f.y,o[0]==='stack'?18:11)}f.hand=1;f.bt=1;f.pt=0;f.hx=h.x;f.hz=h.z;return f}
 export const take=f=>{f.hand=1;f.bt=1;f.pt=-(f.p||0)*.4;f.tg=0;return f};
 /* the field of a drone war: lorries and armour on the move, men in the open, jammers near their posts */
 export function field(g){const M=g.md,s=1;M.fly=1;M.goal=8000;M.left=240;M.max=240;const T=g.site.filter(t=>t.k==='mast'&&t.s===s);for(const t of T.slice(0,2)){for(let k=0;k<60;k++){const a=k*2.4,r=9+Math.sqrt(k)*2,x=t.x-Math.cos(a)*r,z=t.z+Math.sin(a)*r;if(fits(g,s,'jam',x,z)){raise(g,s,'jam',x,z);break}}}

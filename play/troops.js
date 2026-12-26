@@ -1,6 +1,6 @@
 // Real people for the game: bodies, faces and clothes from the Microsoft Rocketbox library (MIT licence, see troops-licence.txt),
 // fitted to our own skeleton. Each point follows two bones, so shoulders, hips and knees bend like cloth and not like a doll.
-import {T} from './models.js?v=p36';
+import {T} from './models.js?v=p37';
 export function unpackPeople(meta,buf){const n=meta.nv;let o=0;const a=new Int16Array(buf,o,n*6);o+=n*12;const uv=new Uint16Array(buf,o,n*2);o+=n*4;const ix=new Uint16Array(buf,o,meta.ni);o+=meta.ni*2;const b=new Int8Array(buf,o,n*6);return{meta,a,uv,ix,b}}
 /* body K at detail lod (0 near, 1 far), wearing what "gear" keeps: rifle, packs and the coloured bands */
 export function wear(P,K,lod,gear,keep,grow=1){const [v0,nv,i0,ni]=P.meta.m[K].slice(lod*4,lod*4+4);

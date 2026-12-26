@@ -1,8 +1,8 @@
 // The territory map: every battle takes or loses a piece of land, land that is joined together pays, and the others do not wait for you.
-import {W,H,hyp,freeNear,rng,clamp} from './world.js?v=p36';
-import {addSquad,addVeh,orderSq,command} from './sim.js?v=p36';
-import {CREWS,strt,guard,rivals,ends,home} from './hood.js?v=p36';
-import {barrage,foe,own,wave,platoon} from './story.js?v=p36';
+import {W,H,hyp,freeNear,rng,clamp} from './world.js?v=p37';
+import {addSquad,addVeh,orderSq,command} from './sim.js?v=p37';
+import {CREWS,strt,guard,rivals,ends,home} from './hood.js?v=p37';
+import {barrage,foe,own,wave,platoon} from './story.js?v=p37';
 const PI=Math.PI,R=Math.random;
 export const MW=1600,MH=1000;
 const NM={hood:'Canal Street,Elm and Ninth,The Flats,Railyard,Pier Eleven,Sunset Row,Old Market,Copper Hill,Laundry Lane,Tin Roofs,Court Side,Gas and Go,Dead End Elm,The Towers,Brickyard,La Cuadra,Harbor Gate,Mango Lane,Night Market,Radio Hill,South Loop,The Cut,Fountain Park,Warehouse Row,Upper Canal,Little Bridge,Echo Street,Lantern Yard'.split(','),war:'Stara Balka,Verbivka,Zelenyi Hai,Krynychky,Sosnivka,Lypove,Dubky,Ozerne,Mlynky,Kalynove,Yavirne,Chorna Hora,Bila Krynytsia,Vitriak,Tykha,Loza,Kupyna,Hlynka,Ruchai,Topolyna,Berehy,Zorya,Kamianyi Brid,Dovha,Step,Harna,Skelia,Popivka'.split(',')};
