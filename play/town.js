@@ -1,10 +1,10 @@
 // Buildings made of real parts: walls with openings, frames, glass, sills, gutters, rafters and what people keep on their roofs.
-import {made} from './near.js?v=p38';
-import {T,patch,rep,NOISE,FRAME,HOLE,Pool} from './kit.js?v=p38';
-import {Mesh3,chunk} from './models.js?v=p38';
-import {LM} from './hoodview.js?v=p38';
-import {roofBits} from './oasisview.js?v=p38';
-import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p38';
+import {made} from './near.js?v=p39';
+import {T,patch,rep,NOISE,FRAME,HOLE,Pool,WV} from './kit.js?v=p39';
+import {Mesh3,chunk} from './models.js?v=p39';
+import {LM} from './hoodview.js?v=p39';
+import {roofBits} from './oasisview.js?v=p39';
+import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p39';
 const PI=Math.PI;
 /* parts carry a role: 0 wall 1 reveal 2 frame 3 glass 4 concrete 5 door 6 dark 7 metal */
 class Part extends Pool{constructor(g,m,n,o){super(g,m,n,o);this.c=new Float32Array(n*4);this.f=new Float32Array(n*3);g.setAttribute('cell',new T.InstancedBufferAttribute(this.c,4));g.setAttribute('off',new T.InstancedBufferAttribute(this.f,3))}
@@ -20,8 +20,8 @@ function windowPart(x0,x1,y0,y1,cols,rows,sill=1){const m=hole(new Mesh3(),x0,x1
 function doorPart(){const m=hole(new Mesh3(),-.55,.55,0,2.2);m.box(1.0,2.15,.06,{p:[0,1.08,-.16],role:5}).box(.09,2.2,.1,{p:[-.52,1.1,-.12],role:2}).box(.09,2.2,.1,{p:[.52,1.1,-.12],role:2}).box(1.1,.09,.1,{p:[0,2.15,-.12],role:2}).box(.05,.12,.05,{p:[.36,1.05,-.1],role:7});m.box(1.5,.16,.8,{p:[0,.08,.4],role:4}).box(1.7,.07,.95,{p:[0,2.52,.45],r:[.14,0,0],role:7});for(const x of [-.78,.78])m.box(.05,.05,1.0,{p:[x,2.3,.38],r:[-.55,0,0],role:7});return m.make()}
 function brokenPart(){const s=new T.Shape();[[-1.5,0],[1.5,0],[1.5,1.7],[1.2,1.95],[1.28,2.4],[1.05,2.9],[.72,2.9],[.86,2.35],[.6,2.0],[.72,1.5],[.3,1.15],[.1,.72],[-.35,.86],[-.55,.5],[-.86,1.0],[-.8,1.6],[-1.05,1.9],[-.98,2.5],[-1.18,2.9],[-1.5,2.9]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new T.ExtrudeGeometry(s,{depth:TH,bevelEnabled:false});g.translate(0,0,-TH);const m=new Mesh3().add(g,{role:0});for(const [x,y,a,l] of [[.62,2.0,.5,.55],[-.86,1.35,-.7,.5],[.2,1.0,.1,.45],[-.45,.7,-.2,.4]])m.box(.022,l,.022,{p:[x,y+l*.4,-.12],r:[.2,0,a],role:7});return m.make()}
 const unit=(role=0)=>new Mesh3().box(1,1,1,{role}).make();
-function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk';
- return patch(new T.MeshStandardMaterial({map:v.A.walls,normalMap:v.q>0?v.A.wallsN:null,roughness:.93,side:T.DoubleSide}),'bld'+D+snow+v.q+!!v.hood,s=>{if(v.hood){s.uniforms.lm=v.u.lm;s.uniforms.lk=v.u.lk;s.uniforms.wh=v.u.wh}s.uniforms.skyc=v.u.skyc;s.uniforms.foc=v.u.foc;
+function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk',NV=WV&&!v.hood;
+ return patch(new T.MeshStandardMaterial({map:v.A.walls,normalMap:v.q>0?v.A.wallsN:null,roughness:.93,side:T.DoubleSide}),'bld'+D+snow+v.q+!!v.hood+(NV?'w':''),s=>{if(v.hood){s.uniforms.lm=v.u.lm;s.uniforms.lk=v.u.lk;s.uniforms.wh=v.u.wh}s.uniforms.skyc=v.u.skyc;s.uniforms.foc=v.u.foc;
   s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;attribute vec4 cell;attribute vec3 off;varying vec4 vC;varying vec2 vB;varying float vR;varying vec3 vWp;varying float vUp;varying vec2 vL;'),'#include <begin_vertex>',`#include <begin_vertex>
    {vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vec3 lp=position*sc+vec3(off.xy,0.);vec3 an=abs(normal);vB=an.z>.6?lp.xy/vec2(3.,${FH}):an.x>.6?lp.zy/vec2(3.,${FH}):lp.xz/3.;vL=position.xy;vC=cell;vR=rb.x;vWp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vUp=normalize(mat3(instanceMatrix)*(normal/(sc*sc))).y;}`);
   let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nvarying vec4 vC;varying vec2 vB;varying float vR;varying vec3 vWp;varying float vUp;varying vec2 vL;uniform vec3 skyc;vec2 auv,gx,gy;float glow,gls,cov;int ro;'+(v.hood?LM:'')+NOISE+FRAME+HOLE);
@@ -34,6 +34,11 @@ function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.lig
    else if(ro==3){vec2 g=vL;float cu=step(5.,mod(hh*3.7,10.));float cx=abs(g.x);vec3 in0=vec3(.020,.024,.028);if(cu>0.&&cx>.30)in0=mix(vec3(.23,.20,.16),vec3(.15,.19,.21),step(.5,fract(hh*1.3)))*(.7+.3*sin(g.x*60.));cc=in0;gls=1.;if(vC.z>0.){glow=vC.z*(cu>0.&&cx>.30?.35:1.);}if(vC.z<-.5){float sh=vn(g*5.+hh*9.);if(sh<.62){cc=vec3(.008);gls=0.;}}}
    else if(ro==4)cc=vec3(.285,.278,.26)*(.7+.6*nq);else if(ro==5)cc=tx*(hue<1.5?vec3(.9,.6,.4):hue<2.5?vec3(.45,.62,.72):hue<3.5?vec3(.42,.6,.42):vec3(.75,.7,.62))*1.3;else if(ro==6)cc=vec3(.03);else if(ro==7)cc=vec3(.105,.108,.112)*(.6+.8*nq);else if(ro==8)cc=tx*.8;
    if(ro==0&&cid>7.5&&cid<10.5&&hue>0.)cc=dot(cc,vec3(.4,.4,.2))*(hue<1.5?vec3(1.55,.62,.46):hue<2.5?vec3(.62,1.0,.74):hue<3.5?vec3(.66,.86,1.22):vec3(1.2,.95,.72))*1.25;
+   ${NV?`// a broken wall: brick under the torn plaster, grey crumbs in concrete, soot from the fire
+   if(ro==0&&vC.z<-2.5){float m1=vn(vWp.xz*.85+vWp.y*1.15+hh*5.),m2=vn(vWp.xz*3.1+vWp.y*2.7);bool pl=cid==2.||cid==14.||cid==${D?'7.':'3.'};bool cn=cid<1.5||cid==12.${D?'||cid==3.':''};
+    if(pl){float bx=cid==3.?1.:0.;vec2 f4=fract(vB*vec2(1.,1.));vec2 a4=vec2((bx+.004+f4.x*.992)/4.,1.-(1.+.996-f4.y*.992)/4.);vec3 bk=textureGrad(map,a4,gx,gy).rgb;float k=smoothstep(.36,.5,m1*.8+m2*.2+.08);cc=mix(cc,bk*(.86+.2*nb),k);cc*=1.-.28*k*smoothstep(.55,.35,abs(m1-.5)+.3);}
+    else if(cn){vec2 fg=fract(vB*1.7);vec2 ag=vec2((3.+.004+fg.x*.992)/4.,1.-(3.+.996-fg.y*.992)/4.);vec3 gv=textureGrad(map,ag,gx,gy).rgb;float k=smoothstep(.55,.68,m1*.7+m2*.3);cc=mix(cc,gv*1.15,k*.8);}
+    float so=smoothstep(.25,.85,vL.y/2.9+(m2-.5)*.6)*.62+smoothstep(.6,.2,vn(vWp.xz*.4+vWp.y*.35))*.22;cc*=1.-so;}`:''}
    cc*=vC.y;
    // splashed earth at the foot of the wall, soot and dust higher up
    if(ro!=3){float ft=smoothstep(.75,.0,vWp.y+(nq-.5)*.5)*step(abs(vUp),.5);cc=mix(cc,${D?'vec3(.62,.47,.31)':snow?'vec3(.52,.53,.55)':'vec3(.20,.16,.115)'}*(.7+.6*nq),ft*.62);}
@@ -49,6 +54,7 @@ export function town(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.
   box:add(new Part(unit(0),M,nb*34+120,{cast:true})),trim:add(new Part(unit(4),M,nb*22+90,{cast:true})),met:add(new Part(unit(7),M,nb*18+90,{cast:true})),bal:add(new Part((()=>{const m=new Mesh3();m.box(2.5,.14,1.05,{p:[0,0,.5],role:4});m.box(2.5,.85,.06,{p:[0,.5,1.0],role:0});for(const s of [-1,1])m.box(.06,.85,1.0,{p:[s*1.22,.5,.5],role:0});m.box(2.56,.06,.1,{p:[0,.95,1.0],role:4});return m.make()})(),M,Math.max(8,N>>2),{cast:true})),gab:add(new Part((()=>{const s=new T.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);s.lineTo(0,1);return new Mesh3().add(new T.ExtrudeGeometry(s,{depth:.3,bevelEnabled:false}),{role:0}).make()})(),M,nb*2+16,{cast:true}))});v.PR={};for(const k in qn)v.PR[k]=mkP(...qn[k]);v.P=b=>v.PR[Qk(b)];
  v.shut=add(new Pool(new T.BoxGeometry(.42,1.44,.06),new T.MeshStandardMaterial({roughness:.9}),1200,{cast:false}));
  v.mRub=made(new T.MeshStandardMaterial({color:D?0xcfc3b0:0xa39a8f,roughness:1,flatShading:true,map:D?v.A.sand:v.A.mud}),0,{s:1.4,a:1.2,b:1.3});v.rub=[1,2].map(k=>add(new Pool(chunk(k),v.mRub,1500,{cast:true})));v.dark=add(new Pool(new T.BoxGeometry(1,1,1),holed(v,made(new T.MeshStandardMaterial({color:D?0x8a7354:0x5a4d40,roughness:.95}),1,{s:.8,a:1.1}),'beam'),600,{cast:true}));
+ if(WV&&!v.hood)warRubble(v,add);
  v.mSn=new T.MeshStandardMaterial({color:D?0xd0b68c:snow?0xe6eaf1:0x8b877f,roughness:1});v.bv=[];v.chims=[];v.id=0;
  const dome=v.domeP=add(new Pool(new T.LatheGeometry([[.0,1.55],[.05,1.4],[.16,1.22],[.42,.98],[.60,.70],[.62,.45],[.50,.16],[.40,0]].reverse().map(p=>new T.Vector2(p[0],p[1])),14),holed(v,new T.MeshStandardMaterial({color:0xc9983a,metalness:.85,roughness:.34}),'dome'),12,{cast:true}));
  for(const b of w.blds){const P=v.P(b),kd=KINDS[b.kind],r=rng(b.seed+3),e={b,p:[],c:{},roof:[]};const wall=b.wall??2,tone=.92+r()*.2,hue=1+(r()*5|0),hs=()=>Math.min(.99,r()*.999),ry=f=>Math.atan2(f.nx,f.nz),cel=(id,t=tone,g=0,h=hue)=>[id,t,g,h+hs()*.0999*10*.1];const rec=(P,i)=>(e.p.push([P,i]),i);
@@ -76,7 +82,7 @@ export function town(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.
    else if(kd.roof==='church'){const ang=.86,h=slope(L-1.6,S,ang,cel(8,1.1,0,2),b.h-.1,R,cx+(rot?0:.8),cz-(rot?.8:0));gable(L-1.6,S,h,cel(wall,1.05,0,5),b.h,R,cx+(rot?0:.8),cz-(rot?.8:0));const c=Math.cos(R),s=Math.sin(R),x=cx-(L/2-1.9)*c,z=cz+(L/2-1.9)*s;
     for(const [q,y0,hh] of [[3.6,0,b.h+3.6],[2.8,b.h+3.6,2.6]]){bx(P.box,q,hh,q,x,y0+hh/2,z,cel(wall,1.05,0,5),0,0,0,0);bx(P.trim,q+.4,.22,q+.4,x,y0+hh,z,cel(0,1.4),0,0,0,0)}for(const [a,d] of [[1,0],[-1,0],[0,1],[0,-1]])bx(P.met,d?1.0:.1,1.6,a?1.0:.1,x+a*1.41,b.h+4.95,z+d*1.41,[0,.18,0,1],0,0,0,0);
     e.dome=[dome.add(x,b.h+6.3,z,0,2.35)];bx(P.met,.1,1.7,.1,x,b.h+10.6,z,[0,4,0,1],0,0,0,0);bx(P.met,.8,.1,.1,x,b.h+10.9,z,[0,4,0,1],0,0,0,0);const q=dome.add(cx+(L*.22)*c,b.h+h+.0,cz-(L*.22)*s,0,1.1);e.dome.push(q)}
-   else{const tin=kd.roof==='tin',ang=tin?.44:.70+r()*.1,cell=cel(tin?8:(D?[10,10,10,10]:v.hood?[9,10,9,9]:[9,9,10,8])[r()*4|0],1,0,tin||r()<.5?0:1+(r()*4|0)),h=slope(L,S,ang,cell,b.h-.1,R,cx,cz);gable(L,S,h,cel(b.kind==='farm'?wall:tin?wall:r()<.6?6:wall),b.h,R,cx,cz);
+   else{const tin=kd.roof==='tin',ang=tin?.44:.70+r()*.1,cell=cel(tin?8:(D?[10,10,10,10]:v.hood?[9,10,9,9]:[9,9,10,8])[r()*4|0],1,0,tin||r()<.5?0:1+(r()*4|0)),h=slope(L,S,ang,cell,b.h-.1,R,cx,cz);e.rc=cell;gable(L,S,h,cel(b.kind==='farm'?wall:tin?wall:r()<.6?6:wall),b.h,R,cx,cz);
     if(!tin){const u=(r()-.5)*L*.5,o=S*.32,c=Math.cos(R),s=Math.sin(R),x=cx+u*c+o*s,z=cz-u*s+o*c,y=b.h+h*.72;bx(P.box,.66,1.9,.66,x,y+.5,z,cel(4,.9));bx(P.trim,.84,.14,.84,x,y+1.5,z,cel(0));if(r()<.5)v.chims.push({x,y:y+1.7,z,b})}}}
   v.bv.push(e)}
  for(const k in v.PR)for(const p of Object.values(v.PR[k]))if(p.n){p.m.computeBoundingSphere();p.m.boundingSphere.radius+=7;p.m.frustumCulled=true}
@@ -90,13 +96,50 @@ function rounds(v,add){const w=v.w,M=(c,o={})=>new T.MeshStandardMaterial({color
   else if(k==='tank'){mesh(new T.CylinderGeometry(R,R,4.4,26),M(0xffffff,{map:grime(),metalness:.1,roughness:.85}),x,2.2,z);mesh(new T.ConeGeometry(R+.06,.5,26),mw,x,4.6,z);mesh(new T.CylinderGeometry(R+.03,R+.03,.5,26),M(0x9a4a35),x,3.2,z);for(let i=0;i<9;i++)mesh(new T.BoxGeometry(.9,.06,.3),dk,x+Math.cos(i*.16)*(R+.25),.4+i*.46,z+Math.sin(i*.16)*(R+.25)).rotation.y=-i*.16}
   else if(k==='water'){for(let i=0;i<4;i++){const a=i*PI/2+.78,e=mesh(new T.CylinderGeometry(.09,.12,9.6,6),dk,x+Math.cos(a)*R*.72,4.7,z+Math.sin(a)*R*.72);e.rotation.set(Math.sin(a)*-.06,0,Math.cos(a)*.06)}for(const y of [2.6,5.4])mesh(new T.TorusGeometry(R*.76,.05,4,4).rotateX(PI/2),dk,x,y,z);mesh(new T.CylinderGeometry(R,R,3,20),M(0x8d979c),x,10.8,z);mesh(new T.ConeGeometry(R+.1,1.1,20),M(0x74514a),x,12.8,z);mesh(new T.ConeGeometry(R,1,20),M(0x8d979c),x,8.9,z).rotation.x=PI}
   else if(k==='stack'){mesh(new T.CylinderGeometry(R*.62,R,19,20),M(0xffffff,{map:stackT(),metalness:0,roughness:.95}),x,9.5,z);mesh(new T.CylinderGeometry(R*1.12,R*1.2,1.3,20),M(0x8d8880),x,.6,z);for(const y of [14.6,16.8])mesh(new T.CylinderGeometry(R*.71-(y-14.6)*.02,R*.73-(y-14.6)*.02,1.0,16),M(0xd8d4cc),x,y,z);v.stack={x,y:19,z}}}}
-export function cells(v,i){const e=v.bv[i],b=e.b,r=rng(b.seed+5),P=v.P(b);for(let c=0;c<b.per*b.f;c++){if(!b.cells[c]||e.c[c].x)continue;const q=e.c[c],[pl,k,f,y]=q,ry=Math.atan2(f.nx,f.nz);q.x=1;const cell=[...pl.c.slice(k*4,k*4+4)];cell[1]*=.8;cell[2]=0;pl.hide(k);if(q.sh)for(const s of q.sh)v.shut.hide(s);if(q.b!==undefined)P.bal.hide(q.b);if(b.down)continue;if(r()<.86||c<b.per)q.k=P.brk.set(P.brk.add(f.x,y,f.z,ry),cell,[(c%b.per)*3+1.5,y,0]);
+export function cells(v,i){const e=v.bv[i],b=e.b,r=rng(b.seed+5),P=v.P(b);for(let c=0;c<b.per*b.f;c++){if(!b.cells[c]||e.c[c].x)continue;const q=e.c[c],[pl,k,f,y]=q,ry=Math.atan2(f.nx,f.nz);q.x=1;const cell=[...pl.c.slice(k*4,k*4+4)];cell[1]*=.8;cell[2]=0;pl.hide(k);if(q.sh)for(const s of q.sh)v.shut.hide(s);if(q.b!==undefined)P.bal.hide(q.b);if(b.down)continue;if(v.NV)cell[2]=-3;if(r()<.86||c<b.per)q.k=P.brk.set(P.brk.add(f.x,y,f.z,ry),cell,[(c%b.per)*3+1.5,y,0]);
   // soot licks up from the hole
   for(const o of [c-1,c+1,c+b.per]){const t=e.c[o];if(t&&!t.x&&o%b.per!==(o>c?0:b.per-1)){t[0].c[t[1]*4+1]*=.84;if(t[0].c[t[1]*4+2]>=0)t[0].c[t[1]*4+2]=-1;t[0].m.geometry.attributes.cell.needsUpdate=true}}
+  if(v.NV){holePile(v,b,f,y);continue}
   for(let q=0;q<4;q++){const s=.35+Math.random()*.6;v.rub[q&1].add(f.x+f.nx*(.5+Math.random()*1.5)+(Math.random()-.5)*2.6*Math.abs(f.nz),s*.18,f.z+f.nz*(.5+Math.random()*1.5)+(Math.random()-.5)*2.6*Math.abs(f.nx),Math.random()*6,s)}}
- const lose=clamp((1-b.hp/b.max)*1.3-.12,0,.9),n=e.roof.length;e.roof.forEach(([P,i],k)=>{if((k*7+3)%n<lose*n)P.hide(i)})}
-export function fallen(v,i){const e=v.bv[i],b=e.b,r=rng(b.seed+5),P=v.P(b);for(const [p,k] of e.p)p.hide(k);for(const k of e.beam||[])v.dark.hide(k);for(const m of e.m||[])v.s.remove(m);for(const k of e.dome||[])v.domeP.hide(k);v.chims=v.chims.filter(c=>c.b!==b);
+ const lose=clamp((1-b.hp/b.max)*1.3-.12,0,.9),n=e.roof.length;e.roof.forEach(([P,i],k)=>{if((k*7+3)%n<lose*n){if(v.NV&&!b.down)roofEdge(v,e,P,i,k);P.hide(i)}})}
+export function fallen(v,i){if(v.NV)return fallenW(v,i);const e=v.bv[i],b=e.b,r=rng(b.seed+5),P=v.P(b);for(const [p,k] of e.p)p.hide(k);for(const k of e.beam||[])v.dark.hide(k);for(const m of e.m||[])v.s.remove(m);for(const k of e.dome||[])v.domeP.hide(k);v.chims=v.chims.filter(c=>c.b!==b);
  for(let c=0;c<b.per*b.f;c++){const q=e.c[c],[pl,k,f]=q,cell=[...pl.c.slice(k*4,k*4+4)];pl.hide(k);if(q.k!==undefined)P.brk.hide(q.k);if(q.sh)for(const s of q.sh)v.shut.hide(s);if(q.b!==undefined)P.bal.hide(q.b);if(c<b.per&&r()<.66){cell[1]=Math.max(.6,cell[1]*.8);cell[2]=0;P.brk.set(P.brk.add(f.x,-.25-r()*r()*2.0,f.z,Math.atan2(f.nx,f.nz),1,1,1,(r()-.5)*.14),cell,[c*3+1.5,0,0])}}
  const n=Math.round(b.a*b.b*.7*(1+b.f*.14));for(let k=0;k<n;k++){const s=.4+r()*r()*2.0,x=b.x+.4+r()*(b.a-.8),z=b.z+.4+r()*(b.b-.8),h=1-Math.max(Math.abs(x-b.x-b.a/2)/(b.a/2),Math.abs(z-b.z-b.b/2)/(b.b/2));v.rub[k&1].add(x,h*(.35+b.f*.24)*r()+.08,z,r()*6,s,s*(.6+r()*.5),s,(r()-.5)*.8,(r()-.5)*.8)}
  for(let k=0;k<b.a*b.b/8;k++)v.dark.add(b.x+1+r()*(b.a-2),.5+r()*.6,b.z+1+r()*(b.b-2),r()*6,2+r()*1.8,.13,.13,0,(r()-.5)*.9);for(let k=0;k<b.a*b.b/11;k++){if(P.box.n>=P.box.max)break;P.box.set(P.box.add(b.x+1.2+r()*(b.a-2.4),.4+r()*.6,b.z+1.2+r()*(b.b-2.4),r()*6,1.6+r()*1.6,.18,1.1+r()*1.3,(r()-.5)*.8,(r()-.5)*.8),[k%3?12:b.wall??2,.9,0,1])}
  for(let k=0;k<9;k++){const a=r()*6.3,d=Math.max(b.a,b.b)*.55+r()*3,s=.25+r()*.5;v.rub[k&1].add(b.x+b.a/2+Math.cos(a)*d,s*.15,b.z+b.b/2+Math.sin(a)*d,r()*6,s)}}
+
+/* ---- ?warVisuals=1, WAR only: rubble made of what the building was made of ---- */
+const KIND_OF=(v,b)=>{const c=b.wall??2,D=v.w.desert;if(c===4||c===5)return 'brick';if(c===2||c===14||(D?c===7:c===3))return 'plas';if(c===6||c===13||(!D&&c===7)||c===8)return 'wood';return 'conc'};
+const cellTex=(v,c)=>{const t=v.A.walls.clone();t.repeat.set(.245,.245);t.offset.set((c%4)/4+.0025,1-((c/4|0)+1)/4+.0025);t.needsUpdate=true;return t};
+function blob(){const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d'),r=rng(17),g=q.createRadialGradient(64,64,6,64,64,63);g.addColorStop(0,'#fff');g.addColorStop(.55,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(0,0,128,128);q.globalCompositeOperation='destination-out';for(let i=0;i<60;i++){const a=r()*6.3,d=40+r()*24;q.fillStyle='rgba(0,0,0,'+(.15+r()*.3)+')';q.beginPath();q.arc(64+Math.cos(a)*d,64+Math.sin(a)*d,4+r()*9,0,7);q.fill()}const t=new T.CanvasTexture(c);t.needsUpdate=true;return t}
+function warRubble(v,add){const D=v.w.desert,S=v.w.cfg.biome==='winter';v.NV=1;
+ const mk=(c,col,det)=>made(new T.MeshStandardMaterial({color:col,roughness:.97,flatShading:true,map:cellTex(v,c)}),det,{s:1.6,a:1.1,b:1.2});
+ const B=mk(D?4:4,0xffffff,0),G=mk(D?5:5,0xffffff,0),C=mk(0,D?0xe8dcc8:0xd6d2cc,0),Pl=mk(D?14:2,0xffffff,0),Wd=mk(D?13:6,0x8a7a68,1),Gr=mk(15,0xffffff,5);
+ const pool=(m,n)=>{const p=add(new Pool(chunk(n),m,800,{cast:true}));p.m.setColorAt(0,new T.Color(1,1,1));return p};
+ v.rubW={brick:[pool(B,1),pool(B,2)],grey:[pool(G,1),pool(G,2)],conc:[pool(C,1),pool(C,2)],plas:[pool(Pl,1),pool(Pl,2)],wood:[pool(Wd,1),pool(Wd,2)],grav:[pool(Gr,1),pool(Gr,2)]};
+ v.board=add(new Pool(new T.BoxGeometry(1,1,1),Wd,700,{cast:true}));v.board.m.setColorAt(0,new T.Color(1,1,1));
+ const shm=new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:S?.42:.6,alphaMap:blob(),depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ const sg=new T.PlaneGeometry(1,1).rotateX(-PI/2);v.cs=add(new Pool(sg,shm,700,{cast:false,recv:false}));v.cs.m.renderOrder=1;
+ const som=new T.MeshBasicMaterial({color:D?0x2a1c10:0x14100c,transparent:true,opacity:.38,alphaMap:shm.alphaMap,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});v.soot=add(new Pool(sg,som,500,{cast:false,recv:false}));v.soot.m.renderOrder=1}
+/* which chunk pool a piece of this building goes into */
+function rubOf(v,b,k,r){const t=KIND_OF(v,b),u=r();if(t==='brick')return v.rubW[(b.wall===5?'grey':'brick')][k&1];if(t==='plas')return v.rubW[u<.6?(b.wall===3&&!v.w.desert?'grey':'brick'):u<.85?'plas':'grav'][k&1];if(t==='wood')return v.rubW[u<.5?'wood':u<.8?'brick':'grav'][k&1];return v.rubW[u<.62?'conc':'grav'][k&1]}
+const tint=(p,i,k)=>{p.m.setColorAt(i,new T.Color(k,k,k));p.m.instanceColor.needsUpdate=true};
+function holePile(v,b,f,y){const r=Math.random;for(let q=0;q<5;q++){const s=.3+r()*.6,p=rubOf(v,b,q,r),i=p.add(f.x+f.nx*(.5+r()*1.5)+(r()-.5)*2.6*Math.abs(f.nz),s*.18,f.z+f.nz*(.5+r()*1.5)+(r()-.5)*2.6*Math.abs(f.nx),r()*6,s);tint(p,i,.55+r()*.45)}
+ if(y<.1){v.cs.add(f.x+f.nx*1.1,.03,f.z+f.nz*1.1,Math.atan2(f.nx,f.nz),3.2,1,2.4);v.soot.add(f.x+f.nx*1.6,.025,f.z+f.nz*1.6,r()*6,4.5,1,3.4)}}
+/* a roof part that falls in leaves burnt rafters and a hanging piece at the edge */
+function roofEdge(v,e,P,i,k){(e.rh||=new Set());if(e.rh.has(P.m.id+':'+i))return;e.rh.add(P.m.id+':'+i);const M=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3();P.m.getMatrixAt(i,M);M.decompose(p,q,s);if(p.y<-50)return;const r=rng(e.b.seed*31+k),y=new T.Euler().setFromQuaternion(q,'YXZ').y;
+ if(r()<.7&&v.dark.n<v.dark.max-30)(e.beam||=[]).push(v.dark.add(p.x+(r()-.5)*.6,p.y-.05,p.z+(r()-.5)*.6,y+(r()-.5)*.5,.11,.15,1.4+r()*1.6,(r()-.5)*1.1,(r()-.5)*.5));
+ if(e.rc&&P.set&&P===v.P(e.b).box&&r()<.28&&P.n<P.max){const j=P.add(p.x,p.y-.6-r()*.6,p.z,y+(r()-.5)*.8,Math.max(.6,s.x*.7),.12,Math.max(.6,s.z*.55),(r()<.5?-1:1)*(.7+r()*.5),(r()-.5)*.4);P.set(j,[e.rc[0],e.rc[1]*.6,0,e.rc[3]],[0,0,0]);(e.p||=[]).push([P,j])}}
+function fallenW(v,i){const e=v.bv[i],b=e.b,r=rng(b.seed+5),P=v.P(b),t=KIND_OF(v,b);for(const [p,k] of e.p)p.hide(k);for(const k of e.beam||[])v.dark.hide(k);for(const m of e.m||[])v.s.remove(m);for(const k of e.dome||[])v.domeP.hide(k);v.chims=v.chims.filter(c=>c.b!==b);
+ // what is left standing: the lower part of the walls, torn, with brick or grey crumbs showing
+ for(let c=0;c<b.per*b.f;c++){const q=e.c[c],[pl,k,f]=q,cell=[...pl.c.slice(k*4,k*4+4)];pl.hide(k);if(q.k!==undefined)P.brk.hide(q.k);if(q.sh)for(const s of q.sh)v.shut.hide(s);if(q.b!==undefined)P.bal.hide(q.b);if(c<b.per&&r()<(t==='wood'?.35:.7)){cell[1]=Math.max(.5,cell[1]*.7);cell[2]=-3;P.brk.set(P.brk.add(f.x,-.25-r()*r()*2.2,f.z,Math.atan2(f.nx,f.nz),1,1,1,(r()-.5)*.16),cell,[c*3+1.5,0,0])}}
+ const cx=b.x+b.a/2,cz=b.z+b.b/2,hi=.35+b.f*.24;
+ // a dark patch where the dust and smoke settled, and the deep shadow right under the heap
+ v.soot.add(cx,.02,cz,r()*6,b.a*1.7+4,1,b.b*1.7+4);v.cs.add(cx,.03,cz,0,b.a*1.18+1.2,1,b.b*1.18+1.2);
+ const n=Math.round(b.a*b.b*.7*(1+b.f*.14)*(t==='wood'?.55:1));for(let k=0;k<n;k++){const s=.4+r()*r()*2.0,x=b.x+.4+r()*(b.a-.8),z=b.z+.4+r()*(b.b-.8),h=1-Math.max(Math.abs(x-cx)/(b.a/2),Math.abs(z-cz)/(b.b/2)),p=rubOf(v,b,k,r),j=p.add(x,h*hi*r()+.08,z,r()*6,s,s*(.6+r()*.5),s,(r()-.5)*.8,(r()-.5)*.8);tint(p,j,(.5+.5*r())*(h>.5?.8:1))}
+ // timber: boards and beams everywhere; brick and concrete: slabs of floor and, for pitched roofs, broken roof
+ const nb=t==='wood'?b.a*b.b/2.5:b.a*b.b/8;for(let k=0;k<nb;k++)v.dark.add(b.x+1+r()*(b.a-2),.35+r()*.8,b.z+1+r()*(b.b-2),r()*6,2+r()*1.8,.13,.13,0,(r()-.5)*.9);
+ if(t==='wood')for(let k=0;k<b.a*b.b/2;k++){const j=v.board.add(b.x+.8+r()*(b.a-1.6),.15+r()*.7,b.z+.8+r()*(b.b-1.6),r()*6,.9+r()*2.2,.04,.16+r()*.12,(r()-.5)*1.0,(r()-.5)*1.0);tint(v.board,j,.35+r()*.65)}
+ for(let k=0;k<b.a*b.b/(t==='wood'?16:9);k++){if(P.box.n>=P.box.max)break;const roof=e.rc&&r()<.55;P.box.set(P.box.add(b.x+1.2+r()*(b.a-2.4),.35+r()*.7,b.z+1.2+r()*(b.b-2.4),r()*6,roof?1.2+r()*1.4:1.6+r()*1.6,roof?.1:.18,roof?.9+r()*1.0:1.1+r()*1.3,(r()-.5)*(roof?1.3:.8),(r()-.5)*(roof?1.3:.8)),roof?[e.rc[0],e.rc[1]*.7,0,e.rc[3]]:[k%3?12:b.wall??2,.85,0,1])}
+ // stones thrown out into the street
+ for(let k=0;k<14;k++){const a=r()*6.3,d=Math.max(b.a,b.b)*.55+r()*3.5,s=.18+r()*.45,p=rubOf(v,b,k,r),j=p.add(cx+Math.cos(a)*d,s*.15,cz+Math.sin(a)*d,r()*6,s);tint(p,j,.6+.4*r())}}
