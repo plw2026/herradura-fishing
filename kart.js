@@ -94,7 +94,7 @@
     if(frame&&!bye)return;
     drop();
     const es=document.documentElement.lang.startsWith('es');
-    frame=document.createElement('iframe');frame.title='World War III';frame.allow='autoplay';
+    frame=document.createElement('iframe');frame.title='World War III';frame.allow='autoplay; web-share; clipboard-write';
     frame.onload=()=>frame?.contentWindow?.focus();
     frame.src='ww3/index.html?kw=1&lang='+(es?'es':'en');root.append(frame);
   }

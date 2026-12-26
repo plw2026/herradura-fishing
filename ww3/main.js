@@ -1,381 +1,162 @@
-import {fresh,step,alive,health,visible,order,stop,underCover,dig,buy,drone,smoke,dist,specs,hqs,held,clamp,DT,W,H,GOAL} from './sim.js';
-import {View,colors} from './view.js';
-const $=id=>document.getElementById(id);
-const ico={
- sound:'M11 5 6 9H3v6h3l5 4V5z M15 9q3 3 0 6 M18 6q6 6 0 12',
- mute:'M11 5 6 9H3v6h3l5 4V5z M16 9l6 6m-6 0 6-6',
- guide:'M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1V5z M12 6v14',
- control:'M5 22V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0',raid:'M3 7h18v13H3z M9 7V4h6v3 M3 12h18m-10-1v3h2v-3',
- play:'M7 4v16l13-8z',menu:'M4 6h16M4 12h16M4 18h16',pause:'M8 5v14m8-14v14',
- fit:'M8 3H3v5m13-5h5v5m0 8v5h-5m-8 0H3v-5 M8 12h8m-4-4v8',
- rifle:'m4 4 8 5 8-5v5l-8 5-8-5z M4 14l8 5 8-5',
- engineer:'M4 20 15 9 M9 5l9 9 4-4-9-9z M2 18l4 4',
- medic:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
- tank:'M5 14h14a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6z M5 14l2-4h9l2 4 M10 9V6h5v3m0-2h7m-16 10h1m4 0h1m4 0h1',
- group:'M3 6h8v5H3z M14 6h7v5h-7z M3 14h8v5H3z M14 14h7v5h-7z',
- drone:'M5 5l14 14M5 19 19 5 M5 2a3 3 0 1 0 .01 0M19 2a3 3 0 1 0 .01 0M5 16a3 3 0 1 0 .01 0M19 16a3 3 0 1 0 .01 0M10 10h4v4h-4z',
- smoke:'M6 19a4.5 4.5 0 0 1-.5-9A6.5 6.5 0 0 1 18 9a5 5 0 0 1 0 10zM6 10q3 0 3 3M14 11q1-2 4-2',
- dig:'M4 21h16M13 7l4-5 4 4-5 4-3-3zm1 2-5 6m-4-3 7 6-8 1z',
- base:'M2 11 12 3l10 8M5 10v11h14V10m-9 11v-7h4v7',
- stop:'M8 3h8l5 5v8l-5 5H8l-5-5V8zM9 9h6v6H9z',
- plus:'M12 4v16M4 12h16',back:'M3 3h13v4M3 3v18h13v-4M9 12h13m-4-4 4 4-4 4',
-};
-const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="'+(k==='play'?'currentColor':'none')+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(k==='pause'?3.4:1.75)+'"><path d="'+ico[k]+'"/></svg>';
-const set=(id,s)=>{if($(id)._content!==s){$(id).innerHTML=s;$(id)._content=s}};
-const get=k=>{try{return localStorage.getItem('kw.ww3.'+k)}catch{return null}};
-function put(k,v){try{if(v===null)localStorage.removeItem('kw.ww3.'+k);else localStorage.setItem('kw.ww3.'+k,v);return true}catch{return false}}
-const embed=window.parent!==window&&new URLSearchParams(location.search).get('kw')==='1';
-let es=(new URLSearchParams(location.search).get('lang')||get('lang')||navigator.language).startsWith('es');
-let tracking=0;
-let mode='control',level=1,sound=get('sound')!=='off',game=null,view=null,ids=[],paused=false,speed=1,tool='',target=null,tips='',toastTime=0,saveAt=0,renderId=0,flashed=false,acc=0,prev=0,tickUI=0;
-const tr=(a,b)=>es?b:a;
-const names=()=>({rifle:tr('Rifles','Fusileros'),engineer:tr('Engineers','Ingenieros'),medic:tr('Medics','Médicos'),tank:tr('Tank','Tanque')});
-const textTime=t=>Math.floor(t/60).toString().padStart(2,0)+':'+Math.floor(t%60).toString().padStart(2,0);
-const men=()=>game.army.filter(a=>!a.side);
-const squad=()=>men().filter(a=>ids.includes(a.id));
-const button=(key,t)=>'<button data-act="'+key+'">'+t+'</button>';
-const say=(s,ms=2500)=>{set('notice',s);toastTime=performance.now()+ms};
-const sBtn=(id,key,t)=>{set(id,icon(key));$(id).title=t;$(id).setAttribute('aria-label',t)};
-let ac,noise,lastBang=0;
-function initSound(){
- if(!sound)return;
- try{if(!ac){
-  ac=new (window.AudioContext||window.webkitAudioContext)();
-  noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
-  let z=noise.getChannelData(0);for(let i=0;i<z.length;i++)z[i]=Math.random()*2-1
- }if(ac.state==='suspended')ac.resume().catch(()=>{})}catch{}
-}
-function effect(k='tap',pan=0){
- if(!sound||!ac||!noise)return;
- const t=ac.currentTime;
- if(k==='shot'&&t-lastBang<.085)return;
- if(k==='shot')lastBang=t;
- const burst=(f,sec,amp,delay=0,q=1)=>{
-  const n=ac.createBufferSource(),b=ac.createBiquadFilter(),v=ac.createGain(),start=t+delay;
-  n.buffer=noise;b.type='lowpass';b.frequency.value=f;b.Q.value=q;
-  v.gain.setValueAtTime(amp,start);v.gain.exponentialRampToValueAtTime(.0001,start+sec);
-  n.connect(b);b.connect(v);
-  if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);v.connect(p);p.connect(ac.destination)}else v.connect(ac.destination);
-  n.start(start,Math.random()*.08);n.stop(start+sec)
- };
- const ping=(f,d,vol,end=f)=>{const osc=ac.createOscillator(),v=ac.createGain();osc.frequency.setValueAtTime(f,t);osc.frequency.exponentialRampToValueAtTime(end,t+d);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+d);osc.connect(v);v.connect(ac.destination);osc.start(t);osc.stop(t+d)};
- if(k==='shot'){burst(1800,.115,.10);burst(940,.14,.095,.085);burst(820,.13,.085,.155)}
- else if(['boom','shell','missile'].includes(k)){burst(220,.9,.69);burst(1950,.25,.15);ping(100,.56,.105,30)}
- else if(k==='hiss')burst(3150,.78,.072);
- else if(k==='launch'){burst(650,.85,.12,0,5);ping(120,.84,.055,480)}
- else if(k==='capture'||k==='taken')ping(640,.24,.064,1040);
- else{burst(3100,.07,.068);ping(620,.064,.05,320)}
-}
-function readSave(){try{let o=JSON.parse(get('save'));if(o?.g?.version===3&&o.g.result===null&&Array.isArray(o.g.army))return o}catch{}return null}
-function save(){
- if(!game||game.result!==null)return false;
- return put('save',JSON.stringify({g:game,ids,zoom:view.zoom,focus:view.focus}));
-}
-function landing(){
- document.documentElement.lang=es?'es':'en';
- set('lang',es?'EN':'ES');sBtn('sound',sound?'sound':'mute',sound?tr('Mute','Silencio'):tr('Enable sound','Activar sonido'));
- $('leave').hidden=!embed;sBtn('leave','back',tr('Games','Juegos'));
- set('mapName',tr('Isla Bruma  / Solo vs AI','Isla Bruma  / Contra la IA'));
- for(let m of ['control','raid']){$(m).setAttribute('aria-pressed',mode===m);set(m,icon(m)+(m==='control'?tr('Control','Control'):tr('Data raid','Incursión')))}
- set('brief',mode==='control'?tr('Hold any two sectors to score. First to 90 points wins the island.','Controla dos sectores para sumar puntos. Gana la isla al llegar a 90.'):tr('Recover the case at the crossroads and bring it back to your HQ before time runs out.','Recupera el maletín en el cruce y llévalo a tu base antes de que se agote el tiempo.'));
- set('diffLabel',tr('Difficulty','Dificultad'));
- set('levels',[tr('Easy','Fácil'),tr('Normal','Normal'),tr('Hard','Difícil')].map((s,i)=>'<button data-level="'+i+'" aria-pressed="'+(i===level)+'">'+s+'</button>').join(''));
- set('launch',icon('play')+tr('Deploy','Desplegar'));
- const saved=readSave();$('resume').hidden=!saved;
- set('resume',icon('play')+tr('Resume','Continuar')+(saved?' · '+textTime(Math.ceil(saved.g.left)):''));
- set('guide',icon('guide')+tr('How to play','Cómo jugar'));
-}
-$('lang').onclick=()=>{es=!es;put('lang',es?'es':'en');landing()};
-$('sound').onclick=()=>{sound=!sound;put('sound',sound?'on':'off');initSound();effect();landing()};
+import {fresh,step,flush,command,pack,unpack,SQ,VEH,SUP,BLD,CAP,count,center,clamp,hyp,W,H} from './sim.js?v=2';
+import {apply,bldAt} from './world.js?v=2';
+import {load,View} from './view.js?v=2';
+import {missions,begin as startMission,tick as missionTick} from './story.js?v=2';
+import {play,unlock} from './audio.js?v=2';
+const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
+const get=k=>{try{return localStorage.getItem('kw.ww3.'+k)}catch{return null}},put=(k,v)=>{try{v===null?localStorage.removeItem('kw.ww3.'+k):localStorage.setItem('kw.ww3.'+k,v);return true}catch{return false}};
+const embed=parent!==window&&Q.get('kw')==='1';let es=(Q.get('lang')||get('lang')||navigator.language).startsWith('es');const tr=(a,b)=>es?b:a,L2=a=>a[es?1:0];
+const I={story:'M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM8 9h8M8 13h6',skirmish:'M4 4l12 12M20 4 8 16M14 18l4-4M6 14l4 4M4 20l3-3M20 20l-3-3',online:'M5 9a10 10 0 0 1 14 0M8 12.5a5.500 5.500 0 0 1 8 0M12 17h.01',guide:'M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1V5zM12 6v14',play:'M7 4v16l13-8z',menu:'M4 6h16M4 12h16M4 18h16',pause:'M8 5v14m8-14v14',back:'M3 3h13v4M3 3v18h13v-4M9 12h13m-4-4 4 4-4 4',left:'M15 5l-7 7 7 7',sound:'M11 5 6 9H3v6h3l5 4zM15 9q3 3 0 6M18 6q6 6 0 12',mute:'M11 5 6 9H3v6h3l5 4zM16 9l6 6m-6 0 6-6',
+ dig:'M13 4l7 7M16.500 7.500 8 16M4 20l1-6 5 5zM3 21h18',build:'M3 20h18M4 16h5v4H4zM9.500 16h5v4h-5zM15 16h5v4h-5zM7 12h5v4H7zM12.500 12h5v4h-5z',fire:'M12 3v5m0 8v5M3 12h5m8 0h5M12 12h.01M12 6.500a5.500 5.500 0 1 0 .01 0',stop:'M8 3h8l5 5v8l-5 5H8l-5-5V8zM9 9h6v6H9z',base:'M2 11 12 3l10 8M5 10v11h14V10M10 21v-7h4v7',
+ rifle:'M2 14h13l5-4M7 14v5m5-5v3M15 14l7 1',mg:'M2 11h15l5-2M6 11v5h4v-5M15 11l-3 8m3-8 3 8',at:'M3 15 17 7l4-1-2 3L6 18zM9 15v5',sniper:'M2 14h20M7 14v4M9 10h7v3H9z',medic:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',eng:'M4 20 15 9M9 5l9 9 4-4-9-9z',ifv:'M3 16h18l-2 4H5zM5 16l1-5h11l2 5M10 11V8h5l6-1',tank:'M5 14h14a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6zM7 14l1-4h8l1 4M12 10V7h9',all:'M3 6h8v5H3zM14 6h7v5h-7zM3 14h8v5H3zM14 14h7v5h-7z',plus:'M12 4v16M4 12h16',
+ arty:'M4 20h6M7 20l9-14 3 2-8 13M18 3l3 3M5 6l3 3M12 3v3',drone:'M6 6l12 12M6 18 18 6M6 3a3 3 0 1 0 .01 0M18 3a3 3 0 1 0 .01 0M6 15a3 3 0 1 0 .01 0M18 15a3 3 0 1 0 .01 0',air:'M12 2l2 8 8 4v2l-8-1-1 5 2 2H9l2-2-1-5-8 1v-2l8-4z',smoke:'M6 19a4.500 4.500 0 0 1-.5-9A6.500 6.500 0 0 1 18 9a5 5 0 0 1 0 10z',bags:'M3 20h18M4 16h5v4H4zM9.500 16h5v4h-5zM15 16h5v4h-5zM7 12h5v4H7z',wire:'M3 12a3 4 0 1 0 6 0 3 4 0 1 0 6 0 3 4 0 1 0 6 0M3 20h18',hedge:'M5 4l14 16M19 4 5 20M3 13h18',share:'M12 15V3m-4 4 4-4 4 4M5 12v8h14v-8'};
+const ic=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="'+(k==='play'?'currentColor':'none')+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="'+I[k]+'"/></svg>';
+const nm=()=>({rifle:tr('Rifle squad','Fusileros'),mg:tr('Machine gun','Ametralladora'),at:tr('Rocket team','Antitanque'),sniper:tr('Snipers','Francotiradores'),medic:tr('Medics','Médicos'),eng:tr('Engineers','Ingenieros'),ifv:tr('Carrier','Blindado'),tank:tr('Tank','Tanque')});
+const nt=()=>({rifle:tr('Six men, takes ground','Seis soldados, toman terreno'),mg:tr('Keeps heads down','Clava al enemigo'),at:tr('Rockets for armour and walls','Cohetes para blindados y muros'),sniper:tr('Sees far, shoots once','Ven lejos, un solo tiro'),medic:tr('Finds and saves the wounded','Buscan y salvan heridos'),eng:tr('Digs and builds fast','Cavan y construyen rápido'),ifv:tr('Fast, autocannon','Rápido, con cañón automático'),tank:tr('Slow, breaks everything','Lento, lo rompe todo')});
+let g=null,view=null,me=0,sel=new Set(),paused=false,speed=1,tool=null,tray='',acc=0,prev=0,raf=0,hudT=0,saveT=0,radioT=0,quote=0,net=null,remote=false,page='home',busy=false,line=null,setup={biome:get('biome')||'winter',level:+(get('level')??1)},snd=get('sound')!=='off',art=null,wakeEv=[],slow=false;
+const set=(id,h)=>{const e=$(id);if(e._h!==h){e.innerHTML=h;e._h=h}};const btn=(id,k,t)=>{set(id,ic(k));$(id).title=t;$(id).setAttribute('aria-label',t)};
+const tap=()=>{unlock(snd);play('tap')};
+/* ---- front pages ---- */
+const saved=()=>{try{const o=JSON.parse(get('war'));return o?.v===5&&o.result===null?o:null}catch{return null}};
+const done=()=>+(get('story')||0);
+function front(p=page){page=p;document.documentElement.lang=es?'es':'en';set('lang',es?'EN':'ES');btn('sound',snd?'sound':'mute',snd?tr('Mute','Silenciar'):tr('Sound on','Activar sonido'));$('leave').hidden=!embed;btn('leave','back',tr('Games','Juegos'));
+ const mode=(a,i,t,s,c='')=>'<button class="mode '+c+'" data-a="'+a+'">'+ic(i)+'<span><b>'+t+'</b><small>'+s+'</small></span></button>',back='<button class="back" data-a="home">'+ic('left')+tr('Back','Volver')+'</button>';const s=saved();let h='';
+ if(p==='home')h='<div class="modes">'+(s?mode('resume','play',tr('Resume battle','Continuar batalla'),s.msn?L2(missions[s.msn.id].t):tr('Skirmish','Escaramuza'),'main'):'')+mode('story','story',tr('Story','Historia'),tr('Six missions','Seis misiones'),s?'':'main')+mode('skirmish','skirmish',tr('Skirmish','Escaramuza'),tr('A full battle against the computer','Una batalla completa contra la computadora'))+mode('online','online',tr('Online','En línea'),tr('1 vs 1, each on their own phone','1 contra 1, cada quien en su teléfono'))+'</div><div class="links"><button data-a="guide">'+ic('guide')+tr('How to play','Cómo jugar')+'</button></div>';
+ if(p==='story')h='<div class="sub">'+tr('Story','Historia')+'</div><div class="msn">'+missions.map((m,i)=>'<button data-a="m'+i+'" '+(i>done()?'disabled':'')+'><i>'+(i+1)+'</i><span><b>'+L2(m.t)+'</b><small>'+(i>done()?tr('Finish the mission before it','Termina la misión anterior'):m.biome==='desert'?tr('Desert','Desierto'):tr('Winter front','Frente de invierno'))+'</small></span>'+(i<done()?'<span class="ok">✓</span>':'')+'</button>').join('')+'</div>'+back;
+ const pick=(k,o)=>'<div class="pick">'+o.map(([v,t])=>'<button data-a="set" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(String(setup[k])===String(v))+'">'+t+'</button>').join('')+'</div>',maps=()=>'<span class="cap">'+tr('Battlefield','Campo de batalla')+'</span>'+pick('biome',[['winter',tr('Winter front','Frente de invierno')],['desert',tr('Desert town','Pueblo del desierto')]]);
+ if(p==='skirmish')h='<div class="sub">'+tr('Skirmish','Escaramuza')+'</div>'+maps()+'<span class="cap">'+tr('Enemy','Enemigo')+'</span>'+pick('level',[[0,tr('Easy','Fácil')],[1,tr('Normal','Normal')],[2,tr('Hard','Difícil')]])+'<button class="primary" data-a="go">'+tr('Deploy','Desplegar')+'</button>'+back;
+ if(p==='online')h='<div class="sub">'+tr('Online','En línea')+'</div>'+maps()+'<button class="primary" data-a="host">'+tr('Create a battle','Crear batalla')+'</button><p style="margin:15px 0 0"><label for="code">'+tr('Or type the code of the other player','O escribe el código del otro jugador')+'</label></p><input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"><button style="width:100%;min-height:50px" data-a="join">'+tr('Join','Entrar')+'</button>'+back;
+ set('home',h)}
+$('home').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;tap();const a=b.dataset.a;
+ if(a==='set'){setup[b.dataset.k]=b.dataset.k==='level'?+b.dataset.v:b.dataset.v;put(b.dataset.k,b.dataset.v);front()}
+ else if(a==='guide')guide();else if(a==='resume')resume();else if(a==='go')fight(()=>fresh({biome:setup.biome,level:setup.level}));
+ else if(a==='host')online(true);else if(a==='join'){const c=($('code').value||'').replace(/\D/g,'');if(c.length===6)online(false,c);else $('code').focus()}
+ else if(a?.[0]==='m')brief(+a[1]);else front(a)};
+$('lang').onclick=()=>{es=!es;put('lang',es?'es':'en');front()};$('sound').onclick=()=>{snd=!snd;put('sound',snd?'on':'off');unlock(snd);play('tap');front()};
 $('leave').onclick=()=>{if(embed)parent.postMessage({type:'kw-ww3-exit'},location.origin)};
-for(let m of ['control','raid'])$(m).onclick=()=>{mode=m;landing()};
-$('levels').onclick=e=>{let b=e.target.closest('button');if(b){level=+b.dataset.level;landing()}};
-function panel(title,html){
- $('panel').innerHTML='<div class="overline">WORLD WAR III</div><h2>'+title+'</h2>'+html;
- $('modal').hidden=false;$('panel').scrollTop=0;clearInput()
-}
-function closePanel(){$('modal').hidden=true;prev=performance.now()}
-function guide(){
- const rows=es?[
- ['Control','Envía infantería a dos sectores. Cada captura tarda 5 s. Mantén dos sectores sin disputar para sumar 1 punto por segundo. Gana al llegar a 90 o tener más puntos al final.'],
- ['Incursión','Un soldado recoge el maletín. Selecciona al portador y pulsa Base para volver. Si cae su grupo, otro puede recogerlo.'],
- ['Órdenes','Toca un grupo azul abajo y luego el terreno, un enemigo o A, B o C. Todos selecciona tu ejército. Puedes dar órdenes en pausa. Arrastra para moverte y pellizca para acercarte.'],
- ['Apoyo','Recibes 2 suministros por segundo. Despliega refuerzos, humo o un dron. Las trincheras reducen el daño. Los ingenieros cavan más rápido. Los tanques no capturan.'],
- ['Rescate','Coloca a los médicos cerca del grupo herido. Pueden reanimar a un soldado durante 22 segundos si queda alguien en pie. En la base, todos recuperan salud.']
- ]:[
- ['Control','Move infantry onto any two sectors. A capture takes 5 seconds. Hold two uncontested sectors for 1 point per second. Reach 90 or lead when time runs out.'],
- ['Data raid','Move infantry to the case, then choose the carrier and tap Base to return. If the squad falls, another can recover the case.'],
- ['Orders','Pick a blue squad below, then tap the ground, an enemy or A, B or C. All selects your army. Drag to pan and pinch to zoom. Issue orders while paused.'],
- ['Support','Gain 2 supplies per second. Call reinforcements, smoke or a drone. Dig trenches to reduce damage. Engineers dig faster. Tanks cannot capture.'],
- ['Recovery','Place medics beside injured teams. They can revive a fallen soldier for 22 seconds if the squad survives. Return to HQ to repair or heal.'],
- ['Desktop','Use 1–9 to select, Shift to queue waypoints, WASD to pan, Space to pause and Esc for the menu.']
- ];
- panel(tr('Field guide','Guía de campo'),rows.map(([a,b])=>'<p><b>'+a+'</b> · '+b+'</p>').join('')+button('close',tr('Got it','Entendido')));
-}
-$('guide').onclick=guide;
-function confirmNew(){
- if(readSave())panel(tr('Start over?','¿Empezar de nuevo?'),'<p>'+tr('Deploying replaces the saved battle on this device.','Al desplegar se reemplaza la partida guardada en este dispositivo.')+'</p>'+button('start',tr('New battle','Nueva partida'))+button('close',tr('Cancel','Cancelar')));
- else begin();
-}
-$('launch').onclick=confirmNew;
-$('resume').onclick=()=>{const s=readSave();if(s)begin(s)};
-function menu(){
- panel(tr('Battle paused','En pausa'),button('close',icon('play')+tr('Resume battle','Continuar'))+button('guide',tr('Field guide','Guía de campo'))+button('sound',icon(sound?'sound':'mute')+tr(sound?'Mute effects':'Enable sound',sound?'Silenciar efectos':'Activar sonido'))+button('save',tr('Save and exit','Guardar y salir'))+button('restart',tr('Restart battle','Reiniciar partida')));
-}
-function finish(){
- const g=game;put('save',null);
- const won=g.result===0,draw=g.result===2;
- const stats=[[tr('Mission time','Duración'),textTime(g.t)],[tr('Soldiers revived','Reanimados'),g.saves[0]],[tr('Drones deployed','Drones desplegados'),g.calls[0]],[tr('Enemy troops and vehicles downed','Bajas y vehículos neutralizados'),g.kills[0]]];
- let reason=g.mode==='raid'?(won?tr('Case delivered to headquarters.','Maletín entregado en la base.'):tr('Time expired before extraction.','Se acabó el tiempo.')):tr('Sector score','Puntos de control')+' · '+Math.round(g.pts[0])+' / '+Math.round(g.pts[1]);
- panel(draw?tr('Draw','Empate'):won?tr('Victory','Victoria'):tr('Defeat','Derrota'),'<p>'+reason+'</p>'+stats.map(([a,b])=>'<div class="stat">'+a+'<b>'+b+'</b></div>').join('')+button('start',tr('Play again','Revancha'))+button('home',tr('Main menu','Inicio')))
-}
-$('panel').onclick=e=>{
- let k=e.target.closest('button')?.dataset.act;if(!k)return;
- if(k==='close')closePanel();
- if(k==='save'){if(save())home();else panel(tr('Storage unavailable','Sin almacenamiento'),button('close',tr('Return','Regresar'))+button('home',tr('Exit without saving','Salir sin guardar')))}
- if(k==='start')begin();
- if(k==='guide')guide();
- if(k==='home')home();
- if(k==='sound'){sound=!sound;put('sound',sound?'on':'off');initSound();effect();menu()}
- if(k==='restart')panel(tr('Restart battle?','¿Reiniciar partida?'),button('start',tr('Restart','Reiniciar'))+button('close',tr('Cancel','Cancelar')));
-};
-function begin(saved=null){
- cancelAnimationFrame(renderId);closePanel();initSound();effect();clearInput();
- $('front').hidden=true;$('battle').hidden=false;$('intake').hidden=true;
- game=saved?.g||fresh(mode,level,Math.floor(Math.random()*1e8));level=game.level;mode=game.mode;
- ids=saved?.ids||[game.army[0].id];paused=false;speed=1;tool='';target=null;
- view=new View($('map'),$('mini'));view.zoom=saved?.zoom||1;
- view.look(saved?.focus||{x:view.w/view.h<.95?480:740,y:490},true);
- flashed=!!saved;acc=0;tickUI=0;prev=performance.now();saveAt=game.t+6;set('notice','');
- sBtn('menu','menu',tr('Battle menu','Menú'));sBtn('fit','fit',tr('Reset camera','Centrar'));
- $('more').ariaLabel=tr('Zoom in','Acercar');$('less').ariaLabel=tr('Zoom out','Alejar');
- set('us',tr('Allies','Aliados'));set('them',tr('Enemy','Enemigo'));
- set('rule',mode==='raid'?tr('Case / HQ','Caja / Base'):tr('First to 90','Hasta 90'));
- hud();save();loop(prev)
-}
-function home(){
- cancelAnimationFrame(renderId);clearInput();closePanel();game=null;view=null;$('battle').hidden=true;$('front').hidden=false;landing()
-}
-function select(a,center=false,add=false){
- if(!a)return;
- ids=add?(ids.includes(a.id)?ids.filter(n=>n!==a.id):ids.concat(a.id)):[a.id];
- if(!ids.length)ids=[a.id];
- tracking=center&&a.path.length?a.id:0;if(center)view.look(a);tool='';target=null;$('intake').hidden=true;effect();hud()
-}
-function go(p,append=false,enemy=0){
- tracking=0;
- if(!squad().length){say(tr('Choose a squad or call reinforcements','Elige un grupo o pide refuerzos'));return}
- const group=squad();let done=false;
- const sector=game.mode==='control'&&game.points.find(a=>a===p);
- const blocked=sector?men().filter(a=>!group.includes(a)).map(a=>a.path.at(-1)||a).filter(q=>dist(q,p)<95):[];
- for(let [i,a] of group.entries()){
-   const angle=i*2.4,r=group.length===1?0:Math.min(73,34*Math.sqrt(i));
-   let dest={x:p.x+r*Math.cos(angle),y:p.y+r*Math.sin(angle)};
-   if(sector){
-    const choices=[[0,0],[-54,32],[42,44],[-6,-59],[-59,-36],[52,-45],[3,65],[-69,0],[64,0],[0,-35]].map(([x,y])=>({x:x+p.x,y:y+p.y}));
-    dest=choices.find(q=>blocked.every(b=>dist(q,b)>48))||choices[i];blocked.push(dest);
-   }
-   if(order(game,a,dest,append,enemy))done=true
- }
- if(!done){say(tr('Path blocked. Choose another spot.','Camino bloqueado. Elige otro punto.'));return}
- if(view.w/view.h<1||view.zoom>1.2||view.h<=500)tracking=group[0].id;
- flashed=true;view.emit({kind:'ping',x:p.x,y:p.y});effect();hud()
-}
-function setTool(k){
- if(k==='drone'&&game.droneCd[0]>0){say(tr('Drone available in ','Dron disponible en ')+Math.ceil(game.droneCd[0])+' s');return}
- if(game.cash[0]<(k==='drone'?30:15)){say(tr('Waiting for supplies','Esperando suministros'));return}
- tool=k===tool?'':k;target=null;effect();hud()
-}
-function action(k){
- if(!game)return;
- $('intake').hidden=true;
- if(['drone','smoke'].includes(k)){setTool(k);return}
- tool='';target=null;
- const a=squad();if(!a.length)return;
- if(k==='stop'){tracking=0;a.forEach(u=>stop(game,u));say(tr('Holding position','Mantener posición'))}
- if(k==='dig'){
-   if(a.every(u=>u.kind==='tank')){say(tr('Select infantry or engineers to build a trench.','Elige infantería o ingenieros para cavar.'));return}
-   const success=a.map(u=>dig(game,u)).filter(Boolean).length;
-   say(success?tr('Digging in · stay here for cover','Cavando · permanece aquí para cubrirte'):tr('Use infantry on clear ground with 8–15 supplies.','Usa infantería en terreno libre con 8–15 suministros.'))
- }
- if(k==='base'){go(hqs[0]);if(!tracking)view.look(hqs[0])}
- effect();hud()
-}
-function issueAt(p,append=false){
- $('intake').hidden=true;
- if(tool){
-  const ok=tool==='drone'?drone(game,0,p):smoke(game,0,p);
-  if(ok){say(tool==='drone'?tr('Drone inbound · three passes','Dron en camino · tres pasadas'):tr('Smoke screen · 8 seconds','Cortina de humo · 8 segundos'));tool='';target=null;flashed=true}
-  else say(tr('Support unavailable','Apoyo no disponible'));
-  hud();return;
- }
- const threshold=Math.max(37,21/view.scale);
- const hit=game.army.filter(a=>visible(game,a)).map(a=>[a,Math.min(dist(a,p),dist({x:a.x,y:a.y-36-10/view.scale},p))]).filter(([,d])=>d<threshold).sort((a,b)=>a[1]-b[1])[0]?.[0];
- const sector=game.mode==='control'&&game.points.find(t=>dist(view.sector(t),p)<Math.max(28,22/view.scale));
- if(sector){go(sector,append);return}
- if(hit){if(!hit.side)select(hit,false,append);else go(hit,append,hit.id);return}
- go(p,append)
-}
-function plan(){
- const g=game;
- if(!g||g.result!==null)return;
- paused=!paused;effect();if(paused)save();hud()
-}
-function hud(){
- const g=game;if(!g)return;
- ids=ids.filter(id=>g.army.some(a=>a.id===id));
- const ours=men(),sel=squad(),s=sel[0],raid=mode==='raid',our=held(g,0),their=held(g,1);
- const v=n=>String(Math.floor(n+.000001));
- set('clock',textTime(Math.ceil(g.left)));
- set('ourPts',raid?(g.raider?'1/2':'0/2'):v(g.pts[0]));set('theirPts',raid?String(g.army.filter(a=>a.side).length):v(g.pts[1]));
- $('ourBar').style.width=(raid?g.pts[0]*50:g.pts[0]/GOAL*100)+'%';$('theirBar').style.width=(raid?g.left/210*100:g.pts[1]/GOAL*100)+'%';
- set('them',raid?tr('Squads','Grupos'):tr('Enemy','Enemigo'));
- set('speed',speed+'×');sBtn('pause',paused?'play':'pause',paused?tr('Resume','Continuar'):tr('Plan orders','Pausa táctica'));
- $('pause').style.color=paused?'var(--gold)':'';
- set('tabs',raid?button('case',icon('raid')+(g.raider?tr('Carrier','Portador'):tr('Case','Maletín')))+button('base',icon('base')+'HQ'):g.points.map((p,i)=>'<button data-act="'+i+'" style="--t:'+(p.fight?'#ffd476':colors[p.own]||'#eee9d9')+'">'+p.tag+(p.fight?'<b>!</b>':p.bar?'<b>'+Math.floor(p.bar*100)+'%</b>':'')+'</button>').join(''));
- let msg='';
- if(!flashed&&game.t<20)msg=raid?tr('Tap Case to send your squad.','Toca Maletín para avanzar.'):tr('Tap A, B or C to send selected troops.','Toca A, B o C para avanzar.');
- else if(raid)msg=g.raider?(sel.some(u=>u.id===g.raider&&u.path.length&&dist(u.path.at(-1),hqs[0])<103)?tr('Returning to HQ · protect the carrier','Regresando a HQ · protege al portador'):tr('Case secured. Tap Carrier, then HQ.','Maletín asegurado. Toca Portador y luego HQ.')):tr('Move infantry to the case.','Lleva a la infantería al maletín.');
- else if(our>=2)msg=tr('Holding '+our+' sectors   ·   +1 point / sec','Controlas '+our+' sectores   ·   +1 punto / s');
- else if(their>=2)msg=tr('Enemy scoring   ·   Contest a red sector','El enemigo suma   ·   Disputa un sector rojo');
- else msg=tr('Hold 2 sectors   ·   '+our+' secured','Controla 2 sectores   ·   '+our+' en tu poder');
- if(s?.kind==='tank'&&sel.length===1&&!raid&&game.t<12)msg=tr('Tanks support infantry. Only troops capture.','Los tanques apoyan. Solo la infantería captura.');
- if(!sel.length)msg=ours.length?tr('Choose a squad below','Elige un grupo abajo'):tr('Call reinforcements to continue','Pide refuerzos para continuar');
- if(paused)msg=tr('PAUSED   ·   Give orders, then tap play','PAUSA   ·   Da órdenes y pulsa continuar');
- if(tool)msg=(tool==='drone'?tr('Drone','Dron'):tr('Smoke','Humo'))+tr('   ·   Tap target or tap the tool to cancel','   ·   Toca un punto o pulsa otra vez para cancelar');
- set('tips',msg);
- const act=[['drone',tr('Drone','Dron'),g.droneCd[0]>0?Math.ceil(g.droneCd[0])+'s':'30'],['smoke',tr('Smoke','Humo'),'15'],['dig',tr('Dig','Cavar'),s?.kind==='engineer'?'8':'15'],['stop',tr('Hold','Alto'),''],['base',tr('Base','Base'),'']];
- set('tools',act.map(([k,t,n])=>'<button data-act="'+k+'" class="'+(tool===k?'active':'')+'">'+icon(k)+'<span>'+t+(n?' <small>'+n+'</small>':'')+'</span></button>').join(''));
- const key=es+':'+ours.map(a=>a.id).join('-')+':'+ids.join('.');
- if($('squads').dataset.key!==key){
-  const offset=$('squads').scrollLeft;
-  $('squads').dataset.key=key;
-  $('squads').innerHTML='<button class="group" data-id="all">'+icon('group')+tr('All','Todos')+'</button>'+ours.map(a=>'<button class="'+(ids.includes(a.id)?'active':'')+'" data-id="'+a.id+'" title="'+names()[a.kind]+'">'+icon(a.kind)+'<strong>'+a.name+'</strong><small id="s'+a.id+'"></small><i><b id="h'+a.id+'"></b></i></button>').join('');
-  $('squads').scrollLeft=offset;
-  if(sel.length===1){let node=$('squads').querySelector('.active');if(node)node.scrollIntoView({inline:'nearest',block:'nearest'})}
- }
- for(let a of ours){
-  set('s'+a.id,a.id===g.raider?tr('Carrier','Portador'):a.build?tr('Digging','Cavando'):a.path.length?tr('Moving','En ruta'):underCover(g,a)?tr('In cover','Cubierto'):a.kind==='tank'?tr('Tank','Tanque'):names()[a.kind]+' '+alive(a));
-  $('h'+a.id).style.width=health(a)*100+'%';
- }
- set('recruit',icon('plus')+'<span>'+tr('Deploy','Refuerzo')+'</span><small>'+Math.floor(g.cash[0])+' '+tr('SUP','SUM')+'</small>');
- if(!$('intake').hidden)shop()
-}
-function shop(){
- set('intake','<div class="overline">'+tr('Reinforcements','Refuerzos')+' · '+men().length+'/10</div>'+Object.entries(names()).map(([k,n])=>button(k,icon(k)+n+' <b>'+specs[k].price+'</b>')).join('')+button('cancel',tr('Close','Cerrar')));
-}
-$('recruit').onclick=()=>{tool='';target=null;$('intake').hidden=!$('intake').hidden;shop();hud()};
-$('intake').onclick=e=>{
- const k=e.target.closest('button')?.dataset.act;if(!k)return;
- if(k==='cancel'){$('intake').hidden=true;return}
- const u=buy(game,0,k);
- if(!u){say(men().length>=10?tr('10 squad limit','Máximo de 10 grupos'):tr('Insufficient supplies','Faltan suministros'));return}
- select(u,true);say(u.name+tr(' deployed at HQ',' en la base'))
-};
-$('squads').onclick=e=>{
- const id=e.target.closest('button')?.dataset.id;
- if(id==='all'){tracking=0;ids=men().map(a=>a.id);tool='';target=null;effect();hud();return}
- if(id)select(men().find(a=>a.id===+id),true,e.shiftKey)
-};
-$('tools').onclick=e=>{const k=e.target.closest('button')?.dataset.act;if(k)action(k)};
-$('tabs').onclick=e=>{
- let k=e.target.closest('button')?.dataset.act;if(k===undefined)return;
- if(k==='case'&&game.raider){select(men().find(u=>u.id===game.raider),true);return}
- const p=k==='base'?hqs[0]:k==='case'?game.intel:game.points[+k];
- if(tool){tracking=0;issueAt(p);view.look(p)}else{go(p,e.shiftKey);if(!tracking)view.look(p)}
-};
-$('pause').onclick=plan;$('speed').onclick=()=>{speed=speed===1?2:speed===2?.5:1;hud()};$('menu').onclick=menu;
-$('fit').onclick=()=>{tracking=0;view.zoom=1;view.look({x:800,y:500});view.bounds()};
-$('more').onclick=()=>view.magnify(1.4);$('less').onclick=()=>view.magnify(1/1.4);
-let pointers=new Map(),keys=new Set(),gesture=false;
-function clearInput(){tracking=0;keys.clear();pointers.clear();gesture=false;target=null}
-const field=$('map');
-field.oncontextmenu=e=>e.preventDefault();
-field.onpointerdown=e=>{
- if(!game)return;
- field.setPointerCapture(e.pointerId);initSound();
- if(!pointers.size)gesture=false;
- pointers.set(e.pointerId,{x:e.offsetX,y:e.offsetY,sx:e.offsetX,sy:e.offsetY});
- if(pointers.size>1){gesture=true;target=null}
-};
-field.onpointermove=e=>{
- if(!game)return;
- const p=pointers.get(e.pointerId),x=e.offsetX,y=e.offsetY;
- if(!p){if(tool&&e.pointerType==='mouse')target={...view.pos(x,y),type:tool};return}
- if(Math.hypot(p.sx-x,p.sy-y)>6)gesture=true;
- if(!gesture)return;tracking=0;
- if(pointers.size===1)view.pan(x-p.x,y-p.y);
- else if(pointers.size===2){
-  const q=[...pointers.values()].find(a=>a!==p);
-  const ratio=dist(q,{x,y})/Math.max(1,dist(p,q));
-  view.magnify(ratio,(q.x+x)/2,(q.y+y)/2);view.pan((x-p.x)/2,(y-p.y)/2)
- }
- p.x=x;p.y=y;target=null
-};
-field.onpointerup=e=>{
- if(!pointers.has(e.pointerId))return;
- pointers.delete(e.pointerId);
- if(!gesture&&game){if(!$('intake').hidden){$('intake').hidden=true;return}issueAt(view.pos(e.offsetX,e.offsetY),e.shiftKey)}
-};
-field.onpointercancel=clearInput;
-field.onlostpointercapture=e=>{if(pointers.has(e.pointerId))clearInput()};
-field.addEventListener('wheel',e=>{e.preventDefault();tracking=0;view?.magnify(Math.exp(-e.deltaY*.0014),e.offsetX,e.offsetY)},{passive:false});
-$('mini').onpointerdown=e=>{tracking=0;const r=$('mini').getBoundingClientRect();view.look({x:W*(e.clientX-r.left)/r.width,y:H*(e.clientY-r.top)/r.height})};
-window.addEventListener('resize',()=>{clearInput();view?.resize()});
-window.addEventListener('blur',clearInput);
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!$('modal').hidden&&game?.result==null){closePanel();return}
- if(!game||!$('modal').hidden||game.result!==null)return;
- if(e.key==='Escape'){if(tool||!$('intake').hidden){tool='';target=null;$('intake').hidden=true;hud()}else menu();return}
- if(e.code==='Space'){e.preventDefault();if(!e.repeat)plan();return}
- if(e.ctrlKey||e.metaKey||e.altKey)return;
- keys.add(e.code);if(e.repeat)return;
- if(e.key>='1'&&e.key<='9')select(men()[+e.key-1],true,e.shiftKey);
- if(e.key==='0'){ids=men().map(a=>a.id);hud()}
-});
-document.addEventListener('keyup',e=>keys.delete(e.code));
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&game&&game.result===null){clearInput();paused=true;save();hud()}prev=performance.now()
-});
-window.addEventListener('pagehide',save);
-window.addEventListener('message',e=>{if(embed&&e.origin===location.origin&&e.source===parent&&e.data?.type==='kw-ww3-hide'){save();home()}});
-function events(){
- for(let a of game.events.splice(0)){
-  if(['shot','shell','missile','boom','aid','deploy','track'].includes(a.kind))view.emit(a);
-  if(['shot','shell','missile','boom','capture','launch','hiss','taken'].includes(a.kind))effect(a.kind,(a.x-view.focus.x)*view.scale/view.w);
-  if(a.kind==='lost'&&!a.side)say(a.name+tr(' lost · deploy reinforcements',' fuera · pide refuerzos'));
-  if(a.kind==='launch'&&a.side)say(tr('Enemy drone approaching · move out of the red circle','Dron enemigo · sal del círculo rojo'));
-  if(a.kind==='capture')say((a.side?tr('Enemy seized ','El enemigo tomó '):tr('Sector secured · ','Sector asegurado · '))+a.tag,1700);
-  if(a.kind==='taken'){select(men().find(u=>u.id===game.raider));say(tr('Case recovered · return to HQ','Maletín recuperado · vuelve a HQ'))}
-  if(a.kind==='drop')say(tr('Case dropped · recover it','Maletín perdido · recupéralo'))
- }
-}
-function loop(t){
- if(!game)return;
- const elapsed=clamp((t-prev)/1000,0,.15);prev=t;
- if(!$('modal').hidden){renderId=requestAnimationFrame(loop);return}
- const dt=paused?0:elapsed*speed;
- acc+=dt;while(acc>=DT&&game.result===null){
-  if(acc<DT*2)view.previous=new Map(game.army.map(({id,x,y,face,aim,walk})=>[id,{x,y,face,aim,walk}]));
-  step(game);acc-=DT
- }
- view.fraction=clamp(acc/DT,0,1);
- if(game.events.length)events();
- let dx=+keys.has('KeyA')-keys.has('KeyD'),dy=+keys.has('KeyW')-keys.has('KeyS');
- if(dx||dy){tracking=0;view.pan(dx*elapsed*600,dy*elapsed*600)}
- if(tracking&&dt){
-  const u=game.army.find(v=>v.id===tracking);
-  if(u?.path.length){
-   const p=u.path[0],f=Math.min(.5,80/(dist(u,p)||1));
-   view.look({x:u.x+f*(p.x-u.x),y:u.y+f*(p.y-u.y)})
-  }else tracking=0
- }
- if(t>toastTime)set('notice','');
- if(t>=tickUI||game.result!==null){hud();tickUI=t+116}
- view.draw(game,ids,dt,elapsed,target);
- if(game.t>=saveAt){save();saveAt=game.t+7}
- if(game.result!==null){finish();return}
- renderId=requestAnimationFrame(loop)
-}
-document.querySelector('.dust').innerHTML=Array.from({length:25},()=>'<i style="left:'+Math.random()*92+'%;top:'+(64+Math.random()*44)+'%;animation-delay:-'+Math.random()*8+'s"></i>').join('');
-landing();
+/* ---- panels ---- */
+const panel=h=>{$('panel').innerHTML=h;$('modal').hidden=false;$('panel').scrollTop=0},shut=()=>{$('modal').hidden=true;prev=performance.now()},b2=(a,t,c='')=>'<button class="'+c+'" data-a="'+a+'">'+t+'</button>';
+let briefId=0;function brief(i){briefId=i;const m=missions[i];panel('<h2>'+L2(m.t)+'</h2><p>'+L2(m.b)+'</p><span class="cap">'+tr('Difficulty','Dificultad')+'</span><div class="pick">'+[tr('Easy','Fácil'),tr('Normal','Normal'),tr('Hard','Difícil')].map((t,k)=>'<button style="margin:0" data-a="lv" data-v="'+k+'" aria-pressed="'+(setup.level===k)+'">'+t+'</button>').join('')+'</div>'+b2('mission',tr('Start mission','Empezar misión'),'primary')+b2('close',tr('Back','Volver')))}
+function guide(){const r=es?[['Mover','Elige un grupo abajo y toca el terreno. Cada soldado busca su propia cobertura. Toca dos veces para correr sin parar.'],['Casas','Toca un edificio para ocuparlo. Los techos y ventanas ven más lejos, pero un tanque los derrumba.'],['Cavar','Pulsa Cavar y dibuja una línea. Los ingenieros son los más rápidos. En la trinchera casi no te dan.'],['Heridos','Cuando alguien cae, sus compañeros lo arrastran a cubierto y lo atienden. Los médicos lo hacen mejor.'],['Ganar','Controla más sectores que el enemigo (A, B, C) para quebrar su moral. Perder soldados y blindados también la baja.'],['Suministros','Llegan solos, y más rápido con cada sector. Un grupo que descansa en terreno propio recibe reemplazos.'],['Cámara','Arrastra para moverte y pellizca para acercarte. En pausa también puedes dar órdenes.']]:[['Move','Pick a squad below and tap the ground. Every soldier finds his own cover. Double tap to run without stopping.'],['Houses','Tap a building to occupy it. Roofs and windows see farther, but a tank will bring them down.'],['Dig','Tap Dig and draw a line. Engineers are the fastest. In a trench you are very hard to hit.'],['Wounded','When a man falls, his friends drag him to cover and treat him. Medics do it better.'],['Winning','Hold more sectors than the enemy (A, B, C) to break their morale. Losing men and armour lowers it too.'],['Supplies','They arrive by themselves, faster with every sector. A squad resting on your ground gets replacements.'],['Camera','Drag to move and pinch to zoom. You can give orders while paused.'],['Keyboard','1–9 selects, WASD moves the camera, Shift adds squads, Space pauses, Esc opens the menu. Drag with the right button to select several.']];
+ panel('<h2>'+tr('How to play','Cómo jugar')+'</h2>'+r.map(([a,b])=>'<p><b>'+a+'.</b> '+b+'</p>').join('')+b2('close',tr('Got it','Entendido'),'primary'))}
+function menu(){panel('<h2>'+(net?tr('Menu','Menú'):tr('Paused','En pausa'))+'</h2>'+b2('close',tr('Back to battle','Volver a la batalla'),'primary')+b2('guide',tr('How to play','Cómo jugar'))+b2('snd',snd?tr('Mute sound','Silenciar'):tr('Sound on','Activar sonido'))+(net?b2('quit',tr('Leave the battle','Abandonar la batalla')):b2('save',tr('Save and exit','Guardar y salir'))+b2('again',tr('Start over','Empezar de nuevo'))))}
+function over(){const r=g.result,won=r===me;put('war',null);cancelAnimationFrame(raf);const m=g.msn?missions[g.msn.id]:null;if(m&&won&&done()<=m.id)put('story',m.id+1);play(won?'good':'bad');const o=1-me;
+ panel('<h2>'+(won?(m?tr('Mission complete','Misión cumplida'):tr('Victory','Victoria')):m?tr('Mission failed','Misión fallida'):tr('Defeat','Derrota'))+'</h2>'+[[tr('Time','Duración'),Math.floor(g.t/60)+':'+String(Math.floor(g.t%60)).padStart(2,0)],[tr('Your wounded saved','Heridos salvados'),g.saves[me]],[tr('Your men lost or wounded','Bajas propias'),g.lost[me]],[tr('Enemy losses','Bajas enemigas'),g.lost[o]],[tr('Support called','Apoyos usados'),g.used[me]]].map(([a,b])=>'<div class="stat">'+a+'<b>'+b+'</b></div>').join('')+(m&&won&&missions[m.id+1]?b2('next',tr('Next mission','Siguiente misión'),'primary'):net?'':b2('again',tr('Play again','Jugar de nuevo'),'primary'))+b2('home',tr('Main menu','Menú principal')))}
+$('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;tap();const a=b.dataset.a;
+ if(a==='close'){shut()}if(a==='lv'){setup.level=+b.dataset.v;put('level',setup.level);brief(briefId)}if(a==='mission'){shut();mission(briefId)}if(a==='guide')guide();if(a==='snd'){snd=!snd;put('sound',snd?'on':'off');unlock(snd);menu()}
+ if(a==='save'){save();home()}if(a==='quit'||a==='home'||a==='cancel')home();if(a==='again'){shut();if(g.msn)mission(g.msn.id);else{const c=g.cfg,l=g.level;fight(()=>fresh({biome:c.biome,level:l}))}}if(a==='next'){const i=g.msn.id+1;home();front('story');brief(i)}
+ if(a==='share'){const t=tr('Join my World War III battle. Code: ','Entra a mi batalla de World War III. Código: ')+b.dataset.v;if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard?.writeText(t).then(()=>b.textContent=tr('Copied','Copiado'))}};
+/* ---- starting and leaving ---- */
+const mission=i=>fight(()=>{const m=missions[i],n=fresh({seed:m.seed,biome:m.biome,mode:'story',level:setup.level,bare:true});startMission(n,i);return n});
+function resume(){const s=saved();if(s)fight(()=>unpack(s))}
+async function fight(make,o={}){
+ if(busy)return;busy=true;cancelAnimationFrame(raf);$('load').hidden=false;$('load').querySelector('span').textContent=tr('Preparing the front','Preparando el frente');const bar=$('load').querySelector('i');
+ try{art=await load(k=>bar.style.width=k*88+'%');await new Promise(r=>setTimeout(r,40));if(o.dead?.()){busy=false;$('load').hidden=true;return}
+  view?.dispose();const old=$('map'),nw=old.cloneNode();old.replaceWith(nw);bind(nw);g=make();me=o.side||0;remote=!!o.remote;$('front').hidden=true;$('battle').hidden=false;$('modal').hidden=true;
+  const low=(navigator.deviceMemory&&navigator.deviceMemory<4)||(navigator.hardwareConcurrency||8)<4;view=new View(nw,$('over'),g,me,art,low?0:matchMedia('(pointer:coarse)').matches?1:2);window.__ww3=()=>({g,view,sel,command:order});
+  sel=new Set();const q=g.sq.find(q=>q.s===me);if(q)sel.add(q.id);const c=q?center(g,q):g.w.hq[me];view.look({x:c.x+(me?-6:6),z:c.z},true);if(view.vw<view.vh)view.zoom=58;view.place();
+  paused=false;speed=1;tool=null;tray='';$('tray').hidden=true;line=null;acc=0;hudT=0;saveT=g.t+6;quote=0;set('radio','');btn('menu','menu',tr('Menu','Menú'));view.draw(0,.016,sel);bar.style.width='100%';hud();if(!o.hold){prev=performance.now();loop(prev)}setTimeout(()=>{$('load').hidden=true;bar.style.width='4%'},120);busy=false;return true}
+ catch(e){console.error('WW3',e);busy=false;$('load').hidden=true;$('battle').hidden=true;$('front').hidden=false;panel('<h2>'+tr('Could not load','No se pudo cargar')+'</h2><p>'+tr('Check the internet connection and try again.','Revisa la conexión a internet e intenta de nuevo.')+'</p>'+b2('close',tr('Close','Cerrar'),'primary'))}}
+const save=()=>{if(!g||net||g.result!==null)return false;try{return put('war',JSON.stringify(pack(g)))}catch{return false}};
+function home(){cancelAnimationFrame(raf);net?.leave();net=null;view?.dispose();view=null;g=null;busy=false;$('modal').hidden=true;$('battle').hidden=true;$('front').hidden=false;$('load').hidden=true;$('over').getContext('2d').clearRect(0,0,9999,9999);front('home')}
+/* ---- online ---- */
+async function online(host,key){busy=true;const {connect,code,decode}=await import('./net.js?v=2');busy=false;key=key||code();const cfg=host?{seed:1+(Math.random()*1e6|0),biome:setup.biome}:null;let mine=null;art=null;
+ const wait=n=>panel('<h2>'+(host?tr('Waiting for the other player','Esperando al otro jugador'):tr('Looking for the battle','Buscando la batalla'))+'</h2>'+(host?'<p>'+tr('On the other phone: Kike World, Games, World War III, Online. Then type this code.','En el otro teléfono: Kike World, Juegos, World War III, En línea. Luego escribe este código.')+'</p><div class="code">'+key+'</div><button data-a="share" data-v="'+key+'">'+ic('share')+tr('Send the code','Enviar el código')+'</button>':'<div class="code">'+key+'</div>')+(n===false?'<p>'+tr('No connection yet. Still trying.','Aún sin conexión. Seguimos intentando.')+'</p>':'')+b2('cancel',tr('Cancel','Cancelar')));wait();
+ const pre=load();pre.catch(()=>{});let clips=null;const A=await pre.catch(()=>null);if(!A){panel('<h2>'+tr('Could not load','No se pudo cargar')+'</h2>'+b2('home',tr('Main menu','Menú principal')));return}clips=A.clips.clips.map(c=>c[0]);if($('modal').hidden)return;
+ mine=net=connect(host,key,cfg,{status:on=>{if(net===mine&&!g)wait(on)},prepare:async c=>{const ok=await fight(()=>{const n=fresh({...c,mode:'online'});return n},{side:host?0:1,remote:!host,hold:true,dead:()=>net!==mine});if(ok&&net===mine){speak('HQ',tr('Waiting for the other player…','Esperando al otro jugador…'),9);mine.loaded()}},
+  start(){if(net!==mine)return;set('radio','');speak('HQ',tr('The battle begins. Hold more sectors than the enemy.','Empieza la batalla. Controla más sectores que el enemigo.'),5);prev=performance.now();cancelAnimationFrame(raf);loop(prev)},command:c=>command(g,1,c),snapshot:p=>{const f=!g.synced;decode(g,p,clips);if(f){g.synced=1;sel=new Set(g.sq.slice(0,1).map(q=>q.id))}},muts:l=>{for(const m of l){apply(g.w,m);view.mut(m)}},
+  failed(why){if(net!==mine)return;net=null;cancelAnimationFrame(raf);if(g&&g.result!==null)return;panel('<h2>'+(why==='left'?tr('The other player left','El otro jugador salió'):tr('No connection','Sin conexión'))+'</h2><p>'+(why==='left'?tr('The battle is over.','La batalla terminó.'):tr('Check the code and the internet on both phones.','Revisa el código y el internet en los dos teléfonos.'))+'</p>'+b2('home',tr('Main menu','Menú principal'),'primary'))}},clips)}
+/* ---- orders ---- */
+function order(c){if(!g||g.result!==null)return false;if(remote){net?.command(c);return true}return command(g,me,c)}
+const mySq=()=>g.sq.filter(q=>q.s===me),myV=()=>g.veh.filter(v=>v.s===me),ids=()=>[...sel];
+function choose(id,add,look){tap();if(id==='all'){sel=new Set([...mySq().filter(q=>q.kind!=='medic').map(q=>q.id),...myV().map(v=>v.id)])}else if(add){sel.has(id)&&sel.size>1?sel.delete(id):sel.add(id)}else sel=new Set([id]);if(look&&id!=='all'){const q=g.sq.find(q=>q.id===id),v=g.veh.find(v=>v.id===id);const p=q?center(g,q):v;if(p)view.look(p)}drop();hud()}
+const drop=()=>{tool=null;tray='';line=null;$('tray').hidden=true};
+function openTray(k){tap();if(tray===k){drop();hud();return}tool=null;tray=k;paintTray();hud()}
+function paintTray(){if(!tray)return;const c=g.cash[me],row=(a,i,t,s,p,ok)=>'<button data-a="'+a+'" '+(ok?'':'disabled')+'>'+ic(i)+'<span>'+t+'<small>'+s+'</small></span><b>'+p+'</b></button>',cd=k=>Math.max(0,Math.ceil((g.cd[me][k]||0)-g.t)),N=nm(),T=nt();let h='';
+ if(tray==='buy')h=[...Object.keys(SQ),...Object.keys(VEH)].map(k=>{const p=(SQ[k]||VEH[k]).price;return row(k,k,N[k],T[k],p,c>=p&&count(g,me)<CAP)}).join('');
+ if(tray==='fire')h=[['drone',tr('Drone','Dron'),tr('Hunts what it finds there','Caza lo que encuentre ahí')],['arty',tr('Artillery','Artillería'),tr('Nine shells after four seconds','Nueve proyectiles en cuatro segundos')],['air',tr('Air strike','Ataque aéreo'),tr('Drag to aim the line of bombs','Arrastra para trazar la línea')],['smoke',tr('Smoke','Humo'),tr('Hides your men for 17 s','Oculta a tus hombres 17 s')]].map(([k,t,s])=>{const w=cd(k);return row(k,k,t,s,w?w+' s':SUP[k].price,!w&&c>=SUP[k].price)}).join('');
+ if(tray==='build')h=[['bags',tr('Sandbags','Sacos de arena'),tr('Cover for three','Cubren a tres')],['wire',tr('Barbed wire','Alambre'),tr('Slows infantry','Frena a la infantería')],['hedge',tr('Tank trap','Erizo antitanque'),tr('Stops armour','Detiene blindados')]].map(([k,t,s])=>row(k,k,t,s,BLD[k],c>=BLD[k])).join('');
+ set('tray',h);$('tray').hidden=false}
+$('tray').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;tap();if(tray==='buy'){order({k:'buy',u:a});if(!remote){const n=[...g.sq,...g.veh].reduce((m,q)=>q.s===me&&q.id>m?q.id:m,0);if(n)sel=new Set([n])}paintTray();hud();return}if(tray==='fire')tool={k:'sup',u:a};if(tray==='build')tool={k:'set',u:a};tray='';$('tray').hidden=true;hud()};
+$('tools').onclick=e=>{const a=e.target.closest('button')?.dataset.a;if(!a||!g)return;if(a==='fire'||a==='build'){openTray(a);return}tap();tray='';$('tray').hidden=true;if(a==='dig')tool=tool?.k==='dig'?null:{k:'dig'};if(a==='stop'){order({k:'stop',ids:ids()});tool=null}if(a==='base'){const h=g.w.hq[me];order({k:'go',ids:ids(),x:h.x+(me?-4:4),z:h.z,rush:1});tool=null}hud()};
+$('recruit').onclick=()=>openTray('buy');
+$('squads').onclick=e=>{const b=e.target.closest('button');if(b)choose(b.dataset.id==='all'?'all':+b.dataset.id,e.shiftKey,true)};
+$('sect').onclick=e=>{const i=e.target.closest('button')?.dataset.i;if(i===undefined)return;tap();const p=g.w.points[+i];view.look(p)};
+$('pause').onclick=()=>{if(net)return;paused=!paused;tap();if(paused)save();hud()};$('speed').onclick=()=>{if(net)return;speed=speed===1?2:speed===2?.5:1;tap();hud()};$('menu').onclick=()=>{tap();menu()};
+const DARK=['#58d0ff','#ff7a5f'];
+function target(x,y){ // what is under the finger
+ let b=null,bd=30;for(const [m,v] of view.seenMen||[]){const p=view.to(v.x,v.y+.9,v.z),d=hyp(p.x-x,p.y-y);if(d<bd){bd=d;b=m}}for(const v of g.veh){if(v.s!==me&&!(v.seen>0))continue;const r=view.vr.get(v.id);if(!r)continue;const p=view.to(r.x,1.2,r.z),d=hyp(p.x-x,p.y-y)*.6;if(d<bd){bd=d;b=v}}return b}
+let lastTap=0,lastP=null;
+function touch(x,y,add){const p=view.ray(x,y);
+ if(tray){drop();hud();return}
+ if(tool){if(tool.k==='sup'){if(order({k:'sup',u:tool.u,x:p.x,z:p.z}))play('radio');else play('bad');tool=null}else if(tool.k==='set'){const q=g.sq.find(q=>sel.has(q.id)&&!['medic','sniper'].includes(q.kind))||mySq().find(q=>q.kind==='eng');const c=q?center(g,q):p;const a=Math.atan2(p.x-c.x,p.z-c.z);if(!q||!order({k:'set',u:tool.u,ids:[q.id],x:p.x,z:p.z,a}))play('bad')}else if(tool.k==='dig')say2(tr('Draw a line on the ground with your finger','Dibuja una línea en el suelo con el dedo'));hud();return}
+ const now=performance.now(),dbl=now-lastTap<330&&lastP&&hyp(x-lastP[0],y-lastP[1])<34;lastTap=now;lastP=[x,y];const t=target(x,y);
+ if(t&&t.s===me&&!dbl){const id=t.kind&&t.hp!==undefined&&!t.q?t.id:t.q;if(!(sel.has(id)&&sel.size===1)||add){choose(id,add);return}}
+ if(!sel.size){say2(tr('Pick a squad first','Elige un grupo primero'));return}
+ const q=t&&t.s!==me?{x:t.x,z:t.z}:p;if(p.x<-3||p.z<-3||p.x>W+3||p.z>H+3)return;if(order({k:'go',ids:ids(),x:clamp(q.x,2,W-2),z:clamp(q.z,2,H-2),rush:dbl?1:0})){mark={x:q.x,z:q.z,t:0,rush:dbl,b:bldAt(g.w,q.x,q.z)};play('tap')}}
+let mark=null,tipT=0,tipX='';const say2=t=>{tipX=t;tipT=performance.now()+2600;hud()};
+/* ---- fingers, mouse and keys ---- */
+let ptr=new Map(),moved=false,box=null;const keys=new Set();
+function bind(c){c.addEventListener('contextmenu',e=>e.preventDefault());
+ c.onpointerdown=e=>{if(!g)return;unlock(snd);try{c.setPointerCapture(e.pointerId)}catch{}if(!ptr.size)moved=false;ptr.set(e.pointerId,{x:e.offsetX,y:e.offsetY,sx:e.offsetX,sy:e.offsetY});if(ptr.size>1){moved=true;line=null;box=null}else{const p=view.ray(e.offsetX,e.offsetY);if(e.button===2)box=[e.offsetX,e.offsetY,e.offsetX,e.offsetY];else if(tool&&(tool.k==='dig'||tool.k==='sup'&&tool.u==='air'))line=[[p.x,p.z]]}};
+ c.onpointermove=e=>{if(!g)return;const p=ptr.get(e.pointerId),x=e.offsetX,y=e.offsetY;if(!p){hover=tool?view.ray(x,y):null;return}if(hyp(p.sx-x,p.sy-y)>9)moved=true;if(!moved)return;
+  if(box){box[2]=x;box[3]=y}else if(line&&ptr.size===1){const q=view.ray(x,y),l=line.at(-1);if(hyp(q.x-l[0],q.z-l[1])>(tool.k==='dig'?2.6:.5)){if(tool.k==='dig'){if(line.length<14)line.push([q.x,q.z])}else line[1]=[q.x,q.z]}}
+  else if(ptr.size===1)view.pan(x-p.x,y-p.y);else if(ptr.size===2){const o=[...ptr.values()].find(a=>a!==p);view.magnify(hyp(o.x-x,o.y-y)/Math.max(8,hyp(o.x-p.x,o.y-p.y)),(o.x+x)/2,(o.y+y)/2);view.pan((x-p.x)/2,(y-p.y)/2)}p.x=x;p.y=y};
+ const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(!g){return}
+  if(box){if(moved){const [a,b,d,f]=box,s=new Set();for(const [m,v] of view.seenMen)if(m.s===me&&m.st==='ok'){const p=view.to(v.x,v.y+.9,v.z);if(p.x>Math.min(a,d)&&p.x<Math.max(a,d)&&p.y>Math.min(b,f)&&p.y<Math.max(b,f))s.add(m.q)}for(const v of myV()){const p=view.to(v.x,1,v.z);if(p.x>Math.min(a,d)&&p.x<Math.max(a,d)&&p.y>Math.min(b,f)&&p.y<Math.max(b,f))s.add(v.id)}if(s.size)sel=s}box=null;hud();return}
+  if(line&&moved&&line.length>1){if(tool.k==='dig'){const L0=line[0],far=q=>{const c=center(g,q);return hyp(c.x-L0[0],c.z-L0[1])},q=g.sq.find(q=>sel.has(q.id)&&q.kind==='eng')||mySq().filter(q=>q.kind==='eng'&&q.ctc<=0&&far(q)<45).sort((a,b)=>far(a)-far(b))[0]||g.sq.find(q=>sel.has(q.id)&&!['medic','sniper'].includes(q.kind))||mySq().find(q=>q.kind==='eng');const r=v=>Math.round(v*10)/10;if(!q||!order({k:'dig',ids:[q.id],pts:line.map(p=>[r(p[0]),r(p[1])])})){play('bad');say2(q?tr('Not enough supplies, or something is in the way','Faltan suministros o hay algo en el camino'):tr('You need infantry to dig','Necesitas infantería para cavar'))}tool=null}else{const [a,b]=line;if(order({k:'sup',u:'air',x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,x2:b[0]+(b[0]-a[0])*.01+((b[0]-a[0])||.1),z2:b[1]+((b[1]-a[1])||.1)}))play('radio');tool=null}line=null;hud();return}
+  line=null;if(!moved&&!ptr.size)touch(e.offsetX,e.offsetY,e.shiftKey);if(!ptr.size)moved=false};
+ c.onpointerup=up;c.onpointercancel=e=>{ptr.clear();line=null;box=null};c.addEventListener('wheel',e=>{e.preventDefault();view?.magnify(Math.exp(-e.deltaY*.0013),e.offsetX,e.offsetY)},{passive:false})}
+let hover=null;$('mini').onpointerdown=$('mini').onpointermove=e=>{if(!g||(e.type==='pointermove'&&!e.buttons))return;const r=$('mini').getBoundingClientRect();let x=(e.clientX-r.left)/r.width,z=(e.clientY-r.top)/r.height;if(me){x=1-x;z=1-z}view.look({x:x*W,z:z*H},e.type==='pointermove')};
+addEventListener('resize',()=>view?.resize());addEventListener('blur',()=>{keys.clear();ptr.clear()});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')$('home').querySelector('[data-a=join]')?.click();return}if(!g){return}if(e.key==='Escape'){if(!$('modal').hidden){if(g.result===null)shut()}else if(tool||tray){drop();hud()}else menu();return}if(!$('modal').hidden)return;if(e.code==='Space'){e.preventDefault();if(!e.repeat)$('pause').click();return}if(e.ctrlKey||e.metaKey)return;keys.add(e.code);if(e.key>='1'&&e.key<='9'){const l=[...mySq(),...myV()],q=l[+e.key-1];if(q)choose(q.id,e.shiftKey,true)}if(e.key==='0')choose('all')});
+addEventListener('keyup',e=>keys.delete(e.code));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&g&&!net){save();if(g.result===null)paused=true;hud()}prev=performance.now()});addEventListener('pagehide',save);
+addEventListener('message',e=>{if(embed&&e.origin===location.origin&&e.source===parent&&e.data?.type==='kw-ww3-hide'){save();home()}});
+/* ---- words on the radio ---- */
+const MSG=()=>({man:tr('Man down!','¡Hombre herido!'),up:tr('He is back on his feet','Ya está de pie'),dig:tr('Digging in','Cavando'),reinf:tr('Reinforcements on the way','Refuerzos en camino'),smoke:tr('Smoke coming in','Humo en camino'),arty:tr('Shells in the air, heads down','Artillería en camino, al suelo'),air:tr('Jet inbound','Avión en camino'),drone:tr('Drone is up','Dron en el aire'),vhit:tr('We are taking hits!','¡Nos están dando!'),cap:tr('Sector secured','Sector asegurado')});
+function speak(w,t,s=3.4){set('radio','<b>'+w+'</b>'+t);radioT=performance.now()+s*1000;quote=s>5?radioT-900:0;play('radio')}
+function hear(e){view.event(e);const p=e.x===undefined?null:{x:(e.x-view.f.x),z:(e.z-view.f.z)};let vol=1,pan=0;if(p){const d=hyp(p.x,p.z)+view.zoom*.35;vol=clamp(1.25-d/88,0,1);pan=clamp((p.x*Math.cos(view.yaw)*-1+p.z*Math.sin(view.yaw))/48,-1,1);vol*=vol}
+ const k=e.k;if(k==='shot')play('shot',{vol:vol*.95,pan,w:e.w,n:e.n});else if(k==='gun')play(e.big?'gun':'auto',{vol,pan});else if(k==='boom')play('boom',{vol:Math.max(vol,.05),pan,big:e.r/4.5});else if(k==='rocket')play('rocket',{vol,pan});else if(k==='fall')play('fall',{vol:Math.max(.15,vol),pan});else if(k==='plane')play('jet');else if(k==='smoke')play('smoke',{vol,pan});
+ else if(k==='say'&&e.s===me){if(performance.now()>quote)speak(e.who,MSG()[e.m]||'',2.8)}else if(k==='radio')speak(e.who,L2(e.txt),7);else if(k==='cap'){play(e.s===me?'good':'bad');if(e.s!==me)speak('HQ',tr('We lost sector ','Perdimos el sector ')+'ABC'[e.i])}else if(k==='goal')play('good');else if(k==='warn'&&e.s!==me)speak('HQ',tr('Incoming artillery! Move!','¡Artillería enemiga! ¡Muévanse!'),3)}
+/* ---- everything drawn over the battle ---- */
+function overlay(){const c=view.o2,o=view.od;c.setTransform(o,0,0,o,0,0);c.clearRect(0,0,view.vw,view.vh);c.textAlign='center';c.textBaseline='middle';const T=(x,y,z)=>view.to(x,y,z);
+ // where the chosen squads are heading
+ c.lineWidth=2;for(const q of g.sq)if(q.s===me&&sel.has(q.id)&&q.path.length&&!q.done){const a=center(g,q);let pts=remote?[[a.x,a.z],[q.x,q.z]]:[[a.x,a.z]];if(!remote){const l=g.men.filter(m=>m.q===q.id&&m.st==='ok'),wi=l.length?Math.min(...l.map(m=>m.wi)):0;pts=pts.concat(q.path.slice(wi))}if(pts.length>1&&hyp(a.x-q.x,a.z-q.z)>3){c.strokeStyle='#a9e2ffb0';c.setLineDash([7,7]);c.lineDashOffset=-view.time*22;c.beginPath();pts.forEach((p,i)=>{const s=T(p[0],.2,p[1]);i?c.lineTo(s.x,s.y):c.moveTo(s.x,s.y)});c.stroke();c.setLineDash([])}}
+ if(mark){mark.t+=1/60;const p=T(mark.x,mark.b?mark.b.h:.1,mark.z),k=mark.t/.7;if(k>1)mark=null;else{c.globalAlpha=1-k;c.strokeStyle=mark.rush?'#ffc14b':'#bfe9ff';c.lineWidth=3;c.beginPath();c.ellipse(p.x,p.y,8+k*22,(8+k*22)*.7,0,0,7);c.stroke();c.globalAlpha=1}}
+ // planned digging and the line under the finger
+ const dl=(pts,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();pts.forEach((p,i)=>{const s=T(p[0],.1,p[1]);i?c.lineTo(s.x,s.y):c.moveTo(s.x,s.y)});c.stroke();c.lineCap='butt'};if(!remote)for(const q of g.sq)if(q.s===me&&q.build)for(const j of q.build){if(j.e)dl([[j.e[0],j.e[1]],[j.e[2],j.e[3]]],'#ffc14b77',5);else{const s=T(j.x,.2,j.z);c.strokeStyle='#ffc14b';c.lineWidth=2;c.strokeRect(s.x-8,s.y-8,16,16)}}if(line?.length>1)dl(line,'#ffc14b',6);
+ if(hover&&tool?.k==='sup'){const r={arty:11,smoke:9,drone:7.5,air:6}[tool.u];const a=T(hover.x,.1,hover.z),b=T(hover.x+r*Math.cos(view.yaw),.1,hover.z-r*Math.sin(view.yaw)),R=hyp(a.x-b.x,a.y-b.y);c.strokeStyle='#ffc14b';c.lineWidth=2;c.beginPath();c.ellipse(a.x,a.y,R,R*.8,0,0,7);c.stroke()}
+ // sector letters
+ g.w.points.forEach((p,i)=>{const s=T(p.x,6.9,p.z),t=g.pts[i],col=t.own<0?'#f1ecdc':DARK[t.own===me?0:1];if(!s.on)return;c.fillStyle='#0c161bd9';c.beginPath();c.moveTo(s.x,s.y-15);c.lineTo(s.x+15,s.y);c.lineTo(s.x,s.y+15);c.lineTo(s.x-15,s.y);c.closePath();c.fill();c.strokeStyle=col;c.lineWidth=2;c.stroke();c.fillStyle=col;c.font='700 16px Bar,system-ui';c.fillText('ABC'[i],s.x,s.y+1);if(t.bar>0){c.strokeStyle=DARK[t.by===me?0:1];c.lineWidth=4;c.beginPath();c.arc(s.x,s.y,20,-1.57,-1.57+6.28*t.bar);c.stroke()}});
+ // squads: name and men left
+ const used=[],tagAt=(x,y,txt,col,bg,hp,hot)=>{c.font='700 13px Bar,system-ui';const w=c.measureText(txt).width+12;for(let k=0;k<4&&used.some(u=>Math.abs(u[0]-x)<(u[2]+w)/2&&Math.abs(u[1]-y)<21);k++)y-=22;used.push([x,y,w]);c.fillStyle=bg;c.beginPath();c.roundRect(x-w/2,y-9,w,17,3);c.fill();c.fillStyle=col;c.fillText(txt,x,y);c.fillStyle='#0009';c.fillRect(x-w/2,y+10,w,3);c.fillStyle=hp<.35?'#ff9b4d':hot?'#ffd35c':bg==='#0b1a22c9'?'#58c4ff':bg;c.fillRect(x-w/2,y+10,w*hp,3)};
+ const grp=new Map();for(const [m,v] of view.seenMen)if(m.st==='ok'){let a=grp.get(m.q);if(!a)grp.set(m.q,a={x:0,y:0,z:0,n:0,s:m.s});a.x+=v.x;a.y=Math.max(a.y,v.y);a.z+=v.z;a.n++}
+ for(const q of g.sq){if(q.s!==me)continue;const a=grp.get(q.id);if(!a)continue;const s=T(a.x/a.n,a.y+3.1,a.z/a.n);if(s.x<-40||s.y<-20||s.x>view.vw+40||s.y>view.vh+20)continue;const on=sel.has(q.id);tagAt(s.x,s.y,q.name.toUpperCase(),on?'#06202e':'#e9f6ff',on?'#66ccff':'#0b1a22c9',a.n/q.full,q.ctc>0)}
+ for(const [k,a] of grp)if(a.s!==me){const s=T(a.x/a.n,a.y+2.8,a.z/a.n);c.fillStyle='#ff6a4d';c.beginPath();c.moveTo(s.x-6,s.y-7);c.lineTo(s.x+6,s.y-7);c.lineTo(s.x,s.y+1);c.closePath();c.fill()}
+ for(const v of g.veh){const r=view.vr.get(v.id);if(!r||!r.G.visible)continue;const s=T(r.x,4.2,r.z),f=v.hp/VEH[v.kind].hp,mine=v.s===me;if(mine)tagAt(s.x,s.y,nm()[v.kind].toUpperCase(),sel.has(v.id)?'#06202e':'#e9f6ff',sel.has(v.id)?'#66ccff':'#0b1a22c9',f);else{c.fillStyle='#0009';c.fillRect(s.x-19,s.y,38,5);c.fillStyle='#ff6a4d';c.fillRect(s.x-18,s.y+1,36*f,3)}}
+ // the wounded
+ for(const [m,v] of view.seenMen)if(m.st==='down'&&m.s===me){const s=T(v.x,v.y+1.3,v.z);c.strokeStyle='#fff';c.lineWidth=3;c.globalAlpha=.65+.35*Math.sin(view.time*6);c.beginPath();c.moveTo(s.x-5,s.y);c.lineTo(s.x+5,s.y);c.moveTo(s.x,s.y-5);c.lineTo(s.x,s.y+5);c.stroke();c.globalAlpha=1}
+ if(g.msn){const M=missions[g.msn.id],G=M.goals[g.msn.i],p=G?.at?.(g);if(p){const s=T(p.x,3,p.z),m=46,off=!s.on||s.x<m||s.y<m+40||s.x>view.vw-m||s.y>view.vh-130;if(off){let dx=s.x-view.vw/2,dy=s.y-view.vh/2;const k=Math.min((view.vw/2-m)/Math.abs(dx||1),(view.vh/2-140)/Math.abs(dy||1));const x=view.vw/2+dx*k,y=view.vh/2+dy*k,a=Math.atan2(dy,dx);c.save();c.translate(x,y);c.rotate(a);c.fillStyle='#ffc14b';c.beginPath();c.moveTo(13,0);c.lineTo(-7,-9);c.lineTo(-7,9);c.closePath();c.fill();c.restore()}else if(p.kind===undefined&&!g.w.points.includes(p)){const y=s.y-20+Math.sin(view.time*4)*4;c.fillStyle='#ffc14b';c.beginPath();c.moveTo(s.x-9,y-12);c.lineTo(s.x+9,y-12);c.lineTo(s.x,y+3);c.closePath();c.fill()}}}
+ if(box&&moved){c.strokeStyle='#8fd6ff';c.lineWidth=1.5;c.fillStyle='#66ccff22';const [a,b,d,f]=box;c.fillRect(a,b,d-a,f-b);c.strokeRect(a,b,d-a,f-b)}}
+let mb=null;function mini(){const c=$('mini').getContext('2d'),k=2;c.setTransform(me?-k:k,0,0,me?-k:k,me?320:0,me?208:0);if(!mb||mb.v!==g.w.ver||mb.g!==g){const e=document.createElement('canvas');e.width=320;e.height=208;const d=e.getContext('2d');d.scale(2,2);d.fillStyle=g.w.desert?'#a88a5e':'#8d969f';d.fillRect(0,0,W,H);d.strokeStyle=g.w.desert?'#c9a878':'#b3bac1';d.lineWidth=3;for(const r of g.w.roads){d.beginPath();r.forEach((p,i)=>i?d.lineTo(...p):d.moveTo(...p));d.stroke()}d.strokeStyle='#33291f';d.lineWidth=1.6;for(const s of g.w.segs){d.beginPath();d.moveTo(s[0],s[1]);d.lineTo(s[2],s[3]);d.stroke()}for(const b of g.w.blds){d.fillStyle=b.down?'#5c554d':'#3d4146';d.fillRect(b.x,b.z,b.a,b.b)}mb={v:g.w.ver,g,e}}c.drawImage(mb.e,0,0,W,H);
+ for(const m of g.men)if(m.st!=='dead'&&(m.s===me||m.seen>0)){c.fillStyle=m.s===me?(sel.has(m.q)?'#fff':'#2fa9ff'):'#ff3f23';c.fillRect(m.x-1,m.z-1,2.2,2.2)}for(const v of g.veh)if(v.s===me||v.seen>0){c.fillStyle=v.s===me?'#2fa9ff':'#ff3f23';c.fillRect(v.x-2,v.z-2,4.4,4.4)}
+ g.w.points.forEach((p,i)=>{const o=g.pts[i].own;c.strokeStyle=o<0?'#fff':DARK[o===me?0:1];c.lineWidth=1.4;c.beginPath();c.arc(p.x,p.z,5,0,7);c.stroke()});
+ c.strokeStyle='#fff';c.lineWidth=.9;c.beginPath();for(const [x,y] of [[0,0],[1,0],[1,1],[0,1]]){const p=view.ray(x*view.vw,y*view.vh);x||y?c.lineTo(p.x,p.z):c.moveTo(p.x,p.z)}c.closePath();c.stroke()}
+function hud(){if(!g||!view)return;for(const i of ids())if(!g.sq.some(q=>q.id===i&&q.s===me)&&!g.veh.some(v=>v.id===i&&v.s===me))sel.delete(i);
+ const war=!g.msn||missions[g.msn.id].war,o=1-me;set('us',tr('Us','Aliados'));set('them',tr('Enemy','Enemigo'));set('ourPts',war?String(Math.ceil(g.tick[me])):String(g.men.filter(m=>m.s===me&&m.st==='ok').length));set('theirPts',war?String(Math.ceil(g.tick[o])):'–');$('ourBar').style.width=(war?g.tick[me]:100)+'%';$('theirBar').style.width=(war?g.tick[o]:0)+'%';
+ set('sect',g.pts.map((p,i)=>'<button data-i="'+i+'" class="'+(p.fight?'fight':'')+'" aria-label="Sector '+'ABC'[i]+'" style="--t:'+(p.own<0?'#e9e4d6':DARK[p.own===me?0:1])+';--c:'+DARK[p.by===me?0:1]+'">'+'ABC'[i]+(p.bar>0?'<i><b style="width:'+Math.round(p.bar*10)*10+'%"></b></i>':'')+'</button>').join(''));
+ $('speed').hidden=$('pause').hidden=!!net;set('speed',speed+'×');btn('pause',paused?'play':'pause',paused?tr('Resume','Continuar'):tr('Pause','Pausa'));
+ $('goal').hidden=!g.msn;if(g.msn){const G=missions[g.msn.id].goals[g.msn.i];if(G){const l=G.left?Math.max(0,Math.ceil(G.left-g.msn.t)):0;set('goal',L2(G.t)+(l?'<small>'+Math.floor(l/60)+':'+String(l%60).padStart(2,0)+'</small>':G.num?'<small>'+G.num(g)+'</small>':''))}}
+ const act=[['dig',tr('Dig','Cavar')],['build',tr('Build','Construir')],['fire',tr('Support','Apoyo')],['stop',tr('Hold','Alto')],['base',tr('Retreat','Retirada')]];set('tools',act.map(([k,t])=>'<button data-a="'+k+'" class="'+(tray===k||tool?.k===k||(k==='fire'&&tool?.k==='sup')||(k==='build'&&tool?.k==='set')?'active':'')+'">'+ic(k)+t+'</button>').join(''));
+ const N=nm(),box=$('squads'),sx=box.scrollLeft;const sq=mySq().map(q=>{const l=g.men.filter(m=>m.q===q.id),ok=l.filter(m=>m.st==='ok').length,d=l.filter(m=>m.st==='down').length;let st=q.build?tr('Digging','Cavando'):q.ctc>0?tr('In combat','En combate'):q.path.length&&!q.done?tr('Moving','En marcha'):q.b>=0?tr('In building','En edificio'):N[q.kind];return'<button data-id="'+q.id+'" class="'+(sel.has(q.id)?'active ':'')+(q.ctc>0?'hot':'')+'" title="'+N[q.kind]+'">'+ic(q.kind)+'<strong>'+q.name+'</strong><small>'+st+'</small><u>'+Array.from({length:q.full},(_,i)=>'<i class="'+(i<ok?'o':i<ok+d?'d':'')+'"></i>').join('')+'</u></button>'}).join('')+myV().map(v=>'<button data-id="'+v.id+'" class="'+(sel.has(v.id)?'active':'')+'">'+ic(v.kind)+'<strong>'+N[v.kind]+'</strong><small>'+Math.round(v.hp/VEH[v.kind].hp*100)+'%</small><u><i class="'+(v.hp>VEH[v.kind].hp*.35?'o':'d')+'"></i></u></button>').join('');
+ set('squads','<button class="all" data-id="all">'+ic('all')+tr('All','Todos')+'</button>'+sq);box.scrollLeft=sx;set('recruit',ic('plus')+tr('Reinforce','Refuerzos')+'<b>'+Math.floor(g.cash[me])+'</b>');if(tray)paintTray();
+ let t='';if(performance.now()<tipT)t=tipX;else if(paused)t=tr('Paused. You can still give orders.','En pausa. Aún puedes dar órdenes.');else if(tool)t=tool.k==='dig'?tr('Draw the trench with your finger','Dibuja la trinchera con el dedo'):tool.k==='set'?tr('Tap where to build. Tap Build to finish.','Toca dónde construir. Pulsa Construir para terminar.'):tool.u==='air'?tr('Drag across the target','Arrastra sobre el objetivo'):tr('Tap the target','Toca el objetivo');else if(!mySq().length&&!myV().length)t=tr('Call reinforcements','Pide refuerzos');else if(slow)t=tr('Slow connection. Waiting for the other phone.','Conexión lenta. Esperando al otro teléfono.');else if(g.t<16&&!g.msn&&!net)t=tr('Hold more sectors than the enemy. Tap the ground to send the squad.','Controla más sectores que el enemigo. Toca el terreno para enviar al grupo.');set('tips',t)}
+/* ---- the clock ---- */
+function loop(t){if(!g||!view)return;raf=requestAnimationFrame(loop);const real=clamp((t-prev)/1000,0,.2);prev=t;const hold=!net&&!$('modal').hidden;const dt=hold||paused?0:real*(net?1:speed);
+ if(!remote){acc+=dt;let n=0;while(acc>=.1&&g.result===null&&n++<4){step(g,.1,g.msn?missionTick:null);acc-=.1;for(const m of flush(g))view.mut(m)}if(n>4)acc=0;const ev=g.ev.splice(0);for(const e of ev)hear(e);net?.tick(g,real,ev)}
+ else{for(const m of g.men)m.at+=dt;for(const e of g.ev.splice(0))hear(e);slow=net?.check()||false;if(g.next!==null&&g.next!==undefined)g.result=g.next}
+ let dx=+keys.has('KeyD')-keys.has('KeyA')+(+keys.has('ArrowRight')-keys.has('ArrowLeft')),dy=+keys.has('KeyS')-keys.has('KeyW')+(+keys.has('ArrowDown')-keys.has('ArrowUp'));if(dx||dy)view.pan(-dx*real*900,-dy*real*900);
+ view.draw(dt,real,sel);overlay();if(t>hudT){hudT=t+140;hud();mini();if(t>radioT)set('radio','')}
+ if(g.t>saveT&&!net){saveT=g.t+9;save()}if(g.result!==null){hud();over()}}
+front('home');load().catch(()=>{});
