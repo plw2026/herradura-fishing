@@ -1,37 +1,37 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p34';
-import {ground,craterMat} from './land.js?v=p34';
-import {town,cells,fallen,holed} from './town.js?v=p34';
-import {NAT,flag} from './nations.js?v=p34';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p34';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p34';
-import {clumps} from './models.js?v=p34';
-import {STR} from './sim.js?v=p34';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p34';
-import {Post} from './post.js?v=p34';
-import {extend} from './moves.js?v=p34';
-import * as HV from './hoodview.js?v=p34';
-import {person} from './folk.js?v=p34';
-import {Impacts} from './impacts.js?v=p34';
-import {Drones,Feed} from './fpv.js?v=p34';
-import {Fleet,rider,roll} from './garage.js?v=p34';
-import {Life} from './life.js?v=p34';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p34';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p34';
-import {VEH} from './sim.js?v=p34';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE} from './troops.js?v=p34';
-import {Fury,City,gunship} from './fury.js?v=p34';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p34';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p35';
+import {ground,craterMat} from './land.js?v=p35';
+import {town,cells,fallen,holed} from './town.js?v=p35';
+import {NAT,flag} from './nations.js?v=p35';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p35';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p35';
+import {clumps} from './models.js?v=p35';
+import {STR} from './sim.js?v=p35';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p35';
+import {Post} from './post.js?v=p35';
+import {extend} from './moves.js?v=p35';
+import * as HV from './hoodview.js?v=p35';
+import {person} from './folk.js?v=p35';
+import {Impacts} from './impacts.js?v=p35';
+import {Drones,Feed} from './fpv.js?v=p35';
+import {Fleet,rider,roll} from './garage.js?v=p35';
+import {Life} from './life.js?v=p35';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p35';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p35';
+import {VEH} from './sim.js?v=p35';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE} from './troops.js?v=p35';
+import {Fury,City,gunship} from './fury.js?v=p35';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p35';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
 export function load(onp,biome='winter'){ // art is loaded once and kept between battles
  const L=new T.TextureLoader();
  const tx=(f,srgb=true,rep=true)=>new Promise((ok,no)=>L.load(here(f),t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;ok(t)},undefined,no));
- const D=biome==='desert',S=biome==='winter',no=Promise.resolve(null),CT=biome==='hood'?'walls_h':D?'walls_d':'walls2',want=[[CT,CT+'.webp?v=2',1,0],[CT+'N',CT+'_n.webp?v=2',0,0],['armor','armor3d.webp',1,0],['crater','crater2.webp',1,0],['craterN','crater2_n.webp',0,0],['dirt','dirt.webp?v=3',1,0],['fire','fire.webp?v=3',1,0],['smoke','smoke.webp?v=3',1,0],['asphalt','asphalt.webp',1,1],['mud','mud.webp?v=2',1,1],['mudN','mud_n.webp?v=2',0,1],
+ const D=biome==='desert',S=biome==='winter',no=Promise.resolve(null),CT=biome==='hood'?'walls_h':D?'walls_d':'walls2',want=[[CT,CT+'.webp?v=3',1,0],[CT+'N',CT+'_n.webp?v=3',0,0],['armor','armor3d.webp',1,0],['crater','crater2.webp',1,0],['craterN','crater2_n.webp',0,0],['dirt','dirt.webp?v=3',1,0],['fire','fire.webp?v=3',1,0],['smoke','smoke.webp?v=3',1,0],['asphalt','asphalt.webp',1,1],['mud','mud.webp?v=2',1,1],['mudN','mud_n.webp?v=2',0,1],
   ...(D?[['sand','sand.webp',1,1],['sandN','sand_n.webp',0,1]]:[['earth','earth.webp?v=2',1,1],['earthN','earth_n.webp?v=2',0,1],...(S?[['snow','snow2.webp',1,1],['snowN','snow2_n.webp',0,1]]:[['grass','grass.webp?v=2',1,1],['grassN','grass_n.webp?v=2',0,1]])])];
  const o=shared,todo=want.filter(([k])=>!o[k]);let n=0;const N=todo.length+(o.men?0:2),tick=x=>{onp?.(++n/N);return x};
- const base=o.men?no:Promise.all([fetch(here('men.bin')).then(r=>r.arrayBuffer()).then(tick),fetch(here('men.json')).then(r=>r.json()).then(tick)]).then(a=>{[o.men,o.clips]=a;
-  const d=new Int16Array(o.men);let f=new Float32Array(d.length);for(let i=0;i<d.length;i++)f[i]=d[i]/8192;f=extend(o.clips,f);const t=new T.DataTexture(f,o.clips.bones.length*2,o.clips.frames,T.RGBAFormat,T.FloatType);t.needsUpdate=true;o.pose=t;o.clip=Object.fromEntries(o.clips.clips.map(c=>[c[0],{at:c[1],n:c[2],fps:c[3],loop:c[4]}]))});
+ const base=o.men?no:Promise.all([fetch(here('men.bin?v=3')).then(r=>r.arrayBuffer()).then(tick),fetch(here('men.json?v=3')).then(r=>r.json()).then(tick)]).then(a=>{[o.men,o.clips]=a;
+  const d=new Int16Array(o.men);let f=new Float32Array(d.length);for(let i=0;i<d.length;i++)f[i]=d[i]/8192;f=extend(o.clips,f);const t=new T.DataTexture(f,o.clips.bones.length*2,o.clips.frames,T.RGBAFormat,T.FloatType);t.needsUpdate=true;o.pose=t;o.clip=Object.fromEntries(o.clips.clips.map(c=>[c[0],{at:c[1],n:c[2],fps:c[3],loop:c[4],sp:c[5]||0}]))});
  const PK=biome==='hood'?'street':'troops',ppl=o[PK]?no:Promise.all([fetch(here(PK+'.bin')).then(r=>r.arrayBuffer()),fetch(here(PK+'.json')).then(r=>r.json()),tx(PK+'.webp',true,false)]).then(([b,m,t])=>{t.flipY=false;t.anisotropy=8;t.needsUpdate=true;o[PK]=unpackPeople(m,b);o[PK].map=t});
  return Promise.all([ppl,base,o.near?no:tx('near.webp?v=2',false,false).then(t=>{o.near=1;loadNear(t.image);t.dispose()}).catch(blank),...todo.map(([k,f,srgb,rep])=>tx(f,!!srgb,!!rep).then(t=>{o[k]=t;tick()}))]).then(()=>({...o,ppl:o[PK]||null,walls:o[CT],wallsN:o[CT+'N']}));
 }
@@ -48,6 +48,8 @@ const blur=()=>{const n=512,c=document.createElement('canvas');c.width=c.height=
 /* where each bone sits when a man stands straight */
 const REST=(()=>{const r=Array.from({length:17},()=>new T.Vector3()),s=(i,x,y,z=0)=>r[i].set(x,y,z);s(1,0,.1);s(2,0,.27);s(3,0,.59,.03);for(const [a,k] of [[4,1],[7,-1]]){s(a,.19*k,.51);s(a+1,.19*k,.22);s(a+2,.19*k,-.03)}for(const [a,k] of [[10,1],[13,-1]]){s(a,.1*k,-.03);s(a+1,.1*k,-.46);s(a+2,.1*k,-.89)}return r})();
 const DK=1.955,lens=f=>Math.atan(Math.tan(f*PI/360)/DK)*360/PI;
+const SIDE={walk:['walk','walkB','walkL','walkR'],run:['run','runB','runL','runR'],crouchrun:['crouchrun','crwB','crwL','crwR']};
+const STEP=Object.fromEntries(Object.values(SIDE).flat().map(k=>[k,1])),LOW={kneel:1,kaim:1,kaimhold:1,crouchrun:1,reload:1,crwB:1,crwL:1,crwR:1},KICK={aim:1,aimhold:1,kaim:1,kaimhold:1,prone:1,pistol:1};
 export class View{
  constructor(cv,ov,g,side,art,q=1){
   this.g=g;this.w=g.w;this.side=side;this.A=art;this.cv=cv;this.ov=ov;this.o2=ov.getContext('2d');this.q=q;this.time=0;
@@ -257,6 +259,13 @@ export class View{
   for(const [k,r] of this.cop)if(!lv.has(k)){this.s.remove(r.G);if(r.rp)this.s.remove(r.rp);this.cop.delete(k)}}
  band2(G,own,k){const m=this.fm?.[this.nat[own?0:1]]||new T.MeshBasicMaterial({map:this.flT[this.nat[own?0:1]],side:T.DoubleSide}),y=k==='heli'?.98:1.1,a=new T.Mesh(new T.PlaneGeometry(1.1,.68),m);a.rotation.x=-PI/2;a.position.set(0,y,-2.2);const n=new T.Mesh(new T.PlaneGeometry(1.0,.6),m);n.rotation.y=PI/2;n.position.set(k==='heli'?.62:1.1,.1,-1.6);const o=n.clone();o.position.x*=-1;G.add(a,n,o)}
  /* ---- every frame ---- */
+ // the recorded movement that fits what the man is really doing
+ pick(m,v,spd,dt){const a=m.a;
+  if(a.startsWith('die')){if(v.dq)return v.dq;const k=(m.id*13+(m.x*7|0))%100,low=v.a&&LOW[v.a];return v.dq=low&&k<75?'dieK':a==='dieB'?k<45?'dieB':k<80?'dieB2':'dieS':k<45?'dieF':k<80?'dieF2':'dieS'}v.dq=0;
+  if(a==='aim'||a==='kaim'){return v.kick?a:a==='aim'?'aimhold':'kaimhold'}
+  const S=SIDE[a];if(!S||spd<.5)return a;
+  const s=Math.sin(v.f),c=Math.cos(v.f),fw=(v.vx*s+v.vz*c)/spd,lf=(v.vx*c-v.vz*s)/spd,w=fw<-.72?1:Math.abs(lf)>.78?lf>0?2:3:0;
+  if(w!==v.dw){v.dt=(v.dt||0)+dt;if(v.dt<.16)return S[v.dw||0];v.dw=w}v.dt=0;return S[w]}
  draw(dt,real,sel){const g=this.g,w=this.w,time=this.time+=real;if(this.hood)HV.tick(this,time,dt);this.u.time.value=time;
   if(this.glide){const q=this.glide;this.f.x+=q.x*real;this.f.z+=q.z*real;const k=Math.exp(-4.2*real);q.x*=k;q.z*=k;if(hyp(q.x,q.z)<.6)this.glide=null}if(Math.abs(this.zt-this.zoom)>.05)this.zoom+=(this.zt-this.zoom)*(1-Math.exp(-6*real));if(this.cine){this.yaw+=real*.16;this.zt=30}
   if(this.goal){this.glide=null;const k=1-Math.exp(-5*real);this.f.x+=(this.goal.x-this.f.x)*k;this.f.z+=(this.goal.z-this.f.z)*k;if(hyp(this.goal.x-this.f.x,this.goal.z-this.f.z)<.3)this.goal=null}
@@ -265,9 +274,10 @@ export class View{
   // soldiers
   const n=Object.fromEntries(Object.keys(this.men).map(k=>[k,0]));this.big=1+clamp((this.zoom-62)/130,0,1)*.95;let rg=0;const live=new Set(),K=1-Math.exp(-real*13);this.seenMen=[];
   for(const m of g.men){let v=this.mv.get(m.id);live.add(m.id);if(!v){v={x:m.x,z:m.z,y:m.y,f:m.f,a:m.a,t:0,fr:0,pf:0,mx:1,sp:0};this.mv.set(m.id,v)}
-   const vis=m.st!=='under'&&(m.s===this.side||m.seen>0||m.st==='dead');v.al=vis?1:0;const ty=m.b>=0||m.air>0?m.y:w.wet[ix(m.x,m.z)]===2?-.62:depth(w,m.x,m.z);const D=hyp(m.x-v.x,m.z-v.z);if(D>(m.ts||v.ts?11:5)||!dt&&D>.6){v.x=m.x;v.z=m.z;v.y=ty}else{v.x+=(m.x-v.x)*K;v.z+=(m.z-v.z)*K;v.y+=(ty-v.y)*K}v.f+=Math.atan2(Math.sin(m.f-v.f),Math.cos(m.f-v.f))*K;
-   const c=this.A.clip[m.a]||this.A.clip.idle;if(v.a!==m.a){v.a=m.a;v.t=m.a.startsWith('die')&&m.at>1?9:0;v.pf=v.fr;v.mx=0;v.kick=0}v.t+=dt;if(v.mx<1)v.mx=Math.min(1,v.mx+dt*(m.a.startsWith('die')||m.a==='blown'?14:7.5));
-   let f0,f1,k;if(m.a==='aim'||m.a==='kaim'||m.a==='prone'||m.a==='pistol'){if(v.kick){v.kick+=dt*13;if(v.kick>4)v.kick=0}const q=v.kick?((v.kick*1.0)%2):0;f0=c.at;f1=c.at+1;k=v.kick?(q<1?q:2-q):0}else{let t=v.t*c.fps;if(c.loop){t%=c.n;f0=Math.floor(t);f1=(f0+1)%c.n;k=t-f0}else{t=Math.min(t,c.n-1);f0=Math.floor(t);f1=Math.min(c.n-1,f0+1);k=t-f0}f0+=c.at;f1+=c.at}
+   const vis=m.st!=='under'&&(m.s===this.side||m.seen>0||m.st==='dead');v.al=vis?1:0;const ty=m.b>=0||m.air>0?m.y:w.wet[ix(m.x,m.z)]===2?-.62:depth(w,m.x,m.z);const px=v.x,pz=v.z;const D=hyp(m.x-v.x,m.z-v.z);if(D>(m.ts||v.ts?11:5)||!dt&&D>.6){v.x=m.x;v.z=m.z;v.y=ty}else{v.x+=(m.x-v.x)*K;v.z+=(m.z-v.z)*K;v.y+=(ty-v.y)*K}v.f+=Math.atan2(Math.sin(m.f-v.f),Math.cos(m.f-v.f))*K;
+   if(dt>0){const q=1-Math.exp(-dt*9),a=(v.x-px)/dt,b=(v.z-pz)/dt;if(hyp(a,b)<16){v.vx=(v.vx||0)+(a-(v.vx||0))*q;v.vz=(v.vz||0)+(b-(v.vz||0))*q}}
+   const spd=hyp(v.vx||0,v.vz||0),ch=this.pick(m,v,spd,dt),c=this.A.clip[ch]||this.A.clip.idle;if(v.a!==ch){const st=!!v.a&&!!STEP[v.a]&&!!STEP[ch],o=st?this.A.clip[v.a]:0,ph=o?(v.t*o.fps/o.n)%1:0,la=v.a;v.a=ch;v.t=ch.startsWith('die')?m.at>1?9:0:st?ph*c.n/c.fps:c.loop&&!c.sp?(m.id*37%23)/9:0;v.pf=v.fr;v.mx=0;v.la=la;if(!KICK[ch])v.kick=0}v.t+=dt*(c.sp&&dt>0?clamp(spd/(c.sp*1.17),.72,1.7):1);if(v.mx<1)v.mx=Math.min(1,v.mx+dt*(m.a.startsWith('die')||m.a==='blown'?14:KICK[ch]&&KICK[v.la]?40:7.5));
+   let f0,f1,k;if(ch==='aim'||ch==='kaim'||ch==='prone'||ch==='pistol'){if(v.kick){v.kick+=dt*13;if(v.kick>4)v.kick=0}const q=v.kick?((v.kick*1.0)%2):0;f0=c.at;f1=c.at+1;k=v.kick?(q<1?q:2-q):0}else{let t=v.t*c.fps;if(c.loop){t%=c.n;f0=Math.floor(t);f1=(f0+1)%c.n;k=t-f0}else{t=Math.min(t,c.n-1);f0=Math.floor(t);f1=Math.min(c.n-1,f0+1);k=t-f0}f0+=c.at;f1+=c.at}
    if(v.mx<1){f1=k>.5?f1:f0;f0=v.pf;k=v.mx*v.mx*(3-2*v.mx)}else v.fr=k>.5?f1:f0;
    let hop=0;if(v.ts){v.ts.t+=dt;const k=v.ts.t/.52;if(k>=1)v.ts=null;else hop=Math.sin(k*PI)*v.ts.h}if(m.air>0){hop=m.air>1.5?99:m.air/1.5*7.4;v.x=m.x;v.z=m.z}if(hop>50)continue;
    if(vis&&m.b<0)this.marks(m,v,dt);

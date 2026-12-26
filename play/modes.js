@@ -1,9 +1,9 @@
 // The five ways to play that are not a campaign: quick kills, a drone duel, one against one, a very big war, and holding out.
-import {W,H,clamp,hyp,freeNear} from './world.js?v=p34';
-import {addSquad,addVeh,orderSq,center,support,menOf,command} from './sim.js?v=p34';
-import {STR,raise,fits} from './base.js?v=p34';
-import {home,ME,ends} from './hood.js?v=p34';
-import {launch} from './drones.js?v=p34';
+import {W,H,clamp,hyp,freeNear} from './world.js?v=p35';
+import {addSquad,addVeh,orderSq,center,support,menOf,command} from './sim.js?v=p35';
+import {STR,raise,fits} from './base.js?v=p35';
+import {home,ME,ends} from './hood.js?v=p35';
+import {launch} from './drones.js?v=p35';
 const R=Math.random,pick=a=>a[R()*a.length|0];
 export const isMode=r=>r==='tdm'||r==='sky';
 /* what each man of the small teams does */
