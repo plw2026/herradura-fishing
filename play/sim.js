@@ -1,10 +1,10 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p10';
-import {NAT} from './nations.js?v=p10';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p10';
-import {think,danger} from './brain.js?v=p10';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p10';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p10';
+import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p11';
+import {NAT} from './nations.js?v=p11';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p11';
+import {think,danger} from './brain.js?v=p11';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p11';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p11';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1;
 export const SQ={
@@ -46,11 +46,11 @@ export const yell=(g,m,w,p=1)=>{const k='y'+m.s;if(g.t<(g[k]||0)||R()>p)return;g
 function credit(g,s,by,n,x,z,veh){const m=by&&(g.men.find(m=>m.id===by)||g.veh.find(v=>v.id===by));g.ev.push({k:'kill',s,by:by||0,x,z,v:veh||0});if(!m||m.s!==s)return;const a=stripes(m);m.k=(m.k||0)+n;if(m.n&&!veh)yell(g,m,'kill',.16);const b=stripes(m);if(b>a&&m.n)g.ev.push({k:'rank',s,i:m.id,n:m.n,lv:b})}
 export const say=(g,s,who,m)=>{if(g.t-(g['said'+s]||-9)<2.6)return;g['said'+s]=g.t;g.ev.push({k:'say',s,who,m})};
 export function addSquad(g,s,kind,x,z,n){
- const used=new Set(g.sq.filter(q=>q.s===s).map(q=>q.name)),q={id:g.seq++,s,kind,name:NAT[g.cfg.nat?.[s]||'ua'].call.find(k=>!used.has(k))||'Alfa '+(g.seq%90),sm:{rifle:1,eng:1,at:1,mg:1,inf:1,hvy:1,spec:1}[kind]||0,no:g['n'+s+kind]=(g['n'+s+kind]||0)+1,stance:0,path:[],x,z,ord:'hold',ctc:0,ph:0,b:-1,full:SQ[kind].men.length,th:s?-PI/2:PI/2,rt:0};
+ const used=new Set(g.sq.filter(q=>q.s===s).map(q=>q.name)),q={id:g.seq++,s,kind,name:NAT[g.cfg.nat?.[s]||'ua'].call.find(k=>!used.has(k))||'Alfa '+(g.seq%90),sm:{rifle:1,eng:1,at:1,mg:1,inf:1,hvy:1,spec:1}[kind]||0,no:g['n'+s+kind]=(g['n'+s+kind]||0)+1,stance:0,path:[],x,z,ord:'hold',ctc:0,ph:0,b:-1,full:SQ[kind].men.length,th:s?-PI/2:PI/2,rt:0};if(g.coop&&s===0)q.pl=g.buyer|0;
  g.sq.push(q);SQ[kind].men.slice(0,n||9).forEach((r,i)=>addMan(g,q,r,x+(i%3-1)*1.5-(s?-1:1)*(i/3|0)*1.6,z+((i*1.7)%3-1)*1.4,i));if(g.hood&&SQ[kind].men.length===1)q.name=g.men.at(-1).n;assign(g,q);return q}
 const freshName=(g,s)=>{const u=new Set(g.men.filter(m=>m.s===s).map(m=>m.n));const L=NAT[g.cfg.nat?.[s]||'ua'].sur;let n=pick(L);for(let i=0;i<12&&u.has(n);i++)n=pick(L);return n};
 function addMan(g,q,r,x,z,ps=-1){if(ps<0){const have=new Set(g.men.filter(m=>m.q===q.id&&m.st!=='dead').map(m=>m.p));ps=SQ[q.kind].men.findIndex((k,i)=>k===r&&!have.has(i))}const p=freeNear(g.w,x,z);const m={id:g.seq++,q:q.id,s:q.s,r,n:freshName(g,q.s),x:p.x,z:p.z,y:0,f:q.s?-PI/2:PI/2,hp:r==='bg'?190:r==='bs'?270:r==='sw'?150:100,st:'ok',a:'idle',at:0,cd:R()*1.5,mag:WPN[r].mag,sup:0,wi:0,tx:p.x,tz:p.z,cv:0,ox:0,oz:0,cq:0,b:-1,tg:0,tv:0,think:R()*.6,g:r==='r'&&!g.hood?1:0,rk:r==='at'?4:0,gl:r==='gl'?9:r==='mo'?6:0,p:ps,rcd:0,task:null,seen:0};if(q.s===0&&g.vets?.length){const v=g.vets.shift();m.n=v.n;m.k=v.k;m.v=v.i}g.men.push(m);return m}
-export function addVeh(g,s,kind,x,z){const p=freeNear(g.w,x,z,true),v={id:g.seq++,s,kind,x:p.x,z:p.z,f:s?-PI/2:PI/2,a:s?-PI/2:PI/2,hp:VEH[kind].hp,path:[],v:0,cd:2,mg:0,tg:0,seen:0,ord:0};g.veh.push(v);return v}
+export function addVeh(g,s,kind,x,z){const p=freeNear(g.w,x,z,true),v={id:g.seq++,s,kind,x:p.x,z:p.z,f:s?-PI/2:PI/2,a:s?-PI/2:PI/2,hp:VEH[kind].hp,path:[],v:0,cd:2,mg:0,tg:0,seen:0,ord:0};if(g.coop&&s===0)v.pl=g.buyer|0;g.veh.push(v);return v}
 export const menOf=(g,q)=>g.men.filter(m=>m.q===q.id&&m.st==='ok');
 export const count=(g,s)=>g.men.filter(m=>m.s===s&&(m.st==='ok'||m.st==='down')).length+g.veh.filter(v=>v.s===s&&!CAR(v.kind)).length*3;
 export const center=(g,q)=>{const l=menOf(g,q);if(!l.length)return{x:q.x,z:q.z};let x=0,z=0;for(const m of l){x+=m.x;z+=m.z}return{x:x/l.length,z:z/l.length}};

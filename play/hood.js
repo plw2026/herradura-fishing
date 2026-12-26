@@ -1,7 +1,7 @@
 // The street side: crews with invented names, five guys and their skills, money from every corner, and police who come when it gets loud.
-import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p10';
-import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p10';
-import {NAT} from './nations.js?v=p10';
+import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p11';
+import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p11';
+import {NAT} from './nations.js?v=p11';
 const S=t=>t.split(',');
 /* every crew here is invented. The player can also type a name of his own */
 export const CREWS=[['Canal Street Foxes','#ff8a2b','F'],['Ninth Avenue Ghosts','#e9edf2','9'],['Mango Lane Mob','#ffd02e','M'],['Railyard Ravens','#a86bff','R'],['Los del Puente','#28c76f','P'],['Copper Hill Wolves','#e0703a','W'],['Night Laundry Crew','#38c6ff','N'],['Tin Roof Boys','#c9d23a','T'],['Los Relámpagos','#ffe14a','L'],['Harbor Side Eels','#19b8a6','H'],['Velvet Hammers','#e0459b','V'],['Pier Eleven','#5f9bff','11'],['Brickyard Boys','#ff5d5d','B'],['La Cuadra Norte','#7ed957','C'],['Sunset Scorpions','#ff6f91','S'],['Dead End Elm','#d7a13b','E']];
@@ -35,7 +35,7 @@ function police(g,dt){const P=g.pd||={lv:0,n:0,cd:0,quiet:0};P.cd-=dt;const T=g.
 function rides(g,dt){for(const v of g.veh.slice()){if(v.kind!=='ride')continue;v.cd-=dt;if(v.cd<=0){v.cd=.16;let T=null,b=27;for(const e of g.men)if(e.s!==v.s&&e.s!==2&&e.st==='ok'&&e.b<0){const d=hyp(e.x-v.x,e.z-v.z);if(d<b){b=d;T=e}}if(T)hitBy(g,v,T,.30-b*.006,34)}if(!v.path.length)g.veh.splice(g.veh.indexOf(v),1)}}
 /* ---- orders only the street knows ---- */
 export function street(g,s,c){const pay=n=>{if(g.cash[s]<n)return false;g.cash[s]-=n;return true};
- if(c.k==='keep'){const o=g.offer;if(!o||s!==0)return false;const p=g.w.points[o.i];for(const i of (c.pick||[]).slice(0,2)){const e=o.l[i];if(!e)continue;const a=freeNear(g.w,p.x+(i-1)*1.6,p.z+1.5),q=addSquad(g,0,e.kind,a.x,a.z),m=g.men.at(-1);m.n=q.name=e.n;m.k=e.k;g.join=(g.join||0)+1;g.ev.push({k:'joined',n:e.n,x:a.x,z:a.z,i:m.id})}g.offer=null;return true}
+ if(c.k==='keep'){const o=g.offer;if(!o||s!==0)return false;const p=g.w.points[o.i];for(const i of (c.pick||[]).slice(0,2)){const e=o.l[i];if(!e)continue;const a=freeNear(g.w,p.x+(i-1)*1.6,p.z+1.5),q=addSquad(g,0,e.kind,a.x,a.z),m=g.men.at(-1);m.n=q.name=e.n;m.k=e.k;if(g.coop)q.pl=(g.turn=(g.turn||0)+1)%2;g.join=(g.join||0)+1;g.ev.push({k:'joined',n:e.n,x:a.x,z:a.z,i:m.id})}g.offer=null;return true}
  if(c.k==='hood'){if((g.cd[s]['h'+c.u]||0)>g.t)return false;const w=g.w;
   if(c.u==='ride'){const zs=w.Z.slice().sort((a,b)=>Math.abs(a-c.z)-Math.abs(b-c.z)),z=zs[0],a=c.x>W/2;if(g.free>0&&s===0)g.free--;else if(!pay(6))return false;const v=addVeh(g,s,'ride',a?4:W-4,z);v.path=route(w,v.x,v.z,a?W-4:4,z,true);v.cd=.5;g.cd[s].hride=g.t+45;g.ev.push({k:'ride',s,x:v.x,z:v.z})}
   else if(c.u==='party'){if(!pay(3))return false;const p=freeNear(w,c.x,c.z);g.cd[s].hparty=g.t+35;g.noise={x:p.x,z:p.z,t:g.t+9};g.fx=g.t+9;for(let i=0;i<9;i++)g.strike.push({k:'fw',s,x:p.x,z:p.z,t:.4+i*.9+Math.random()*.4});for(const q of g.sq)if(q.s===2){q.rt=0;q.nt=0;q.ctc=0}}
@@ -51,7 +51,7 @@ export function duel(g){g.hood=1;g.pvp=1;g.heat=0;g.cap=16;g.cash=[14,14,0];g.ga
 /* a corner taken from a real player: somebody who lives there joins you */
 function gift(g,s,i){if(g.gave[s+':'+i]||g.sq.filter(q=>q.s===s).length>=g.cap)return;g.gave[s+':'+i]=1;const p=g.w.points[i],k=['hsh','hsg','hak','hdc','hbg'][(Math.random()*5)|0],a=freeNear(g.w,p.x+(s?1.5:-1.5),p.z+1.5),q=addSquad(g,s,k,a.x,a.z);if(!s)g.join=(g.join||0)+1;g.ev.push({k:'joined',s,n:q.name,x:a.x,z:a.z,i:g.men.at(-1).id})}
 export function hoodTick(g,dt=.1){police(g,dt);rides(g,dt);if(g.pvp)g.pts.forEach((p,i)=>{const was=g.po?.[i];if(was!==undefined&&was!==p.own&&p.own>=0&&g.t>5)gift(g,p.own,i)});
- g.pts.forEach((p,i)=>{const was=g.po?.[i];if(was!==undefined&&was!==0&&p.own===0&&!g.gave?.[i]&&g.mode!=='online'){(g.gave||={})[i]=1;offer(g,i)}if(was===0&&p.own===1&&g.msn)g.msn.lost=1});g.po=g.pts.map(p=>p.own);
+ g.pts.forEach((p,i)=>{const was=g.po?.[i];if(was!==undefined&&was!==0&&p.own===0&&!g.gave?.[i]&&g.mode!=='online'){(g.gave||={})[i]=1;offer(g,i);if(g.coop)street(g,0,{k:'keep',pick:[0,1]})}if(was===0&&p.own===1&&g.msn)g.msn.lost=1});g.po=g.pts.map(p=>p.own);
  for(const k of g.strike)if(k.k==='fw'&&k.t<=.11&&!k.d){k.d=1;g.ev.push({k:'fw',x:k.x+(Math.random()-.5)*5,z:k.z+(Math.random()-.5)*5,y:9+Math.random()*7})}
  // rivals who want their corner back
  const A=g.rv;if(A&&g.t>A.t&&alive(g,1)<A.max){A.t=g.t+A.gap*(.85+Math.random()*.3);const l=g.w.points.map((p,i)=>[p,i]).filter(([p,i])=>g.pts[i].own===0);if(l.length){const h=g.w.hq[1];l.sort((a,b)=>hyp(a[0].x-h.x,a[0].z-h.z)-hyp(b[0].x-h.x,b[0].z-h.z));const [p,i]=l[(Math.random()*Math.min(2,l.length))|0],k=A.n%3===2&&g.level?'hr4':'hr3';A.n++;const q=addSquad(g,1,k,h.x-2,h.z);orderSq(g,q,p.x+Math.random()*4-2,p.z+Math.random()*4-2,'move',false);g.ev.push({k:'push',s:1,i})}}}

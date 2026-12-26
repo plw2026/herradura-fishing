@@ -1,6 +1,6 @@
 // Drones the way this war uses them: a pilot with goggles sends a small racing drone with a warhead, it hunts, dives and is gone. Heavier ones hang above a trench and let go of grenades. Jammers cut the link.
-import {W,H,clamp,hyp,PI,freeNear,depth,bldAt} from './world.js?v=p10';
-import {boom,setYell,menOf,turn,pose} from './sim.js?v=p10';
+import {W,H,clamp,hyp,PI,freeNear,depth,bldAt} from './world.js?v=p11';
+import {boom,setYell,menOf,turn,pose} from './sim.js?v=p11';
 const R=Math.random;
 export const JAM=27;
 const pilotOf=(g,s,x,z)=>{let b=null,bd=1e9;for(const m of g.men)if(m.s===s&&m.r==='dr'&&m.st==='ok'&&!(m.task?.k==='pil')&&m.b<0){const d=hyp(m.x-x,m.z-z);if(d<bd){bd=d;b=m}}return b&&bd<135?b:null};
