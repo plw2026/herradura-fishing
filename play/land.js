@@ -1,7 +1,7 @@
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
-import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p15';
-import {Mesh3} from './models.js?v=p15';
-import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p15';
+import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p16';
+import {Mesh3} from './models.js?v=p16';
+import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p16';
 const PI=Math.PI,HW=.95;export const E=110;
 /* ripe, cut, sown, bare: what grows on each kind of field in each season */
 const CROP={summer:['vec3(.92,1.02,.80)','vec3(.24,.185,.135)','vec3(.56,.42,.19)','vec3(.36,.43,.13)','vec3(.26,.40,.12)'],autumn:['vec3(1.12,.94,.70)','vec3(.225,.175,.135)','vec3(.56,.44,.25)','vec3(.25,.19,.12)','vec3(.27,.33,.13)'],winter:['vec3(1.)','vec3(.20,.165,.135)','vec3(.55,.47,.34)','vec3(.30,.24,.18)','vec3(.36,.42,.28)'],desert:['vec3(1.)','vec3(.62,.46,.29)','vec3(.72,.60,.36)','vec3(.6,.5,.3)','vec3(.52,.50,.26)']};
@@ -52,7 +52,7 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
    base*=1.-edge*(1.-wear)*${snow?'.10':'.24'};
    float mk=max(sp.r*1.5,smoothstep(3.0,.95,td+(n1-.5)*1.7+(n2-.5)*1.2));mk=max(mk,s2.g*1.1);mk=max(mk,smoothstep(8.2,5.4,rv)*.9);
    float patchy=smoothstep(.58,.82,n2*.7+n1*.3);mk=max(mk,patchy*${D?'.16':snow?'.34':bio==='autumn'?'.62':'.40'}*(ty<.5?1.:.35));mk=${snow?'.94*':''}smoothstep(.25,.8,mk*.85+(vn(vW*7.)-.5)*.42+(dot(md,vec3(.33))-.18)*.35);
-   vec3 col=mix(base,${D?'mix(base,vec3(.62,.47,.31),.62)':snow?'mix(base,vec3(.72,.73,.76),.6)':'mix(base,vec3(.42,.35,.26)*(.7+.6*n4),.7)'},clamp(sp.g*2.4,0.,1.)*${snow?'1.':'.8'});${D?'md=mix(md*vec3(1.9,1.5,1.12)+.05,base*.78,.45);':snow?'md*=2.0;':'md*=vec3(1.5,1.42,1.32);'}
+   vec3 col=mix(base,${D?'mix(base,vec3(.62,.47,.31),.62)':snow?'mix(base,vec3(.72,.73,.76),.6)':'mix(base,vec3(.42,.35,.26)*(.7+.6*n4),.7)'},clamp(sp.g*2.4,0.,1.)*${snow?'1.':'.8'});${D?'md=mix(md*vec3(2.05,1.45,.92)+.04,base*.80,.62);':snow?'md*=2.0;':'md*=vec3(1.5,1.42,1.32);'}
    // puddles where wheels have gone deep
    wetK=${bio==='autumn'?'smoothstep(.60,.72,vn(vW*.55+17.)*.62+sp.b*.30+sp.r*.22)*mk*(1.-s2.r)':bio==='summer'?'smoothstep(.74,.84,vn(vW*.55+17.)*.62+sp.b*.30+sp.r*.18)*mk*(1.-s2.r)':'0.'};
    col=mix(col,md,mk);col*=1.-sp.b*${D?'.22':snow?'.42':'.34'}*(1.-s2.r);
@@ -82,5 +82,5 @@ function water(v){const w=v.w,snow=w.cfg.biome==='winter',R=v.rext,A=v.A,p=[],n=
 /* craters: a bowl you can see into, thrown earth around it */
 export function craterMat(v){return patch(new T.MeshStandardMaterial({map:v.A.crater,normalMap:v.A.craterN,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-8,color:v.w.desert?0xffe0b4:0xffffff}),'crat'+v.w.desert,s=>{Object.assign(s.uniforms,v.u);s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute float ci;varying vec2 vW;varying float vCi;'),'#include <begin_vertex>','#include <begin_vertex>\nvCi=ci;vW=(instanceMatrix*vec4(position,1.)).xz;');
   let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;varying float vCi;uniform sampler2D sdf;uniform vec2 wh;vec2 cuv;'+FRAME);
-  f=rep(f,'#include <map_fragment>',`if(texture2D(sdf,vW/wh).r*4.<${HW})discard;float cc=floor(vCi+.5);vec2 o0=vec2(mod(cc,2.),1.-floor(cc/2.+.01));vec2 q=vMapUv;{mat3 tb=tfr(-vViewPosition,normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),vMapUv);vec3 vd=normalize(vViewPosition)*tb;vec2 px=vd.xy/max(abs(vd.z),.4)*.34;for(int i=0;i<5;i++){float h=texture2D(normalMap,(o0+clamp(q,.004,.996))/2.).a;q=mix(q,vMapUv-px*(.62-h),.7);}}cuv=(o0+clamp(q,.004,.996))/2.;diffuseColor*=texture2D(map,cuv);diffuseColor.rgb*=${v.w.desert?'vec3(2.0,1.65,1.25)':'vec3(1.35,1.32,1.28)'};`);
+  f=rep(f,'#include <map_fragment>',`if(texture2D(sdf,vW/wh).r*4.<${HW})discard;float cc=floor(vCi+.5);vec2 o0=vec2(mod(cc,2.),1.-floor(cc/2.+.01));vec2 q=vMapUv;{mat3 tb=tfr(-vViewPosition,normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),vMapUv);vec3 vd=normalize(vViewPosition)*tb;vec2 px=vd.xy/max(abs(vd.z),.4)*.34;for(int i=0;i<5;i++){float h=texture2D(normalMap,(o0+clamp(q,.004,.996))/2.).a;q=mix(q,vMapUv-px*(.62-h),.7);}}cuv=(o0+clamp(q,.004,.996))/2.;diffuseColor*=texture2D(map,cuv);diffuseColor.rgb${v.w.desert?'=mix(vec3(.60,.42,.24),vec3(1.0,.78,.50),smoothstep(.02,.30,dot(diffuseColor.rgb,vec3(.4))))*(.35+.65*smoothstep(.0,.14,dot(diffuseColor.rgb,vec3(.4))))':'*='}${v.w.desert?'':'vec3(1.35,1.32,1.28)'};`);
   f=rep(f,'#include <normal_fragment_maps>','vec3 mn=texture2D(normalMap,cuv).xyz*2.-1.;mn.xy*=1.25;normal=normalize(tbn*mn);');s.fragmentShader=f})}

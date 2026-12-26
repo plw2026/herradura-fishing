@@ -1,10 +1,10 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p15';
-import {NAT} from './nations.js?v=p15';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p15';
-import {think,danger} from './brain.js?v=p15';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p15';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p15';
+import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p16';
+import {NAT} from './nations.js?v=p16';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p16';
+import {think,danger} from './brain.js?v=p16';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p16';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p16';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1;
 export const SQ={
@@ -28,7 +28,7 @@ export const CAP=54,capOf=g=>g.cap||CAP;
 let R=Math.random;const pick=a=>a[(R()*a.length)|0];
 export function fresh(o={}){
  const cfg={seed:o.seed||1+(Math.random()*1e6|0),biome:o.biome||'winter',trenches:o.trenches,light:o.light||'day',rules:o.rules||'war',size:o.size||(['base','front'].includes(o.rules)?'m':'s'),river:o.river,nat:o.nat||(o.biome==='hood'?['cr0','cr1','cop']:['ua','ru']),pts:o.pts,crew:o.crew};if(cfg.biome==='hood')cfg.trenches=false;
- const g={v:8,cap:{s:54,m:62,l:70,x:84}[cfg.size],mode:o.mode||'skirmish',level:o.level??1,cfg,t:0,seq:1,men:[],sq:[],veh:[],cash:o.cash||(cfg.size==='s'?[100,100]:[150,150]),tick:[100,100],kills:[0,0],saves:[0,0],lost:[0,0],used:[0,0],cd:[{},{}],
+ const g={v:9,cap:{s:54,m:62,l:70,x:84}[cfg.size],mode:o.mode||'skirmish',level:o.level??1,cfg,t:0,seq:1,men:[],sq:[],veh:[],cash:o.cash||(cfg.size==='s'?[100,100]:[150,150]),tick:[100,100],kills:[0,0],saves:[0,0],lost:[0,0],used:[0,0],cd:[{},{}],
   pts:[],fox:[0,0],smoke:[],gren:[],strike:[],fly:[],ev:[],result:null,ai:{on:[false,o.mode!=='online'],t:3,buy:14,sup:30,plan:0},msn:o.msn||null,human:o.mode==='online'?[1,1]:[1,0],eid:0,log:[],rsv:[75,75],site:[],flag:null,truck:[14,17],pow:[0,0],intel:[0,0],vets:o.vets||null};
  g.w=build(cfg);g.pts=g.w.points.map(()=>({own:-1,by:-1,bar:0,fight:false}));
  // twenty men, four teams, each man with his own job

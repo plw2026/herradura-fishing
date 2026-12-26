@@ -1,5 +1,5 @@
 // People of the street and the police: hoodies, caps, jeans, and what each one carries.
-import {T,Mesh3,loft} from './models.js?v=p15';
+import {T,Mesh3,loft} from './models.js?v=p16';
 const PI=Math.PI,B={hips:0,spine:1,chest:2,head:3,armL:4,foreL:5,handL:6,armR:7,foreR:8,handR:9,thighL:10,shinL:11,footL:12,thighR:13,shinR:14,footR:15,gun:16};
 const R1=.3;
 /* roles: 0 top 1 second layer 2 skin 3 metal 4 dark shoes 5 hat 6 crew colour 7 trousers 8 white 9 hair or wood */

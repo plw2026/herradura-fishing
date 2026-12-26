@@ -1,6 +1,11 @@
 // Small tools shared by everything that draws.
 import * as T from '../vendor/three.module.js';
 export {T};
+/* clouds drift over the land: every lit thing loses some sun where one passes. One shared object, so moving it moves the shade on everything */
+export const CLOUD={x:0,y:0,z:0};
+if(!T.ShaderChunk.lights_pars_begin.includes('cloudAt')){T.ShaderLib.standard.uniforms.cloud={value:CLOUD};
+ T.ShaderChunk.lights_pars_begin+='\n#ifdef STANDARD\nuniform vec3 cloud;float cloudAt(vec2 p){p=p*.034+cloud.xy;vec2 q=p+vec2(sin(p.y*1.7),cos(p.x*1.3))*.8;float v=sin(q.x)*sin(q.y*1.1+1.)+.5*sin(q.x*2.3+q.y*1.1)*sin(q.y*2.7-.6*q.x)+.22*sin(q.x*5.1+2.*q.y)*sin(q.y*6.3-q.x)+.09*sin(q.x*13.+q.y*4.)*sin(q.y*11.-q.x*5.);return 1.-cloud.z*smoothstep(.30,.72,v);}\n#endif\n';
+ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef STANDARD\n\t\tif(cloud.z>0.)directLight.color*=cloudAt((cameraPosition-vViewPosition*mat3(viewMatrix)).xz);\n\t\t#endif')}
 // noise comes from a small picture made once, much cheaper for a phone than working it out for every dot
 export const NZ=(()=>{const n=256,d=new Uint8Array(n*n*4);let s=9;for(let i=0;i<n*n;i++){s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0;const v=((s^s>>>14)>>>0)%256;d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255}const t=new T.DataTexture(d,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})();
 export const NOISE=`uniform sampler2D nz;float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(nz,(i+f+.5)/256.).r;}`;

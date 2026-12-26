@@ -1,7 +1,7 @@
 // Every car on the map: parked, moving, shot up or burnt out.
-import {T,Pool,patch,rep} from './kit.js?v=p15';
-import {car,wheelOf,spec,shine} from './cars.js?v=p15';
-import {LM} from './hoodview.js?v=p15';
+import {T,Pool,patch,rep,NOISE} from './kit.js?v=p16';
+import {car,wheelOf,spec,shine} from './cars.js?v=p16';
+import {LM} from './hoodview.js?v=p16';
 const PI=Math.PI;
 const HUES=[[0x7c0f10,3],[0x12305c,3],[0x8b9095,4],[0x101215,5],[0x1f3d2c,1],[0x575c62,3],[0xb08a3a,1],[0x3f1637,1],[0xaeaca4,3],[0x0e4a55,1],[0xa4400f,1]],OLDS=[[0x7a1f1a,2],[0x35506b,2],[0x86827a,3],[0x4c5c42,2],[0x8d7b4b,2],[0x30343a,1],[0x9a9482,2]];
 const pickW=(l,r)=>{let t=0;for(const e of l)t+=e[1];let q=r()*t;for(const e of l)if((q-=e[1])<=0)return e[0];return l[0][0]};
@@ -10,10 +10,10 @@ export const env=v=>v.envT||=shine(v.r,v.light);
 /* one paint for all of them: lacquer, glass, rubber, chrome, and a black crust once it has burnt */
 export function paint(v,o={}){const H=v.hood,on=v.lk>.2||v.light==='night'||v.light==='dusk';return patch(new T.MeshStandardMaterial({color:0xffffff,envMap:env(v),envMapIntensity:v.light==='night'?1.25:1,roughness:.3,metalness:.3}),'garage'+v.light+!!H+(o.lights?1:0),s=>{if(H)Object.assign(s.uniforms,{lm:v.u.lm,lk:v.u.lk,wh:v.u.wh});
   s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vR;varying vec3 vWl,vO;'),'#include <project_vertex>',`#include <project_vertex>\nvR=rb.x;vO=position;{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvWl=(modelMatrix*q).xyz;}`);
-  s.fragmentShader=rep(rep(rep(rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vR;varying vec3 vWl,vO;int ro;float bu;float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+(H?LM:'')),'#include <color_fragment>',`#include <color_fragment>\nro=int(vR+.5);bu=step(max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),.0045);
+  s.fragmentShader=rep(rep(rep(rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vR;varying vec3 vWl,vO;int ro;float bu;float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}'+NOISE+(H?LM:'')),'#include <color_fragment>',`#include <color_fragment>\nro=int(vR+.5);bu=step(max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),.0045);
    if(ro>0)diffuseColor.rgb=ro==1?vec3(.010,.014,.018):ro==2?vec3(.018):ro==3?vec3(.60,.61,.63):ro==4?vec3(.86,.86,.82):ro==5?vec3(.34,.012,.01):ro==6?vec3(.017):ro==7?vec3(.80):ro==8?vec3(.72,.72,.66):vec3(.008);
    {float gr=smoothstep(.55,.15,vO.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${v.w.desert?'.30,.23,.15':v.snow?'.42,.42,.44':'.07,.062,.055'}),gr*(ro==6?.35:${H?'.32':'.62'})*(.6+.4*h1(floor(vO.xz*14.))));}
-   if(bu>.5){float n=h1(floor(vO.xy*17.)+floor(vO.zy*13.));diffuseColor.rgb=ro==1?vec3(.004):mix(vec3(.018,.016,.015),vec3(.13,.062,.034),n*n*.8);}`),'#include <roughnessmap_fragment>',`float roughnessFactor=bu>.5?.97:ro==0?${H?'.26':'.52'}:ro==1?${H?'.05':'.14'}:ro==3?.20:ro==4||ro==5?.10:ro==6?.88:.62;`),'#include <metalnessmap_fragment>','float metalnessFactor=bu>.5?.1:ro==0?.25:ro==3?.92:0.;'),'#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${o.lights&&on?`if(bu<.5){if(ro==4)totalEmissiveRadiance+=vec3(1.,.93,.78)*${v.post?'7.':'1.'};if(ro==5)totalEmissiveRadiance+=vec3(1.,.07,.03)*${v.post?'2.6':'.8'};}`:''}${H?'totalEmissiveRadiance+=diffuseColor.rgb*lampAt(vWl)*2.0*exp(-max(0.,vWl.y)*.10);':''}`)})}
+   if(bu>.5){float n=vn(vO.xz*2.1+vO.y*1.7)*.6+vn(vO.zy*5.3+vO.x*3.)*.4;diffuseColor.rgb=ro==1?vec3(.004):mix(vec3(.018,.016,.015),vec3(.15,.075,.042),smoothstep(.35,.8,n)*.8);}`),'#include <roughnessmap_fragment>',`float roughnessFactor=bu>.5?.97:ro==0?${H?'.26':'.52'}:ro==1?${H?'.05':'.14'}:ro==3?.20:ro==4||ro==5?.10:ro==6?.88:.62;`),'#include <metalnessmap_fragment>','float metalnessFactor=bu>.5?.1:ro==0?.25:ro==3?.92:0.;'),'#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${o.lights&&on?`if(bu<.5){if(ro==4)totalEmissiveRadiance+=vec3(1.,.93,.78)*${v.post?'7.':'1.'};if(ro==5)totalEmissiveRadiance+=vec3(1.,.07,.03)*${v.post?'2.6':'.8'};}`:''}${H?'totalEmissiveRadiance+=diffuseColor.rgb*lampAt(vWl)*2.0*exp(-max(0.,vWl.y)*.10);':''}`)})}
 export class Fleet{
  constructor(v){this.v=v;this.p={};const n=v.w.props.filter(p=>p.t==='car').length;this.cap=n;this.mat=paint(v);this.fine=0}
  /* close up they get every spoke; from above, a shape with a third of the faces */
