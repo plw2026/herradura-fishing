@@ -1,8 +1,8 @@
 // The territory map: every battle takes or loses a piece of land, land that is joined together pays, and the others do not wait for you.
-import {W,H,hyp,freeNear,rng,clamp} from './world.js?v=p9';
-import {addSquad,addVeh,orderSq,command} from './sim.js?v=p9';
-import {CREWS,strt,guard,rivals,ends} from './hood.js?v=p9';
-import {foe,own,wave,platoon} from './story.js?v=p9';
+import {W,H,hyp,freeNear,rng,clamp} from './world.js?v=p10';
+import {addSquad,addVeh,orderSq,command} from './sim.js?v=p10';
+import {CREWS,strt,guard,rivals,ends} from './hood.js?v=p10';
+import {foe,own,wave,platoon} from './story.js?v=p10';
 const PI=Math.PI,R=Math.random;
 export const MW=1600,MH=1000;
 const NM={hood:'Canal Street,Elm and Ninth,The Flats,Railyard,Pier Eleven,Sunset Row,Old Market,Copper Hill,Laundry Lane,Tin Roofs,Court Side,Gas and Go,Dead End Elm,The Towers,Brickyard,La Cuadra,Harbor Gate,Mango Lane,Night Market,Radio Hill,South Loop,The Cut,Fountain Park,Warehouse Row,Upper Canal,Little Bridge,Echo Street,Lantern Yard'.split(','),war:'Stara Balka,Verbivka,Zelenyi Hai,Krynychky,Sosnivka,Lypove,Dubky,Ozerne,Mlynky,Kalynove,Yavirne,Chorna Hora,Bila Krynytsia,Vitriak,Tykha,Loza,Kupyna,Hlynka,Ruchai,Topolyna,Berehy,Zorya,Kamianyi Brid,Dovha,Step,Harna,Skelia,Popivka'.split(',')};
@@ -62,6 +62,8 @@ export const odds=T=>{const r=T.raid,c=T.cells[r.to];return Math.round(clamp(.5+
 /* ---- the battles ---- */
 export const sizeFor=(side,c)=>side==='hood'?(c.k==='down'?'l':c.def>=4?'m':'s'):(c.k==='town'?'l':c.def>=4?'m':'s');
 export const ptsFor=(side,c)=>side==='hood'&&sizeFor(side,c)==='s'?(c.def<2?[[0,1],[1,0]]:[[0,1],[1,1],[2,0]]):undefined;
+/* the job of the day: the same seed, the same enemy and no upgrades, so that the table is fair */
+export function job(side,day){const r=rng(day*7+(side==='hood'?3:1)),hold=(day+(side==='hood'?1:0))%3===2,n=NM[side][(r()*NM[side].length)|0],def=2+((r()*3)|0),hood=side==='hood',ks=['corner','down'];return{id:hood?(hold?53:52):(hold?51:50),hold,n,def,seed:1000+((r()*8e4)|0),size:def>3?'m':'s',biome:['summer','autumn','winter','desert'][(r()*4)|0],light:hood?['night','dusk','day'][(r()*3)|0]:['day','dusk','storm','day'][(r()*4)|0],foe:CREWS[(r()*CREWS.length)|0]}}
 export const landFor=c=>c.k==='wood'?'autumn':c.k==='farm'?'summer':['summer','autumn','winter','summer'][c.s%4];
 const boost=(g,U)=>{g.buff=[{d:1+U.gun*.07,h:1+U.vest*.09},{d:1,h:1}]};
 const X=(g,i)=>g.w.points[i];

@@ -1,9 +1,9 @@
 // What makes a street look lived in: working traffic lights, benches, bus stops, mail boxes, meters, billboards, washing on the line, steam from the drains.
-import {T,Pool,rep,patch} from './kit.js?v=p9';
-import {Mesh3,rbox} from './models.js?v=p9';
-import {W,H,rng,hyp} from './world.js?v=p9';
-import {ROAD,WALK} from './street.js?v=p9';
-import {LM} from './hoodview.js?v=p9';
+import {T,Pool,rep,patch} from './kit.js?v=p10';
+import {Mesh3,rbox} from './models.js?v=p10';
+import {W,H,rng,hyp} from './world.js?v=p10';
+import {ROAD,WALK} from './street.js?v=p10';
+import {LM} from './hoodview.js?v=p10';
 const PI=Math.PI;
 /* roles: 0 iron 1 red 2 blue 3 zinc 4 wood 5 glass 6 yellow 7 white 8 green 9 concrete */
 const PAL='ro==0?vec3(.020,.022,.025):ro==1?vec3(.36,.028,.018):ro==2?vec3(.022,.07,.22):ro==3?vec3(.30,.31,.32):ro==4?vec3(.19,.105,.05):ro==5?vec3(.05,.075,.085):ro==6?vec3(.62,.36,.03):ro==7?vec3(.62,.61,.57):ro==8?vec3(.03,.10,.06):vec3(.33,.32,.30)';
