@@ -1,12 +1,12 @@
 // How the hood looks: wet asphalt under orange lamps, shop signs, painted walls, a city that goes on past the map, patrol cars.
-import {T,patch,rep,NOISE,Pool} from './kit.js?v=p11';
-import {Mesh3} from './models.js?v=p11';
-import {W,H,hyp,rng,clamp,ix,KINDS} from './world.js?v=p11';
-import {ROAD,WALK} from './street.js?v=p11';
-import {NAT} from './nations.js?v=p11';
-import {rider} from './garage.js?v=p11';
-import {furnish,live} from './streetset.js?v=p11';
-import {holed} from './town.js?v=p11';
+import {T,patch,rep,NOISE,Pool} from './kit.js?v=p12';
+import {Mesh3} from './models.js?v=p12';
+import {W,H,hyp,rng,clamp,ix,KINDS} from './world.js?v=p12';
+import {ROAD,WALK} from './street.js?v=p12';
+import {NAT} from './nations.js?v=p12';
+import {rider} from './garage.js?v=p12';
+import {furnish,live} from './streetset.js?v=p12';
+import {holed} from './town.js?v=p12';
 const PI=Math.PI;
 export const SKY={day:{bg:0xa9bfd2,sun:0xfff1d8,si:4.2,el:.95,sky:0xbdd2ee,gr:0x6a665f,hi:1.75,am:[1,.99,.97]},dusk:{bg:0x9a6470,sun:0xffa060,si:5.6,el:.40,sky:0xa39fd6,gr:0x6a545c,hi:2.7,am:[.86,.70,.74]},night:{bg:0x10162a,sun:0xa9bdf2,si:2.1,el:.80,sky:0x6076b4,gr:0x34303e,hi:2.7,am:[.30,.31,.44]},storm:{bg:0x59626c,sun:0xcfdcea,si:1.7,el:.85,sky:0x9fb0c2,gr:0x4c4c50,hi:2.6,fog:[90,260],am:[.62,.66,.74]}};
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
@@ -39,10 +39,10 @@ export function ground(v){const A=v.A,w=v.w,r=rng(w.cfg.seed+77),E=110,K=Math.mi
  for(const [a,b,e,d] of w.parkings||[]){p.fillStyle='rgb(230,0,0)';for(let zz=b+3.4;zz<b+d-2.4;zz+=7.4)for(let u=a+.55;u<a+e-.6;u+=2.9)p.fillRect(u,zz-2.5,.12,5)}for(const [a,b] of w.gas||[]){p.fillStyle='rgb(0,220,0)';p.fillRect(a-9,b+9,18,.18);p.fillRect(a-9,b-2.1,18,.18)}
  p.strokeStyle='rgb(0,0,190)';p.lineCap='round';for(let i=0;i<70*W*H/16640;i++){let a=r()*W,z=r()*H,t=r()*6.3;p.lineWidth=.07+r()*.09;p.beginPath();p.moveTo(a,z);for(let k=0;k<9;k++){t+=(r()-.5)*1.3;a+=Math.cos(t)*.9;z+=Math.sin(t)*.9;p.lineTo(a,z)}p.stroke()}
  for(const a of X)for(const z of Z){p.fillStyle='rgb(0,0,210)';p.beginPath();p.arc(a+2.2,z-2.1,.48,0,7);p.fill()}
- const m2=tex(c2,false);m2.flipY=false;m2.anisotropy=8;const wetB=v.light==='night'?.55:v.light==='storm'?.85:v.light==='dusk'?.34:.10;
+ const m2=tex(c2,false);m2.flipY=false;m2.anisotropy=8;const wetB=v.light==='night'?.82:v.light==='storm'?.95:v.light==='dusk'?.55:.10;
  const M=patch(new T.MeshStandardMaterial({map:A.grass,normalMap:A.grassN,roughness:.93}),'hoodland'+v.light,s=>{Object.assign(s.uniforms,v.u,{m1:{value:m1},m2:{value:m2},asp:{value:A.asphalt},ear:{value:A.earth},gx:{value:X.concat(Array(12).fill(9999)).slice(0,12)},gz:{value:Z.concat(Array(8).fill(9999)).slice(0,8)}});
   s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying vec2 vW;'),'#include <begin_vertex>','#include <begin_vertex>\nvW=position.xz;');let f=s.fragmentShader;
-  f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;uniform sampler2D m1,m2,asp,ear;uniform vec3 skyc;uniform float gx[12],gz[8];float wet,rd,sl,gd;'+NOISE+LM);
+  f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;uniform sampler2D m1,m2,asp,ear;uniform vec3 skyc;uniform float gx[12],gz[8];float wet,rd,sl,gd,pool;'+NOISE+LM);
   f=rep(f,'#include <map_fragment>',`vec2 wu=vW/wh;bool inside=wu.x>0.&&wu.y>0.&&wu.x<1.&&wu.y<1.;vec3 k1=inside?texture2D(m1,wu).rgb:vec3(0.);vec3 k2=inside?texture2D(m2,wu).rgb:vec3(0.);
    if(!inside){float dx=9.,dz=9.;for(int i=0;i<12;i++)dx=min(dx,abs(vW.x-gx[i]));for(int i=0;i<8;i++)dz=min(dz,abs(vW.y-gz[i]));float d=min(dx,dz);k1.r=step(d,${ROAD.toFixed(1)});k1.g=step(${ROAD.toFixed(1)},d)*step(d,${(ROAD+WALK).toFixed(1)});}
    float n1=vn(vW*1.7),n2=vn(vW*.21+9.),n4=vn(vW*5.),n5=vn(vW*.55+30.);rd=smoothstep(.4,.6,k1.r);sl=smoothstep(.25,.45,k1.g)*(1.-rd);gd=smoothstep(.4,.6,k1.b+(n1-.5)*.35)*(1.-rd)*(1.-sl);
@@ -57,9 +57,11 @@ export function ground(v){const A=v.A,w=v.w,r=rng(w.cfg.seed+77),E=110,K=Math.mi
    float pw=k2.r*(.45+.65*smoothstep(.25,.6,n4+n1*.4))*rd,py=k2.g*(.5+.6*smoothstep(.2,.6,n4+n1*.3))*rd;col=mix(col,vec3(.62,.61,.58),clamp(pw,0.,.85));col=mix(col,vec3(.62,.42,.06),clamp(py,0.,.85));
    // the kerb
    float e=k1.r;float kb=smoothstep(.12,.4,e)*(1.-smoothstep(.55,.9,e));col=mix(col,vec3(.30,.29,.28),kb*.55);
-   wet=${wetB.toFixed(2)}*smoothstep(.44,.66,n2*.55+n5*.45+rd*.10-.02)*(rd+.6*sl);col*=1.-.42*wet;if(!inside)col*=.72;diffuseColor.rgb*=col;`);
-  f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(rd>.5?.82:.93,.10,wet);');f=rep(f,'#include <normal_fragment_maps>','normal=normalize(vNormal);');
-  f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 li=lampAt(vec3(vW.x,0.,vW.y));totalEmissiveRadiance+=diffuseColor.rgb*li*2.5+li*li*wet*.42+skyc*wet*.30;}');s.fragmentShader=f});
+   wet=${wetB.toFixed(2)}*smoothstep(.44,.66,n2*.55+n5*.45+rd*.10-.02)*(rd+.6*sl);pool=${v.light==='day'?'0.':'1.'}*smoothstep(.565,.60,n2*.5+n5*.42+n1*.08+rd*.045)*(rd+.35*sl)*step(.01,wet+rd);col*=1.-.30*wet;col*=1.-.55*pool;if(!inside)col*=.72;diffuseColor.rgb*=col;`);
+  f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(rd>.5?.82:.93,.38,wet),.05,pool);');f=rep(f,'#include <normal_fragment_maps>','normal=normalize(vNormal);');
+  f=rep(f,'#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n{vec3 li=lampAt(vec3(vW.x,0.,vW.y));totalEmissiveRadiance+=diffuseColor.rgb*li*2.5+li*li*wet*.05+skyc*wet*.16;
+   // what stands in the water: the lamps and shop signs above, pulled long towards the eye
+   if(pool>.01){vec3 vd=normalize(vec3(vW.x,0.,vW.y)-cameraPosition);vec2 dn=vec2(vn(vW*2.3)-.5,vn(vW*2.3+17.)-.5)*.07;vec3 rr=reflect(vd,normalize(vec3(dn.x,1.,dn.y)));vec2 o=rr.xz/max(rr.y,.3);vec3 s=vec3(0.);for(int i=0;i<5;i++)s+=lampAt(vec3(vW.x+o.x*(2.4+float(i)*1.3),0.,vW.y+o.y*(2.4+float(i)*1.3)));s*=.2;float mx=max(s.r,max(s.g,s.b)),fr=.45+.55*pow(1.-max(0.,-vd.y),3.);vec3 hue=mix(s/max(mx,.001),vec3(1.,.74,.42),.35);float gl=pow(clamp(mx*1.12,0.,1.25),6.);totalEmissiveRadiance+=(hue*(gl*2.4*(.75+.5*vn(vW*vec2(9.,9.)))+mx*mx*.16)+skyc*.55)*pool*fr;}}`);s.fragmentShader=f});
  const g=new T.PlaneGeometry(W+E*2,H+E*2);g.rotateX(-PI/2);g.translate(W/2,0,H/2);const P=g.attributes.position,U=g.attributes.uv;for(let i=0;i<P.count;i++)U.setXY(i,P.getX(i)/6,P.getZ(i)/6);const m=new T.Mesh(g,M);m.receiveShadow=true;v.s.add(m);v.splat=m1}
 const font=(x,s)=>x.font='700 '+s+'px Bar,Impact,sans-serif';
 export function scene(v){const w=v.w,r=rng(w.cfg.seed+5),nt=v.lk>.3,hdr=!!v.post,add=o=>(v.s.add(o),o),iron=new T.MeshStandardMaterial({color:0x2a2c2f,roughness:.6,metalness:.5}),G=v.hv={signs:[],t:0};

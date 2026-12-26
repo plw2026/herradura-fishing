@@ -1,9 +1,9 @@
 // Every car on the map: parked, moving, shot up or burnt out.
-import {T,Pool,patch,rep} from './kit.js?v=p11';
-import {car,wheelOf,spec,shine} from './cars.js?v=p11';
-import {LM} from './hoodview.js?v=p11';
+import {T,Pool,patch,rep} from './kit.js?v=p12';
+import {car,wheelOf,spec,shine} from './cars.js?v=p12';
+import {LM} from './hoodview.js?v=p12';
 const PI=Math.PI;
-const HUES=[[0x7c0f10,3],[0x12305c,3],[0xc4c7ca,4],[0x101215,5],[0x1f3d2c,1],[0x575c62,3],[0xb08a3a,1],[0x3f1637,1],[0xe4e3de,4],[0x0e4a55,1],[0xa4400f,1]],OLDS=[[0x7a1f1a,2],[0x35506b,2],[0xb5b1a4,3],[0x4c5c42,2],[0x8d7b4b,2],[0x30343a,1],[0xc9c4b4,2]];
+const HUES=[[0x7c0f10,3],[0x12305c,3],[0x8b9095,4],[0x101215,5],[0x1f3d2c,1],[0x575c62,3],[0xb08a3a,1],[0x3f1637,1],[0xaeaca4,3],[0x0e4a55,1],[0xa4400f,1]],OLDS=[[0x7a1f1a,2],[0x35506b,2],[0xb5b1a4,3],[0x4c5c42,2],[0x8d7b4b,2],[0x30343a,1],[0xc9c4b4,2]];
 const pickW=(l,r)=>{let t=0;for(const e of l)t+=e[1];let q=r()*t;for(const e of l)if((q-=e[1])<=0)return e[0];return l[0][0]};
 const CITY=[['sedan',4],['suv',2.4],['hatch',2.2],['coupe',1.6],['pickup',1.6],['van',1.1],['classic',1.7],['taxi',.8]],LAND=[['lada',5],['hatch',1],['van',1.2],['pickup',1]];
 export const env=v=>v.envT||=shine(v.r,v.light);

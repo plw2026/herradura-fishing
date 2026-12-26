@@ -1,8 +1,8 @@
 // Online, one against one, in the war and in the hood. The phone that opened the room runs the battle; the other sends orders and gets back what its army can see.
 import {createRoom} from '../arena-room.js?v=2';
-import {command,flush,SQ,VEH,WPN,stripes} from './sim.js?v=p11';
-import {apply} from './world.js?v=p11';
-import {clean} from './career.js?v=p11';
+import {command,flush,SQ,VEH,WPN,stripes} from './sim.js?v=p12';
+import {apply} from './world.js?v=p12';
+import {clean} from './career.js?v=p12';
 export const code=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
 const RO=Object.keys(WPN),KI=Object.keys(SQ),ST=['ok','down','dead','pow'],SK=['mine','nest','tent','hq','barr','fact','depot','radar','fob','tower','bunker','jam'],WY=['','hide','smoke','fall','left','right','on','house','dig'],r1=v=>Math.round(v*10),VK=Object.keys(VEH);
 const flat=f=>{const o={};for(const k in f){const v=f[k];if(typeof v==='number')o[k]=Math.round(v*100)/100;else if(typeof v==='string'||typeof v==='boolean')o[k]=v}return o};

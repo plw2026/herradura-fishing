@@ -1,20 +1,20 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT} from './kit.js?v=p11';
-import {ground,craterMat} from './land.js?v=p11';
-import {town,cells,fallen,holed} from './town.js?v=p11';
-import {NAT,flag} from './nations.js?v=p11';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p11';
-import {STR} from './sim.js?v=p11';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p11';
-import {Post} from './post.js?v=p11';
-import {extend} from './moves.js?v=p11';
-import * as HV from './hoodview.js?v=p11';
-import {person} from './folk.js?v=p11';
-import {Impacts} from './impacts.js?v=p11';
-import {Drones,Feed} from './fpv.js?v=p11';
-import {Fleet,rider,roll} from './garage.js?v=p11';
-import {Life} from './life.js?v=p11';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p11';
-import {VEH} from './sim.js?v=p11';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT} from './kit.js?v=p12';
+import {ground,craterMat} from './land.js?v=p12';
+import {town,cells,fallen,holed} from './town.js?v=p12';
+import {NAT,flag} from './nations.js?v=p12';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p12';
+import {STR} from './sim.js?v=p12';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p12';
+import {Post} from './post.js?v=p12';
+import {extend} from './moves.js?v=p12';
+import * as HV from './hoodview.js?v=p12';
+import {person} from './folk.js?v=p12';
+import {Impacts} from './impacts.js?v=p12';
+import {Drones,Feed} from './fpv.js?v=p12';
+import {Fleet,rider,roll} from './garage.js?v=p12';
+import {Life} from './life.js?v=p12';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p12';
+import {VEH} from './sim.js?v=p12';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -78,7 +78,7 @@ export class View{
  flat(i){const [x,z,r]=this.w.fences[i];this.fp.put(i,x,.07,z,r?-PI/2:0,1,1,1,1.42)}
  cells(i){cells(this,i)}
  fallen(i){fallen(this,i)}
- woods(){const w=this.w;const bark=[0x4a4037,0x453a30,0x8d7350,w.desert?0x847045:0x5b4d3a],leaf=[0,this.snow?0x2b3a2a:0x33472a,0x6f7f3e,0],SN=this.snow,FA=this.bio==='autumn';this.tm=[];this.ti=[];for(let k=0;k<4;k++){const l=w.trees.filter(t=>t.k===k);if(!l.length){this.tm.push(null);continue}let cr=null;if((k===0||k===3)&&!w.desert){const cm=new T.MeshStandardMaterial({map:SN?this.twigs():this.leaves(FA),alphaTest:SN?.42:.5,side:T.DoubleSide,roughness:1});if(SN)holed(this,cm,'twig');else patch(cm,'leaf',s=>{s.uniforms.foc=this.u.foc;s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying float vHt;varying vec3 vHw;'),'#include <begin_vertex>','#include <begin_vertex>\nvHt=position.y;vHw=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');s.fragmentShader=rep(rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vHt;varying vec3 vHw;'+HOLE),'#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'),'#include <map_fragment>','hole(vHw);\n#include <map_fragment>\ndiffuseColor.rgb*=vec3(.50,.56,.44)+vec3(.62,.60,.52)*smoothstep('+(k?'.1,1.3':'1.7,5.2')+',vHt);')});cr=new Pool(crown(k,3+k,!SN),cm,l.length,{cast:true,recv:SN});const r=rng(w.cfg.seed+90+k),c=new T.Color();for(let i=0;i<l.length;i++){const e=r();if(SN)c.set(e<.62?0xffffff:e<.8?0xc9b8a2:e<.92?0xa98e72:0x8f959c);else if(FA)c.set([0xffd9a0,0xe9a65e,0xc98a52,0xb9a070,0xd4c07a][e*5|0]);else c.setHSL(.20+e*.08,.16+e*.14,.50+.2*r());cr.m.setColorAt(i,c)}this.s.add(cr.m)}const m=patch(new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide}),'tree'+k+w.desert,s=>{Object.assign(s.uniforms,{c0:{value:new T.Color(bark[k])},c1:{value:new T.Color(leaf[k])}});s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vR;varying vec3 vP,vHw;'),'#include <begin_vertex>','#include <begin_vertex>\nvR=rb.x;vP=position;vHw=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');s.uniforms.foc=this.u.foc;s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vR;varying vec3 vP,vHw;uniform vec3 c0,c1;'+NOISE+HOLE),'#include <map_fragment>',`hole(vHw);diffuseColor.rgb=vR>.5?c1*(.7+.6*vn(vP.xz*6.+vP.y*3.)):c0*(.75+.5*vn(vP.xy*9.));${!SN?'':`float sn=vR>.5?smoothstep(.34,.72,vn(vP.xz*2.6+vP.y*1.7)*.75+.25*vn(vP.xz*9.)):0.;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.95),sn*.9);`}`)});const p=new Pool(tree(k,5+k),m,l.length,{cast:true});l.forEach((t,i)=>{this.ti[t.i]=[p,i,cr];t.v=t.fell?1:0;this.setTree(t)});this.s.add(p.m);this.tm.push(p)}
+ woods(){const w=this.w;const bark=[0x4a4037,0x453a30,0x8d7350,w.desert?0x847045:0x5b4d3a],leaf=[0,this.snow?0x2b3a2a:0x33472a,0x6f7f3e,0],SN=this.snow,FA=this.bio==='autumn';this.tm=[];this.ti=[];for(let k=0;k<4;k++){const l=w.trees.filter(t=>t.k===k);if(!l.length){this.tm.push(null);continue}let cr=null;if((k===0||k===3)&&!w.desert){const cm=new T.MeshStandardMaterial({map:SN?this.twigs():this.leaves(FA),alphaTest:SN?.42:.5,side:T.DoubleSide,roughness:1});if(SN)holed(this,cm,'twig');else patch(cm,'leaf',s=>{s.uniforms.foc=this.u.foc;s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying float vHt;varying vec3 vHw,vLp;'),'#include <begin_vertex>','#include <begin_vertex>\nvHt=position.y;vLp=position;vHw=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');s.fragmentShader=rep(rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vHt;varying vec3 vHw,vLp;'+NOISE+HOLE),'#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'),'#include <map_fragment>','hole(vHw);\n#include <map_fragment>\n{float hh=smoothstep('+(k?'.1,1.3':'1.7,5.4')+',vHt),rd=smoothstep('+(k?'.25,1.0':'.45,1.75')+',length(vLp.xz)+max(0.,vHt-'+(k?'.9':'4.4')+')*.55),cl=vn(vHw.xz*1.15+vHt*.9);diffuseColor.rgb*=mix(vec3(.30,.36,.27),vec3(1.02,1.02,.90),hh*.62+rd*.38)*(.62+.38*rd)*(.70+.55*cl);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.16,1.06,.72),smoothstep(.55,.95,cl)*hh);}')});cr=new Pool(crown(k,3+k,!SN),cm,l.length,{cast:true,recv:SN});const r=rng(w.cfg.seed+90+k),c=new T.Color();for(let i=0;i<l.length;i++){const e=r();if(SN)c.set(e<.62?0xffffff:e<.8?0xc9b8a2:e<.92?0xa98e72:0x8f959c);else if(FA)c.set([0xffd9a0,0xe9a65e,0xc98a52,0xb9a070,0xd4c07a][e*5|0]);else c.setHSL(.205+e*.075,.15+e*.13,.52+.2*r());cr.m.setColorAt(i,c)}this.s.add(cr.m)}const m=patch(new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide}),'tree'+k+w.desert,s=>{Object.assign(s.uniforms,{c0:{value:new T.Color(bark[k])},c1:{value:new T.Color(leaf[k])}});s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vR;varying vec3 vP,vHw;'),'#include <begin_vertex>','#include <begin_vertex>\nvR=rb.x;vP=position;vHw=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');s.uniforms.foc=this.u.foc;s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vR;varying vec3 vP,vHw;uniform vec3 c0,c1;'+NOISE+HOLE),'#include <map_fragment>',`hole(vHw);diffuseColor.rgb=vR>.5?c1*(.7+.6*vn(vP.xz*6.+vP.y*3.)):c0*(.75+.5*vn(vP.xy*9.));${!SN?'':`float sn=vR>.5?smoothstep(.34,.72,vn(vP.xz*2.6+vP.y*1.7)*.75+.25*vn(vP.xz*9.)):0.;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.95),sn*.9);`}`)});const p=new Pool(tree(k,5+k),m,l.length,{cast:true});l.forEach((t,i)=>{this.ti[t.i]=[p,i,cr];t.v=t.fell?1:0;this.setTree(t)});this.s.add(p.m);this.tm.push(p)}
   // a treeline outside the map so the world does not just stop
   const r=rng(w.cfg.seed+4),far=[];for(let i=0;i<(this.hood?0:150);i++){const e=r()*4|0,x=e<2?r()*(W+90)-45:e===2?-4-r()*34:W+4+r()*34,z=e===0?-3-r()*34:e===1?H+3+r()*34:r()*H;far.push([x,z,.9+r()*.7,r()*6])}const k=w.desert?2:1,src=this.tm[k];if(src){const p=new Pool(src.m.geometry,src.m.material,150);for(const [x,z,s,a] of far)p.add(x,0,z,a,s);this.s.add(p.m)}}
  /* a sheet of fine branches, white with frost */
@@ -202,7 +202,7 @@ export class View{
   for(const p of [this.rgP,this.hotP]){p.m.setColorAt(0,new T.Color(0,0,0));p.m.renderOrder=3}for(const p of [this.rgP,this.hotP,this.spP,this.goP])this.s.add(p.m);
   const fc=document.createElement('canvas');fc.width=16;fc.height=32;const f=fc.getContext('2d');f.fillStyle=this.w.desert?'rgba(70,46,22,.5)':this.snow?'rgba(52,60,78,.62)':'rgba(30,22,14,.34)';f.beginPath();f.ellipse(8,10,5.4,8.5,0,0,7);f.fill();f.beginPath();f.ellipse(8,26,4.4,5,0,0,7);f.fill();this.foot=new Pool(new T.PlaneGeometry(.2,.42).rotateX(-PI/2),new T.MeshStandardMaterial({map:new T.CanvasTexture(fc),transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-6}),this.q?900:400,{});this.foot.m.renderOrder=1;this.s.add(this.foot.m);
   // oil drums burning at night
-  if(this.light==='night'||this.light==='dusk'){const w=this.w,dm=this.mPlain(0x4a3a30,.7),dg=new T.CylinderGeometry(.36,.36,.95,12,1,true);const l=[];w.hq.forEach((h,s)=>l.push([h.x+(s?-5.5:5.5),h.z+7.5]));w.points.forEach(p=>l.push([p.x-3.4,p.z+2.6]));for(const b of w.blds)if((b.seed%(this.hood?11:5))===0)l.push([b.x+b.a+1.6,b.z-1.4]);for(const [X,Z] of l){if(w.block[ix(X,Z)])continue;const m=new T.Mesh(dg,dm);m.position.set(X,.47,Z);m.castShadow=true;this.s.add(m);this.fires.push({x:X,z:Z,y:.62,t:99,s:Math.random()*.2,k:.34,keep:1})}}}
+  if(this.light==='night'||this.light==='dusk'){const w=this.w,dm=this.mPlain(0x4a3a30,.7),dg=new T.CylinderGeometry(.36,.36,.95,12,1,true);const l=[];w.hq.forEach((h,s)=>l.push([h.x+(s?-5.5:5.5),h.z+7.5]));w.points.forEach(p=>l.push(this.hood?[p.x-6.6,p.z+6.4]:[p.x-3.4,p.z+2.6]));for(const b of w.blds)if((b.seed%(this.hood?11:5))===0)l.push([b.x+b.a+1.6,b.z-1.4]);for(const [X,Z] of l){if(w.block[ix(X,Z)])continue;const m=new T.Mesh(dg,dm);m.position.set(X,.47,Z);m.castShadow=true;this.s.add(m);this.fires.push({x:X,z:Z,y:.62,t:99,s:Math.random()*.2,k:.34,keep:1})}}}
  marks(m,v,dt){const w=this.w,mx=v.x-(v.lx??v.x),mz=v.z-(v.lz??v.z),d=hyp(mx,mz);if(v.lx===undefined||d>3){v.lx=v.x;v.lz=v.z}
   if(m.st==='ok'||m.st==='pow'){if(d>.72){v.lx=v.x;v.lz=v.z;if(v.y>-.2&&m.a!=='prone'&&m.a!=='crawl'&&this.zoom<66){v.sd=-(v.sd||1);const a=Math.atan2(mx,mz);this.step?.(v.x,v.z,m);this.foot.add(v.x+Math.cos(a)*.13*v.sd,.1,v.z-Math.sin(a)*.13*v.sd,a+PI,1)}if((m.bl||0)>.55&&m.hp<45&&Math.random()<.3)this.stain(v.x,v.z,.22+Math.random()*.2)}return}
   if(m.st==='down'){if(d>.34){v.lx=v.x;v.lz=v.z;this.stain(v.x,v.z,.46,Math.atan2(mx,mz),1.5);v.pool=undefined}}
