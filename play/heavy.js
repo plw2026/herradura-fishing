@@ -1,6 +1,6 @@
 // Shapes of the heavy things: a tracked howitzer and twin cannons with a radar dish.
-import {T} from './kit.js?v=p24';
-import {Mesh3} from './models.js?v=p24';
+import {T} from './kit.js?v=p25';
+import {Mesh3} from './models.js?v=p25';
 const PI=Math.PI,px=(x,y)=>[x/1024,1-y/1024],skin=(v,n)=>px(620+((v.x*70+v.y*41+90)%380+380)%380,860+((v.z*22+v.y*17+70)%150+150)%150),dark=()=>px(30,860);
 const u={uv:skin},d={uv:dark};
 const slab=(m,pts,w,h,y,o={})=>{const s=new T.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const g=new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:1});g.rotateX(-PI/2);g.rotateY(-PI/2);g.translate(0,y,0);m.add(g,{...u,...o})};

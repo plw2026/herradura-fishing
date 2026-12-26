@@ -1,19 +1,21 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p24';
-import {NAT} from './nations.js?v=p24';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p24';
-import {think,danger} from './brain.js?v=p24';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p24';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p24';
-import {howitzer,flak,bird,shield} from './arms.js?v=p24';
-import {reb,nest,under,tunnels} from './tunnel.js?v=p24';
-import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p24';
+import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p25';
+import {NAT} from './nations.js?v=p25';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p25';
+import {think,danger} from './brain.js?v=p25';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p25';
+import {isMode,setupMode,modeTick,bigWar,SKY} from './modes.js?v=p25';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p25';
+import {howitzer,flak,bird,shield} from './arms.js?v=p25';
+import {reb,nest,under,tunnels} from './tunnel.js?v=p25';
+import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p25';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1,SKYR=60;
 export const SQ={
  rifle:{men:['r','r','r','mg','r','r'],price:40,range:46},mg:{men:['mg','r','r'],price:45,range:58},at:{men:['at','at','r'],price:50,range:46},
  sniper:{men:['sn','sn'],price:45,range:78},medic:{men:['md','md'],price:30,range:36},eng:{men:['en','en','en','en'],price:35,range:40},
  inf:{men:['r','r','r','gl','md'],price:45,range:47},hvy:{men:['mg','mg','at','at','r'],price:60,range:56},spec:{men:['sn','r','dr','en','en'],price:60,range:50},dro:{men:['dr'],price:999,range:46},
+ sr:{men:['r'],price:0,range:47},smg:{men:['mg'],price:0,range:56},ssn:{men:['sn'],price:0,range:78},smd:{men:['md'],price:0,range:42},sgl:{men:['gl'],price:0,range:46},pr:{men:['r','r'],price:0,range:47},pmg:{men:['mg','r'],price:0,range:56},psn:{men:['sn','r'],price:0,range:74},pmd:{men:['md','r'],price:0,range:44},pat:{men:['at','gl'],price:0,range:46},
  // the street: every guy is his own team; rivals and police move in groups
  hsh:{men:['r'],price:5,range:35},hsg:{men:['sg'],price:6,range:21},hak:{men:['ak'],price:8,range:43},hmo:{men:['mo'],price:6,range:28},hdc:{men:['md'],price:7,range:27},hbg:{men:['bg'],price:9,range:32},hlk:{men:['sn'],price:8,range:62},
  hr2:{men:['r','sg'],price:9,range:33},hr3:{men:['r','r','sg'],price:12,range:33},hr4:{men:['ak','r','mo','r'],price:16,range:37},hbs:{men:['bs','ak','bg','ak'],price:30,range:40},hcp:{men:['cp','cp'],price:0,range:32},hsw:{men:['sw','sw','sw','sw'],price:0,range:42}};
@@ -30,18 +32,18 @@ export const WPN={r:{dmg:36,cd:1.25,burst:3,mag:9},en:{dmg:34,cd:1.4,burst:2,mag
 export const CAP=54,capOf=g=>g.cap||CAP;
 let R=Math.random;const pick=a=>a[(R()*a.length)|0];
 export function fresh(o={}){
- const cfg={seed:o.seed||1+(Math.random()*1e6|0),biome:o.biome||'winter',trenches:o.trenches,light:o.light||'day',rules:o.rules||'war',size:o.size||(['base','front'].includes(o.rules)?'m':'s'),river:o.river,nat:o.nat||(o.biome==='hood'?['cr0','cr1','cop']:['ua','ru']),pts:o.pts,crew:o.crew};if(cfg.biome==='hood')cfg.trenches=false;
+ const cfg={seed:o.seed||1+(Math.random()*1e6|0),biome:o.biome||'winter',trenches:o.trenches,light:o.light||'day',rules:o.rules||'war',size:o.size||(['base','front'].includes(o.rules)?'m':'s'),river:o.river,nat:o.nat||(o.biome==='hood'?['cr0','cr1','cop']:['ua','ru']),pts:o.pts,crew:o.crew,n:o.n};if(cfg.biome==='hood')cfg.trenches=false;
  const g={v:9,cap:{s:54,m:62,l:70,x:84}[cfg.size],mode:o.mode||'skirmish',level:o.level??1,cfg,t:0,seq:1,men:[],sq:[],veh:[],cash:o.cash||(cfg.size==='s'?[100,100]:[150,150]),tick:[100,100],kills:[0,0],saves:[0,0],lost:[0,0],used:[0,0],cd:[{},{}],
   pts:[],fox:[0,0],smoke:[],gren:[],strike:[],fly:[],ev:[],result:null,ai:{on:[false,o.mode!=='online'],t:3,buy:14,sup:30,plan:0},msn:o.msn||null,human:o.mode==='online'?[1,1]:[1,0],eid:0,log:[],rsv:[75,75],site:[],flag:null,truck:[14,17],pow:[0,0],intel:[0,0],vets:o.vets||null};
  g.w=build(cfg);g.pts=g.w.points.map(()=>({own:-1,by:-1,bar:0,fight:false}));
  // twenty men, four teams, each man with his own job
- if(cfg.biome==='hood'){g.hood=1;g.heat=0;for(const k of ['cash','tick','kills','saves','lost','used','rsv','truck','pow','intel','human'])g[k].push(k==='tick'?100:0);g.cd.push({})}
+ const MD=isMode(cfg.rules);if(MD)o={...o,bare:true};if(cfg.biome==='hood'){g.hood=1;g.heat=0;for(const k of ['cash','tick','kills','saves','lost','used','rsv','truck','pow','intel','human'])g[k].push(k==='tick'?100:0);g.cd.push({})}
  if(!o.bare)for(let s=0;s<2;s++){const c=cfg.size==='s'?0:H/2-52,e=cfg.size==='s'?0:8,f=(k,x,z)=>addSquad(g,s,k,s?W-x-e:x+e,z+c);f('inf',24,40);f('inf',24,64);f('hvy',21,52);f('spec',16,57);if(cfg.size==='l'||cfg.size==='x')f('inf',30,82);if(cfg.size==='x'){f('hvy',30,20);f('rifle',22,96);addVeh(g,s,'tank',s?W-24-e:24+e,34+c)}addVeh(g,s,cfg.nat?.[s]==='reb'?'tech':'ifv',s?W-18-e:18+e,(s?46:60)+c);if(cfg.nat?.[s]==='reb')addVeh(g,s,'tech',s?W-24-e:24+e,(s?40:66)+c);
   if(cfg.rules==='base'){const h=g.w.hq[s],d=s?-1:1,put=(k,x,z)=>{for(let i=0;i<60;i++){const a=i*2.4,r=Math.sqrt(i)*1.9,X=h.x+d*x+Math.cos(a)*r,Z=h.z+z+Math.sin(a)*r;if(fits(g,s,k,X,Z)){raise(g,s,k,X,Z);return}}};put('hq',2,0);put('barr',4,-15);put('depot',3,14);put('bunker',19,-9);put('bunker',19,9);f('eng',26,H/2+6)}
   if(cfg.rules==='front')for(const i of cfg.size==='x'?(s?[4,5,6]:[0,1,2]):s?[3,4]:[0,1])g.pts[i].own=s}
  for(const s of [0,1])if(!o.bare&&reb(g,s)&&cfg.rules!=='base')nest(g,s);
  if(cfg.rules==='front'){g.tick=[100,100];g.rsv=[75,75]}
- if(g.mode==='online')g.log=[];
+ if(MD)setupMode(g);else if(cfg.n&&cfg.rules==='war'&&!o.bare)bigWar(g);if(g.mode==='online')g.log=[];
  if(cfg.rules==='raid')g.flag={x:g.w.points[1].x+1.6,z:g.w.points[1].z+1.6,by:0,s:-1,cd:70};
  return g}
 /* what the men shout; the drawing decides the words */
@@ -94,7 +96,8 @@ export function assign(g,q){
   if(n&&m.r!=='x'){n.by=m.id;m.nd=n;m.tx=n.x;m.tz=n.z;m.ox=n.ox;m.oz=n.oz;m.cq=n.q}else{const e=l.indexOf(m),lat=((e%2?1:-1)*((e+1)>>1))*2,k=freeNear(w,p.x+tz*lat-tx*(e%3),p.z-tx*lat-tz*(e%3));m.tx=k.x;m.tz=k.z;m.cq=0}}
 }
 export function buy(g,s,k){if(reb(g,s)){if(k==='ifv'||k==='aa')k='tech';if(k==='spg'||k==='bird')return null}else if(k==='tech')return null;if(k==='bird'&&g.veh.filter(v=>v.s===s&&v.kind==='bird').length>1||k==='truck'||k==='sup'&&(!uses(g)||g.veh.filter(v=>v.s===s&&v.kind==='sup').length>2)||!(SQ[k]||VEH[k])||need(g,s,k))return null;const c=price(g,s,k);if(g.cash[s]<c||count(g,s)+(VEH[k]?CAR(k)?0:3:SQ[k].men.length)>capOf(g)+4)return null;g.cash[s]-=c;const h=spawnAt(g,s,!!VEH[k]),d=s?-1:1,z=h.z+(g.seq%5-2)*(h.fwd?1.6:3.5);say(g,s,'HQ',h.fwd?'fwd':'reinf');if(k==='sup'){const v=addVeh(g,s,k,h.x+d*7,z);v.ld=1;return v}if(k==='bird'){const b=g.w.hq[s],v=addVeh(g,s,k,b.x+d*13,b.z+16);v.y=.6;return v}return VEH[k]?addVeh(g,s,k,h.x-(h.fwd?0:d*3),z):addSquad(g,s,k,h.x,z)}
-export function support(g,s,k,x,z,x2,z2){const c=SUP[k];if(!c||!(x>=0&&z>=0&&x<=W&&z<=H)||g.cash[s]<c.price||(g.cd[s][k]||0)>g.t||k==='assault'&&count(g,s)>capOf(g)-2||need(g,s,k))return false;g.cash[s]-=c.price;g.cd[s][k]=g.t+wait(g,s,c.cd);g.used[s]++;
+export const supOf=(g,k)=>g.md?.r==='sky'?SKY[k]||null:SUP[k];
+export function support(g,s,k,x,z,x2,z2){const c=supOf(g,k);if(!c||!(x>=0&&z>=0&&x<=W&&z<=H)||g.cash[s]<c.price||(g.cd[s][k]||0)>g.t||k==='assault'&&count(g,s)>capOf(g)-2||need(g,s,k))return false;g.cash[s]-=c.price;g.cd[s][k]=g.t+wait(g,s,c.cd);g.used[s]++;
  if(k==='smoke')for(let i=0;i<4;i++)g.strike.push({k:'sm',s,x:x+(R()-.5)*9,z:z+(R()-.5)*9,t:1.2+i*.35});
  if(k==='arty'){g.ev.push({k:'warn',s,x,z,r:11});for(let i=0;i<9;i++){const a=R()*6.28,r=Math.sqrt(R())*10;g.strike.push({k:'sh',s,x:x+Math.cos(a)*r,z:z+Math.sin(a)*r,t:4+i*.62+R()*.4,r:4.6,p:115})}}
  if(k==='air'){let dx=(x2??x+1)-x,dz=(z2??z)-z;const L=hyp(dx,dz);if(L<2){dx=.35;dz=.94}else{dx/=L;dz/=L}g.ev.push({k:'plane',s,x,z,dx,dz});const AA=shield(g,s,x,z);if(AA)g.ev.push({k:'flak',s,x,z});for(let i=0;i<(AA?3:7);i++)g.strike.push({k:'sh',s,x:x+dx*(i-3)*5.2+(R()-.5)*2,z:z+dz*(i-3)*5.2+(R()-.5)*2,t:3.4+i*.17,r:6.2,p:190})}
@@ -348,7 +351,7 @@ function command2(g,s,lite){
 /* ---- one tenth of a second ---- */
 export function step(g,dt=DT,hook){
  if(g.result!==null)return;g.t+=dt;const w=g.w;
- for(let s=0;s<2;s++){const own=g.pts.filter(p=>p.own===s).length;const foe=g.pts.filter(p=>p.own===1-s).length,mn=count(g,s),mo=count(g,1-s);g.cash[s]=g.hood?Math.min(400,g.cash[s]+dt*(s&&!g.pvp?0:.02+own*.062)):Math.min(400,g.cash[s]+dt*(1.1+own*(g.pts.length>3?.17:.2)+Math.max(0,foe-own)*(g.pts.length>3?.2:.3)+(mn<mo*.6?.6:0)-(mn>(g.pts.length>3?48:40)?.3:0))*(g.human[s]?1:[.7,1.15,1.45][g.level]))}
+ for(let s=0;s<2&&!g.md;s++){const own=g.pts.filter(p=>p.own===s).length;const foe=g.pts.filter(p=>p.own===1-s).length,mn=count(g,s),mo=count(g,1-s);g.cash[s]=g.hood?Math.min(400,g.cash[s]+dt*(s&&!g.pvp?0:.02+own*.062)):Math.min(400,g.cash[s]+dt*(1.1+own*(g.pts.length>3?.17:.2)+Math.max(0,foe-own)*(g.pts.length>3?.2:.3)+(mn<mo*.6?.6:0)-(mn>(g.pts.length>3?48:40)?.3:0))*(g.human[s]?1:[.7,1.15,1.45][g.level]))}
  for(const m of g.men)if(m.ts){const t=m.ts,k=Math.min(1,dt/Math.max(dt,t.t));m.x+=(t.x-m.x)*k;m.z+=(t.z-m.z)*k;t.t-=dt;if(t.t<=0)delete m.ts}
  const by=new Map();for(const m of g.men){if(m.st==='ok'){let l=by.get(m.q);if(!l)by.set(m.q,l=[]);l.push(m)}}
  for(const q of g.sq){const l=by.get(q.id)||[];if(q.ctc>0){q.ctc-=dt;q.lc=g.t}q.pt=(q.pt||0)+dt;if(q.pt>2.4){q.pt=0;q.ph^=1}
@@ -372,7 +375,7 @@ export function step(g,dt=DT,hook){
  for(const n of g.gren.slice()){n.t-=dt;if(n.t<=0){g.gren.splice(g.gren.indexOf(n),1);const b=bldAt(w,n.x,n.z);if(n.mo){(g.burn||=[]).push({x:n.x,z:n.z,t:7,s:n.s,by:n.by});g.ev.push({k:'burn',x:n.x,z:n.z,t:7});if(g.hood)g.heat=Math.min(100,g.heat+3);if(b)for(const m of g.men)if(m.b===b.i&&m.st==='ok'){leave(g,m);const p=freeNear(w,m.x+(R()-.5)*9,m.z+(R()-.5)*9);m.task={k:'flee',x:p.x,z:p.z,t:2.4};const q=g.sq.find(q=>q.id===m.q);if(q)q.b=-1}continue}boom(g,n.x,n.z,3.3,105,n.s,'gren',0,n.by);if(b)for(const m of g.men)if(m.b===b.i&&m.st==='ok'&&R()<.3)hurt(g,m,50+R()*50,n.s,n.x,n.z,true)}}
  if(g.burn?.length)g.burn=g.burn.filter(b=>{for(const m of g.men)if((m.st==='ok'||m.st==='down')&&m.b<0&&hyp(m.x-b.x,m.z-b.z)<2.5){hurt(g,m,26*dt,b.s,b.x,b.z,false,b.by);m.sup=1;if(m.st==='ok'&&!m.task){const a=Math.atan2(m.x-b.x,m.z-b.z),p=freeNear(w,m.x+Math.sin(a)*4,m.z+Math.cos(a)*4);m.task={k:'flee',x:p.x,z:p.z,t:1.2}}}return(b.t-=dt)>0});
  for(const k of g.strike.slice()){k.t-=dt;if(k.t<=0){g.strike.splice(g.strike.indexOf(k),1);if(k.k==='fw')continue;if(k.k==='sm'){g.smoke.push({id:g.seq++,x:k.x,z:k.z,r:k.r||6.5,t:k.l||17});g.ev.push({k:'smoke',x:k.x,z:k.z,r:k.r||6.5})}else boom(g,clamp(k.x,1,W-1),clamp(k.z,1,H-1),k.r,k.p,k.s,k.ap?(k.ap===2?'mine':'ap'):'he',k.y||0,k.by)}}
- fuses(g,dt);if(!g.hood)tunnels(g,dt);if(g.hood)hoodTick(g,dt);sites(g,dt);baseRun(g,dt);g.dt=(g.dt||0)-dt;if(g.dt<=0){g.dt=.9;g.ds=1-(g.ds||0);danger(g,g.ds)}if(uses(g))supply(g,dt);else convoy(g,dt);if(g.flag)caseRun(g,dt);reserves(g,dt);
+ fuses(g,dt);if(!g.hood)tunnels(g,dt);if(g.hood)hoodTick(g,dt);sites(g,dt);baseRun(g,dt);g.dt=(g.dt||0)-dt;if(g.dt<=0){g.dt=.9;g.ds=1-(g.ds||0);danger(g,g.ds)}if(uses(g))supply(g,dt);else if(!g.md)convoy(g,dt);if(g.flag)caseRun(g,dt);if(!g.md)reserves(g,dt);else modeTick(g,dt);
  g.smoke=g.smoke.filter(s=>(s.t-=dt)>0);
  for(const f of g.fly.slice()){if(f.k)copter(g,f,dt);else droneTick(g,f,dt)}if(!g.hood)pilots(g,dt);
  // what each army can see
@@ -382,13 +385,13 @@ export function step(g,dt=DT,hook){
  // sectors
  w.points.forEach((c,i)=>{const p=g.pts[i],n=[0,0];for(const m of g.men)if(m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<11.5)n[m.s]++;p.fight=!!(n[0]&&n[1]);if(p.fight)return;const s=n[0]?0:n[1]?1:-1;if(s<0||s===p.own||!can(g,s,i)){p.bar=Math.max(0,p.bar-dt*.2);return}if(p.by!==s){p.by=s;p.bar=0}p.bar+=dt/(g.cfg.rules==='front'?15:7);if(p.bar>=1){if(p.own===1-s&&!g.msn)g.tick[1-s]=Math.max(0,g.tick[1-s]-3);{const m=g.men.find(m=>m.s===s&&m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<12);if(m){g['y'+s]=0;yell(g,m,'cheer')}}for(const m of g.men)if(m.s===s&&m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<12&&!m.task&&m.b<0&&R()<.4)m.task={k:'chr',t:1.4};g.ev.push({k:'cap',s,i,w:p.own});p.own=s;p.bar=0;taken(g,i);say(g,s,freshName(g,s),'cap')}});
  if(g.mode!=='story'&&g.cfg.rules==='front'&&g.result===null)for(let s=0;s<2;s++)if(g.pts.every(p=>p.own===s))g.result=s;
- if(g.mode!=='story'&&g.cfg.rules!=='base'){const a=g.pts.filter(p=>p.own===0).length,b=g.pts.filter(p=>p.own===1).length;drain(g,a,b,dt);for(let s=0;s<2;s++){if(!g.sq.some(q=>q.s===s)&&g.cash[s]<(g.pvp?3:30))g.tick[s]-=dt*(g.pvp?9:2);if(g.tick[s]<=0&&g.result===null){g.tick[s]=0;g.result=1-s}}}
- for(let s=0;s<2;s++)if(g.ai.on[s]){g.ai['n'+s]=(g.ai['n'+s]||0)-dt;if(g.ai['n'+s]<=0){g.ai['n'+s]=2.2;commander(g,s)}}routes(g);
+ if(g.mode!=='story'&&g.cfg.rules!=='base'&&!g.md){const a=g.pts.filter(p=>p.own===0).length,b=g.pts.filter(p=>p.own===1).length;drain(g,a,b,dt);for(let s=0;s<2;s++){if(!g.sq.some(q=>q.s===s)&&g.cash[s]<(g.pvp?3:30))g.tick[s]-=dt*(g.pvp?9:2);if(g.tick[s]<=0&&g.result===null){g.tick[s]=0;g.result=1-s}}}
+ for(let s=0;s<2&&!g.md;s++)if(g.ai.on[s]){g.ai['n'+s]=(g.ai['n'+s]||0)-dt;if(g.ai['n'+s]<=0){g.ai['n'+s]=2.2;commander(g,s)}}routes(g);
  if(hook)hook(g,dt);
  if(g.ev.length>400)g.ev.splice(0,g.ev.length-200)}
 /* holding everything breaks the other side fast, a narrow lead slowly */
 /* on a front line a sector can only fall when the one before it has */
-export const can=(g,s,i)=>g.cfg.rules!=='front'||(s?i===g.pts.length-1||g.pts[i+1].own===1:i===0||g.pts[i-1].own===0);
+export const can=(g,s,i)=>!g.md&&(g.cfg.rules!=='front'||(s?i===g.pts.length-1||g.pts[i+1].own===1:i===0||g.pts[i-1].own===0));
 export function drain(g,a,b,dt){if(g.cfg.size==='x')dt*=.62;const k=(g.cfg.rules==='front'?[0,.05,.07,.11,.17,.3]:g.pts.length>3?[0,.07,.12,.18,.27,.42]:[0,.1,.2,.42])[Math.min(g.pts.length>3?5:3,Math.abs(a-b))];if(a>b)g.tick[1]=Math.max(0,g.tick[1]-dt*k);if(b>a)g.tick[0]=Math.max(0,g.tick[0]-dt*k);
  // after six minutes both armies tire, so no battle drags on
  const T0=g.cfg.size==='x'?900:g.pts.length>3?540:360;if(g.t>T0)for(let s=0;s<2;s++)g.tick[s]=Math.max(0,g.tick[s]-dt*Math.min(.22,(g.t-T0)*.0006))}

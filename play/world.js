@@ -1,11 +1,11 @@
 // The battlefield: made from a seed, changed only through apply(), so a save or a rival's phone can rebuild it exactly.
-import {street} from './street.js?v=p24';
-import {quarters,WALLS} from './oasis.js?v=p24';
+import {street} from './street.js?v=p25';
+import {quarters,WALLS} from './oasis.js?v=p25';
 export let W=160,H=104,N=W*H;
 export const SIZES={s:[160,104],m:[256,164],l:[340,212],x:[480,304]},HOODS={s:[160,104],m:[224,144],l:[331,227],x:[441,275]},NMAX=480*304;
 export function resize(k,T=SIZES){const [a,b]=T[k]||T.s;W=a;H=b;N=a*b}
 /* things an army puts up: half width, half depth, height that blocks the view */
-export const STRUCT={hq:[5,4,3.3],barr:[5,3,2.9],fact:[6,4.5,4.6],depot:[4,3,1.4],radar:[2.4,2.4,1.4],fob:[3.6,3,2.2],tower:[1.1,1.1,0],jam:[1,1,0],bunker:[2.3,2,1.7],pad:[0,0,0]};
+export const STRUCT={hq:[5,4,3.3],barr:[5,3,2.9],fact:[6,4.5,4.6],depot:[4,3,1.4],radar:[2.4,2.4,1.4],fob:[3.6,3,2.2],tower:[1.1,1.1,0],jam:[1,1,0],mast:[2.4,2.2,1.6],bunker:[2.3,2,1.7],pad:[0,0,0]};
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot,PI=Math.PI;
 export function rng(s){s=s>>>0||1;return()=>{s=Math.imul(s^s>>>15,1|s);s=s+Math.imul(s^s>>>7,61|s)^s;s=s+0x6D2B79F5|0;return((s^s>>>14)>>>0)/4294967296}}
 export const ix=(x,z)=>clamp(x|0,0,W-1)+clamp(z|0,0,H-1)*W;

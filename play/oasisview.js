@@ -1,8 +1,8 @@
 // What a desert town looks like: date palms, market stalls, dishes and tanks on the roofs. And the line where two armies meet, seen from high up.
-import {T,patch,rep,NOISE,Pool} from './kit.js?v=p24';
-import {Mesh3} from './models.js?v=p24';
-import {W,H,clamp} from './world.js?v=p24';
-import {front} from './map.js?v=p24';
+import {T,patch,rep,NOISE,Pool} from './kit.js?v=p25';
+import {Mesh3} from './models.js?v=p25';
+import {W,H,clamp} from './world.js?v=p25';
+import {front} from './map.js?v=p25';
 const PI=Math.PI,V=(x,y,z)=>new T.Vector3(x,y,z);
 export const TOP=V(.12,1,.05).normalize();
 /* one palm leaf, drawn once: a rib with many thin blades */
@@ -31,4 +31,4 @@ export class Zones{
  constructor(v,cols){this.v=v;const f=front(v.g,v.side);this.a=f.a;this.b=f.b;this.d=new Uint8Array(f.a*f.b*4);this.t=new T.DataTexture(this.d,f.a,f.b);this.t.magFilter=this.t.minFilter=T.LinearFilter;const g=new T.PlaneGeometry(W,H).rotateX(-PI/2);g.translate(W/2,.16,H/2);this.k={value:0};
   this.m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-20,uniforms:{f:{value:this.t},k:this.k,time:v.u.time,wh:{value:new T.Vector2(W,H)},q:{value:new T.Vector4(f.q,0,f.a,f.b)},A:{value:new T.Color(cols[0])},B:{value:new T.Color(cols[1])}},vertexShader:'varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:'uniform sampler2D f;uniform vec4 q;uniform float k,time;uniform vec3 A,B;varying vec2 p;float s(vec2 u){vec2 t=(u/q.x+.5)/q.zw;return texture2D(f,t).r*2.-1.;}void main(){float o=1.6;float v=(s(p)*2.+s(p+vec2(o,0.))+s(p-vec2(o,0.))+s(p+vec2(0.,o))+s(p-vec2(0.,o)))/6.;float g=max(length(vec2(dFdx(v),dFdy(v))),1e-5),d=abs(v)/g;vec3 c=v>0.?A:B;float hatch=step(.5,fract((p.x+p.y*(v>0.?1.:-1.))/9.))*.05;float a=.13+hatch+.30*exp(-d/14.);float l=exp(-d*d/7.);vec3 x=mix(c*mix(.75,1.5,exp(-d/12.)),vec3(2.2,2.1,1.8),l);gl_FragColor=vec4(x,(a+l*.75)*k);}'}));this.m.renderOrder=1;this.m.visible=false;v.s.add(this.m);this.n=0}
- tick(real){const v=this.v,k=clamp((v.zoom-88)/60,0,1);this.k.value+=(k-this.k.value)*Math.min(1,real*5);this.m.visible=this.k.value>.01;if(!this.m.visible||(this.n-=real)>0)return;this.n=.7;const f=front(v.g,v.side).f;for(let i=0;i<f.length;i++)this.d[i*4]=clamp(127.5+f[i]*110,0,255);this.t.needsUpdate=true}}
+ tick(real){const v=this.v,k=v.g.md?0:clamp((v.zoom-88)/60,0,1);this.k.value+=(k-this.k.value)*Math.min(1,real*5);this.m.visible=this.k.value>.01;if(!this.m.visible||(this.n-=real)>0)return;this.n=.7;const f=front(v.g,v.side).f;for(let i=0;i<f.length;i++)this.d[i*4]=clamp(127.5+f[i]*110,0,255);this.t.needsUpdate=true}}

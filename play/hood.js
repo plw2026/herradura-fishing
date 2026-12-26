@@ -1,7 +1,7 @@
 // The street side: crews with invented names, five guys and their skills, money from every corner, and police who come when it gets loud.
-import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p24';
-import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p24';
-import {NAT} from './nations.js?v=p24';
+import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p25';
+import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p25';
+import {NAT} from './nations.js?v=p25';
 const S=t=>t.split(',');
 /* every crew here is invented. The player can also type a name of his own */
 export const CREWS=[['Canal Street Foxes','#ff8a2b','F'],['Ninth Avenue Ghosts','#e9edf2','9'],['Mango Lane Mob','#ffd02e','M'],['Railyard Ravens','#a86bff','R'],['Los del Puente','#28c76f','P'],['Copper Hill Wolves','#e0703a','W'],['Night Laundry Crew','#38c6ff','N'],['Tin Roof Boys','#c9d23a','T'],['Los Relámpagos','#ffe14a','L'],['Harbor Side Eels','#19b8a6','H'],['Velvet Hammers','#e0459b','V'],['Pier Eleven','#5f9bff','11'],['Brickyard Boys','#ff5d5d','B'],['La Cuadra Norte','#7ed957','C'],['Sunset Scorpions','#ff6f91','S'],['Dead End Elm','#d7a13b','E']];
@@ -50,7 +50,7 @@ function offer(g,i){const p=g.w.points[i],l=[];for(const m of g.men.filter(m=>m.
 export function duel(g){g.hood=1;g.pvp=1;g.heat=0;g.cap=16;g.cash=[14,14,0];g.gave={};home(g,[],5,0);home(g,[],5,1);const d=(p,s)=>hyp(p.x-g.w.hq[s].x,p.z-g.w.hq[s].z),l=g.w.points.map((p,i)=>[i,d(p,0)-d(p,1)]).sort((a,b)=>a[1]-b[1]);g.pts.forEach(p=>p.own=-1);g.pts[l[0][0]].own=0;g.pts[l.at(-1)[0]].own=1;g.gave['0:'+l[0][0]]=g.gave['1:'+l.at(-1)[0]]=1;return g}
 /* a corner taken from a real player: somebody who lives there joins you */
 function gift(g,s,i){if(g.gave[s+':'+i]||g.sq.filter(q=>q.s===s).length>=g.cap)return;g.gave[s+':'+i]=1;const p=g.w.points[i],k=['hsh','hsg','hak','hdc','hbg'][(Math.random()*5)|0],a=freeNear(g.w,p.x+(s?1.5:-1.5),p.z+1.5),q=addSquad(g,s,k,a.x,a.z);if(!s)g.join=(g.join||0)+1;g.ev.push({k:'joined',s,n:q.name,x:a.x,z:a.z,i:g.men.at(-1).id})}
-export function hoodTick(g,dt=.1){police(g,dt);rides(g,dt);if(g.pvp)g.pts.forEach((p,i)=>{const was=g.po?.[i];if(was!==undefined&&was!==p.own&&p.own>=0&&g.t>5)gift(g,p.own,i)});
+export function hoodTick(g,dt=.1){if(!g.md)police(g,dt);rides(g,dt);if(g.pvp)g.pts.forEach((p,i)=>{const was=g.po?.[i];if(was!==undefined&&was!==p.own&&p.own>=0&&g.t>5)gift(g,p.own,i)});
  g.pts.forEach((p,i)=>{const was=g.po?.[i];if(was!==undefined&&was!==0&&p.own===0&&!g.gave?.[i]&&g.mode!=='online'){(g.gave||={})[i]=1;offer(g,i);if(g.coop)street(g,0,{k:'keep',pick:[0,1]})}if(was===0&&p.own===1&&g.msn)g.msn.lost=1});g.po=g.pts.map(p=>p.own);
  for(const k of g.strike)if(k.k==='fw'&&k.t<=.11&&!k.d){k.d=1;g.ev.push({k:'fw',x:k.x+(Math.random()-.5)*5,z:k.z+(Math.random()-.5)*5,y:9+Math.random()*7})}
  // rivals who want their corner back
@@ -102,3 +102,11 @@ export const CITY={id:47,hood:1,light:'any',seed:0,size:'x',par:{m:14,f:1500},t:
  start(g){strt(g,g.vets,{cash:34,n:10});g.cap=26;g.pts.forEach((p,i)=>{if(!i)return;guard(g,i,i>6?['hr4','hr3']:i>2?['hr3',g.level?'hr3':'hr2']:['hr3'])});g.rv={t:g.t+95,gap:[58,44,32][g.level],max:[18,24,30][g.level],n:0}},
  goals:[{t:['Own the nine corners','Quédate con las nueve esquinas'],at:g=>{const l=g.pts.map((p,i)=>[p,i]).filter(([p])=>p.own!==0);if(!l.length)return P(g,0);const c=g.men.filter(m=>m.s===0&&m.st==='ok'),x=c.reduce((a,m)=>a+m.x,0)/(c.length||1),z=c.reduce((a,m)=>a+m.z,0)/(c.length||1);l.sort((a,b)=>hyp(P(g,a[1]).x-x,P(g,a[1]).z-z)-hyp(P(g,b[1]).x-x,P(g,b[1]).z-z));return P(g,l[0][1])},ok:g=>g.pts.every(p=>p.own===0),num:g=>g.pts.filter(p=>p.own===0).length+' / 9'}],
  say:[[1,'Nico',['Look at the size of this place. One corner at a time.','Mira el tamaño de esto. Una esquina a la vez.']],[20,'Dre',['Take the car when it gets far. Moves, drive-by.','Usa el carro cuando quede lejos. Movidas, pasada en carro.']]]};
+/* your corner against everybody: rival crews from every street, then the police */
+export const LAST={id:48,hood:1,light:'any',seed:0,size:'s',par:{m:0},t:['Last corner','La última esquina'],b:['',''],
+ start(g){strt(g,null,{n:7,cash:22});g.pts.forEach((p,i)=>{if(i)p.own=-1});g.cap=20;g.msn.n=0;g.msn.next=22;const p=P(g,0);g.sq.filter(q=>q.s===0).forEach((q,i)=>{const a=i*.9,k=freeNear(g.w,p.x+Math.cos(a)*6,p.z+Math.sin(a)*6);orderSq(g,q,k.x,k.z,'hold',true)})},
+ goals:[{t:['Hold your corner','Defiende tu esquina'],at:g=>P(g,0),ok:()=>false,bad:g=>g.msn.since&&g.msn.t-g.msn.since>20,wave:1}],
+ tick(g){const m=g.msn,p=P(g,0);if(g.pts[0].own>0&&!m.since){m.since=m.t;g.ev.push({k:'radio',who:'Dre',txt:['They are on our corner! Twenty seconds to get it back!','¡Están en nuestra esquina! ¡Veinte segundos para recuperarla!']})}else if(g.pts[0].own===0)m.since=0;
+  if(m.t>m.next&&(g.men.filter(k=>k.s===1&&k.st==='ok').length<7+m.n||m.t>m.next+36)){m.n++;g.waves=m.n;const n=Math.min(11,1+Math.floor(m.n*(.65+g.level*.17))),L=['hr2','hr3','hr3','hr4','hr4','hbs'],E=ends(g.w).sort((a,b)=>hyp(b[0]-p.x,b[1]-p.z)-hyp(a[0]-p.x,a[1]-p.z)).slice(0,6);for(let i=0;i<n;i++){const [x,z]=E[(m.n+i)%E.length],q0=freeNear(g.w,x,z),q=addSquad(g,1,L[Math.min(L.length-1,(Math.random()*Math.min(L.length,1.6+m.n*.6))|0)],q0.x,q0.z);orderSq(g,q,p.x+(Math.random()-.5)*8,p.z+(Math.random()-.5)*8,'rush')}g.cash[0]=Math.min(400,g.cash[0]+4+m.n*.5);m.next=m.t+Math.max(15,27-m.n*.6);g.ev.push({k:'wave',n:m.n});if(m.n%4===0)g.heat=100}
+  for(const q of g.sq)if(q.s===1&&!q.path.length&&q.ctc<=0){const c=g.men.find(k=>k.q===q.id);if(c&&hyp(c.x-p.x,c.z-p.z)>9)orderSq(g,q,p.x,p.z,'move')}},
+ say:[[1,'Dre',['Everybody wants this corner tonight. Get behind the cars.','Todos quieren esta esquina hoy. Pónganse detrás de los carros.']]]};

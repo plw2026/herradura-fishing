@@ -1,13 +1,13 @@
 // How the hood looks: wet asphalt under orange lamps, shop signs, painted walls, a city that goes on past the map, patrol cars.
-import {made} from './near.js?v=p24';
-import {T,patch,rep,NOISE,Pool} from './kit.js?v=p24';
-import {Mesh3} from './models.js?v=p24';
-import {W,H,hyp,rng,clamp,ix,KINDS} from './world.js?v=p24';
-import {ROAD,WALK} from './street.js?v=p24';
-import {NAT} from './nations.js?v=p24';
-import {rider} from './garage.js?v=p24';
-import {furnish,live} from './streetset.js?v=p24';
-import {holed} from './town.js?v=p24';
+import {made} from './near.js?v=p25';
+import {T,patch,rep,NOISE,Pool} from './kit.js?v=p25';
+import {Mesh3} from './models.js?v=p25';
+import {W,H,hyp,rng,clamp,ix,KINDS} from './world.js?v=p25';
+import {ROAD,WALK} from './street.js?v=p25';
+import {NAT} from './nations.js?v=p25';
+import {rider} from './garage.js?v=p25';
+import {furnish,live} from './streetset.js?v=p25';
+import {holed} from './town.js?v=p25';
 const PI=Math.PI;
 export const SKY={day:{bg:0xa9bfd2,sun:0xfff1d8,si:4.2,el:.95,sky:0xbdd2ee,gr:0x6a665f,hi:1.75,am:[1,.99,.97]},dusk:{bg:0x9a6470,sun:0xffa060,si:5.6,el:.40,sky:0xa39fd6,gr:0x6a545c,hi:2.7,am:[.86,.70,.74]},night:{bg:0x10162a,sun:0xa9bdf2,si:2.1,el:.80,sky:0x6076b4,gr:0x34303e,hi:2.7,am:[.30,.31,.44]},storm:{bg:0x59626c,sun:0xcfdcea,si:1.7,el:.85,sky:0x9fb0c2,gr:0x4c4c50,hi:2.6,fog:[90,260],am:[.62,.66,.74]}};
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
