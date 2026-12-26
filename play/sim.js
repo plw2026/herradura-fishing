@@ -1,10 +1,10 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p6';
-import {NAT} from './nations.js?v=p6';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p6';
-import {think,danger} from './brain.js?v=p6';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p6';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p6';
+import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p7';
+import {NAT} from './nations.js?v=p7';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p7';
+import {think,danger} from './brain.js?v=p7';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p7';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p7';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1;
 export const SQ={
@@ -47,7 +47,7 @@ function credit(g,s,by,n,x,z,veh){const m=by&&(g.men.find(m=>m.id===by)||g.veh.f
 export const say=(g,s,who,m)=>{if(g.t-(g['said'+s]||-9)<2.6)return;g['said'+s]=g.t;g.ev.push({k:'say',s,who,m})};
 export function addSquad(g,s,kind,x,z,n){
  const used=new Set(g.sq.filter(q=>q.s===s).map(q=>q.name)),q={id:g.seq++,s,kind,name:NAT[g.cfg.nat?.[s]||'ua'].call.find(k=>!used.has(k))||'Alfa '+(g.seq%90),sm:{rifle:1,eng:1,at:1,mg:1,inf:1,hvy:1,spec:1}[kind]||0,no:g['n'+s+kind]=(g['n'+s+kind]||0)+1,stance:0,path:[],x,z,ord:'hold',ctc:0,ph:0,b:-1,full:SQ[kind].men.length,th:s?-PI/2:PI/2,rt:0};
- g.sq.push(q);SQ[kind].men.slice(0,n||9).forEach((r,i)=>addMan(g,q,r,x+(i%3-1)*1.5-(s?-1:1)*(i/3|0)*1.6,z+((i*1.7)%3-1)*1.4,i));assign(g,q);return q}
+ g.sq.push(q);SQ[kind].men.slice(0,n||9).forEach((r,i)=>addMan(g,q,r,x+(i%3-1)*1.5-(s?-1:1)*(i/3|0)*1.6,z+((i*1.7)%3-1)*1.4,i));if(g.hood&&SQ[kind].men.length===1)q.name=g.men.at(-1).n;assign(g,q);return q}
 const freshName=(g,s)=>{const u=new Set(g.men.filter(m=>m.s===s).map(m=>m.n));const L=NAT[g.cfg.nat?.[s]||'ua'].sur;let n=pick(L);for(let i=0;i<12&&u.has(n);i++)n=pick(L);return n};
 function addMan(g,q,r,x,z,ps=-1){if(ps<0){const have=new Set(g.men.filter(m=>m.q===q.id&&m.st!=='dead').map(m=>m.p));ps=SQ[q.kind].men.findIndex((k,i)=>k===r&&!have.has(i))}const p=freeNear(g.w,x,z);const m={id:g.seq++,q:q.id,s:q.s,r,n:freshName(g,q.s),x:p.x,z:p.z,y:0,f:q.s?-PI/2:PI/2,hp:r==='bg'?190:r==='bs'?270:r==='sw'?150:100,st:'ok',a:'idle',at:0,cd:R()*1.5,mag:WPN[r].mag,sup:0,wi:0,tx:p.x,tz:p.z,cv:0,ox:0,oz:0,cq:0,b:-1,tg:0,tv:0,think:R()*.6,g:r==='r'&&!g.hood?1:0,rk:r==='at'?4:0,gl:r==='gl'?9:r==='mo'?6:0,p:ps,rcd:0,task:null,seen:0};if(q.s===0&&g.vets?.length){const v=g.vets.shift();m.n=v.n;m.k=v.k;m.v=v.i}g.men.push(m);return m}
 export function addVeh(g,s,kind,x,z){const p=freeNear(g.w,x,z,true),v={id:g.seq++,s,kind,x:p.x,z:p.z,f:s?-PI/2:PI/2,a:s?-PI/2:PI/2,hp:VEH[kind].hp,path:[],v:0,cd:2,mg:0,tg:0,seen:0,ord:0};g.veh.push(v);return v}
@@ -130,7 +130,7 @@ function hurtBld(g,b,p,x,z,r,y,by){b.hp-=p;const c=[];for(let i=0;i<b.per*b.f;i+
  if(b.hp<b.max*.16){mut(g,['k',b.i]);g.ev.push({k:'fall',b:b.i,x:b.x+b.a/2,z:b.z+b.b/2});for(const m of g.men)if(m.b===b.i&&m.st!=='dead'){m.b=-1;m.y=0;const q=freeNear(g.w,m.x,m.z);m.x=q.x;m.z=q.z;hurt(g,m,70+R()*70,1-m.s,m.x,m.z,true,by)}for(const q of g.sq)if(q.b===b.i){q.b=-1;assign(g,q)}}}
 const cvr=(m,x,z)=>{const n=m.hop&&hyp(m.x-m.hop.x,m.z-m.hop.z)<.8?m.hop:hyp(m.x-m.tx,m.z-m.tz)<1.1&&m.cq?m:null;if(!n)return 0;const a=n.ox-m.x,b=n.oz-m.z,c=x-m.x,d=z-m.z;return a*c+b*d>.4*hyp(a,b)*hyp(c,d)?(n===m?m.cq:n.q):0};
 function hurt(g,m,n,s,x,z,blast,by){
- if(m.st==='dead'||m.st==='pow')return;n*=1-.04*stripes(m);if(m.id===g.msn?.pilot&&m.st==='down')return;if(m.id===g.msn?.pilot)n*=[.3,.5,.8][g.level];m.hp-=n;m.sup=Math.min(1,m.sup+.35);if(g['ow'+m.s]?.length<40)g['ow'+m.s].push([m.x,m.z]);const ha=x===undefined?0:Math.atan2(m.x-x,m.z-z);if(m.hp>0){if(m.st==='ok'){m.bl=Math.min(1,(m.bl||0)+.3);g.ev.push({k:'hit',i:m.id,x:m.x,z:m.z,y:m.y,a:ha});if(m.hp<45)yell(g,m,'hit',.5);else yell(g,m,'curse',.3)}return}
+ if(m.st==='dead'||m.st==='pow')return;n*=1-.04*stripes(m);if(g.buff){n*=(g.buff[s]?.d||1)/(g.buff[m.s]?.h||1)}if(m.id===g.msn?.pilot&&m.st==='down')return;if(m.id===g.msn?.pilot)n*=[.3,.5,.8][g.level];m.hp-=n;m.sup=Math.min(1,m.sup+.35);if(g['ow'+m.s]?.length<40)g['ow'+m.s].push([m.x,m.z]);const ha=x===undefined?0:Math.atan2(m.x-x,m.z-z);if(m.hp>0){if(m.st==='ok'){m.bl=Math.min(1,(m.bl||0)+.3);g.ev.push({k:'hit',i:m.id,x:m.x,z:m.z,y:m.y,a:ha});if(m.hp<45)yell(g,m,'hit',.5);else yell(g,m,'curse',.3)}return}
  const was=m.st;const fwd=((x-m.x)*Math.sin(m.f)+(z-m.z)*Math.cos(m.f))<0;m.at=0;m.bl=1;m.cr=0;m.fall=fwd?'dieF':'dieB';if(m.nd){m.nd.by=0;m.nd=null}m.task=null;if(m.b>=0)leave(g,m);
  if(was==='ok'){g.lost[m.s]++;if(s!==m.s){g.kills[s]++;if(g.hood&&s===0&&m.s===1)g.cash[0]+=1;credit(g,s,by,1,m.x,m.z)}g.ev.push({k:'blood',x:m.x,z:m.z,a:ha,y:m.y,b:blast?1:0});g.tick[m.s]=Math.max(0,g.tick[m.s]-.22);
   if(m.hp>-70&&R()<.7){m.st='down';m.hp=0;m.dn=30+R()*12;const q=g.sq.find(q=>q.id===m.q);if(q)say(g,m.s,m.n,'man');yell(g,m,'medic');return}}
