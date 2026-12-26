@@ -1,5 +1,5 @@
 // A desert town: rows of flats, walled houses, a market, ruins of old yards and palms between them.
-import {W,H,hyp,ix} from './world.js?v=p21';
+import {W,H,hyp,ix} from './world.js?v=p22';
 const PI=Math.PI;
 /* which surfaces each house may wear (numbers of the desert wall sheet) */
 export const WALLS={tower:[0,1,0,3,1],block:[1,0,2,3],apt:[0,1,3,1],shop:[2,7,4,3],villa:[14,2,3,7,12,4,3],hut:[14,12,4,5,7,2]};
