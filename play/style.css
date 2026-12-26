@@ -223,3 +223,9 @@ body.riding #battle>*:not(#over):not(#ride),body.riding #mini{visibility:hidden}
 body[data-page=ways] h1,body[data-page=way] h1{display:none}body[data-page=ways] #home,body[data-page=way] #home{max-height:calc(100dvh - 92px);overflow-y:auto}
 @media(max-height:480px) and (orientation:landscape){.wayhd{height:48px}.wayhd b{font-size:26px;padding:8px 12px}.waybt{position:sticky;bottom:-1px;background:#0a1418;padding:7px 0;z-index:3}body[data-page=way] #home,body[data-page=ways] #home{max-height:calc(100dvh - 66px)}body[data-page=way] .back{margin-top:4px}}
 .waybt{position:sticky;bottom:0;background:linear-gradient(#0a141800,#0a1418 18%);padding-top:8px;z-index:3}
+
+.mode.show{position:relative;min-height:112px;background-size:cover;background-position:center;align-items:flex-end;border-color:var(--gold);padding-bottom:12px}.mode.show b{font-size:30px}.mode.show small{color:#e6eef0;text-shadow:0 1px 4px #000}.mode.show em{position:absolute;right:10px;top:10px;background:var(--gold);color:#17120a;font:700 14px/1 Bar;font-style:normal;letter-spacing:.06em;padding:5px 8px;border-radius:2px}.ver{color:#93a2a7;font-size:12.5px;margin-top:2px}
+@media(orientation:portrait) and (max-width:650px){body[data-page=side] .mode.show{min-height:104px;padding:12px 14px}}
+@media(max-height:480px) and (orientation:landscape){body[data-page=side] .mode.show{min-height:58px;padding:7px 12px;grid-column:1/-1}body[data-page=side] .mode.show b{font-size:22px}body[data-page=side] .mode.show small{display:block}.ver{display:none}}
+.ver{margin-top:-34px;height:34px;line-height:34px;text-align:right;pointer-events:none}
+@media(max-height:480px) and (orientation:landscape){body[data-page=side][data-army=hood] .modes .mode:last-child{grid-column:auto}}

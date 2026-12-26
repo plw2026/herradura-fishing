@@ -1,25 +1,25 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p28';
-import {ground,craterMat} from './land.js?v=p28';
-import {town,cells,fallen,holed} from './town.js?v=p28';
-import {NAT,flag} from './nations.js?v=p28';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p28';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p28';
-import {clumps} from './models.js?v=p28';
-import {STR} from './sim.js?v=p28';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p28';
-import {Post} from './post.js?v=p28';
-import {extend} from './moves.js?v=p28';
-import * as HV from './hoodview.js?v=p28';
-import {person} from './folk.js?v=p28';
-import {Impacts} from './impacts.js?v=p28';
-import {Drones,Feed} from './fpv.js?v=p28';
-import {Fleet,rider,roll} from './garage.js?v=p28';
-import {Life} from './life.js?v=p28';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p28';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p28';
-import {VEH} from './sim.js?v=p28';
-import {Fury,City,gunship} from './fury.js?v=p28';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p28';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p29';
+import {ground,craterMat} from './land.js?v=p29';
+import {town,cells,fallen,holed} from './town.js?v=p29';
+import {NAT,flag} from './nations.js?v=p29';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p29';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p29';
+import {clumps} from './models.js?v=p29';
+import {STR} from './sim.js?v=p29';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p29';
+import {Post} from './post.js?v=p29';
+import {extend} from './moves.js?v=p29';
+import * as HV from './hoodview.js?v=p29';
+import {person} from './folk.js?v=p29';
+import {Impacts} from './impacts.js?v=p29';
+import {Drones,Feed} from './fpv.js?v=p29';
+import {Fleet,rider,roll} from './garage.js?v=p29';
+import {Life} from './life.js?v=p29';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p29';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p29';
+import {VEH} from './sim.js?v=p29';
+import {Fury,City,gunship} from './fury.js?v=p29';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p29';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -198,7 +198,7 @@ export class View{
  mut(m){const k=m[0];if(k==='t')this.reT=.05;else if(k==='c')this.crater(m[1],m[2],m[3],m[4]);else if(k==='b'){this.cells(m[1]);const b=this.w.blds[m[1]];for(const c of m[2].slice(0,5)){const f=cellFace(b,c%b.per),y=(c/b.per|0)*floorH+1.3;for(let i=0;i<4;i++)this.p('smoke',f.x+f.nx*.6,y,f.z+f.nz*.6,1.1,2+Math.random()*1.6,{g:1.7,vx:f.nx*2.2+(Math.random()-.5),vz:f.nz*2.2+(Math.random()-.5),vy:.2,a:.72,c:this.w.desert?[.95,.8,.6]:[.76,.73,.7]});for(let i=0;i<5;i++)this.chip(f.x,y,f.z,1.5+Math.random()*3.5,1+Math.random()*3,.1+Math.random()*.25)}}
   else if(k==='k'&&!this.w.blds[m[1]].v2){this.w.blds[m[1]].v2=1}else if(k==='p')this.props();else if(k==='x')this.unprop(m[1],true);else if(k==='h'){this.flat(m[1]);const f=this.w.fences[m[1]];for(let q=0;q<5;q++)this.chip(f[0]+(f[2]?0:1.5),.6,f[1]+(f[2]?1.5:0),1+Math.random()*2,1+Math.random()*2,.06+Math.random()*.08)}else if(k==='f'){const t=this.w.trees[m[1]];t.v=0;(this.fell||=[]).push(t)}else if(k==='w')this.wreck(this.w.wrecks.at(-1),true)}
  /* ---- camera ---- */
- resize(){const w=this.cv.clientWidth||innerWidth,h=this.cv.clientHeight||innerHeight,d=Math.min(devicePixelRatio||1,this.dpr||(this.q>1?2:this.q?1.75:1.25));this.vw=w;this.vh=h;this.pd=d;this.r.setPixelRatio(d);this.r.setSize(w,h,false);this.post?.size(w,h,d);const o=Math.min(devicePixelRatio||1,2);this.ov.width=w*o;this.ov.height=h*o;this.od=o;this.cam.aspect=w/h;this.cam.fov=lens(w<h?36:27);this.place();}
+ resize(){const w=this.cv.clientWidth||innerWidth,h=this.cv.clientHeight||innerHeight,d=Math.min(devicePixelRatio||1,this.dpr||(this.q>1?2:this.q?2:1.25));this.vw=w;this.vh=h;this.pd=d;this.r.setPixelRatio(d);this.r.setSize(w,h,false);this.post?.size(w,h,d);const o=Math.min(devicePixelRatio||1,2);this.ov.width=w*o;this.ov.height=h*o;this.od=o;this.cam.aspect=w/h;this.cam.fov=lens(w<h?36:27);this.place();}
  place(sh=0){this.zoom=clamp(this.zoom,5,this.zx);this.f.x=clamp(this.f.x,4,W-4);this.f.z=clamp(this.f.z,4,H-4);const z=this.zoom,D=z*DK,p=lerpT([[5,.16],[7,.25],[9,.35],[16,.52],[34,.64],[60,.74],[110,.86],[220,1.02]],z)+this.pitch,c=Math.cos(p)*D,y=Math.sin(p)*D;const t=this.time*41;const sx=sh*Math.sin(t)*.35,sy=sh*Math.cos(t*1.3)*.3;this.cam.position.set(this.f.x-Math.sin(this.yaw)*c+sx,y+sy,this.f.z-Math.cos(this.yaw)*c);this.cam.lookAt(this.f.x+sx,z<16?(16-z)*.13:0,this.f.z);this.cam.near=Math.max(z<14?1.5:4,D-z*1.15-34);this.cam.far=D*1.6+260;this.cam.updateProjectionMatrix();this.cam.updateMatrixWorld();const F=this.s.fog,k0=Math.max(0,z-52);F.near=this.fg[0]+k0*1.5+D-z;F.far=this.fg[1]+k0*2.3+D-z;this.u.foc.value.set(this.f.x,1,this.f.z,z<82?Math.min(11,z*.26)*clamp((82-z)/10,0,1):0);this.u.zk.value=clamp(38/z,.12,1);
   const a=this.yaw+(this.light==='day'&&!this.hood?1.9:-2.18+PI),e=this.L.el,R=clamp(z*(this.vw<this.vh?.72:.84),18,150),s=this.sun;const q=R*2/s.shadow.mapSize.x*4,fx=Math.round(this.f.x/q)*q,fz=Math.round(this.f.z/q)*q;s.target.position.set(fx,0,fz);s.position.set(fx+Math.sin(a)*Math.cos(e)*150,Math.sin(e)*150,fz+Math.cos(a)*Math.cos(e)*150);if(s.R!==R){s.R=R;Object.assign(s.shadow.camera,{left:-R,right:R,top:R,bottom:-R,near:5,far:330});s.shadow.camera.updateProjectionMatrix()}s.target.updateMatrixWorld()}
  ray(x,y){const v=V(x/this.vw*2-1,1-y/this.vh*2,.5).unproject(this.cam).sub(this.cam.position);const t=-this.cam.position.y/v.y;return{x:this.cam.position.x+v.x*t,z:this.cam.position.z+v.z*t}}
@@ -297,5 +297,6 @@ export class View{
   const RD=this.eye?.box.big;if(RD)this.r.shadowMap.needsUpdate=true;if(RD);else if(this.post&&!this.post.render(this.s,this.cam,time)){this.post.dispose();this.post=null;this.tried=1}if(!this.post&&!RD)this.r.render(this.s,this.cam);
   if(this.eye&&this.q>0){const f=g.fly.find(f=>f.id===this.eye.id);if(f)(this.feed||=new Feed(this)).draw(f,this.eye.box,time);else if(RD&&this.feed)this.feed.snow(this.eye.box,time)}
   // slow phones get a lighter picture instead of a slow game
-  this.ft=(this.ft||16)*.96+real*1000*.04;this.fn=(this.fn||0)+1;if(this.fn>(this.pd>1.2?70:150)&&this.ft>(this.pd>1.2?27:34)&&this.pd>.8){this.fn=0;if(!this.eased){this.eased=1;this.ft=22;if(this.post){this.post.taps=0;this.post.end.uniforms.aok.value=0}for(const o of [this.close?.g,this.close?.l])if(o)o.geometry.instanceCount=o.geometry.instanceCount*.45|0;return}this.dpr=Math.max(.8,this.pd*.8);if(this.pd<1.05&&this.post&&!this.tried){this.tried=1;this.post.dispose();this.post=null}if(this.pd<1.3&&this.sun.shadow.mapSize.x>1024){this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null}this.resize()}}
+  // A phone that saves battery shows 30 pictures a second however light the picture is: that is not a slow phone. Only what is slower than that loses quality.
+  if(real>0&&(this.wu=(this.wu||0)+1)>80){this.ft=(this.ft||16)*.96+Math.min(90,real*1000)*.04;this.fn=(this.fn||0)+1;const cap=View.base>25,slow=this.ft>39;if(this.fn>110&&(slow||this.ft>27&&!cap&&!this.eased&&!(this.ft>31.5&&this.ft<35.5))){this.fn=0;if(!this.eased){this.eased=1;this.ft=cap?33:20;if(this.post){this.post.taps=0;this.post.end.uniforms.aok.value=0}for(const o of [this.close?.g,this.close?.l])if(o)o.geometry.instanceCount=o.geometry.instanceCount*.45|0}else if(this.pd>.85){this.dpr=Math.max(.8,this.pd*.82);if(this.pd<1.05&&this.post&&!this.tried){this.tried=1;this.post.dispose();this.post=null}if(this.pd<1.3&&this.sun.shadow.mapSize.x>1024){this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null}this.resize();this.wu=40}}}}
  dispose(){this.dead=true;this.s.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==this.mWall)for(const m of [].concat(o.material))m.dispose()});this.post?.dispose();this.r.dispose();this.r.forceContextLoss?.()}}
