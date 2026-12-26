@@ -10,7 +10,7 @@ const FH=2.9;export const floorH=FH;
 export function build(cfg){
  const r=rng(cfg.seed),desert=cfg.biome==='desert';
  const w={cfg,desert,trees:[],blds:[],props:[],segs:[],craters:[],wrecks:[],roads:[],fences:[],poles:[],nodes:[],bucket:new Map(),log:[],
-  block:new Uint8Array(N),vblk:new Uint8Array(N),tall:new Float32Array(N),td:new Float32Array(N*4).fill(9),ver:0,vdirty:true,
+  low:new Uint8Array(N),fmap:new Uint16Array(N),fgone:[],block:new Uint8Array(N),vblk:new Uint8Array(N),tall:new Float32Array(N),td:new Float32Array(N*4).fill(9),ver:0,vdirty:true,
   hq:[{x:9,z:52},{x:W-9,z:52}],points:[]};
  const mid=80,j=()=>(r()-.5)*8;
  w.points=[{x:mid-4+j(),z:19+j()*.4},{x:mid,z:52},{x:mid+4+j(),z:85+j()*.4}].map((p,i)=>({x:Math.round(p.x),z:Math.round(p.z),tag:'ABC'[i]}));
@@ -29,7 +29,7 @@ export function build(cfg){
  const town=desert?['villa','hut','villa','shop','hut','hut']:['house','cottage','block','shop','house','cottage'];
  const ring=(cx,cz,n,R,list)=>{for(let i=0,t=0;t<n&&i<n*9;i++){const a=r()*PI*2,d=6+r()*R;if(put(list[(r()*list.length)|0],cx+Math.cos(a)*d*1.25,cz+Math.sin(a)*d,r()<.5))t++}};
  if(!desert)put('block',mid+13,40,false);
- ring(mid,52,desert?13:9,17,town);
+ ring(mid,52,desert?14:12,19,town);
  ring(w.points[0].x,w.points[0].z,desert?5:3,11,desert?['hut','villa']:['barn','house','cottage']);
  ring(w.points[2].x,w.points[2].z,desert?5:3,11,desert?['hut','shop']:['barn','cottage']);
  ring(42,72,2,9,desert?['hut']:['house','barn']);ring(118,32,2,9,desert?['hut']:['house','barn']);
@@ -40,8 +40,19 @@ export function build(cfg){
  for(let i=0;i<150;i++){const e=r();tree(r()*W,e<.45?r()*9:e<.9?H-r()*9:r()*H,desert?(r()<.5?2:3):(r()<.62?0:1))}
  for(let i=0;i<5;i++){const cx=28+r()*104,cz=12+r()*80;for(let k=0;k<7;k++)tree(cx+(r()-.5)*13,cz+(r()-.5)*10,desert?(r()<.6?2:3):(r()<.55?0:r()<.6?1:3))}
  for(let i=0;i<46;i++)tree(r()*W,r()*H,3);
+ const row=(ax,az,bx,bz,gap)=>{const n=hyp(bx-ax,bz-az)/gap|0;for(let i=0;i<=n;i++)if(r()<.86)tree(ax+(bx-ax)*i/n+(r()-.5)*1.4,az+(bz-az)*i/n+(r()-.5)*1.4,desert?2:0)};
+ {const t=w.roads[2];for(let i=2;i<t.length-1;i++){const [a,b]=t[i-1],[c,d]=t[i],L=hyp(c-a,d-b)||1,nx=-(d-b)/L*3.6,nz=(c-a)/L*3.6;row(a+nx,b+nz,c+nx,d+nz,desert?9:4.6)}}
+ if(!desert)for(let i=0;i<4;i++){const x=36+r()*88,z=12+r()*78,h=r()<.5;row(x,z,x+(h?20:3),z+(h?3:16),3.4)}
+ // a fence can be jumped by a man and flattened by anything heavier
+ const fence=(a,b,v)=>{const i=w.fences.length;w.fences.push([a,b,v]);w.fgone.push(0);for(let k=.2;k<3;k+=.7){const q=ix(a+(v?0:k),b+(v?k:0));if(!w.block[q]&&!w.fmap[q]){w.fmap[q]=i+1;w.low[q]=1}}};
+ // yards: stone walls, crates and cars around the houses
+ const clear=(x,z,m)=>{for(let a=-m;a<=m;a++)for(let b=-m;b<=m;b++)if(w.block[ix(x+a,z+b)])return false;return x>18&&x<W-18&&z>3&&z<H-3&&!w.points.some(p=>hyp(p.x-x,p.z-z)<4)};
+ for(const b of w.blds){if(b.kind==='block'||b.kind==='barn'&&r()<.6)continue;const side=r()*4|0,d=3+r()*1.6;for(const sd of r()<.5?[side]:[side,(side+1)%4]){const h=sd%2===0,L=h?b.a:b.b,n=Math.max(2,Math.round((L+d)/3)),gap=1+(r()*(n-1)|0);for(let i=0;i<n;i++){if(i===gap)continue;const o=(i+.5)*3-(n*3-L)/2,x=h?b.x+o:sd===1?b.x+b.a+d:b.x-d,z=h?(sd===0?b.z-d:b.z+b.b+d):b.z+o;if(!clear(x,z,1)||onRoad(x,z,3.1))continue;
+    if(desert||b.kind!=='cottage')apply(w,['p','wall',+x.toFixed(1),+z.toFixed(1),h?0:+(PI/2).toFixed(2)]);else fence(h?x-1.5:x,h?z:z-1.5,h?0:1)}}
+  if(r()<.55){const e=r()*4|0,x=b.x+(e===1?b.a+1.3:e===3?-1.3:r()*b.a),z=b.z+(e===0?-1.3:e===2?b.b+1.3:r()*b.b);if(clear(x,z,0))apply(w,['p','crate',+x.toFixed(1),+z.toFixed(1),+(r()*3).toFixed(2)])}}
+ for(let i=0,t=0;i<60&&t<8;i++){const rd=w.roads[r()<.6?0:1],k=2+(r()*(rd.length-3)|0),[a,c]=rd[k],[e,f]=rd[k+1],L=hyp(e-a,f-c)||1,sd=r()<.5?1:-1,x=a-(f-c)/L*sd*(2.6+r()*1.6),z=c+(e-a)/L*sd*(2.6+r()*1.6);if(x<34||x>W-34||!clear(x,z,2)||w.props.some(p=>p.t==='car'&&hyp(p.x-x,p.z-z)<9))continue;apply(w,['p','car',+x.toFixed(1),+z.toFixed(1),+(-Math.atan2(f-c,e-a)+(r()-.5)*.7).toFixed(2)]);t++}
  // farm fences and power poles
- for(let i=0;i<7;i++){const x=30+r()*96,z=10+r()*84,h=r()<.5,n=3+(r()*4|0);for(let k=0;k<n;k++){const a=x+(h?k*3:0),b=z+(h?0:k*3);if(!w.block[ix(a,b)]&&!w.block[ix(a+(h?3:0),b+(h?0:3))]&&!onRoad(a+(h?1.5:0),b+(h?0:1.5),2.6))w.fences.push([a,b,h?0:1])}}
+ for(let i=0;i<7;i++){const x=30+r()*96,z=10+r()*84,h=r()<.5,n=3+(r()*4|0);for(let k=0;k<n;k++){const a=x+(h?k*3:0),b=z+(h?0:k*3);if(!w.block[ix(a,b)]&&!w.block[ix(a+(h?3:0),b+(h?0:3))]&&!onRoad(a+(h?1.5:0),b+(h?0:1.5),2.6))fence(a,b,h?0:1)}}
  const rd=w.roads[0];for(let i=1;i<rd.length;i++)w.poles.push([rd[i][0],rd[i][1]-4.2]);
  w.poles=w.poles.filter(p=>p[0]>3&&p[0]<W-3&&!w.block[ix(p[0],p[1])]);
  for(const t of w.trees)if(t.k<3)ring8(w,t.x,t.z,.75,.42,5,'t'+t.i);
@@ -69,6 +80,7 @@ function bnodes(w,b){const t='b'+b.i,o=.55;for(const [x,z] of [[b.x-o,b.z-o],[b.
  for(let x=b.x+3;x<b.x+b.a-2;x+=3){node(w,x,b.z-o,x,b.z+2,.72,t,1);node(w,x,b.z+b.b+o,x,b.z+b.b-2,.72,t,1)}
  for(let z=b.z+3;z<b.z+b.b-2;z+=3){node(w,b.x-o,z,b.x+2,z,.72,t,1);node(w,b.x+b.a+o,z,b.x+b.a-2,z,.72,t,1)}}
 export function near(w,x,z,r,f){for(let b=(z-r)>>3;b<=(z+r)>>3;b++)for(let a=(x-r)>>3;a<=(x+r)>>3;a++){const l=w.bucket.get(a+b*64);if(l)for(const n of l){const d=hyp(n.x-x,n.z-z);if(d<r)f(n,d)}}}
+const PLEN={bags:1.7,wire:2.6,hedge:.9,wall:1.5,crate:.5,car:0};
 export const inTrench=(w,x,z)=>w.td[clamp(x*2|0,0,W*2-1)+clamp(z*2|0,0,H*2-1)*W*2]<.95;
 export const depth=(w,x,z)=>{const d=w.td[clamp(x*2|0,0,W*2-1)+clamp(z*2|0,0,H*2-1)*W*2];return d<.8?-1.25:d<1.3?-1.25*(1.3-d)/.5:0};
 /* every lasting change to the ground goes through here */
@@ -80,11 +92,15 @@ export function apply(w,m){
  else if(k==='c'){const [,x,z,r]=m;w.craters.push(m.slice(1));if(w.craters.length>230)w.craters.shift();if(r>1.5&&!inTrench(w,x,z))ring8(w,x,z,.25,.42,r>2.3?5:3,'c')}
  else if(k==='b'){const b=w.blds[m[1]];for(const c of m[2])b.cells[c]=1;if(m[3]!==undefined)b.hp=m[3]}
  else if(k==='k'){const b=w.blds[m[1]];b.down=true;b.hp=0;stamp(w,b);unnode(w,'b'+b.i);const r=rng(b.seed+9);for(let i=0;i<b.a*b.b/7;i++){const x=b.x+.8+r()*(b.a-1.6),z=b.z+.8+r()*(b.b-1.6);ring8(w,x,z,.3,.6,3,'r'+b.i)}}
- else if(k==='p'){const [,t,x,z,a]=m,i=w.props.length,L=t==='bags'?1.7:t==='wire'?2.6:.9;w.props.push({i,t,x,z,a,on:1});const c=Math.cos(a),s=-Math.sin(a);
+ else if(k==='p'){const [,t,x,z,a]=m,i=w.props.length,L=PLEN[t]||.9;w.props.push({i,t,x,z,a,on:1});const c=Math.cos(a),s=-Math.sin(a);
    if(t==='bags')for(const e of [-1.1,0,1.1])for(const f of [-1,1])node(w,x+c*e-s*f*.8,z+s*e+c*f*.8,x+c*e+s*f*1.2,z+s*e-c*f*1.2,.66,'p'+i);
    if(t==='hedge')ring8(w,x,z,.6,.34,4,'p'+i);
+   if(t==='wall')for(const e of [-1,0,1])for(const f of [-1,1])node(w,x+c*e-s*f*.75,z+s*e+c*f*.75,x+c*e+s*f*1.2,z+s*e-c*f*1.2,.7,'p'+i);
+   if(t==='crate')ring8(w,x,z,.75,.58,6,'p'+i);
+   if(t==='car'){for(const e of [-1.5,0,1.5])for(const f of [-1,1])node(w,x+c*e-s*f*1.35,z+s*e+c*f*1.35,x+c*e+s*f,z+s*e-c*f,.66,'p'+i);for(let e=-1.8;e<=1.8;e+=.6)for(const f of [-.5,.5]){const q=ix(x+c*e-s*f,z+s*e+c*f);if(!w.block[q])w.block[q]=1}}
    for(let e=-L;e<=L;e+=.8){const q=ix(x+c*e,z+s*e);if(!w.block[q])w.block[q]=t==='wire'?3:2}w.vdirty=true;w.ver++}
- else if(k==='x'){const p=w.props[m[1]];if(!p.on)return;p.on=0;unnode(w,'p'+p.i);const L=p.t==='bags'?1.7:p.t==='wire'?2.6:.9,c=Math.cos(p.a),s=-Math.sin(p.a);for(let e=-L;e<=L;e+=.8){const q=ix(p.x+c*e,p.z+s*e);if(w.block[q]>1)w.block[q]=0}w.vdirty=true;w.ver++}
+ else if(k==='x'){const p=w.props[m[1]];if(!p.on)return;p.on=0;if(p.t!=='car')unnode(w,'p'+p.i);if(p.t==='car')return;const L=PLEN[p.t]||.9,c=Math.cos(p.a),s=-Math.sin(p.a);for(let e=-L;e<=L;e+=.8){const q=ix(p.x+c*e,p.z+s*e);if(w.block[q]>1)w.block[q]=0}w.vdirty=true;w.ver++}
+ else if(k==='h'){const i=m[1];if(w.fgone[i])return;w.fgone[i]=1;for(let q=0;q<N;q++)if(w.fmap[q]===i+1){w.fmap[q]=0;w.low[q]=0}}
  else if(k==='f'){const t=w.trees[m[1]];if(t.fell)return;t.fell=m[2]||.01;unnode(w,'t'+t.i);const a=m[2];for(const e of [1.2,2.4,3.6])for(const f of [-1,1])node(w,t.x+Math.sin(a)*e+Math.cos(a)*f*.7,t.z+Math.cos(a)*e-Math.sin(a)*f*.7,t.x+Math.sin(a)*e-Math.cos(a)*f,t.z+Math.cos(a)*e+Math.sin(a)*f,.46,'log')}
  else if(k==='w'){const [,kind,x,z,a]=m;w.wrecks.push({kind,x,z,a,side:m[5],t:0});ring8(w,x,z,2,.62,9,'w');for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const q=ix(x+u,z+v);if(!w.block[q])w.block[q]=2}w.vdirty=true;w.ver++}
 }
