@@ -10,7 +10,7 @@ button:active{transform:scale(.965)}button:focus-visible{outline:3px solid var(-
 @media(hover:hover){button:hover{background:#2f3f46}}
 button:disabled{opacity:.45;cursor:default}
 svg{width:21px;height:21px;flex:none}
-.art{background:#1a2226 url(hero.webp?v=3) 78% center/cover no-repeat}
+.art{background:#1a2226 url(hero.webp?v=4) 78% center/cover no-repeat}
 .shade{background:linear-gradient(90deg,#070f14f2,#08111799 38%,#0810150f 66%,transparent),linear-gradient(0deg,#050c11c9,transparent 34%,transparent 84%,#0a11167a)}
 .banner,.brand,.row{display:flex;align-items:center}
 .banner{position:absolute;left:max(var(--left),4vw);right:max(var(--right),4vw);top:max(3.4vh,var(--top));justify-content:space-between;z-index:3}
@@ -102,3 +102,22 @@ body:not([data-page=home]) .shade{background:linear-gradient(90deg,#070f14f5,#08
  #dock{right:calc(var(--right) + 74px)}#squads button,#recruit{height:58px;min-height:0;min-width:70px;font-size:12px;padding:2px 6px 8px}#squads svg{display:none}#recruit svg{display:none}#mini{width:112px;height:73px;bottom:calc(var(--bottom) + 68px)}#tips{bottom:calc(var(--bottom) + 68px);font-size:13px}
  .score{height:42px}#sect,#sect button{height:42px}
 }
+
+/* ---- flags, armies, maps ---- */
+.flag{display:inline-block;width:22px;height:14px;border-radius:2px;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1px #0006;flex:none}.flag.ua{background:linear-gradient(#0057b7 50%,#ffd700 50%)}.flag.ru{background:linear-gradient(#f4f4f4 33%,#1c3f9e 33% 67%,#d52b1e 67%)}
+#battle{--me:#58c4ff;--foe:#ff6a4d}.score.blue{--accent:var(--me)}.score.red{--accent:var(--foe)}
+.pick button .flag{margin-right:8px}
+#zooms{position:absolute;left:calc(var(--left) + 184px);bottom:calc(var(--bottom) + 92px);display:flex;flex-direction:column;gap:5px}#zooms button{width:42px;height:35px;min-height:0;padding:0;font:700 22px/1 Bar;justify-content:center}#zooms svg{width:20px;height:20px}#zooms .hot{border-color:#ff8c5a;color:#ffb48a}
+#radio i{margin-left:9px;padding:1px 8px;border:1px solid currentColor;border-radius:4px;font-style:normal;font-weight:700;color:var(--gold);white-space:nowrap}#radio:has(i){pointer-events:auto;cursor:pointer}
+#tray hr{grid-column:1/-1;width:100%;border:0;border-top:1px solid var(--line);margin:2px 0}
+#recruit small{font-size:11px;line-height:1;font-weight:500;color:#c5d0d3}#recruit b{line-height:1.05}
+#bigmap{position:absolute;inset:0;z-index:8;background:#10181b}#bigmap[hidden]{display:none}#tacv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#mapbar{position:absolute;top:var(--top);left:var(--left);right:var(--right);display:flex;align-items:center;gap:10px;pointer-events:none;text-shadow:0 1px 3px #000}#mapbar b{font:700 21px Bar;letter-spacing:.03em}#mapbar span{font-size:13.5px;color:#dbe4e6;flex:1}#mapbar button{pointer-events:auto;min-height:42px;padding:0 13px}#mapbar svg{width:20px;height:20px}
+@media(orientation:portrait){#zooms{left:auto;right:calc(var(--right) + 114px);top:calc(var(--top) + 53px);bottom:auto;flex-direction:row}#zooms button{width:36px;height:34px}#mapbar span{display:none}#mapbar b{flex:1}#tools button{font-size:11px}}
+@media(max-height:480px) and (orientation:landscape){#zooms{left:calc(var(--left) + 119px);bottom:calc(var(--bottom) + 68px)}#zooms button{width:36px;height:22px;font-size:17px}#zooms svg{width:15px;height:15px}#zooms{gap:3.5px}#mapbar span{font-size:12.5px}}
+@media(max-width:1000px){.score{padding:0 9px;gap:6px}.score span{display:block!important;font-size:0}.score .flag{margin:0;width:20px;height:13px}}
+@media(max-height:480px) and (orientation:landscape){[data-page=skirmish] #home>.sub,[data-page=online] #home>.sub{display:none}[data-page=skirmish] .landing{padding-top:44px}#recruit{padding-bottom:3px!important}#recruit b{font-size:17px!important}}
+
+@media(orientation:portrait){body:not([data-page=home]) h1{display:none}}
+.opts>div{min-width:0}.pick{flex-wrap:wrap;min-width:0}.pick button{min-width:0}
+@media(orientation:portrait){#speed{display:none}#sect button{width:27px!important}.score{max-width:80px!important}#zooms{top:calc(var(--top) + 129px);right:var(--right);flex-direction:column}#zooms button{width:42px;height:38px}
+ .opts .pick:has([data-k=rules]){display:grid;grid-template-columns:repeat(3,1fr)}}
