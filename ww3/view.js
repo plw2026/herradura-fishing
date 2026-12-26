@@ -1,8 +1,8 @@
-import {T,Mesh3,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=3';
-import {Post} from './post.js?v=3';
-import {extend} from './moves.js?v=3';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix} from './world.js?v=3';
-import {VEH} from './sim.js?v=3';
+import {T,Mesh3,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=4';
+import {Post} from './post.js?v=4';
+import {extend} from './moves.js?v=4';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix} from './world.js?v=4';
+import {VEH} from './sim.js?v=4';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 let shared=null;
@@ -301,7 +301,7 @@ export class View{
   // flags follow whoever holds the ground
   for(const f of this.flags){const p=f.m.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.2;p.setZ(i,Math.sin(time*5-x*2.4)*.13*x*.6)}p.needsUpdate=true;if(!f.fix){const o=g.pts[f.i].own;f.m.material.color.set(o<0?0xe9e5d8:o===this.side?0x2f86f0:0xe0392b);const R=this.sect[f.i].ring.material;R.color.copy(f.m.material.color);R.opacity=g.pts[f.i].fight?.3+.3*Math.sin(time*6):.34}}
   const u=this.sn.material.uniforms;u.t.value=time;u.c.value.set(this.f.x,0,this.f.z);u.k.value=this.pd*clamp(52/this.zoom,.7,1.6)*(this.light==='storm'?1.2:1);
-  if(this.post)this.post.render(this.s,this.cam,time);else this.r.render(this.s,this.cam);
+  if(this.post&&!this.post.render(this.s,this.cam,time)){this.post.dispose();this.post=null;this.tried=1}if(!this.post)this.r.render(this.s,this.cam);
   // slow phones get a lighter picture instead of a slow game
   this.ft=(this.ft||16)*.96+real*1000*.04;this.fn=(this.fn||0)+1;if(this.fn>(this.pd>1.2?70:150)&&this.ft>(this.pd>1.2?27:34)&&this.pd>.8){this.fn=0;this.dpr=Math.max(.8,this.pd*.8);if(this.pd<1.05&&this.post&&!this.tried){this.tried=1;this.post.dispose();this.post=null}if(this.pd<1.3&&this.sun.shadow.mapSize.x>1024){this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null}this.resize()}}
  dispose(){this.dead=true;this.s.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==this.mWall)for(const m of [].concat(o.material))m.dispose()});this.post?.dispose();this.r.dispose();this.r.forceContextLoss?.()}}

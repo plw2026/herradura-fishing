@@ -1,7 +1,7 @@
 // Online, one against one. The phone that opened the room runs the battle; the other sends orders and gets back what its army can see.
 import {createRoom} from '../arena-room.js?v=2';
-import {command,flush,SQ,VEH,stripes} from './sim.js?v=3';
-import {apply} from './world.js?v=3';
+import {command,flush,SQ,VEH,stripes} from './sim.js?v=4';
+import {apply} from './world.js?v=4';
 export const code=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
 const RO=['r','mg','sn','at','md','en'],KI=Object.keys(SQ),ST=['ok','down','dead','pow'],SK=['mine','nest','tent'],FK=[0,'heli','assault'],r1=v=>Math.round(v*10),VK=Object.keys(VEH);
 export function encode(g,clips,evs){

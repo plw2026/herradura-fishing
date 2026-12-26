@@ -1,9 +1,9 @@
-import {fresh,step,flush,command,commander,pack,unpack,SQ,VEH,ARMS,SUP,BLD,CAP,count,center,clamp,hyp,stripes,W,H} from './sim.js?v=3';
-import {apply,bldAt} from './world.js?v=3';
-import {load,View} from './view.js?v=3';
-import {missions,mission as M_,medals,aims,begin as startMission,tick as missionTick} from './story.js?v=3';
-import {play,unlock,music,around} from './audio.js?v=3';
-import {yells} from './words.js?v=3';
+import {fresh,step,flush,command,commander,pack,unpack,SQ,VEH,ARMS,SUP,BLD,CAP,count,center,clamp,hyp,stripes,W,H} from './sim.js?v=4';
+import {apply,bldAt} from './world.js?v=4';
+import {load,View} from './view.js?v=4';
+import {missions,mission as M_,medals,aims,begin as startMission,tick as missionTick} from './story.js?v=4';
+import {play,unlock,music,around} from './audio.js?v=4';
+import {yells} from './words.js?v=4';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 const get=k=>{try{return localStorage.getItem('kw.ww3.'+k)}catch{return null}},put=(k,v)=>{try{v===null?localStorage.removeItem('kw.ww3.'+k):localStorage.setItem('kw.ww3.'+k,v);return true}catch{return false}};
 const embed=parent!==window&&Q.get('kw')==='1';let es=(Q.get('lang')||get('lang')||navigator.language).startsWith('es');const tr=(a,b)=>es?b:a,L2=a=>a[es?1:0];
@@ -70,11 +70,11 @@ async function fight(make,o={}){
   const low=(navigator.deviceMemory&&navigator.deviceMemory<4)||(navigator.hardwareConcurrency||8)<4;view=new View(nw,$('over'),g,me,art,Q.get('q')?+Q.get('q'):low?0:matchMedia('(pointer:coarse)').matches?1:2);window.__ww3=()=>({g,view,sel,command:order});window.__sim={step,flush,hear,overlay,over,hud,mini};floats=[];bub=new Map();dang=[];shown=null;endT=0;view.cine=false;document.body.classList.remove('film');music('battle',0);
   sel=new Set();const q=g.sq.find(q=>q.s===me);if(q)sel.add(q.id);const c=q?center(g,q):g.w.hq[me];view.look({x:c.x+(me?-6:6),z:c.z},true);if(view.vw<view.vh)view.zoom=view.zt=58;view.place();
   paused=false;speed=1;tool=null;tray='';$('tray').hidden=true;line=null;acc=0;hudT=0;saveT=g.t+6;quote=0;set('radio','');btn('menu','menu',tr('Menu','Menú'));view.draw(0,.016,sel);bar.style.width='100%';hud();if(!o.hold){prev=performance.now();loop(prev)}setTimeout(()=>{$('load').hidden=true;bar.style.width='4%'},120);busy=false;return true}
- catch(e){console.error('WW3',e);busy=false;$('load').hidden=true;$('battle').hidden=true;$('front').hidden=false;panel('<h2>'+tr('Could not load','No se pudo cargar')+'</h2><p>'+tr('Check the internet connection and try again.','Revisa la conexión a internet e intenta de nuevo.')+'</p>'+b2('close',tr('Close','Cerrar'),'primary'))}}
+ catch(e){console.error('WW3',e);busy=false;$('load').hidden=true;$('battle').hidden=true;$('front').hidden=false;panel('<h2>'+tr('Could not load','No se pudo cargar')+'</h2><p>'+(/webgl|context/i.test(e?.message||'')?tr('This browser has no 3D graphics. Open it in Safari or Chrome on your phone.','Este navegador no tiene gráficos 3D. Ábrelo en Safari o Chrome en tu teléfono.'):tr('Check the internet connection and try again.','Revisa la conexión a internet e intenta de nuevo.'))+'</p>'+b2('close',tr('Close','Cerrar'),'primary'))}}
 const save=()=>{if(!g||net||g.result!==null)return false;try{return put('war',JSON.stringify(pack(g)))}catch{return false}};
 function home(){cancelAnimationFrame(raf);net?.leave();net=null;view?.dispose();view=null;g=null;busy=false;$('modal').hidden=true;$('battle').hidden=true;$('front').hidden=false;$('load').hidden=true;$('over').getContext('2d').clearRect(0,0,9999,9999);document.body.classList.remove('film');music('menu');around({});front('home')}
 /* ---- online ---- */
-async function online(host,key){busy=true;const {connect,code,decode}=await import('./net.js?v=3');busy=false;key=key||code();const cfg=host?{seed:1+(Math.random()*1e6|0),biome:setup.biome,light:setup.light}:null;let mine=null;art=null;
+async function online(host,key){busy=true;const {connect,code,decode}=await import('./net.js?v=4');busy=false;key=key||code();const cfg=host?{seed:1+(Math.random()*1e6|0),biome:setup.biome,light:setup.light}:null;let mine=null;art=null;
  const wait=n=>panel('<h2>'+(host?tr('Waiting for the other player','Esperando al otro jugador'):tr('Looking for the battle','Buscando la batalla'))+'</h2>'+(host?'<p>'+tr('On the other phone: Kike World, Games, World War III, Online. Then type this code.','En el otro teléfono: Kike World, Juegos, World War III, En línea. Luego escribe este código.')+'</p><div class="code">'+key+'</div><button data-a="share" data-v="'+key+'">'+ic('share')+tr('Send the code','Enviar el código')+'</button>':'<div class="code">'+key+'</div>')+(n===false?'<p>'+tr('No connection yet. Still trying.','Aún sin conexión. Seguimos intentando.')+'</p>':'')+b2('cancel',tr('Cancel','Cancelar')));wait();
  const pre=load();pre.catch(()=>{});let clips=null;const A=await pre.catch(()=>null);if(!A){panel('<h2>'+tr('Could not load','No se pudo cargar')+'</h2>'+b2('home',tr('Main menu','Menú principal')));return}clips=A.clips.clips.map(c=>c[0]);if($('modal').hidden)return;
  mine=net=connect(host,key,cfg,{status:on=>{if(net===mine&&!g)wait(on)},prepare:async c=>{const ok=await fight(()=>{const n=fresh({...c,mode:'online'});return n},{side:host?0:1,remote:!host,hold:true,dead:()=>net!==mine});if(ok&&net===mine){speak('HQ',tr('Waiting for the other player…','Esperando al otro jugador…'),9);mine.loaded()}},
