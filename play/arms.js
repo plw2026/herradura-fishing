@@ -1,7 +1,7 @@
 // The heavy things you buy: a gun that fires over the hills, twin cannons that clean the sky, and a helicopter that is yours until somebody brings it down.
-import {W,H,clamp,hyp,PI,depth} from './world.js?v=p27';
-import {VEH,hurt,hurtVeh,boom,turn,mutate,say,pose,setYell,cvr,vname} from './sim.js?v=p27';
-import {shell} from './supply.js?v=p27';
+import {W,H,clamp,hyp,PI,depth} from './world.js?v=p28';
+import {VEH,hurt,hurtVeh,boom,turn,mutate,say,pose,setYell,cvr,vname} from './sim.js?v=p28';
+import {shell} from './supply.js?v=p28';
 const R=Math.random,wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const REACH={near:34,far:135},SKY=66;
 /* the best place to drop shells: many of them, none of ours */
