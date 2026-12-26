@@ -1,7 +1,7 @@
 // The battlefield: made from a seed, changed only through apply(), so a save or a rival's phone can rebuild it exactly.
-import {street} from './street.js?v=p4';
+import {street} from './street.js?v=p5';
 export let W=160,H=104,N=W*H;
-export const SIZES={s:[160,104],m:[224,144],l:[288,184]},NMAX=288*184;
+export const SIZES={s:[160,104],m:[224,144],l:[288,184],x:[400,256]},NMAX=400*256;
 export function resize(k){const [a,b]=SIZES[k]||SIZES.s;W=a;H=b;N=a*b}
 /* things an army puts up: half width, half depth, height that blocks the view */
 export const STRUCT={hq:[5,4,3.3],barr:[5,3,2.9],fact:[6,4.5,4.6],depot:[4,3,1.4],radar:[2.4,2.4,1.4],fob:[3.6,3,2.2],tower:[1.1,1.1,0],jam:[1,1,0],bunker:[2.3,2,1.7],pad:[0,0,0]};
@@ -14,8 +14,8 @@ export const KINDS={ // w,d in 3 m modules; wall = the surfaces it may be built 
  tower:{w:6,d:3,f:5,wall:[1,0],roof:'flat',hp:1300},church:{w:4,d:2,f:2,wall:[3],roof:'church',hp:620},factory:{w:7,d:4,f:2,wall:[4,5],roof:'saw',hp:1000},farm:{w:3,d:2,f:2,wall:[4,2,3],roof:'gable',hp:420}};
 // what stands in the hood
 Object.assign(KINDS,{
- row:{w:2,d:3,f:2,wall:[4,5,4,2],roof:'flat',hp:620},home:{w:3,d:3,f:2,wall:[6,2,3,2],roof:'gable',hp:480},bung:{w:3,d:3,f:1,wall:[2,6,3],roof:'gable',hp:380},
- store:{w:4,d:3,f:2,wall:[4,2,5],roof:'flat',hp:700},apt:{w:5,d:3,f:4,wall:[5,4,1],roof:'flat',hp:1500},gar:{w:2,d:2,f:1,wall:[5,1,2],roof:'flat',hp:300}});
+ row:{w:2,d:3,f:2,wall:[4,5,4,4],roof:'flat',hp:620},home:{w:3,d:3,f:2,wall:[3,7,2,6,3],roof:'gable',hp:480},bung:{w:3,d:3,f:1,wall:[7,3,2,7],roof:'gable',hp:380},
+ store:{w:4,d:3,f:2,wall:[4,2,5,14],roof:'flat',hp:700},apt:{w:5,d:3,f:4,wall:[5,4,0,4],roof:'flat',hp:1500},gar:{w:2,d:2,f:1,wall:[7,8,0],roof:'flat',hp:300},high:{w:6,d:4,f:8,wall:[0,5,4],roof:'flat',hp:3200},ware:{w:7,d:4,f:2,wall:[8,4,0],roof:'flat',hp:1500}});export const TAG='ABCDEFGHIJKL';
 const FH=2.9;export const floorH=FH;
 export const _i={stamp:(...a)=>stamp(...a),bnodes:(...a)=>bnodes(...a),ring8:(...a)=>ring8(...a)};
 export function build(cfg){if(cfg.biome==='hood')return street(cfg);
@@ -25,7 +25,7 @@ export function build(cfg){if(cfg.biome==='hood')return street(cfg);
   hq:[{x:big?13:9,z:CZ},{x:W-(big?13:9),z:CZ}],points:[]};
  const mid=W/2,j=()=>(r()-.5)*8;
  const at=(a,b)=>({x:W*a+j()*.5,z:H*b+j()*.4});
- w.points=(!big?[{x:mid-4+j(),z:19+j()*.4},{x:mid,z:52},{x:mid+4+j(),z:85+j()*.4}]:cfg.rules==='front'?[at(.21,.56),at(.355,.34),at(.5,.5),at(.645,.66),at(.79,.44)]:[at(.52,.135),at(.29,.34),at(.5,.5),at(.71,.66),at(.48,.865)]).map((p,i)=>({x:Math.round(p.x),z:Math.round(p.z),tag:'ABCDE'[i]}));
+ w.points=(!big?[{x:mid-4+j(),z:19+j()*.4},{x:mid,z:52},{x:mid+4+j(),z:85+j()*.4}]:cfg.rules==='front'?[at(.21,.56),at(.355,.34),at(.5,.5),at(.645,.66),at(.79,.44)]:[at(.52,.135),at(.29,.34),at(.5,.5),at(.71,.66),at(.48,.865)]).map((p,i)=>({x:Math.round(p.x),z:Math.round(p.z),tag:TAG[i]}));
  // roads: one along the valley, one across it, and a farm track
  const wob=(a,b,k)=>{const o=[];const n=12;for(let i=0;i<=n;i++){const t=i/n;o.push([a[0]+(b[0]-a[0])*t+Math.sin(t*PI*k)*4,a[1]+(b[1]-a[1])*t+Math.sin(t*PI*(k+1)+1)*3.2])}return o};
  if(!big)w.roads=[wob([-6,50],[W+6,55],2),wob([72,-6],[90,H+6],2),wob([18,-6],[58,H+6],1)];

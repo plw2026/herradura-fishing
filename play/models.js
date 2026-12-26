@@ -2,16 +2,18 @@
 import * as T from '../vendor/three.module.js';
 export {T};
 const V=(x,y,z)=>new T.Vector3(x,y,z),PI=Math.PI;
+/* the same shape with fewer faces, for when it is small on the screen */
+let Q=1;export const coarse=f=>{Q=0;try{return f()}finally{Q=1}};
 export class Mesh3{constructor(){this.p=[];this.n=[];this.u=[];this.r=[];this.b=[];this.i=[]}
  add(g,o={}){const m=new T.Matrix4().compose(V(...(o.p||[0,0,0])),new T.Quaternion().setFromEuler(new T.Euler(...(o.r||[0,0,0]),o.o||'XYZ')),V(...(o.s||[1,1,1]))),k=this.p.length/3;if(o.m)m.premultiply(o.m);g=g.clone();g.applyMatrix4(m);const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,v=V(),n=V();
   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);n.fromBufferAttribute(N,i);this.p.push(v.x,v.y,v.z);this.n.push(n.x,n.y,n.z);const uv=o.uv?o.uv(v,n,U?U.getX(i):0,U?U.getY(i):0):[U?U.getX(i):0,U?U.getY(i):0];this.u.push(uv[0],uv[1]);this.r.push(o.role||0);this.b.push(o.bone||0)}
   const I=g.index;if(I)for(let i=0;i<I.count;i++)this.i.push(k+I.getX(i));else for(let i=0;i<P.count;i++)this.i.push(k+i);return this}
  box(x,y,z,o){return this.add(new T.BoxGeometry(x,y,z),o)}
- cyl(a,b,h,s,o){return this.add(new T.CylinderGeometry(a,b,h,s),o)}
- ball(r,a,b,o){return this.add(new T.SphereGeometry(r,a,b),o)}
+ cyl(a,b,h,s,o){return this.add(new T.CylinderGeometry(a,b,h,Q?s:Math.max(4,s*.55|0),1,!Q&&Math.max(a,b)<.03),o)}
+ ball(r,a,b,o){return this.add(new T.SphereGeometry(r,Q?a:Math.max(5,a*.5|0),Q?b:Math.max(4,b*.5|0)),o)}
  make(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(this.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(this.u,2));g.setAttribute('rb',new T.Float32BufferAttribute(this.r.flatMap((r,i)=>[r,this.b[i]]),2));g.setIndex(this.i);return g}}
 /* tapered tube through rings [y, rx, rz, x, z] */
-export function loft(rings,seg=8){const p=[],n=[],u=[],I=[];const k=rings.length;for(let i=0;i<k;i++){const [y,a,b,x=0,z=0]=rings[i];for(let j=0;j<=seg;j++){const t=j/seg*PI*2,c=Math.cos(t),s=Math.sin(t);p.push(x+c*a,y,z+s*b);u.push(j/seg,i/(k-1))}}
+export function loft(rings,seg=8){if(!Q)seg=Math.min(seg,6);const p=[],n=[],u=[],I=[];const k=rings.length;for(let i=0;i<k;i++){const [y,a,b,x=0,z=0]=rings[i];for(let j=0;j<=seg;j++){const t=j/seg*PI*2,c=Math.cos(t),s=Math.sin(t);p.push(x+c*a,y,z+s*b);u.push(j/seg,i/(k-1))}}
  for(let i=0;i<k-1;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,b=a+1,c=a+seg+1,d=c+1;I.push(a,b,c,b,d,c)}
  const top=p.length/3;p.push(rings[0][3]||0,rings[0][0],rings[0][4]||0,rings[k-1][3]||0,rings[k-1][0],rings[k-1][4]||0);u.push(0,0,0,0);const e=(k-1)*(seg+1);for(let j=0;j<seg;j++){I.push(top,j+1,j);I.push(top+1,e+j,e+j+1)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(I);
@@ -19,7 +21,7 @@ export function loft(rings,seg=8){const p=[],n=[],u=[],I=[];const k=rings.length
  g.computeVertexNormals();const N=g.attributes.normal;for(let i=0;i<k;i++){const a=i*(seg+1),b=a+seg;const v=V(N.getX(a)+N.getX(b),N.getY(a)+N.getY(b),N.getZ(a)+N.getZ(b)).normalize();N.setXYZ(a,v.x,v.y,v.z);N.setXYZ(b,v.x,v.y,v.z)}return g}
 /* roles: 0 cloth 1 vest 2 skin 3 metal 4 boots 5 helmet 6 team band 7 pack 8 white 9 wood or hair */
 /* a box with its edges taken off: catches the light the way sewn cloth and stamped steel do */
-export function rbox(x,y,z,c=.16){const k=Math.min(x,y,z)*c,X=x/2,Y=y/2,Z=z/2,p=[],I=[],n=[];const face=(o,u,v,w,U,VV,W)=>{const b=p.length/3;for(const [a,d] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const q=[0,0,0];q[u]=a*(U-k);q[v]=d*(VV-k);q[w]=o*W;p.push(...q);const m=[0,0,0];m[w]=o;m[u]=a*.34;m[v]=d*.34;const l=Math.hypot(...m);n.push(...m.map(e=>e/l))}I.push(...(((u+1)%3===v)===(o>0)?[b,b+1,b+2,b,b+2,b+3]:[b,b+2,b+1,b,b+3,b+2]))};
+export function rbox(x,y,z,c=.16){if(!Q)return new T.BoxGeometry(x,y,z);const k=Math.min(x,y,z)*c,X=x/2,Y=y/2,Z=z/2,p=[],I=[],n=[];const face=(o,u,v,w,U,VV,W)=>{const b=p.length/3;for(const [a,d] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const q=[0,0,0];q[u]=a*(U-k);q[v]=d*(VV-k);q[w]=o*W;p.push(...q);const m=[0,0,0];m[w]=o;m[u]=a*.34;m[v]=d*.34;const l=Math.hypot(...m);n.push(...m.map(e=>e/l))}I.push(...(((u+1)%3===v)===(o>0)?[b,b+1,b+2,b,b+2,b+3]:[b,b+2,b+1,b,b+3,b+2]))};
  for(const o of [-1,1]){face(o,0,1,2,X,Y,Z);face(o,1,2,0,Y,Z,X);face(o,2,0,1,Z,X,Y)}
  const at=(f,c)=>f*4+c;const quad=(a,b,c,d)=>{const A=[p.slice(a*3,a*3+3),p.slice(b*3,b*3+3),p.slice(c*3,c*3+3)],e=A[1].map((v,i)=>v-A[0][i]),f=A[2].map((v,i)=>v-A[0][i]),m=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]],g=A[0].map((v,i)=>v+A[1][i]+A[2][i]);if(m[0]*g[0]+m[1]*g[1]+m[2]*g[2]>0)I.push(a,b,c,a,c,d);else I.push(a,c,b,a,d,c)},tri=(a,b,c)=>quad(a,b,c,c);
  const key=(sx,sy,sz)=>{const l=[];for(let i=0;i<p.length/3;i++)if(Math.sign(p[i*3])===sx&&Math.sign(p[i*3+1])===sy&&Math.sign(p[i*3+2])===sz)l.push(i);const f=w=>l.find(i=>Math.abs(Math.abs(p[i*3+w])-[X,Y,Z][w])<1e-6&&Math.abs(Math.abs(p[i*3+(w+1)%3])-([X,Y,Z][(w+1)%3]-k))<1e-6);return[f(0),f(1),f(2)]};
@@ -48,7 +50,7 @@ export function soldier(kind){
  const H={bone:B.head};m.ball(.098,14,11,{...H,role:2,p:[0,.13,.012],s:[.9,1.2,1.03]});m.cyl(.054,.068,.12,10,{...H,role:2,p:[0,.005,-.005]});m.ball(.064,9,7,{...H,role:2,p:[0,.07,.044],s:[.95,.74,.92]});
  for(const x of [-1,1]){m.box(.025,.010,.008,{...H,role:8,p:[x*.035,.143,.104]});m.box(.011,.011,.01,{...H,role:4,p:[x*.035,.143,.106]});m.box(.036,.009,.012,{...H,role:9,p:[x*.035,.163,.104],r:[0,0,-x*.12]});b(.036,.082,.066,{...H,role:3,p:[x*.106,.112,-.004]},.35);b(.01,.10,.016,{...H,role:4,p:[x*.083,.085,.058],r:[.45,0,x*.2]},.2)}
  m.box(.021,.038,.03,{...H,role:2,p:[0,.119,.112],r:[-.25,0,0]});m.box(.043,.009,.01,{...H,role:4,p:[0,.079,.101]});b(.06,.02,.03,{...H,role:4,p:[0,.03,.085]},.3);m.cyl(.0035,.0035,.09,4,{...H,role:3,p:[.075,.08,.075],r:[1.2,.6,0]});
- m.add(new T.SphereGeometry(.134,16,9,0,PI*2,0,PI*.5),{...H,role:5,p:[0,.172,-.006],s:[.96,1.04,1.13]});L([[.176,.129,.149],[.158,.131,.152],[.142,.127,.148]],{...H,role:5,p:[0,0,-.006]},16);for(const x of [-1,1]){b(.018,.06,.11,{...H,role:5,p:[x*.122,.155,-.052]},.3);b(.012,.022,.12,{...H,role:3,p:[x*.128,.196,.0]},.2)}b(.15,.075,.03,{...H,role:5,p:[0,.13,-.138],r:[.14,0,0]},.3);b(.036,.05,.016,{...H,role:3,p:[0,.226,.138],r:[-.55,0,0]},.2);b(.045,.028,.03,{...H,role:3,p:[0,.298,-.05]},.3);m.box(.04,.03,.006,{...H,role:6,p:[0,.215,-.146],r:[.4,0,0]});
+ m.add(new T.SphereGeometry(.134,Q?16:8,Q?9:4,0,PI*2,0,PI*.5),{...H,role:5,p:[0,.172,-.006],s:[.96,1.04,1.13]});L([[.176,.129,.149],[.158,.131,.152],[.142,.127,.148]],{...H,role:5,p:[0,0,-.006]},16);for(const x of [-1,1]){b(.018,.06,.11,{...H,role:5,p:[x*.122,.155,-.052]},.3);b(.012,.022,.12,{...H,role:3,p:[x*.128,.196,.0]},.2)}b(.15,.075,.03,{...H,role:5,p:[0,.13,-.138],r:[.14,0,0]},.3);b(.036,.05,.016,{...H,role:3,p:[0,.226,.138],r:[-.55,0,0]},.2);b(.045,.028,.03,{...H,role:3,p:[0,.298,-.05]},.3);m.box(.04,.03,.006,{...H,role:6,p:[0,.215,-.146],r:[.4,0,0]});
  if(kind==='r'||kind==='mg'||kind==='en'){b(.155,.047,.034,{...H,role:3,p:[0,.215,.138],r:[-.5,0,0]},.35)}
  for(const [k,s] of [['L',1],['R',-1]]){
   // sleeves with folds at the elbow, a cuff, and gloves with fingers round the grip

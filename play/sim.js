@@ -1,10 +1,10 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p4';
-import {NAT} from './nations.js?v=p4';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p4';
-import {think,danger} from './brain.js?v=p4';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p4';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p4';
+import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p5';
+import {NAT} from './nations.js?v=p5';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p5';
+import {think,danger} from './brain.js?v=p5';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p5';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p5';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1;
 export const SQ={
@@ -120,9 +120,12 @@ export function boom(g,x,z,r,p,s,kind='he',y=0,by=0){
  for(const v of g.veh.slice()){const d=hyp(v.x-x,v.z-z);if(d<r+1.6)hurtVeh(g,v,p*(kind==='ap'?2.6:kind==='drone'?2.5:1.15)*(1-Math.max(0,d-1.6)/r*.75),s,x,z,by,kind)}
  for(const t of g.site.slice()){const d=hyp(t.x-x,t.z-z);if(STR[t.k]){const e=Math.max(0,d-STRUCT[t.k][0]*.95);if(e<r)hurtStr(g,t,p*(kind==='ap'?1.15:kind==='gren'?.5:1.25)*(1-e/r*.7)*(t.s===s?.5:1),s,by);continue}if(d>r+(t.k==='tent'?2:.6))continue;if(t.k==='mine'){if(d<r*.6&&t.s!==-1){t.s=-1;g.strike.push({k:'sh',s:1-s,x:t.x,z:t.z,t:.12,r:3,p:150})}g.site.splice(g.site.indexOf(t),1);continue}t.hp-=p*(1-Math.min(.8,d/(r+2)*.6));if(t.hp<=0){g.site.splice(g.site.indexOf(t),1);g.ev.push({k:'wreckage',x:t.x,z:t.z})}}
  for(const t of w.trees)if(!t.fell&&hyp(t.x-x,t.z-z)<r*.62&&t.k!==3)mut(g,['f',t.i,+Math.atan2(t.x-x||.1,t.z-z).toFixed(2)]);
- for(const q of w.props)if(q.on&&hyp(q.x-x,q.z-z)<r*(q.t==='car'?.75:.5)&&R()<.75)mut(g,['x',q.i]);
+ for(const q of w.props)if(q.on&&hyp(q.x-x,q.z-z)<r*(q.t==='car'?.85:.5)&&R()<.75){if(q.t==='car'&&p>50){if(!(g.fuse||=[]).some(f=>f.i===q.i))g.fuse.push({i:q.i,t:.15+R()*.8,s,by})}else mut(g,['x',q.i])}
  if(r>2)for(let i=0;i<w.fences.length;i++)if(!w.fgone[i]){const f=w.fences[i];if(hyp(f[0]+(f[2]?0:1.5)-x,f[1]+(f[2]?1.5:0)-z)<r*.6)mut(g,['h',i])}
  if(kind!=='gren')g.shake=1}
+/* rounds that miss the man hit the car he hides behind; it smokes, burns, and then everybody had better be gone */
+function hurtCar(g,i,n,s,by){const q=g.w.props[i];if(q?.t!=='car'||!q.on||g.fuse?.some(f=>f.i===i))return;const h=g.cars||={},o=h[i]??150;h[i]=o-n;if(o>70&&h[i]<=70)g.ev.push({k:'carsmoke',x:q.x,z:q.z});if(h[i]<=0){delete h[i];(g.fuse||=[]).push({i,t:2.8+R()*1.6,s,by,b:1});g.ev.push({k:'carfire',x:q.x,z:q.z})}}
+function fuses(g,dt){if(!g.fuse?.length)return;for(const f of g.fuse.slice()){f.t-=dt;const q=g.w.props[f.i];if(f.b&&f.t<2.4)for(const m of g.men)if(m.st==='ok'&&m.b<0&&!m.task&&hyp(m.x-q.x,m.z-q.z)<4.6&&R()<dt*3.2){const a=Math.atan2(m.x-q.x,m.z-q.z),p=freeNear(g.w,m.x+Math.sin(a)*5,m.z+Math.cos(a)*5);if(m.nd){m.nd.by=0;m.nd=null}m.task={k:'flee',x:p.x,z:p.z,t:1.4};yell(g,m,'gren',.5)}if(f.t<=0){g.fuse.splice(g.fuse.indexOf(f),1);if(!q.on)continue;mut(g,['x',f.i]);boom(g,q.x,q.z,4.3,118,f.s,'veh',0,f.by);if(g.hood)g.heat=Math.min(100,g.heat+9)}}}
 function hurtBld(g,b,p,x,z,r,y,by){b.hp-=p;const c=[];for(let i=0;i<b.per*b.f;i++)if(!b.cells[i]){const f=cellFace(b,i%b.per),h=(i/b.per|0)*2.9+1.4;if(hyp(f.x-x,f.z-z,(h-y)*.45)<r*.55+.9&&R()<.85)c.push(i)}if(c.length)mut(g,['b',b.i,c,Math.round(b.hp)]);
  if(b.hp<b.max*.16){mut(g,['k',b.i]);g.ev.push({k:'fall',b:b.i,x:b.x+b.a/2,z:b.z+b.b/2});for(const m of g.men)if(m.b===b.i&&m.st!=='dead'){m.b=-1;m.y=0;const q=freeNear(g.w,m.x,m.z);m.x=q.x;m.z=q.z;hurt(g,m,70+R()*70,1-m.s,m.x,m.z,true,by)}for(const q of g.sq)if(q.b===b.i){q.b=-1;assign(g,q)}}}
 const cvr=(m,x,z)=>{const n=m.hop&&hyp(m.x-m.hop.x,m.z-m.hop.z)<.8?m.hop:hyp(m.x-m.tx,m.z-m.tz)<1.1&&m.cq?m:null;if(!n)return 0;const a=n.ox-m.x,b=n.oz-m.z,c=x-m.x,d=z-m.z;return a*c+b*d>.4*hyp(a,b)*hyp(c,d)?(n===m?m.cq:n.q):0};
@@ -229,7 +232,7 @@ function fire(g,m,e,q,dt,ps){
  if(e.a==='prone'||e.a==='crawl')c*=.55;else if(e.a==='run'||e.a==='crouchrun')c*=.72;if(g.human[m.s]===0)p*=(g.hood?[.48,.66,.88]:[.62,.85,1.1])[g.level];
  const hit=R()<p*c;const mx=hit?0:(R()-.5)*2.4,mz=hit?0:(R()-.5)*2.4;g.ev.push({k:'shot',i:m.id,x:m.x,z:m.z,y:eye(m),tx:e.x+mx,tz:e.z+mz,ty:hit?e.y+1:(et?.05:.2)+e.y*.9,w:m.r,f:m.f,n:W0.burst});
  for(const o of g.men)if(o.s===e.s&&o.st==='ok'&&hyp(o.x-e.x,o.z-e.z)<3.4)o.sup=Math.min(1,o.sup+(m.r==='mg'||m.r==='bg'?.13:m.r==='sn'||m.r==='sg'?.2:.06));
- if(hit)hurt(g,e,W0.dmg*(.75+R()*.6),m.s,m.x,m.z,false,m.id)}
+ if(hit)hurt(g,e,W0.dmg*(.75+R()*.6),m.s,m.x,m.z,false,m.id);else if(e.nd?.tag?.[0]==='p'&&e.cq)hurtCar(g,+e.nd.tag.slice(1),W0.dmg*W0.burst*.10,m.s,m.id)}
 function rescue(g,m,q,t,dt){
  const o=g.men.find(o=>o.id===t.id);const end=()=>{m.task=null;if(o&&o.by===m.id)o.by=0;if(o)o.tow=0;m.wi=q.path.length;if(hyp(q.x-m.x,q.z-m.z)>14)m.wi=Math.max(0,q.path.length-1)};
  if(!o||o.st!=='down'){end();return}const d=hyp(o.x-m.x,o.z-m.z);
@@ -360,7 +363,7 @@ export function step(g,dt=DT,hook){
  for(const n of g.gren.slice()){n.t-=dt;if(n.t<=0){g.gren.splice(g.gren.indexOf(n),1);const b=bldAt(w,n.x,n.z);if(n.mo){(g.burn||=[]).push({x:n.x,z:n.z,t:7,s:n.s,by:n.by});g.ev.push({k:'burn',x:n.x,z:n.z,t:7});if(g.hood)g.heat=Math.min(100,g.heat+3);if(b)for(const m of g.men)if(m.b===b.i&&m.st==='ok'){leave(g,m);const p=freeNear(w,m.x+(R()-.5)*9,m.z+(R()-.5)*9);m.task={k:'flee',x:p.x,z:p.z,t:2.4};const q=g.sq.find(q=>q.id===m.q);if(q)q.b=-1}continue}boom(g,n.x,n.z,3.3,105,n.s,'gren',0,n.by);if(b)for(const m of g.men)if(m.b===b.i&&m.st==='ok'&&R()<.3)hurt(g,m,50+R()*50,n.s,n.x,n.z,true)}}
  if(g.burn?.length)g.burn=g.burn.filter(b=>{for(const m of g.men)if((m.st==='ok'||m.st==='down')&&m.b<0&&hyp(m.x-b.x,m.z-b.z)<2.5){hurt(g,m,26*dt,b.s,b.x,b.z,false,b.by);m.sup=1;if(m.st==='ok'&&!m.task){const a=Math.atan2(m.x-b.x,m.z-b.z),p=freeNear(w,m.x+Math.sin(a)*4,m.z+Math.cos(a)*4);m.task={k:'flee',x:p.x,z:p.z,t:1.2}}}return(b.t-=dt)>0});
  for(const k of g.strike.slice()){k.t-=dt;if(k.t<=0){g.strike.splice(g.strike.indexOf(k),1);if(k.k==='fw')continue;if(k.k==='sm'){g.smoke.push({id:g.seq++,x:k.x,z:k.z,r:k.r||6.5,t:k.l||17});g.ev.push({k:'smoke',x:k.x,z:k.z,r:k.r||6.5})}else boom(g,clamp(k.x,1,W-1),clamp(k.z,1,H-1),k.r,k.p,k.s,k.ap?(k.ap===2?'mine':'ap'):'he',k.y||0,k.by)}}
- if(g.hood)hoodTick(g,dt);sites(g,dt);baseRun(g,dt);g.dt=(g.dt||0)-dt;if(g.dt<=0){g.dt=.9;g.ds=1-(g.ds||0);danger(g,g.ds)}convoy(g,dt);if(g.flag)caseRun(g,dt);reserves(g,dt);
+ fuses(g,dt);if(g.hood)hoodTick(g,dt);sites(g,dt);baseRun(g,dt);g.dt=(g.dt||0)-dt;if(g.dt<=0){g.dt=.9;g.ds=1-(g.ds||0);danger(g,g.ds)}convoy(g,dt);if(g.flag)caseRun(g,dt);reserves(g,dt);
  g.smoke=g.smoke.filter(s=>(s.t-=dt)>0);
  for(const f of g.fly.slice()){if(f.k)copter(g,f,dt);else droneTick(g,f,dt)}if(!g.hood)pilots(g,dt);
  // what each army can see
