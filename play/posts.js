@@ -1,7 +1,7 @@
 // What engineers put up, and the armour of the two armies.
-import {made} from './near.js?v=p30';
-import {T} from './kit.js?v=p30';
-import {Mesh3,heavyGun} from './models.js?v=p30';
+import {made} from './near.js?v=p31';
+import {T} from './kit.js?v=p31';
+import {Mesh3,heavyGun} from './models.js?v=p31';
 const PI=Math.PI,px=(x,y)=>[x/1024,1-y/1024],skin=(v,n)=>px(620+((v.x*70+v.y*41+90)%380+380)%380,860+((v.z*22+v.y*17+70)%150+150)%150),dkuv=()=>px(26,752);
 const arch=(r,l,seg=14,th=.08)=>{const s=new T.Shape();s.absarc(0,0,r,0,PI,false);s.absarc(0,0,r-th,PI,0,true);const g=new T.ExtrudeGeometry(s,{depth:l,bevelEnabled:false,curveSegments:seg});g.translate(0,0,-l/2);return g};
 /* nets, canvas, concrete, steel and wood, one mesh each */

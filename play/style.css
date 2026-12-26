@@ -229,3 +229,6 @@ body[data-page=ways] h1,body[data-page=way] h1{display:none}body[data-page=ways]
 @media(max-height:480px) and (orientation:landscape){body[data-page=side] .mode.show{min-height:58px;padding:7px 12px;grid-column:1/-1}body[data-page=side] .mode.show b{font-size:22px}body[data-page=side] .mode.show small{display:block}.ver{display:none}}
 .ver{margin-top:-34px;height:34px;line-height:34px;text-align:right;pointer-events:none}
 @media(max-height:480px) and (orientation:landscape){body[data-page=side][data-army=hood] .modes .mode:last-child{grid-column:auto}}
+
+#count{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:40;font:700 min(38vw,190px)/1 Bar;color:#fff;text-shadow:0 6px 40px #000c;animation:cnt .62s ease-out}#count[hidden]{display:none}@keyframes cnt{0%{transform:scale(1.5);opacity:0}30%{transform:none;opacity:1}100%{opacity:.75}}@media(prefers-reduced-motion:reduce){#count{animation:none}}
+#fps{position:fixed;left:50%;top:calc(var(--top,8px) + 2px);transform:translateX(-50%);z-index:41;pointer-events:none;background:#000b;color:#9dffa0;font:600 12px/1.6 ui-monospace,monospace;padding:0 7px;border-radius:3px}#fps[hidden]{display:none}
