@@ -1,7 +1,7 @@
 // Every car on the map: parked, moving, shot up or burnt out.
-import {T,Pool,patch,rep,NOISE} from './kit.js?v=p20';
-import {car,wheelOf,spec,shine} from './cars.js?v=p20';
-import {LM} from './hoodview.js?v=p20';
+import {T,Pool,patch,rep,NOISE} from './kit.js?v=p21';
+import {car,wheelOf,spec,shine} from './cars.js?v=p21';
+import {LM} from './hoodview.js?v=p21';
 const PI=Math.PI;
 const HUES=[[0x7c0f10,3],[0x12305c,3],[0x8b9095,4],[0x101215,5],[0x1f3d2c,1],[0x575c62,3],[0xb08a3a,1],[0x3f1637,1],[0xaeaca4,3],[0x0e4a55,1],[0xa4400f,1]],OLDS=[[0x7a1f1a,2],[0x35506b,2],[0x86827a,3],[0x4c5c42,2],[0x8d7b4b,2],[0x30343a,1],[0x9a9482,2]];
 const pickW=(l,r)=>{let t=0;for(const e of l)t+=e[1];let q=r()*t;for(const e of l)if((q-=e[1])<=0)return e[0];return l[0][0]};
@@ -17,10 +17,10 @@ export function paint(v,o={}){const H=v.hood,on=v.lk>.2||v.light==='night'||v.li
 export class Fleet{
  constructor(v){this.v=v;this.p={};const n=v.w.props.filter(p=>p.t==='car').length;this.cap=n;this.mat=paint(v);this.fine=0}
  /* close up they get every spoke; from above, a shape with a third of the faces */
- look(z){const f=this.v.q>1&&z<33?1:0;if(f===this.fine)return;this.fine=f;for(const t in this.p)this.p[t].m.geometry=car(t,f)}
- pool(t){return this.p[t]||=(()=>{const p=new Pool(car(t,this.fine),this.mat,Math.ceil(this.cap*(t==='sedan'||t==='lada'?.55:.34))+6,{cast:true});this.v.s.add(p.m);p.t=t;return p})()}
+ look(z){const f=this.v.q>1&&z<33?1:0;if(f===this.fine)return;this.fine=f;for(const t in this.p)this.p[t].m.geometry=car(this.p[t].t,f)}
+ pool(t,q=''){return this.p[t+q]||=(()=>{const p=new Pool(car(t,this.fine),this.mat,Math.min(q?60:1e9,Math.ceil(this.cap*(t==='sedan'||t==='lada'?.55:.34))+6),{cast:true});this.v.s.add(p.m);p.t=t;return p})()}
  /* the same car stands in the same place every time */
- add(x,z,a,r){const v=this.v,H=v.hood;let t=pickW(H?CITY:LAND,r),p=this.pool(t);for(const [q] of H?CITY:LAND)if(p.n>=p.max)p=this.pool(t=q);const s=H?1.04:1.08,k=p.add(x,-.005,z,a,s,s,s);for(let i=0;i<3;i++)r();const c=new T.Color(t==='taxi'?0xe2a010:pickW(H?HUES:OLDS,r));p.m.setColorAt(k,c);p.m.instanceColor.needsUpdate=true;return[p,k,x,z,a,s]}
+ add(x,z,a,r){const v=this.v,H=v.hood;const Q='|'+(x/80|0)+','+(z/80|0);let t=pickW(H?CITY:LAND,r),p=this.pool(t,Q);for(const [q] of H?CITY:LAND)if(p.n>=p.max)p=this.pool(t=q,Q);const s=H?1.04:1.08,k=p.add(x,-.005,z,a,s,s,s);for(let i=0;i<3;i++)r();const c=new T.Color(t==='taxi'?0xe2a010:pickW(H?HUES:OLDS,r));p.m.setColorAt(k,c);p.m.instanceColor.needsUpdate=true;p.m.computeBoundingSphere();p.m.boundingSphere.radius+=3;p.m.frustumCulled=true;return[p,k,x,z,a,s]}
  /* burnt out: sunk on its rims, crooked */
  burn(e){const [p,k,x,z,a,s]=e;p.put(k,x,-.10,z,a+(Math.random()-.5)*.14,s,s*.95,s,(Math.random()-.5)*.03,(Math.random()-.5)*.06);p.m.setColorAt(k,new T.Color(0,0,0));p.m.instanceColor.needsUpdate=true}}
 /* a car that drives: wheels that turn, lamps that throw light, a bar on the roof for the police */

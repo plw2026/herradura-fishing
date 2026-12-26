@@ -1,8 +1,8 @@
 // What a desert town looks like: date palms, market stalls, dishes and tanks on the roofs. And the line where two armies meet, seen from high up.
-import {T,patch,rep,NOISE,Pool} from './kit.js?v=p20';
-import {Mesh3} from './models.js?v=p20';
-import {W,H,clamp} from './world.js?v=p20';
-import {front} from './map.js?v=p20';
+import {T,patch,rep,NOISE,Pool} from './kit.js?v=p21';
+import {Mesh3} from './models.js?v=p21';
+import {W,H,clamp} from './world.js?v=p21';
+import {front} from './map.js?v=p21';
 const PI=Math.PI,V=(x,y,z)=>new T.Vector3(x,y,z);
 export const TOP=V(.12,1,.05).normalize();
 /* one palm leaf, drawn once: a rib with many thin blades */
@@ -11,10 +11,10 @@ let leaf=null;function frond(){if(leaf)return leaf;const w=128,h=512,c=document.
  x.strokeStyle='#a69a5c';x.lineWidth=3.4;x.beginPath();x.moveTo(w/2,h);x.lineTo(w/2,14);x.stroke();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return leaf=t}
 /* the crown sits where the trunk of the model ends */
 function trunkEnd(){let p=V(0,-.1,0),d=TOP.clone();for(let i=0;i<8;i++){p.addScaledVector(d,.8);d.add(V(.03,.02,.01)).normalize()}return p}
-export function palmCrown(){const m=new Mesh3(),o=trunkEnd();let s=77;const r=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
- const leafAt=(a,L,up,dr,w0,role)=>{const P=[],U=[],I=[],N=[],n=6,ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<=n;j++){const t=j/n,x=t*L*(1-.18*t*dr),y=up*t*L*.9-dr*t*t*L*.95,w=w0*(.55+.45*Math.sin(Math.min(1,t*1.4+.1)*PI*.5)),f=.26*w;for(const [e,u] of [[-1,0],[0,.5],[1,1]]){P.push(x*ca-e*w*sa,y-Math.abs(e)*f,x*sa+e*w*ca);U.push(u,t);const k=V(ca*(.25+t*.35)-e*sa*.35,.86-t*.2,sa*(.25+t*.35)+e*ca*.35).normalize();N.push(k.x,k.y,k.z)}if(j<n){const b=j*3;for(const [q,z,c] of [[0,1,3],[1,4,3],[1,2,4],[2,5,4]])I.push(b+q,b+z,b+c)}}
+export function palmCrown(fine=1){const m=new Mesh3(),o=trunkEnd();let s=77;const r=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
+ const leafAt=(a,L,up,dr,w0,role)=>{const P=[],U=[],I=[],N=[],n=fine?6:3,ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<=n;j++){const t=j/n,x=t*L*(1-.18*t*dr),y=up*t*L*.9-dr*t*t*L*.95,w=w0*(.55+.45*Math.sin(Math.min(1,t*1.4+.1)*PI*.5)),f=.26*w;for(const [e,u] of [[-1,0],[0,.5],[1,1]]){P.push(x*ca-e*w*sa,y-Math.abs(e)*f,x*sa+e*w*ca);U.push(u,t);const k=V(ca*(.25+t*.35)-e*sa*.35,.86-t*.2,sa*(.25+t*.35)+e*ca*.35).normalize();N.push(k.x,k.y,k.z)}if(j<n){const b=j*3;for(const [q,z,c] of [[0,1,3],[1,4,3],[1,2,4],[2,5,4]])I.push(b+q,b+z,b+c)}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setIndex(I);m.add(g,{p:o.toArray(),role})};
- for(let i=0;i<9;i++)leafAt(i*.7+r()*.3,2.5+r()*.5,.75+r()*.35,.75+r()*.25,.52,1);for(let i=0;i<11;i++)leafAt(i*.571+.3+r()*.3,2.9+r()*.6,.32+r()*.22,.82+r()*.3,.56,1);for(let i=0;i<8;i++)leafAt(i*.785+r()*.4,2.3+r()*.5,-.05,1.05+r()*.3,.5,2);for(let i=0;i<9;i++)leafAt(i*.7+r()*.5,1.35+r()*.4,-.9,.5,.34,3);
+ const rnd=(n,f)=>{const k=fine?n:Math.ceil(n*.62);for(let i=0;i<k;i++)f(i/k*6.283,fine?1:1.32)};rnd(9,(a,w)=>leafAt(a+r()*.3,2.5+r()*.5,.75+r()*.35,.75+r()*.25,.52*w,1));rnd(11,(a,w)=>leafAt(a+.3+r()*.3,2.9+r()*.6,.32+r()*.22,.82+r()*.3,.56*w,1));rnd(8,(a,w)=>leafAt(a+r()*.4,2.3+r()*.5,-.05,1.05+r()*.3,.5*w,2));if(fine)rnd(9,(a,w)=>leafAt(a+r()*.5,1.35+r()*.4,-.9,.5,.34*w,3));
  return m.make()}
 export function palmMat(v){return patch(new T.MeshStandardMaterial({map:frond(),alphaTest:.38,side:T.DoubleSide,roughness:.86}),'palm',s=>{s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vR;'),'#include <begin_vertex>','#include <begin_vertex>\nvR=rb.x;');s.fragmentShader=rep(rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vR;'),'#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'),'#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vR>2.5?vec3(1.45,.86,.75):vR>1.5?vec3(.92,.84,.72):vec3(1.0,.98,.84);')})}
 export const SHADE=[0xb5342c,0x2f6d8c,0xd8c9a2,0x3f7d55,0xd9912e,0x8a3b5c,0xe8e2d2];
