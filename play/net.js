@@ -1,8 +1,8 @@
 // Online, one against one, in the war and in the hood. The phone that opened the room runs the battle; the other sends orders and gets back what its army can see.
 import {createRoom} from '../arena-room.js?v=2';
-import {command,flush,SQ,VEH,WPN,stripes} from './sim.js?v=p13';
-import {apply} from './world.js?v=p13';
-import {clean} from './career.js?v=p13';
+import {command,flush,SQ,VEH,WPN,stripes} from './sim.js?v=p14';
+import {apply} from './world.js?v=p14';
+import {clean} from './career.js?v=p14';
 export const code=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
 const RO=Object.keys(WPN),KI=Object.keys(SQ),ST=['ok','down','dead','pow'],SK=['mine','nest','tent','hq','barr','fact','depot','radar','fob','tower','bunker','jam'],WY=['','hide','smoke','fall','left','right','on','house','dig'],r1=v=>Math.round(v*10),VK=Object.keys(VEH);
 const flat=f=>{const o={};for(const k in f){const v=f[k];if(typeof v==='number')o[k]=Math.round(v*100)/100;else if(typeof v==='string'||typeof v==='boolean')o[k]=v}return o};
@@ -27,7 +27,7 @@ export function connect(host,key,cfg,cb,clips,{who=null,crew=null,build=0,wait:l
  let peer=null,state='find',closed=false,n=0,last=0,to,acc=0,sent=0,ready=false,other=false,seenAt=0;const wait=new Map();let next=0;
  hk={onStatus:(s,x)=>{if(closed)return;if(s==='idle')fail('idle');else if(!peer)cb.status(x?.online)},holding:()=>!closed&&['load','play'].includes(state),
   onRoom({members}){if(closed)return;if(peer){if(state!=='end'&&!members.some(p=>p.id===peer))fail('left');return}const o=members.find(p=>!p.me&&p.card?.hw&&p.card.host===!host);if(!o)return;if(o.card.hw!==build){fail('old');return}const c=host?cfg:o.card.cfg;if(!c||!Number.isInteger(c.seed)||!['winter','desert','summer','autumn','hood'].includes(c.biome))return;const foe=CARD(o.card.who),fc=CREW(o.card.crew),mc=CREW(crew);peer=o.id;state='load';clearTimeout(to);to=setTimeout(()=>fail('slow'),45000);net.hold(24000);cb.prepare({coop:c.coop?1:0,job:c.job==='hold'?'hold':'take',level:[0,1,2].includes(c.level)?c.level:1,def:[3,4,5,6].includes(c.def)?c.def:4,foe,rival:c.coop?CREW(c.rival):null,crews:c.biome==='hood'?(host?[mc,fc]:[fc,mc]):null,seed:c.seed,biome:c.biome,light:['day','dusk','night','storm'].includes(c.light)?c.light:'day',size:['s','m','l','x'].includes(c.size)?c.size:'m',rules:['war','raid','base','front'].includes(c.rules)?c.rules:'war',nat:c.biome==='hood'?['cr0','cr1','cop']:c.nat?.[0]==='ru'?['ru','ua']:['ua','ru']})},
-  onMessage(type,d,from){if(closed||from!==peer)return;if(type==='ready'){other=true;go();return}
+  onMessage(type,d,from){if(closed||from!==peer)return;if(type==='ready'){other=true;go();return}if(type==='say'){if(Number.isInteger(d)&&d>=0&&d<6&&performance.now()-(this.sy||0)>1500){this.sy=performance.now();cb.say?.(d)}return}
    if(host){if(type==='cmd'&&state==='play'&&okCmd(d))cb.command(d);if(type==='need'&&Number.isInteger(d))sent=Math.max(0,Math.min(sent,d));return}
    if(type==='mut'&&Array.isArray(d)&&Array.isArray(d[1])){d[1].forEach((m,i)=>{if(d[0]+i>=next&&Array.isArray(m))wait.set(d[0]+i,m)});const l=[];while(wait.has(next)){l.push(wait.get(next));wait.delete(next);next++}if(l.length)cb.muts(l)}
    if(type==='st'&&Array.isArray(d)&&(d[0]>last||d[8]!==null&&state==='play')){last=d[0];seenAt=performance.now();if(state==='load'&&ready){clearTimeout(to);state='play';cb.start()}if(state==='play')cb.snapshot(d);if(d[8]!==null)state='end'}}};
@@ -36,6 +36,6 @@ export function connect(host,key,cfg,cb,clips,{who=null,crew=null,build=0,wait:l
  function go(){if(host&&ready&&other&&state==='load'){clearTimeout(to);state='play';cb.start()}}
  function leave(){clearTimeout(to);closed=true;net.leave(true)}function fail(why){if(!closed){leave();cb.failed(why)}}
  net.setCard({hw:build,host,cfg:host?cfg:null,who,crew});to=setTimeout(()=>fail('none'),lim);net.join('hood-or-war-1-'+key);
- return{host,leave,loaded(){ready=true;net.ready();net.setInfo('game','hw'+key);send('ready',1);go()},command(c){send('cmd',c)},
+ return{host,leave,loaded(){ready=true;net.ready();net.setInfo('game','hw'+key);send('ready',1);go()},command(c){send('cmd',c)},say(i){send('say',i)},
   tick(g,dt,evs){if(closed||state!=='play'||!host)return;this.q=(this.q||[]).concat(evs);acc+=dt;if(g.total>sent){const l=g.hist.slice(sent,sent+40);send('mut',[sent,l]);sent+=l.length}if(acc>.17||g.result!==null){acc=0;send('st',encode(g,clips,this.q),g.result!==null);this.q=[];if(g.result!==null)state='end'}},
   check(){if(!host&&state==='play'&&wait.size&&performance.now()-(this.nt||0)>1800){this.nt=performance.now();send('need',next)}return state==='play'&&!host&&performance.now()-seenAt>2600}}}

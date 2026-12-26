@@ -1,6 +1,6 @@
 // Cars with real bodies: every one is drawn from its side line, its shoulders and its glass, with cut wheel arches, lamps that follow the corners, and rims.
 import * as T from '../vendor/three.module.js';
-import {Mesh3,rbox,coarse} from './models.js?v=p13';
+import {Mesh3,rbox,coarse} from './models.js?v=p14';
 const PI=Math.PI,mix=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=t=>t*t*(3-2*t);
 /* a smooth line through a few points */
 const line=l=>{const p=l.slice().sort((a,b)=>a[0]-b[0]);return z=>{if(z<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(z<=p[i][0]){const a=p[i-1],b=p[i],t=(z-a[0])/(b[0]-a[0]||1);return mix(a[1],b[1],ss(t))}return p.at(-1)[1]}};

@@ -1,8 +1,8 @@
 // The territory map: every battle takes or loses a piece of land, land that is joined together pays, and the others do not wait for you.
-import {W,H,hyp,freeNear,rng,clamp} from './world.js?v=p13';
-import {addSquad,addVeh,orderSq,command} from './sim.js?v=p13';
-import {CREWS,strt,guard,rivals,ends,home} from './hood.js?v=p13';
-import {foe,own,wave,platoon} from './story.js?v=p13';
+import {W,H,hyp,freeNear,rng,clamp} from './world.js?v=p14';
+import {addSquad,addVeh,orderSq,command} from './sim.js?v=p14';
+import {CREWS,strt,guard,rivals,ends,home} from './hood.js?v=p14';
+import {foe,own,wave,platoon} from './story.js?v=p14';
 const PI=Math.PI,R=Math.random;
 export const MW=1600,MH=1000;
 const NM={hood:'Canal Street,Elm and Ninth,The Flats,Railyard,Pier Eleven,Sunset Row,Old Market,Copper Hill,Laundry Lane,Tin Roofs,Court Side,Gas and Go,Dead End Elm,The Towers,Brickyard,La Cuadra,Harbor Gate,Mango Lane,Night Market,Radio Hill,South Loop,The Cut,Fountain Park,Warehouse Row,Upper Canal,Little Bridge,Echo Street,Lantern Yard'.split(','),war:'Stara Balka,Verbivka,Zelenyi Hai,Krynychky,Sosnivka,Lypove,Dubky,Ozerne,Mlynky,Kalynove,Yavirne,Chorna Hora,Bila Krynytsia,Vitriak,Tykha,Loza,Kupyna,Hlynka,Ruchai,Topolyna,Berehy,Zorya,Kamianyi Brid,Dovha,Step,Harna,Skelia,Popivka'.split(',')};
@@ -34,7 +34,7 @@ export function fresh2(side,mine,season=1,sd=0){const seed=sd||1+(R()*9e4|0),S=s
 export function common(side,seed,recs,me,mine,nat){const r=rng(seed+3),ai=CREWS.slice().map(c=>[r(),c]).sort((a,b)=>a[0]-b[0]).map(c=>c[1]).slice(0,4),T=fresh2(side,side==='hood'?ai[0]:mine,1,seed),S=shape(side,seed),mid=T.cells.map(c=>hyp(S.P[c.i][0]-MW/2,S.P[c.i][1]-MH/2)),far=Math.max(...mid);T.world=1;T.raid=null;T.log=[];
  if(side==='hood'){T.fac=[mine,...ai];const K=T.corner;for(const c of T.cells){let b=0,bd=1e9;for(let f=0;f<4;f++){const q=S.P[K[f]],d=hyp(S.P[c.i][0]-q[0],S.P[c.i][1]-q[1]);if(d<bd){bd=d;b=f}}c.own=b+1;c.hq=K[b]===c.i?1:0;c.def=clamp(Math.round(1+(1-mid[c.i]/far)*2.6+c.hq*1.5+(c.k==='down'?1:0)),1,6)}}
  else{const l=T.cells.slice().sort((a,b)=>S.P[a.i][0]-S.P[b.i][0]);l.forEach((c,j)=>{c.hq=j===1||j===22?1:0;c.own=(j<12?'ua':'ru')===nat?0:1});for(const c of T.cells){const x=Math.abs(S.P[c.i][0]-MW/2)/(MW/2);c.def=clamp(Math.round(1+x*3.2+c.hq+(c.k==='town'?1:0)),1,6)}}
- T.who={};const idx=new Map();for(const [i,q] of Object.entries(recs)){const c=T.cells[i];if(!c)continue;T.who[i]=q;const away=(Date.now()-q.t)/36e5;c.def=clamp(q.d-Math.floor(away/14),1,6);c.hq=0;if(side==='war')c.own=q.f===nat?0:1;else if(q.o===me)c.own=0;else{let k=idx.get(q.o);if(k===undefined){k=T.fac.length;T.fac.push((q.c||['Crew','#9fb0b8','?']).slice());idx.set(q.o,k)}c.own=k}}
+ T.who={};const idx=new Map();for(const [i,q] of Object.entries(recs)){const c=T.cells[i];if(!c)continue;T.who[i]=q;const away=(Date.now()-q.t)/36e5;c.def=clamp(q.d-Math.floor(away/14),1,6);c.hq=0;if(side==='war'){c.own=q.f===nat?0:1;if(q.o==='cpu')delete T.who[i]}else if(q.o===me)c.own=0;else if(q.o==='cpu'){const k=ai.findIndex(a=>a[0]===q.c?.[0]);c.own=k>=0?k+1:c.own;delete T.who[i];continue}else{let k=idx.get(q.o);if(k===undefined){k=T.fac.length;T.fac.push((q.c||['Crew','#9fb0b8','?']).slice());idx.set(q.o,k)}c.own=k}}
  T.mine=T.cells.filter(c=>T.who[c.i]?.o===me).map(c=>c.i);T.open=side==='hood'&&!T.mine.length;return T}
 export const near=(T,i)=>shape(T.side,T.seed).adj[i];
 const dist=(T,a)=>{const D=Array(24).fill(99),q=[a];D[a]=0;while(q.length){const i=q.shift();for(const j of near(T,i))if(D[j]>D[i]+1){D[j]=D[i]+1;q.push(j)}}return D};
