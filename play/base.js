@@ -1,11 +1,11 @@
 // What an army builds behind and at the front: each piece costs supplies, does one clear job and can be blown up.
-import {W,H,STRUCT,clamp,hyp,PI,ix,sight,freeNear,apply} from './world.js?v=p17';
-import {digs,SQ,VEH,SUP,shellHit,menOf,center,mutate,say,plan,aimAt} from './sim.js?v=p17';
+import {W,H,STRUCT,clamp,hyp,PI,ix,sight,freeNear,apply} from './world.js?v=p18';
+import {digs,SQ,VEH,SUP,shellHit,menOf,center,mutate,say,plan,aimAt} from './sim.js?v=p18';
 export const STR={hq:{price:0,hp:2600,w:200,max:1},barr:{price:70,hp:640,w:40,max:2},fact:{price:110,hp:820,w:54,max:2},depot:{price:60,hp:480,w:30,max:3},radar:{price:80,hp:380,w:34,max:1},fob:{price:85,hp:560,w:34,max:2},tower:{price:25,hp:190,w:14,max:4},jam:{price:40,hp:210,w:16,max:2},bunker:{price:60,hp:950,w:36,max:5}};
 export const has=(g,s,k)=>g.site.filter(t=>t.s===s&&t.k===k).length;
 const war=g=>g.cfg.rules==='base';
 /* in a base war armour needs a factory and heavy support a radar; elsewhere those only make things cheaper and faster */
-export const need=(g,s,k)=>!war(g)?'':VEH[k]&&!has(g,s,'fact')?'fact':['arty','air','grad','heli','assault'].includes(k)&&!has(g,s,'radar')?'radar':'';
+export const need=(g,s,k)=>!war(g)?'':VEH[k]&&k!=='sup'&&!has(g,s,'fact')?'fact':['arty','air','grad','heli','assault'].includes(k)&&!has(g,s,'radar')?'radar':'';
 export const price=(g,s,k)=>{const p=(SQ[k]||VEH[k]||SUP[k])?.price||0,n=SQ[k]?has(g,s,'barr'):VEH[k]?has(g,s,'fact')-(war(g)?1:0):0;return Math.round(p*(1-.15*clamp(n,0,2)))};
 export const wait=(g,s,c)=>c*(has(g,s,'radar')?.65:1);
 export const face=s=>s?PI:0;

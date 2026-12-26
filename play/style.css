@@ -199,3 +199,6 @@ body:not([data-page=home]) .landing{max-height:calc(100dvh - 72px);overflow-y:au
 
 /* tall phones: the battle gets the screen, the panels get what is left */
 @media(orientation:portrait) and (max-width:700px){#hud{gap:6px}#hud .score{flex:1;min-width:0}#goal{padding:6px 11px!important;max-width:calc(100vw - 150px);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;font-size:14px!important;line-height:1.25}#goal[hidden]{display:none}#goal em{display:none}#goal small{font-size:15px!important;margin:0}#goal:not([hidden])~#men{top:calc(var(--top) + 104px)}#recruit svg{display:none}#recruit{min-width:66px;padding:3px 5px 6px;font-size:12px}#squads button{min-width:60px;padding:3px 4px 9px}#squads strong{font-size:15px;letter-spacing:.01em}#squads small{font-size:11px;max-width:74px;overflow:hidden;text-overflow:ellipsis}#squads .all{min-width:42px;font-size:12px}#dock{gap:4px}#squads{gap:4px}#heat{top:calc(var(--top) + 104px)!important}}
+
+/* ammo under each team */
+#squads .am{position:absolute;left:6px;right:6px;bottom:0;height:3px;background:#0009;text-decoration:none;border-radius:2px;overflow:hidden}#squads .am i{display:block;height:100%;background:#ffc14b}#squads .am.lo i{background:#ff8c3a}#squads .am.no{background:#ff3c2a;animation:amno .7s steps(2) infinite}@keyframes amno{50%{background:#5a120c}}

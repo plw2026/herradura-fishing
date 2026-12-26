@@ -1,6 +1,6 @@
 // The battlefield: made from a seed, changed only through apply(), so a save or a rival's phone can rebuild it exactly.
-import {street} from './street.js?v=p17';
-import {quarters,WALLS} from './oasis.js?v=p17';
+import {street} from './street.js?v=p18';
+import {quarters,WALLS} from './oasis.js?v=p18';
 export let W=160,H=104,N=W*H;
 export const SIZES={s:[160,104],m:[256,164],l:[340,212],x:[480,304]},HOODS={s:[160,104],m:[224,144],l:[331,227],x:[441,275]},NMAX=480*304;
 export function resize(k,T=SIZES){const [a,b]=T[k]||T.s;W=a;H=b;N=a*b}
@@ -86,6 +86,7 @@ export function build(cfg){if(cfg.biome==='hood')return street(cfg);
  for(const a of w.set||[])if(clear(a[2],a[3],1)&&!onRoad(a[2],a[3],4.6)&&!w.props.some(p=>hyp(p.x-a[2],p.z-a[3])<(p.t==='wall'?1.6:2.4)))apply(w,['p',a[1],a[2],a[3],a[4]]);
  scars(w);
  for(let s=0;s<2;s++){const h=w.hq[s],d=s?-1:1;for(const [a,b,t] of [[7,-6,0],[8,0,0],[7,6,0]])apply(w,['p','bags',h.x+a*d,h.z+b,PI/2])}
+ w.rdg=new Uint8Array(N);for(const p of w.roads)for(let i=1;i<p.length;i++){const [a,b]=p[i-1],[c,d]=p[i],L=hyp(c-a,d-b),n=Math.ceil(L);for(let k=0;k<=n;k++){const x=a+(c-a)*k/n,z=b+(d-b)*k/n;for(let u=-2;u<3;u++)for(let v=-2;v<3;v++)if(u*u+v*v<6&&x+u>=0&&z+v>=0&&x+u<W&&z+v<H)w.rdg[ix(x+u,z+v)]=1}}
  if(big)open3(w);w.log=[];return w}
 /* armour must be able to drive to every sector: whatever stands in the way and can be carried off, is */
 function open3(w){for(let q=0;q<4;q++){const g=vgrid(w),R=[8,13,19,27][q];let bad=0;for(const p of w.points){let ok=0;for(let a=-4;a<5;a++)for(let b=-4;b<5;b++)if(!g[ix(p.x+a,p.z+b)])ok=1;if(ok)continue;bad=1;for(const o of w.props){if(o.t==='gone'||hyp(o.x-p.x,o.z-p.z)>R)continue;unnode(w,'p'+o.i);const L=o.t==='car'?2:PLEN[o.t]||.9,c=Math.cos(o.a),s=-Math.sin(o.a);for(let e=-L-.4;e<=L+.4;e+=.3)for(const f of o.t==='car'?[-.5,0,.5]:[0]){const k=ix(o.x+c*e-s*f,o.z+s*e+c*f);if(w.wet[k]||w.blds.some(b=>!b.down&&o.x+c*e-s*f>=b.x&&o.x+c*e-s*f<b.x+b.a&&o.z+s*e+c*f>=b.z&&o.z+s*e+c*f<b.z+b.b))continue;w.block[k]=0}o.t='gone';o.on=0;w.vdirty=true}}if(!bad)return}}
@@ -200,16 +201,16 @@ export function vgrid(w){if(!w.vdirty)return w.vblk;const o=w.vblk;o.fill(0);for
 const G=new Float32Array(NMAX),P=new Int32Array(NMAX),M=new Int32Array(NMAX);let mark=0;const heapI=new Int32Array(NMAX*3),heapF=new Float32Array(NMAX*3);
 export function freeNear(w,x,z,veh){const g=veh?vgrid(w):w.block;x=clamp(x,1.5,W-1.5);z=clamp(z,1.5,H-1.5);const bad=v=>veh?v:v===1;if(!bad(g[ix(x,z)]))return{x,z};for(let r=1;r<16;r++){let best=null,bd=1e9;for(let i=0;i<r*8;i++){const a=i/(r*8)*PI*2,u=x+Math.cos(a)*r,v=z+Math.sin(a)*r;if(u<1||v<1||u>W-1||v>H-1||bad(g[ix(u,v)]))continue;const d=hyp(u-x,v-z);if(d<bd){bd=d;best={x:u,z:v}}}if(best)return best}return{x,z}}
 /* dg: how dangerous each 8 m square looks to this side, so men walk around a field of fire */
-export function route(w,ax,az,bx,bz,veh,dg){
- const g=veh?vgrid(w):w.block;const s=freeNear(w,ax,az,veh),e=freeNear(w,bx,bz,veh);if(walkable(w,s.x,s.z,e.x,e.z,veh)&&(veh||hyp(ax-bx,az-bz)<12))return[[e.x,e.z]];
+export function route(w,ax,az,bx,bz,veh,dg,rd){
+ const g=veh?vgrid(w):w.block;const s=freeNear(w,ax,az,veh),e=freeNear(w,bx,bz,veh);if(!rd&&walkable(w,s.x,s.z,e.x,e.z,veh)&&(veh||hyp(ax-bx,az-bz)<12))return[[e.x,e.z]];
  mark++;let n=0;const si=ix(s.x,s.z),ei=ix(e.x,e.z),ex=ei%W,ez=ei/W|0;const push=(i,f)=>{let k=n++;while(k){const p=(k-1)>>1;if(heapF[p]<=f)break;heapF[k]=heapF[p];heapI[k]=heapI[p];k=p}heapF[k]=f;heapI[k]=i};
  const pop=()=>{const r=heapI[0],f=heapF[--n],i=heapI[n];let k=0;for(;;){let c=k*2+1;if(c>=n)break;if(c+1<n&&heapF[c+1]<heapF[c])c++;if(heapF[c]>=f)break;heapF[k]=heapF[c];heapI[k]=heapI[c];k=c}heapF[k]=f;heapI[k]=i;return r};
- G[si]=0;P[si]=-1;M[si]=mark;push(si,0);let found=false,guard=0;const lo=veh?1:.72,hw=lo*(hyp(s.x-e.x,s.z-e.z)>36?1.22:1);
+ G[si]=0;P[si]=-1;M[si]=mark;push(si,0);let found=false,guard=0;rd=rd&&w.rdg;const lo=rd?.5:veh?1:.72,hw=lo*(hyp(s.x-e.x,s.z-e.z)>36?1.22:1);
  while(n&&guard++<150000){const c=pop();if(c===ei){found=true;break}const cx=c%W,cz=c/W|0;
   for(let dz=-1;dz<2;dz++)for(let dx=-1;dx<2;dx++){if(!dx&&!dz)continue;const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=W||z>=H)continue;const i=x+z*W,v=g[i];if(v===1||(veh&&v))continue;if(dx&&dz){const p=g[cx+dx+cz*W],q=g[cx+(cz+dz)*W];if(p===1||q===1||(veh&&(p||q)))continue}
-   let k=v===3?(w.wet[i]===2?2.4:5):v===2?2:1;if(dg)k*=1+dg[(x>>3)+(z>>3)*64];if(!veh&&w.td[x*2+1+(z*2+1)*W*2]<1)k*=lo;const q=G[c]+k*(dx&&dz?1.414:1);if(M[i]!==mark||q<G[i]-1e-4){G[i]=q;P[i]=c;M[i]=mark;push(i,q+hyp(x-ex,z-ez)*hw)}}}
+   let k=v===3?(w.wet[i]===2?2.4:5):v===2?2:1;if(dg)k*=1+dg[(x>>3)+(z>>3)*64];if(rd)k=w.rdg[i]?.5:1;if(!veh&&w.td[x*2+1+(z*2+1)*W*2]<1)k*=lo;const q=G[c]+k*(dx&&dz?1.414:1);if(M[i]!==mark||q<G[i]-1e-4){G[i]=q;P[i]=c;M[i]=mark;push(i,q+hyp(x-ex,z-ez)*hw)}}}
  if(!found)return[];const cells=[];for(let c=ei;c>=0;c=P[c])cells.push([c%W+.5,(c/W|0)+.5]);cells.reverse();
- const tr=(p)=>!veh&&inTrench(w,p[0],p[1]);const out=[];let i=0;while(i<cells.length-1){let j=Math.min(cells.length-1,i+18);const it=tr(cells[i]);while(j>i+1){let ok=walkable(w,cells[i][0],cells[i][1],cells[j][0],cells[j][1],veh);if(ok&&it)for(let k=i;k<=j&&ok;k++){const t=(k-i)/(j-i);if(tr(cells[k])&&!inTrench(w,cells[i][0]+(cells[j][0]-cells[i][0])*t,cells[i][1]+(cells[j][1]-cells[i][1])*t))ok=false}if(ok&&!it)for(let k=i+1;k<j;k++)if(tr(cells[k])){ok=false;break}if(ok)break;j--}out.push(cells[j]);i=j}
+ const tr=(p)=>!veh&&inTrench(w,p[0],p[1]);const out=[];let i=0;while(i<cells.length-1){let j=Math.min(cells.length-1,i+(rd?7:18));const it=tr(cells[i]);while(j>i+1){let ok=walkable(w,cells[i][0],cells[i][1],cells[j][0],cells[j][1],veh);if(ok&&it)for(let k=i;k<=j&&ok;k++){const t=(k-i)/(j-i);if(tr(cells[k])&&!inTrench(w,cells[i][0]+(cells[j][0]-cells[i][0])*t,cells[i][1]+(cells[j][1]-cells[i][1])*t))ok=false}if(ok&&!it)for(let k=i+1;k<j;k++)if(tr(cells[k])){ok=false;break}if(ok)break;j--}out.push(cells[j]);i=j}
  if(out.length)out[out.length-1]=[e.x,e.z];return out}
 /* where people fire from inside a building: roofs with a parapet first, then windows facing the threat */
 export function posts(b,tx,tz){const flat=KINDS[b.kind].roof==='flat',o=[],cx=b.x+b.a/2,cz=b.z+b.b/2,L=hyp(tx-cx,tz-cz)||1,ux=(tx-cx)/L,uz=(tz-cz)/L;
