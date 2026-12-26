@@ -11,7 +11,7 @@ export class Mesh3{constructor(){this.p=[];this.n=[];this.u=[];this.r=[];this.b=
  ball(r,a,b,o){return this.add(new T.SphereGeometry(r,a,b),o)}
  make(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(this.n,3));g.setAttribute('uv',new T.Float32BufferAttribute(this.u,2));g.setAttribute('rb',new T.Float32BufferAttribute(this.r.flatMap((r,i)=>[r,this.b[i]]),2));g.setIndex(this.i);return g}}
 /* tapered tube through rings [y, rx, rz, x, z] */
-function loft(rings,seg=8){const p=[],n=[],u=[],I=[];const k=rings.length;for(let i=0;i<k;i++){const [y,a,b,x=0,z=0]=rings[i];for(let j=0;j<=seg;j++){const t=j/seg*PI*2,c=Math.cos(t),s=Math.sin(t);p.push(x+c*a,y,z+s*b);u.push(j/seg,i/(k-1))}}
+export function loft(rings,seg=8){const p=[],n=[],u=[],I=[];const k=rings.length;for(let i=0;i<k;i++){const [y,a,b,x=0,z=0]=rings[i];for(let j=0;j<=seg;j++){const t=j/seg*PI*2,c=Math.cos(t),s=Math.sin(t);p.push(x+c*a,y,z+s*b);u.push(j/seg,i/(k-1))}}
  for(let i=0;i<k-1;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,b=a+1,c=a+seg+1,d=c+1;I.push(a,b,c,b,d,c)}
  const top=p.length/3;p.push(rings[0][3]||0,rings[0][0],rings[0][4]||0,rings[k-1][3]||0,rings[k-1][0],rings[k-1][4]||0);u.push(0,0,0,0);const e=(k-1)*(seg+1);for(let j=0;j<seg;j++){I.push(top,j+1,j);I.push(top+1,e+j,e+j+1)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(I);

@@ -7,7 +7,7 @@ export const BADGES={first:['First win','Primera victoria'],clean:['Nobody left 
 let all=rd('players',[]),cur=rd('player',null);
 const blank=n=>({i:'p'+Date.now().toString(36)+(Math.random()*1e4|0).toString(36),n,war:0,hood:0,w:0,b:0,k:0,ba:{},t:Date.now()});
 export const me=()=>all.find(p=>p.i===cur)||null,players=()=>all.slice(),keep=()=>{wr('players',all);wr('player',cur)};
-export const clean=n=>String(n||'').replace(/[<>&"'`]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+export const clean=(n,k=16)=>String(n||'').replace(/[<>&"'`]/g,'').replace(/\s+/g,' ').trim().slice(0,k);
 export function name(n){n=clean(n);if(!n)return null;let p=all.find(p=>p.n.toLowerCase()===n.toLowerCase()&&!p.far);if(!p){p=blank(n);all.push(p)}cur=p.i;keep();return p}
 export function rename(n){n=clean(n);const p=me();if(p&&n){p.n=n;keep()}}
 export const total=p=>(p.war||0)+(p.hood||0),lvl=v=>{let i=0;while(i<PTS.length-1&&v>=PTS[i+1])i++;return i};

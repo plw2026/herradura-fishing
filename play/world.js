@@ -1,4 +1,5 @@
 // The battlefield: made from a seed, changed only through apply(), so a save or a rival's phone can rebuild it exactly.
+import {street} from './street.js?v=p3';
 export let W=160,H=104,N=W*H;
 export const SIZES={s:[160,104],m:[224,144],l:[288,184]},NMAX=288*184;
 export function resize(k){const [a,b]=SIZES[k]||SIZES.s;W=a;H=b;N=a*b}
@@ -11,8 +12,13 @@ export const KINDS={ // w,d in 3 m modules; wall = the surfaces it may be built 
  house:{w:3,d:2,f:1,wall:[2,3,4,3],roof:'gable',hp:260},cottage:{w:2,d:2,f:1,wall:[3,3,7],roof:'gable',hp:210},barn:{w:4,d:3,f:1,wall:[6,6,5],roof:'tin',hp:230},
  block:{w:6,d:3,f:3,wall:[0,1,5],roof:'flat',hp:900},shop:{w:4,d:3,f:2,wall:[2,5,4],roof:'flat',hp:520},villa:{w:3,d:3,f:2,wall:[14],roof:'flat',hp:460},hut:{w:2,d:2,f:1,wall:[14],roof:'flat',hp:220},
  tower:{w:6,d:3,f:5,wall:[1,0],roof:'flat',hp:1300},church:{w:4,d:2,f:2,wall:[3],roof:'church',hp:620},factory:{w:7,d:4,f:2,wall:[4,5],roof:'saw',hp:1000},farm:{w:3,d:2,f:2,wall:[4,2,3],roof:'gable',hp:420}};
+// what stands in the hood
+Object.assign(KINDS,{
+ row:{w:2,d:3,f:2,wall:[4,5,4,2],roof:'flat',hp:620},home:{w:3,d:3,f:2,wall:[6,2,3,2],roof:'gable',hp:480},bung:{w:3,d:3,f:1,wall:[2,6,3],roof:'gable',hp:380},
+ store:{w:4,d:3,f:2,wall:[4,2,5],roof:'flat',hp:700},apt:{w:5,d:3,f:4,wall:[5,4,1],roof:'flat',hp:1500},gar:{w:2,d:2,f:1,wall:[5,1,2],roof:'flat',hp:300}});
 const FH=2.9;export const floorH=FH;
-export function build(cfg){
+export const _i={stamp:(...a)=>stamp(...a),bnodes:(...a)=>bnodes(...a),ring8:(...a)=>ring8(...a)};
+export function build(cfg){if(cfg.biome==='hood')return street(cfg);
  resize(cfg.size||'s');const r=rng(cfg.seed),desert=cfg.biome==='desert',big=!!cfg.size&&cfg.size!=='s',CZ=H/2;
  const w={cfg,desert,trees:[],blds:[],props:[],segs:[],craters:[],wrecks:[],roads:[],fences:[],poles:[],nodes:[],bucket:new Map(),log:[],
   low:new Uint8Array(N),wet:new Uint8Array(N),river:null,bridges:[],fields:[],round:[],fmap:new Uint16Array(N),fgone:[],block:new Uint8Array(N),vblk:new Uint8Array(N),tall:new Float32Array(N),td:new Float32Array(N*4).fill(9),ver:0,vdirty:true,
@@ -122,7 +128,7 @@ function bnodes(w,b){const t='b'+b.i,o=.55;for(const [x,z] of [[b.x-o,b.z-o],[b.
  for(let x=b.x+3;x<b.x+b.a-2;x+=3){node(w,x,b.z-o,x,b.z+2,.72,t,1);node(w,x,b.z+b.b+o,x,b.z+b.b-2,.72,t,1)}
  for(let z=b.z+3;z<b.z+b.b-2;z+=3){node(w,b.x-o,z,b.x+2,z,.72,t,1);node(w,b.x+b.a+o,z,b.x+b.a-2,z,.72,t,1)}}
 export function near(w,x,z,r,f){for(let b=(z-r)>>3;b<=(z+r)>>3;b++)for(let a=(x-r)>>3;a<=(x+r)>>3;a++){const l=w.bucket.get(a+b*64);if(l)for(const n of l){const d=hyp(n.x-x,n.z-z);if(d<r)f(n,d)}}}
-const PLEN={bags:1.7,wire:2.6,hedge:.9,wall:1.5,crate:.5,car:0};
+const PLEN={bags:1.7,wire:2.6,hedge:.9,wall:1.5,crate:.5,car:0,dump:1.1};
 export const inTrench=(w,x,z)=>w.td[clamp(x*2|0,0,W*2-1)+clamp(z*2|0,0,H*2-1)*W*2]<.95;
 export const depth=(w,x,z)=>{const d=w.td[clamp(x*2|0,0,W*2-1)+clamp(z*2|0,0,H*2-1)*W*2];return d<.8?-1.25:d<1.3?-1.25*(1.3-d)/.5:0};
 /* every lasting change to the ground goes through here */
@@ -141,10 +147,11 @@ export function apply(w,m){
    if(t==='bags')for(const e of [-1.1,0,1.1])for(const f of [-1,1])node(w,x+c*e-s*f*.8,z+s*e+c*f*.8,x+c*e+s*f*1.2,z+s*e-c*f*1.2,.66,'p'+i);
    if(t==='hedge')ring8(w,x,z,.6,.34,4,'p'+i);
    if(t==='wall')for(const e of [-1,0,1])for(const f of [-1,1])node(w,x+c*e-s*f*.75,z+s*e+c*f*.75,x+c*e+s*f*1.2,z+s*e-c*f*1.2,.7,'p'+i);
+   if(t==='dump'){for(const e of [-.8,0,.8])for(const f of [-1,1])node(w,x+c*e-s*f*1.05,z+s*e+c*f*1.05,x+c*e+s*f*.8,z+s*e-c*f*.8,.7,'p'+i)}
    if(t==='crate')ring8(w,x,z,.75,.58,6,'p'+i);
    if(t==='car'){for(const e of [-1.5,0,1.5])for(const f of [-1,1])node(w,x+c*e-s*f*1.35,z+s*e+c*f*1.35,x+c*e+s*f,z+s*e-c*f,.66,'p'+i);for(let e=-1.8;e<=1.8;e+=.6)for(const f of [-.5,.5]){const q=ix(x+c*e-s*f,z+s*e+c*f);if(!w.block[q])w.block[q]=1}}
    for(let e=-L;e<=L;e+=.8){const q=ix(x+c*e,z+s*e);if(!w.block[q])w.block[q]=t==='wire'?3:2}w.vdirty=true;w.ver++}
- else if(k==='x'){const p=w.props[m[1]];if(!p?.on)return;p.on=0;if(p.q){for(let i=0;i<p.q.length;i+=2){w.block[p.q[i]]=0;w.tall[p.q[i]]=0}unnode(w,'p'+p.i);w.vdirty=true;w.ver++;return}if(p.t!=='car')unnode(w,'p'+p.i);if(p.t==='car')return;const L=PLEN[p.t]||.9,c=Math.cos(p.a),s=-Math.sin(p.a);for(let e=-L;e<=L;e+=.8){const q=ix(p.x+c*e,p.z+s*e);if(w.block[q]>1)w.block[q]=0}w.vdirty=true;w.ver++}
+ else if(k==='x'){const p=w.props[m[1]];if(!p?.on)return;p.on=0;if(p.q){for(let i=0;i<p.q.length;i+=2){w.block[p.q[i]]=0;w.tall[p.q[i]]=0}unnode(w,'p'+p.i);w.vdirty=true;w.ver++;return}if(p.t==='dump'){w.props[m[1]].on=1;return}if(p.t!=='car')unnode(w,'p'+p.i);if(p.t==='car')return;const L=PLEN[p.t]||.9,c=Math.cos(p.a),s=-Math.sin(p.a);for(let e=-L;e<=L;e+=.8){const q=ix(p.x+c*e,p.z+s*e);if(w.block[q]>1)w.block[q]=0}w.vdirty=true;w.ver++}
  else if(k==='h'){const i=m[1];if(w.fgone[i])return;w.fgone[i]=1;for(let q=0;q<N;q++)if(w.fmap[q]===i+1){w.fmap[q]=0;w.low[q]=0}}
  else if(k==='f'){const t=w.trees[m[1]];if(t.fell)return;t.fell=m[2]||.01;unnode(w,'t'+t.i);const a=m[2];for(const e of [1.2,2.4,3.6])for(const f of [-1,1])node(w,t.x+Math.sin(a)*e+Math.cos(a)*f*.7,t.z+Math.cos(a)*e-Math.sin(a)*f*.7,t.x+Math.sin(a)*e-Math.cos(a)*f,t.z+Math.cos(a)*e+Math.sin(a)*f,.46,'log')}
  else if(k==='w'){const [,kind,x,z,a]=m;w.wrecks.push({kind,x,z,a,side:m[5],t:0});ring8(w,x,z,2,.62,9,'w');for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){const q=ix(x+u,z+v);if(!w.block[q])w.block[q]=2}w.vdirty=true;w.ver++}

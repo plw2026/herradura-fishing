@@ -1,18 +1,18 @@
 // The sergeant's head. Orders say where to go; how to get there alive is decided here, squad by squad.
-import {W,H,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=p2';
-import {orderSq,call} from './sim.js?v=p2';
+import {W,H,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=p3';
+import {orderSq,call} from './sim.js?v=p3';
 /* a map of where it hurts, 8 m squares, one for each army; roads through it cost more */
 export function danger(g,s){const D=(g.dng||=[new Float32Array(2048),new Float32Array(2048)])[s];for(let i=0;i<D.length;i++)D[i]*=.7;
  const put=(x,z,r,k)=>{for(let b=Math.max(0,(z-r)>>3);b<=Math.min((H-1)>>3,(z+r)>>3);b++)for(let a=Math.max(0,(x-r)>>3);a<=Math.min((W-1)>>3,(x+r)>>3);a++){const d=hyp(a*8+4-x,b*8+4-z);if(d<r){const i=a+b*64;D[i]=Math.min(5,D[i]+k*(1-d/r))}}};
  for(const e of g.men)if(e.s!==s&&e.st==='ok'&&e.seen>0)put(e.x,e.z,e.r==='mg'?40:e.r==='sn'?44:27,e.r==='mg'?.7:e.r==='sn'?.5:.16);
- for(const v of g.veh)if(v.s!==s&&v.seen>0&&v.kind!=='truck')put(v.x,v.z,36,.9);for(const t of g.site)if(t.s===1-s&&(t.k==='nest'&&t.crew||t.k==='bunker'))put(t.x,t.z,44,1.2);
+ for(const v of g.veh)if(v.s!==s&&v.seen>0&&(v.kind==='tank'||v.kind==='ifv'))put(v.x,v.z,36,.9);for(const t of g.site)if(t.s===1-s&&(t.k==='nest'&&t.crew||t.k==='bunker'))put(t.x,t.z,44,1.2);
  for(const p of g['ow'+s]||[])put(p[0],p[1],14,.7);g['ow'+s]=[]}
 const occupied=(g,b,s)=>g.men.some(m=>m.b===b.i&&m.st==='ok'&&(m.s!==s||true));
 export function think(g,q,l,R){
  const w=g.w,T=g.t,s=q.s,n=l.length;let x=0,z=0,sup=0,cv=0,rk=0,tr=0;for(const m of l){x+=m.x;z+=m.z;sup+=m.sup;cv+=m.cq||0;rk+=m.rk||0;if(inTrench(w,m.x,m.z))tr++}x/=n;z/=n;sup/=n;cv/=n;
  const st=q.stance|0,rush=q.ord==='rush'||st===2,moving=q.path.length>0&&!q.done;let foes=0,fx=0,fz=0,best=null,bd=99,tank=null,td=99,help=0;
  for(const e of g.men){if(e.st!=='ok')continue;const d=hyp(e.x-x,e.z-z);if(e.s===s){if(e.q!==q.id&&d<40)help++}else if(e.seen>0&&d<56){foes++;fx+=e.x;fz+=e.z;if(d<bd){bd=d;best=e}}}
- for(const v of g.veh)if(v.s!==s&&v.seen>0&&v.kind!=='truck'){const d=hyp(v.x-x,v.z-z);if(d<td){td=d;tank=v}}
+ for(const v of g.veh)if(v.s!==s&&v.seen>0&&(v.kind==='tank'||v.kind==='ifv')){const d=hyp(v.x-x,v.z-z);if(d<td){td=d;tank=v}}
  if(best)q.lf={x:best.x,z:best.z,t:T};const why=(k,t=7)=>{q.why=k;q.wt=T+t};if(q.wt<T)q.why='';
  if(q.build||g.flag&&g.flag.q===q.id||q.back)return;
  const goal=moving||q.goal?q.goal||{x:q.x,z:q.z,o:q.ord,b:q.b}:null,go=(X,Z,k,back)=>{const o=goal||(back?{x:q.x,z:q.z,o:'move',b:q.b}:null),hum=q.hum;if(!orderSq(g,q,X,Z,'move',true))return false;q.goal=o;q.gt=T+(back||0);q.hum=hum;why(k,9);return true};
