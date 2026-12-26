@@ -1,20 +1,20 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT} from './kit.js?v=p14';
-import {ground,craterMat} from './land.js?v=p14';
-import {town,cells,fallen,holed} from './town.js?v=p14';
-import {NAT,flag} from './nations.js?v=p14';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p14';
-import {STR} from './sim.js?v=p14';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p14';
-import {Post} from './post.js?v=p14';
-import {extend} from './moves.js?v=p14';
-import * as HV from './hoodview.js?v=p14';
-import {person} from './folk.js?v=p14';
-import {Impacts} from './impacts.js?v=p14';
-import {Drones,Feed} from './fpv.js?v=p14';
-import {Fleet,rider,roll} from './garage.js?v=p14';
-import {Life} from './life.js?v=p14';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p14';
-import {VEH} from './sim.js?v=p14';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT} from './kit.js?v=p15';
+import {ground,craterMat} from './land.js?v=p15';
+import {town,cells,fallen,holed} from './town.js?v=p15';
+import {NAT,flag} from './nations.js?v=p15';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p15';
+import {STR} from './sim.js?v=p15';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p15';
+import {Post} from './post.js?v=p15';
+import {extend} from './moves.js?v=p15';
+import * as HV from './hoodview.js?v=p15';
+import {person} from './folk.js?v=p15';
+import {Impacts} from './impacts.js?v=p15';
+import {Drones,Feed} from './fpv.js?v=p15';
+import {Fleet,rider,roll} from './garage.js?v=p15';
+import {Life} from './life.js?v=p15';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p15';
+import {VEH} from './sim.js?v=p15';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -194,7 +194,10 @@ export class View{
  pan(dx,dy){this.goal=null;const a=this.ray(this.vw/2,this.vh/2),b=this.ray(this.vw/2-dx,this.vh/2-dy),t=performance.now(),e=Math.max(4,t-(this.pt||0));this.f.x+=b.x-a.x;this.f.z+=b.z-a.z;const k=Math.min(1,e/45),o=this.pv||{x:0,z:0};this.pv=e>120?{x:0,z:0}:{x:o.x+((b.x-a.x)/e*1000-o.x)*k,z:o.z+((b.z-a.z)/e*1000-o.z)*k};this.pt=t;this.glide=null;this.place()}
  release(){if(this.pv&&performance.now()-this.pt<70&&hyp(this.pv.x,this.pv.z)>4)this.glide={...this.pv};this.pv=null}
  magnify(k,x=this.vw/2,y=this.vh/2){const a=this.ray(x,y);this.zoom=this.zt=clamp(this.zoom/k,16,this.zx);this.place();const b=this.ray(x,y);this.f.x+=a.x-b.x;this.f.z+=a.z-b.z;this.goal=null;this.place()}
- look(p,now){if(now){this.f={x:p.x,z:p.z};this.goal=null;this.place()}else this.goal={x:p.x,z:p.z}}
+ /* on a tall phone the panels eat the top and the bottom: what you look at goes in the middle of what is left */
+ mid(){if(!(this.vw<this.vh))return{x:0,z:0};const a=this.ray(this.vw/2,this.vh/2),b=this.ray(this.vw/2,this.vh*.545);return{x:b.x-a.x,z:b.z-a.z}}
+ aim(){const o=this.mid();return{x:this.f.x+o.x,z:this.f.z+o.z}}
+ look(p,now){const o=this.mid(),q={x:p.x-o.x,z:p.z-o.z};if(now){this.f=q;this.goal=null;this.place()}else this.goal=q}
  /* ---- what keeps the field alive: footprints, pools of blood, sites, helicopters, camp fires ---- */
  life(){this.rl=[];this.hl=[];this.sl=[];this.gl2=[];this.siteM=new Map();this.cop=new Map();const tm=!!this.post,add={blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false};
   this.rgP=new Pool(new T.RingGeometry(.86,1,56).rotateX(-PI/2),new T.MeshBasicMaterial({...add,color:0xffffff}),14,{recv:false});const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.35,'rgba(255,190,90,.75)');g.addColorStop(1,'rgba(255,70,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);

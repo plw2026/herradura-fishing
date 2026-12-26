@@ -1,9 +1,9 @@
 // The war levels and the last stand. Text in both languages; the rules live next to the words.
-import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p14';
-import {freeNear,apply} from './world.js?v=p14';
-import {raise,fits,has} from './base.js?v=p14';
-import {HOOD,FREE,CITY} from './hood.js?v=p14';
-import {TURF} from './turf.js?v=p14';
+import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p15';
+import {freeNear,apply} from './world.js?v=p15';
+import {raise,fits,has} from './base.js?v=p15';
+import {HOOD,FREE,CITY} from './hood.js?v=p15';
+import {TURF} from './turf.js?v=p15';
 export const foe=(g,k,x,z,n)=>{const q=addSquad(g,1,k,x,z,n);orderSq(g,q,x,z,'hold',true);q.fixed=1;return q},own=(g,k,x,z,n)=>addSquad(g,0,k,x,z,n);
 const P=(g,i)=>g.w.points[i],alive=(g,s)=>g.men.filter(m=>m.s===s&&m.st==='ok').length;
 export const wave=(g,list,to,fx=W-5,z0=14,z1=90)=>{for(const k of list){const z=z0+Math.random()*(z1-z0);if(k==='ifv'||k==='tank'){const v=addVeh(g,1,k,fx-1,z);command(g,1,{k:'go',ids:[v.id],x:to.x+7,z:to.z+(Math.random()-.5)*12})}else{const q=addSquad(g,1,k,fx,z);orderSq(g,q,to.x+Math.random()*6-3,to.z+(Math.random()-.5)*14,'move',true)}}};
@@ -12,7 +12,7 @@ const farP=g=>g.w.river&&g.w.river[4][1]<H/2?0:4,brg=g=>g.w.bridges.slice().sort
 /* your platoon: two assault teams, a heavy team and a special team, twenty men */
 export const platoon=(g,x,z,o=11)=>{const n=(k,a,b)=>{const p=freeNear(g.w,a,b);return own(g,k,p.x,p.z)};n('inf',x,z-o);n('inf',x,z+o);n('hvy',x-3,z);n('spec',x-8,z+3)};
 /* shells on one place, with a circle on the ground three seconds before */
-const barrage=(g,x,z,n,r)=>{g.ev.push({k:'warn',s:1,x,z,r:r+2});for(let i=0;i<n;i++){const a=Math.random()*7,d=Math.sqrt(Math.random())*r;g.strike.push({k:'sh',s:1,x:x+Math.cos(a)*d,z:z+Math.sin(a)*d,t:3.1+i*.32+Math.random()*.2,r:3.6,p:105})}};
+export const barrage=(g,x,z,n,r)=>{g.ev.push({k:'warn',s:1,x,z,r:r+2});for(let i=0;i<n;i++){const a=Math.random()*7,d=Math.sqrt(Math.random())*r;g.strike.push({k:'sh',s:1,x:x+Math.cos(a)*d,z:z+Math.sin(a)*d,t:3.1+i*.32+Math.random()*.2,r:3.6,p:105})}};
 const inTr=(g,s,x,z0,z1,r)=>g.men.filter(m=>m.s===s&&m.st==='ok'&&Math.abs(m.x-x)<r&&m.z>z0&&m.z<z1).length;
 const LIST=[
 {id:30,light:'day',par:{m:5,h:1},biome:'autumn',seed:52,t:['Hold the trench','Defiende la trinchera'],b:['Twenty men, one trench. They are coming across the field to take it. Get your men in and do not let go.','Veinte hombres, una trinchera. Vienen por el campo a quitártela. Mete a tus hombres y no la sueltes.'],cash:[90,0],lose:['They hold the trench for fifteen seconds.','Se quedan con la trinchera quince segundos.'],
@@ -107,7 +107,7 @@ const stand={id:20,light:'dusk',par:{},biome:'winter',t:['Last stand','Última d
  goals:[{t:['Hold sector B','Defiende el sector B'],at:g=>P(g,1),ok:()=>false,bad:g=>g.msn.since&&g.msn.t-g.msn.since>20,wave:1}],
  tick(g){const m=g.msn,L=['rifle','rifle','mg','at','sniper','rifle','ifv','tank'];if(g.pts[1].own===1&&!m.since){m.since=m.t;g.ev.push({k:'radio',who:'Kovalenko',txt:['They took the sector! Twenty seconds to take it back!','¡Tomaron el sector! ¡Veinte segundos para recuperarlo!']})}else if(g.pts[1].own!==1)m.since=0;if(m.t>m.next&&(g.men.filter(k=>k.s===1&&k.st==='ok').length<8||m.t>m.next+38)){m.n++;g.waves=m.n;const n=Math.min(9,2+Math.floor(m.n*.75)+(g.level-1)),l=[];for(let i=0;i<n;i++)l.push(L[Math.min(L.length-1,(Math.random()*Math.min(L.length,2+m.n*.8))|0)]);wave(g,l,P(g,1));if(m.n>2&&m.n%2===0){g.cash[1]=300;g.cd[1]={};command(g,1,{k:'sup',u:['arty','drone','heli','grad'][(m.n/2|0)%4],x:P(g,1).x-3+Math.random()*6,z:P(g,1).z-4+Math.random()*8})}g.cash[1]=0;g.cash[0]=Math.min(400,g.cash[0]+26+m.n*3);m.next=m.t+30;g.ev.push({k:'wave',n:m.n})}},
  say:[[1,'Kovalenko',['Build. You have half a minute before the first ones arrive.','Construye. Tienes medio minuto antes de que lleguen los primeros.']]]};
-export {HOOD,FREE,CITY} from './hood.js?v=p14';
+export {HOOD,FREE,CITY} from './hood.js?v=p15';
 export const mission=id=>id===20?stand:id===46?FREE:id===47?CITY:id>=50&&id<60?TURF.find(m=>m.id===id):id>=40&&id<60?HOOD.find(m=>m.id===id):missions.find(m=>m.id===id);
 /* medals: the first for winning, the second for bringing them home, the third for speed or for never giving ground */
 export function medals(g){const M=mission(g.msn.id),p=M.par||{};return[true,g.lost[0]<=(p.m??0),p.f?g.msn.t<=p.f:!g.msn.lost]}

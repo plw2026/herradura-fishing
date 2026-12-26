@@ -1,5 +1,5 @@
 // The battlefield: made from a seed, changed only through apply(), so a save or a rival's phone can rebuild it exactly.
-import {street} from './street.js?v=p14';
+import {street} from './street.js?v=p15';
 export let W=160,H=104,N=W*H;
 export const SIZES={s:[160,104],m:[224,144],l:[288,184],x:[400,256]},NMAX=400*256;
 export function resize(k){const [a,b]=SIZES[k]||SIZES.s;W=a;H=b;N=a*b}

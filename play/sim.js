@@ -1,10 +1,10 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p14';
-import {NAT} from './nations.js?v=p14';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p14';
-import {think,danger} from './brain.js?v=p14';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p14';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p14';
+import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p15';
+import {NAT} from './nations.js?v=p15';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p15';
+import {think,danger} from './brain.js?v=p15';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p15';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p15';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1;
 export const SQ={

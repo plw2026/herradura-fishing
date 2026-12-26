@@ -1,7 +1,7 @@
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
-import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p14';
-import {Mesh3} from './models.js?v=p14';
-import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p14';
+import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p15';
+import {Mesh3} from './models.js?v=p15';
+import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p15';
 const PI=Math.PI,HW=.95;export const E=110;
 /* ripe, cut, sown, bare: what grows on each kind of field in each season */
 const CROP={summer:['vec3(.92,1.02,.80)','vec3(.24,.185,.135)','vec3(.56,.42,.19)','vec3(.36,.43,.13)','vec3(.26,.40,.12)'],autumn:['vec3(1.12,.94,.70)','vec3(.225,.175,.135)','vec3(.56,.44,.25)','vec3(.25,.19,.12)','vec3(.27,.33,.13)'],winter:['vec3(1.)','vec3(.20,.165,.135)','vec3(.55,.47,.34)','vec3(.30,.24,.18)','vec3(.36,.42,.28)'],desert:['vec3(1.)','vec3(.62,.46,.29)','vec3(.72,.60,.36)','vec3(.6,.5,.3)','vec3(.52,.50,.26)']};
@@ -40,13 +40,13 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
    vec2 uv2=mat2(.8,-.6,.6,.8)*vMapUv*.41+.37;float bl=smoothstep(.36,.64,vn(vW*.13+3.));vec3 base=mix(texture2D(map,vMapUv).rgb,texture2D(map,uv2).rgb,bl);vec3 md=mix(texture2D(mud,vMapUv*2.).rgb,texture2D(mud,uv2*1.7).rgb,bl);
    ${bio==='autumn'?'{float l=dot(base,vec3(.4,.45,.15));base=mix(base,l*vec3(1.35,1.06,.66),.72);}':bio==='summer'?'base=pow(base,vec3(.86))*vec3(1.12,1.16,1.10);':''}
    // which field, which way its rows run
-   vec2 jt=vec2(vn(vW*.9)-.5,vn(vW*.9+40.)-.5)*1.6;vec4 F=texture2D(fld,(vW+ext.xy+jt)/ext.zw);float ty=floor(F.r*255./40.);float an=F.g*2.2-.2,sh=F.b;vec2 dr=vec2(cos(an),sin(an));float edge=0.;{vec4 a=texture2D(fld,(vW+ext.xy+jt+vec2(1.7,0.))/ext.zw),b=texture2D(fld,(vW+ext.xy+jt+vec2(0.,1.7))/ext.zw);edge=max(step(.004,abs(a.b-F.b)+abs(a.r-F.r)),step(.004,abs(b.b-F.b)+abs(b.r-F.r)));}
-   float q=dot(vW,vec2(-dr.y,dr.x)),fr=ty==1.?1.05:ty==3.?.8:1.7,ph=(q+(vn(vW*.35)-.5)*.35)*fr;float aa=1.-smoothstep(.22,.62,fwidth(ph));float row=.5+.5*cos(ph*6.2832);float wear=clamp(sp.r*1.7+s2.r+s2.g+s2.b*.8,0.,1.);float on=(1.-edge)*(1.-wear)*step(.5,ty);rowK=on*aa*(ty==1.?1.:ty==2.?.4:.65);rowD=vec2(-dr.y,dr.x);rowS=sin(ph*6.2832);
+   vec2 jt=vec2(vn(vW*.9)-.5,vn(vW*.9+40.)-.5)*1.6;vec4 F=texture2D(fld,(vW+ext.xy+jt)/ext.zw);float ty=floor(F.r*255./40.);float an=F.g*2.2-.2,sh=F.b;vec2 dr=vec2(cos(an),sin(an));float edge=0.;{vec2 w0=vW+ext.xy+jt;float e=0.;for(int k=0;k<4;k++){vec2 o=k==0?vec2(1.5,0.):k==1?vec2(0.,1.5):k==2?vec2(-1.5,0.):vec2(0.,-1.5);vec4 a=texture2D(fld,(w0+o)/ext.zw);e+=step(.004,abs(a.b-F.b)+abs(a.r-F.r));}edge=e<.5?0.:smoothstep(.10,.62,e*.22+(vn(vW*2.6)-.5)*.75);}
+   float q=dot(vW,vec2(-dr.y,dr.x)),fr=ty==1.?1.30:ty==3.?1.18:1.7,ph=(q+(vn(vW*.35)-.5)*.35)*fr;float aa=1.-smoothstep(.22,.62,fwidth(ph));float row=.5+.5*cos(ph*6.2832);float wear=clamp(sp.r*1.7+s2.r+s2.g+s2.b*.8,0.,1.);float on=(1.-edge)*(1.-wear)*step(.5,ty);rowK=on*aa*(.55+.6*vn(vW*.5+9.))*(ty==1.?.62:ty==2.?.4:.65);rowD=vec2(-dr.y,dr.x);rowS=sin(ph*6.2832);
    vec3 crop=ty==1.?${C[1]}:ty==2.?${C[2]}:ty==3.?${C[3]}:${C[4]};float br=.80+.4*sh;
    ${snow?`// snow lies in the furrows and leaves the ridges bare
    float bare=(ty==1.?.72:ty==2.?.40:ty==3.?.46:.34)*(.55+.9*vn(vW*.09+sh*30.));float ridge=mix(.5,row,aa);float k=on*smoothstep(1.-bare,1.-bare*.35,ridge*.62+n1*.22+n4*.30);base=mix(base,crop*(.7+.5*n4),k*.92);`
     :D?`base=mix(base,crop*(.75+.5*n4),on*(.35+.3*row*aa)*.7);`
-    :`{float tx=dot(base,vec3(.4,.45,.15))*3.1;vec3 cc=crop*br*mix(tx,1.,.42)*(.84+.32*n4);float gap=mix(.5,row,aa);if(ty==1.)cc=crop*br*(.62+.62*gap)*(.7+.75*dot(md,vec3(1.6)));else if(ty==2.)cc*=.86+.22*gap;else cc=mix(vec3(.21,.165,.115)*(.8+.5*n4),cc,smoothstep(.18,.62,gap+(n1-.5)*.4));
+    :`{float tx=dot(base,vec3(.4,.45,.15))*3.1;vec3 cc=crop*br*mix(tx,1.,.42)*(.84+.32*n4);float gap=mix(.5,row,aa);if(ty==1.)cc=crop*br*(.80+.30*clamp(gap+(n1-.5)*.7,0.,1.))*(.7+.75*dot(md,vec3(1.6)));else if(ty==2.)cc*=.86+.22*gap;else cc=mix(mix(vec3(.19,.16,.11),cc,.30)*(.8+.5*n4),cc,smoothstep(.10,.66,gap+(n1-.5)*.75+(n4-.5)*.45));
      // the sprayer leaves two wheel lines every so often
      float tr=abs(fract(q/16.)-.5)*16.;cc*=1.-.34*step(1.,ty-.5)*(1.-smoothstep(.16,.34,abs(tr-.9)))*aa;base=mix(base,cc,on);}`}
    base*=1.-edge*(1.-wear)*${snow?'.10':'.24'};
