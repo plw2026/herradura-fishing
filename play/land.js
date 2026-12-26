@@ -1,7 +1,7 @@
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
-import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p12';
-import {Mesh3} from './models.js?v=p12';
-import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p12';
+import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p13';
+import {Mesh3} from './models.js?v=p13';
+import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p13';
 const PI=Math.PI,HW=.95;export const E=110;
 /* ripe, cut, sown, bare: what grows on each kind of field in each season */
 const CROP={summer:['vec3(.92,1.02,.80)','vec3(.24,.185,.135)','vec3(.56,.42,.19)','vec3(.36,.43,.13)','vec3(.26,.40,.12)'],autumn:['vec3(1.12,.94,.70)','vec3(.225,.175,.135)','vec3(.56,.44,.25)','vec3(.25,.19,.12)','vec3(.27,.33,.13)'],winter:['vec3(1.)','vec3(.20,.165,.135)','vec3(.55,.47,.34)','vec3(.30,.24,.18)','vec3(.36,.42,.28)'],desert:['vec3(1.)','vec3(.62,.46,.29)','vec3(.72,.60,.36)','vec3(.6,.5,.3)','vec3(.52,.50,.26)']};
