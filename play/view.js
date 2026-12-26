@@ -1,26 +1,26 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p48';
-import {ground,craterMat} from './land.js?v=p48';
-import {town,cells,fallen,holed} from './town.js?v=p48';
-import {NAT,flag} from './nations.js?v=p48';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p48';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p48';
-import {clumps} from './models.js?v=p48';
-import {STR} from './sim.js?v=p48';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p48';
-import {Post} from './post.js?v=p48';
-import {extend} from './moves.js?v=p48';
-import * as HV from './hoodview.js?v=p48';
-import {person} from './folk.js?v=p48';
-import {Impacts} from './impacts.js?v=p48';
-import {Drones,Feed} from './fpv.js?v=p48';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p48';
-import {Life} from './life.js?v=p48';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p48';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p48';
-import {VEH} from './sim.js?v=p48';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p48';
-import {Fury,City,gunship} from './fury.js?v=p48';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p48';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p49';
+import {ground,craterMat} from './land.js?v=p49';
+import {town,cells,fallen,holed} from './town.js?v=p49';
+import {NAT,flag} from './nations.js?v=p49';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p49';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p49';
+import {clumps} from './models.js?v=p49';
+import {STR} from './sim.js?v=p49';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p49';
+import {Post} from './post.js?v=p49';
+import {extend} from './moves.js?v=p49';
+import * as HV from './hoodview.js?v=p49';
+import {person} from './folk.js?v=p49';
+import {Impacts} from './impacts.js?v=p49';
+import {Drones,Feed} from './fpv.js?v=p49';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p49';
+import {Life} from './life.js?v=p49';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p49';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p49';
+import {VEH} from './sim.js?v=p49';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p49';
+import {Fury,City,gunship} from './fury.js?v=p49';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p49';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -152,11 +152,11 @@ export class View{
     // dust settles on what faces the sky, mud climbs from the tracks
     float du=smoothstep(.45,.95,vNy)*(.16+.38*smoothstep(.40,.75,g3));c=mix(c,${this.snow?'vec3(.66,.69,.74)':SOIL+'*1.15'},du*${this.snow?'smoothstep(.45,.62,g3)*1.7':'.8'});
     float mu=smoothstep(1.02,.22,vWy+(g3-.5)*1.0+(g1-.5)*.42);c=mix(c,${SOIL}*(.72+.6*g1),mu*.88);aR=mix(aR,.96,max(mu,du));aM*=1.-mu;aH=mix(aH,g1*1.5+g2*.5,mu*.7);
-    diffuseColor.rgb=c;}`);
+    ${cm===4?'{float r1=vn(vO.xz*2.1+vO.y*1.7+3.),r2=vn(vO.zy*6.+vO.x*5.),r3=vn(vO.xz*17.+vO.y*13.);vec3 b=mix(vec3(.013,.012,.011),vec3(.030,.027,.025),r2);b=mix(b,mix(vec3(.075,.032,.016),vec3(.135,.066,.031),r3),smoothstep(.50,.66,r1*.7+r2*.3)*.85);b=mix(b,vec3(.24,.225,.21),smoothstep(.70,.84,r2*.55+r3*.45)*(.25+.6*smoothstep(.4,.9,vNy)));c=b*mix(1.,dt,.6);aR=.95;aM=0.;}':''}diffuseColor.rgb=c;}`);
    f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nif(isG)roughnessFactor=.08;else if(isD)roughnessFactor=.5;else roughnessFactor=aR;');
    f=rep(f,'#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nif(!isG&&!isD)metalnessFactor=aM;');
    if(this.q>0)f=rep(f,'#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(!isG){vec3 sX=dFdx(-vViewPosition),sY=dFdy(-vViewPosition),r1=cross(sY,normal),r2=cross(normal,sX);float fd=dot(sX,r1);vec2 dh=vec2(dFdx(aH),dFdy(aH))*.017;normal=normalize(abs(fd)*normal-sign(fd)*(dh.x*r1+dh.y*r2));}');
-   s.fragmentShader=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(this.light==='night'?'totalEmissiveRadiance+=diffuseColor.rgb*.17;':this.light==='dusk'?'totalEmissiveRadiance+=diffuseColor.rgb*.06;':'')+'totalEmissiveRadiance+=hot*(.9+2.2*smoothstep(-.8,-2.4,vO.z));if(isG)totalEmissiveRadiance*=0.;')});this.vm=this.nat.map(n=>am(n==='reb'?0xf2e2c4:0xffffff,n==='ua'?1:n==='reb'?3:2));this.burnt=am(0x6a5c52);for(const k of ['tank','ifv','spg','aa'])this.vof[k+'reb']=this.vof[k+'ru'];this.dg=drone();this.dm=this.mPlain(0x23282a,.6)}
+   s.fragmentShader=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(this.light==='night'?'totalEmissiveRadiance+=diffuseColor.rgb*.17;':this.light==='dusk'?'totalEmissiveRadiance+=diffuseColor.rgb*.06;':'')+'totalEmissiveRadiance+=hot*(.9+2.2*smoothstep(-.8,-2.4,vO.z));if(isG)totalEmissiveRadiance*=0.;')});this.vm=this.nat.map(n=>am(n==='reb'?0xf2e2c4:0xffffff,n==='ua'?1:n==='reb'?3:2));this.burnt=am(0xffffff,4);for(const k of ['tank','ifv','spg','aa'])this.vof[k+'reb']=this.vof[k+'ru'];this.dg=drone();this.dm=this.mPlain(0x23282a,.6)}
  veh(kind,mat,nat='ua'){if(kind==='cop'||kind==='ride')return HV.wheels(this,kind,mat===this.burnt?0x0b0b0c:NAT[nat]?.coat||0x883322);if(!this.vg[kind+nat])nat='ua';const G=new T.Group(),[h,t,b]=this.vg[kind+nat],O=this.vof[kind+nat],mk=(g,p)=>{const m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=true;p.add(m);return m};mk(h,G);if(!this.hood){/* the dark that gathers under anything heavy */const c=this.csG||=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),d=x.createImageData(64,64);for(let j=0;j<64;j++)for(let i=0;i<64;i++){const u=Math.max(0,Math.abs(i-31.5)/31.5-.5)*2,w=Math.max(0,Math.abs(j-31.5)/31.5-.6)*2.5,r=Math.min(1,Math.hypot(u,w));d.data[(j*64+i)*4+3]=205*(1-r)*(1-r*.3)}x.putImageData(d,0,0);return{g:new T.PlaneGeometry(1,1).rotateX(-PI/2),m:new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-14})}})(),e=new T.Mesh(c.g,c.m);h.boundingBox||h.computeBoundingBox();const B=h.boundingBox;e.scale.set((B.max.x-B.min.x)*1.42,1,(B.max.z-B.min.z)*1.3);e.position.set(0,.06,(B.max.z+B.min.z)/2);e.renderOrder=1;G.add(e)}if(!t){this.s.add(G);G.userData={U:new T.Group(),br:new T.Object3D(),z:0};return G}const U=new T.Group();U.position.set(0,O[0],O[1]);mk(t,U);const br=mk(b,U);br.position.set(0,O[2],O[3]);G.add(U);G.userData={U,br,z:br.position.z};this.s.add(G);return G}
  /* a flag on both sides and on the roof, so nobody shoots his own */
  band(G,own,kind,U){if(kind==='cop'||kind==='ride')return;const n=this.nat[own?0:1],m=(this.fm||={})[n]||=made(new T.MeshStandardMaterial({map:this.flT[n],side:T.DoubleSide,roughness:1,color:0xd2cdc0,emissiveMap:this.flT[n],emissive:0xffffff,emissiveIntensity:this.light==='night'?.35:.10}),2,{own:1,s:1.6,a:1.35}),q=(w,h,x,y,z,a,b)=>{const e=new T.Mesh(new T.PlaneGeometry(w,h),m);e.rotation.set(a,b,0,'YXZ');e.position.set(x,y,z);return e};if((kind==='truck'||kind==='sup')&&n==='reb'){G.add(q(.7,.42,0,1.80,-.13,-PI/2,0));for(const s of [-1,1])G.add(q(.62,.36,s*.96,1.03,-1.66,0,s*PI/2));return}if(kind==='truck'||kind==='sup'){for(const s of [-1,1])G.add(q(.9,.55,s*1.2,1.5,-1,0,s*PI/2));G.add(kind==='sup'?q(1.1,.7,0,2.88,2.1,-PI/2,0):q(1.1,.7,0,2.99,-1.05,-PI/2,0));return}if(kind==='spg'||kind==='aa'){const w=n==='ua'?1.62:kind==='spg'?1.92:1.64;for(const s of [-1,1])G.add(q(.62,.38,s*w,1.0,-1.9,0,s*PI/2));U.add(kind==='spg'?q(1.05,.62,0,1.42,.35,-PI/2,0):q(.7,.42,0,1.0,.45,-PI/2,0));return}if(kind==='tech'){G.add(q(.7,.42,0,1.80,-.13,-PI/2,0));for(const s of [-1,1])G.add(q(.62,.36,s*.96,1.03,-1.66,0,s*PI/2));return}const x=n==='ua'?(kind==='tank'?1.68:1.44):(kind==='tank'?1.92:1.62);for(const s of [-1,1])G.add(q(.62,.38,s*(x+(kind==='tank'?.22:.18)),1.0,-1.9,0,s*PI/2));U.add(q(.85,.52,0,n==='ua'?(kind==='tank'?2.03:.61):(kind==='tank'?1.82:.46),n==='ua'?(kind==='tank'?-.9:-.62):-.9,-PI/2,0))}
@@ -180,7 +180,7 @@ export class View{
   this.sn.frustumCulled=false;this.sn.renderOrder=9;this.s.add(this.sn)}
  crater(x,z,r,v){const i=this.crm.add(x,.075+Math.random()*.05,z,Math.random()*6.3,r*2.15);this.ca.array[i]=v;this.ca.needsUpdate=true}
  p(k,x,y,z,s,life,o={}){const l=this.sh[k];if(l.l.length>=l.n)l.l.shift();l.l.push({x,y,z,s,life,t:-(o.wait||0),g:o.g||0,vx:o.vx||0,vy:o.vy||0,vz:o.vz||0,r:o.r??(k==='dirt'?(Math.random()-.5)*.25:Math.random()*6.3),vr:o.vr||0,c:o.c||[1,1,1],a:o.a??1,f0:o.f0||0,f1:o.f1??31,an:k==='dirt'?.46:k==='flame'?.47:0,st:k==='flame'})}
- screen(x,z,t,R0=6.5){const n=R0>5?13:6;for(let i=0;i<n;i++){const a=i*2.4,r=Math.sqrt(i/n)*R0*.92;this.p('smoke',x+Math.cos(a)*r,1.2+Math.random()*1.4,z+Math.sin(a)*r,1.6,t+Math.random()*3,{wait:i*.05,g:R0*.95,vy:.05,vx:.09,f0:2,f1:26,a:.96,c:[1.12,1.13,1.16],vr:.03})}}
+ screen(x,z,t,R0=6.5){const n=R0>5?13:6;for(let i=0;i<n;i++){const a=i*2.4,r=Math.sqrt(i/n)*R0*.92;this.p('smoke',x+Math.cos(a)*r,1.2+Math.random()*1.4,z+Math.sin(a)*r,1.6,t+Math.random()*3,{wait:i*.05,g:R0*.95,vy:.05,vx:.09,f0:2,f1:26,a:.90,c:[.80,.81,.84],vr:.03})}}
  /* a shell going off: flash, ring of pressure, fire, earth in jets, sparks, a glowing hole and smoke that stays */
  blast(e){this.nite?.shock(e.x,e.z,e.r);if((e.y||0)<4)this.close?.gust(e.x,e.z,e.r*3.2,1.2);const {x,z}=e,y=e.y||0,r=e.r,R=Math.random,D=this.w.desert,K=e.kind,big=r/4.5,full=this.sh.smoke.l.length/this.sh.smoke.n,q=(this.q?1:.6)*(full>.75?.35:full>.5?.6:1);
   this.gl(x,y+1,z,r*1.9,.1);if(big*220>this.flash.intensity){this.flash.position.set(x,y+2.4,z);this.flash.intensity=(this.light==='night'?120:190)*Math.min(1.5,big);this.flash.t=.34}
