@@ -1,6 +1,6 @@
 // Shapes of the heavy things: a tracked howitzer and twin cannons with a radar dish.
-import {T} from './kit.js?v=p19';
-import {Mesh3} from './models.js?v=p19';
+import {T} from './kit.js?v=p20';
+import {Mesh3} from './models.js?v=p20';
 const PI=Math.PI,px=(x,y)=>[x/1024,1-y/1024],skin=(v,n)=>px(620+((v.x*70+v.y*41+90)%380+380)%380,860+((v.z*22+v.y*17+70)%150+150)%150),dark=()=>px(30,860);
 const u={uv:skin},d={uv:dark};
 const slab=(m,pts,w,h,y,o={})=>{const s=new T.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const g=new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:1});g.rotateX(-PI/2);g.rotateY(-PI/2);g.translate(0,y,0);m.add(g,{...u,...o})};
@@ -13,3 +13,19 @@ export function turretX(k){const m=new Mesh3();
  return m.make()}
 export function barrelX(k){const m=new Mesh3(),o={r:[PI/2,0,0],...u};if(k==='spg')m.cyl(.11,.15,4.6,12,{...o,p:[0,0,2.3]}).cyl(.17,.17,.5,12,{...o,p:[0,0,2.6]}).cyl(.2,.2,.42,12,{...o,p:[0,0,4.65]}).box(.46,.12,.3,{...u,p:[0,0,4.6]}).cyl(.2,.24,1.0,12,{...o,p:[0,0,.5]});
  else for(const s of [-1,1]){m.cyl(.05,.075,2.3,8,{...o,p:[s*.92,0,1.3]}).cyl(.085,.085,.3,8,{...o,p:[s*.92,0,2.45]}).cyl(.1,.1,.5,8,{...o,p:[s*.92,0,.35]})}return m.make()}
+/* ---- the pickup with a heavy gun on its bed, and the same one full of crates ---- */
+const wheelP=(m,x,z,r,w)=>m.cyl(r,r,w,12,{p:[x,r,z],r:[0,0,PI/2],uv:(v,n)=>Math.abs(n.x)>.5?px(80+(v.z-z)/r*70,740+(v.y-r)/r*70):px(20,750)});
+export function pickup(load){const m=new Mesh3(),g={uv:()=>px(26,752)};m.box(1.9,.26,5.3,{...u,p:[0,.66,0]});slab(m,[[.55,-.88],[.55,.88],[2.55,.80],[2.68,.6],[2.68,-.6],[2.55,-.80]],0,.40,.72);slab(m,[[-.62,-.84],[-.62,.84],[.66,.84],[.66,-.84]],0,.42,.74);
+ // cab: glass band under a flat roof
+ slab(m,[[-.58,-.76],[-.58,.76],[.32,.70],[.32,-.70]],0,.07,1.70);m.box(1.56,.46,.98,{...g,p:[0,1.44,-.10]}).box(1.50,.50,.05,{...g,p:[0,1.40,.50],r:[-.52,0,0]});for(const s of [-1,1]){for(const z of [-.60,-.08,.38])m.box(.07,.5,.07,{...u,p:[s*.78,1.45,z],r:[z>.3?-.45:0,0,0]});m.box(.10,.14,.16,{...d,p:[s*1.02,1.3,.52]});m.box(.2,.15,.06,{uv:()=>px(80,740),p:[s*.66,.92,2.68]}).box(.13,.22,.05,{uv:()=>px(80,745),p:[s*.86,.95,-2.66]})}
+ // bed
+ for(const s of [-1,1])m.box(.09,.46,2.0,{...u,p:[s*.90,1.03,-1.66]});m.box(1.84,.44,.08,{...u,p:[0,1.02,-2.64]}).box(1.84,.44,.08,{...u,p:[0,1.02,-.68]}).box(1.75,.05,1.95,{...d,p:[0,.82,-1.66]});m.box(1.92,.2,.16,{...d,p:[0,.64,2.72]}).box(1.92,.18,.14,{...d,p:[0,.62,-2.72]});for(const s of [-1,1]){m.cyl(.03,.03,1.8,5,{...d,p:[s*.5,.95,2.86],r:[0,0,PI/2],s:[1,.28,1]});for(const z of [1.72,-1.66])wheelP(m,s*.84,z,.40,.28)}m.box(1.0,.05,.05,{...d,p:[0,.95,2.86]});
+ // what is tied on top: rolls, a spare wheel, cans
+ m.cyl(.13,.13,1.2,8,{...u,p:[0,1.92,-.2],r:[0,0,PI/2]}).box(.34,.36,.18,{...u,p:[-.62,1.35,-.92]});if(load){for(const [x,y,z,a] of [[-.45,1.1,-1.1,0],[.45,1.1,-1.15,.05],[-.42,1.1,-1.95,-.05],[.44,1.1,-2.0,0],[0,1.6,-1.5,.12]])m.box(.8,.5,.75,{p:[x,y,z],r:[0,a,0],uv:()=>px(150,560)}).box(.84,.06,.1,{...d,p:[x,y,z],r:[0,a,0]})}return m.make()}
+/* the gun turns with the man behind it */
+export function mount(){const m=new Mesh3(),cl={uv:()=>px(700,900)},sk={uv:()=>px(150,600)};m.cyl(.07,.16,.95,7,{...d,p:[0,.45,0]});for(const s of [-1,1])m.box(.36,.62,.05,{...u,p:[s*.34,1.12,.42],r:[0,-s*.28,0]});m.box(.26,.24,.3,{...u,p:[.26,1.02,.05]});
+ // gunner: legs, body, arms on the grips, wrapped head
+ for(const s of [-1,1]){m.cyl(.085,.075,.86,7,{...cl,p:[s*.13,.43,-.62]}).cyl(.055,.05,.62,6,{...cl,p:[s*.2,1.18,-.36],r:[-1.15,0,s*.12]})}m.cyl(.2,.17,.62,9,{...cl,p:[0,1.13,-.62],r:[.08,0,0]}).box(.36,.3,.26,{...u,p:[0,1.12,-.58]}).ball(.14,10,8,{...sk,p:[0,1.62,-.54]}).ball(.155,10,8,{...cl,p:[0,1.70,-.56],s:[1,.72,1.05]}).box(.2,.02,.14,{...cl,p:[0,1.69,-.36]});return m.make()}
+export function heavyMG(){const m=new Mesh3(),o={r:[PI/2,0,0],...d};m.box(.13,.17,.75,{...d,p:[0,0,-.02]}).cyl(.032,.038,1.25,8,{...o,p:[0,.02,.95]}).cyl(.055,.055,.18,8,{...o,p:[0,.02,1.56]}).cyl(.055,.055,.36,8,{...o,p:[0,.02,.5]});for(const s of [-1,1])m.box(.03,.12,.04,{...d,p:[s*.1,0,-.42]});m.box(.04,.12,.03,{...d,p:[0,.14,.3]});return m.make()}
+/* a way down: timber round a black hole, a ladder, spoil and sacks */
+export function shaft(){const m=new Mesh3();for(const [x,z,w,l] of [[0,-.85,2.0,.18],[0,.85,2.0,.18],[-.9,0,.18,1.6],[.9,0,.18,1.6]])m.box(w,.2,l,{p:[x,.1,z],role:0});m.box(1.66,.04,1.56,{p:[0,.045,0],role:1});for(const s of [-1,1])m.cyl(.035,.035,1.5,5,{p:[s*.24,.45,-.55],r:[.42,0,0],role:0});for(let i=0;i<4;i++)m.box(.5,.05,.05,{p:[0,.12+i*.28,-.40-i*.125],role:0});m.box(1.5,.07,1.3,{p:[-1.55,.42,.2],r:[0,.15,1.0],role:0});let s=7;const r=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;for(let i=0;i<9;i++){const a=.3+i*.5;m.add(new T.SphereGeometry(.34,7,5),{p:[Math.cos(a)*1.45,.12,Math.sin(a)*1.4],r:[0,-a+PI/2,0],s:[1.05,.52,.66],role:2})}for(let i=0;i<4;i++)m.add(new T.SphereGeometry(.34,7,5),{p:[Math.cos(.5+i*.55)*1.42,.40,Math.sin(.5+i*.55)*1.38],r:[0,-.5-i*.55+PI/2,0],s:[1.0,.5,.64],role:2});for(let i=0;i<6;i++){const a=3.6+i*.42;m.add(new T.SphereGeometry(.6+r()*.35,7,4),{p:[Math.cos(a)*2.1,-.12,Math.sin(a)*2.0],s:[1.2,.5,1],role:3})}return m.make()}

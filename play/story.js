@@ -1,12 +1,13 @@
 // The war levels and the last stand. Text in both languages; the rules live next to the words.
-import {roadAt,isCut} from './supply.js?v=p19';
-import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p19';
-import {freeNear,apply} from './world.js?v=p19';
-import {raise,fits,has} from './base.js?v=p19';
-import {HOOD,FREE,CITY} from './hood.js?v=p19';
-import {TURF} from './turf.js?v=p19';
+import {roadAt,isCut,send} from './supply.js?v=p20';
+import {dig,holes,nest,reb} from './tunnel.js?v=p20';
+import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p20';
+import {freeNear,apply} from './world.js?v=p20';
+import {raise,fits,has} from './base.js?v=p20';
+import {HOOD,FREE,CITY} from './hood.js?v=p20';
+import {TURF} from './turf.js?v=p20';
 export const foe=(g,k,x,z,n)=>{const q=addSquad(g,1,k,x,z,n);orderSq(g,q,x,z,'hold',true);q.fixed=1;return q},own=(g,k,x,z,n)=>addSquad(g,0,k,x,z,n);
-const P=(g,i)=>g.w.points[i],alive=(g,s)=>g.men.filter(m=>m.s===s&&m.st==='ok').length;
+const P=(g,i)=>g.w.points[i],alive=(g,s)=>g.men.filter(m=>m.s===s&&(m.st==='ok'||m.st==='under')).length;
 export const wave=(g,list,to,fx=W-5,z0=14,z1=90)=>{for(const k of list){const z=z0+Math.random()*(z1-z0);if(k==='ifv'||k==='tank'){const v=addVeh(g,1,k,fx-1,z);command(g,1,{k:'go',ids:[v.id],x:to.x+7,z:to.z+(Math.random()-.5)*12})}else{const q=addSquad(g,1,k,fx,z);orderSq(g,q,to.x+Math.random()*6-3,to.z+(Math.random()-.5)*14,'move',true)}}};
 /* the sector cut off by the river, and the bridge that leads to it */
 const farP=g=>g.w.river&&g.w.river[4][1]<H/2?0:4,brg=g=>g.w.bridges.slice().sort((a,b)=>hyp(a.x-P(g,farP(g)).x,a.z-P(g,farP(g)).z)-hyp(b.x-P(g,farP(g)).x,b.z-P(g,farP(g)).z))[0];
@@ -48,6 +49,22 @@ const LIST=[
   {t:['Put your men on the road itself. A cross appears when it is cut. Shoot every truck.','Pon a tus hombres sobre el camino. Aparece una cruz cuando está cortado. Dispara a cada camión.'],ok:g=>g.msn.ct>6},
   {t:['Your own ammo is the thin yellow bar on each team. Buy an ammo truck in Reinforce if it runs low.','Tu munición es la barra amarilla de cada equipo. Compra un camión de munición en Refuerzos si se acaba.'],ok:g=>g.msn.ct>24}],
  say:[[1,'Shevchuk',['We cannot beat them at the crossroads. So we will not fight them there.','No les ganamos en el cruce. Entonces no peleamos ahí.']],[24,'Shevchuk',['One road feeds them. Stand on it and they are finished.','Un solo camino los alimenta. Párate en él y se acabó.']]]},
+{id:36,log:1,nat:['ua','reb'],light:'day',par:{m:12,f:480},biome:'desert',size:'m',seed:47,t:['Under the sand','Bajo la arena'],b:['A third army lives in these desert towns. The Rebels have no tanks to speak of, but they dig. Three tunnels feed them men, and they hide bombs under the road. Find the three holes and stand on each one until it blows.','Un tercer ejército vive en estos pueblos del desierto. Los Rebeldes casi no tienen tanques, pero cavan. Tres túneles les traen hombres y esconden bombas en el camino. Encuentra los tres hoyos y párate sobre cada uno hasta volarlo.'],cash:[130,0],lose:['You run out of men and supplies.','Te quedas sin hombres y sin suministros.'],
+ start(g){platoon(g,26,H/2,11);own(g,'eng',18,H/2-6);addVeh(g,0,'ifv',18,H/2+14);[1,4,2].forEach((k,i)=>{const p=P(g,k),h=dig(g,'tun',1,p.x+(i===2?14:5),p.z+(i===1?-9:9));foe(g,i===2?'inf':'rifle',h.x+5,h.z-4,g.level?5:3);if(g.level||i===2)foe(g,i?'mg':'at',h.x-5,h.z+5,3)});foe(g,'rifle',P(g,2).x-4,P(g,2).z,4);const r=roadAt(g,0,2,.62),q=roadAt(g,0,2,.8);dig(g,'ied',1,r.x,r.z);dig(g,'ied',1,q.x,q.z);addVeh(g,1,'tech',P(g,2).x+16,P(g,2).z);g.msn.next=30},
+ goals:[{t:['Find their tunnels and stand on them','Encuentra sus túneles y párate encima'],at:g=>{const c=g.men.filter(m=>m.s===0&&m.st==='ok'),x=c.reduce((a,m)=>a+m.x,0)/(c.length||1),z=c.reduce((a,m)=>a+m.z,0)/(c.length||1);return holes(g,1).sort((a,b)=>hyp(a.x-x,a.z-z)-hyp(b.x-x,b.z-z))[0]||P(g,2)},ok:g=>!holes(g,1).length,num:g=>(3-holes(g,1).length)+' / 3'}],
+ tick(g){const m=g.msn,l=holes(g,1);if(m.t>m.next&&l.length){m.next=m.t+[40,30,23][g.level];const h=l[(Math.random()*l.length)|0],t=g.men.filter(e=>e.s===0&&e.st==='ok'),e=t[(Math.random()*t.length)|0];if(!e||t.some(o=>hyp(o.x-h.x,o.z-h.z)<9)||alive(g,1)>34)return;const q=addSquad(g,1,g.level>1||Math.random()<.4?'inf':'rifle',h.x,h.z,5);g.ev.push({k:'up1',s:1,x:h.x,z:h.z,i:q.id});orderSq(g,q,e.x,e.z,'move')}},
+ coach:[{t:['Go where the gold arrow points. Keep the engineers in front of the vehicles: they find the bombs.','Ve donde apunta la flecha dorada. Pon a los ingenieros delante de los vehículos: ellos hallan las bombas.'],ok:g=>g.site.some(t=>t.k==='tun'&&t.fd)},
+  {t:['There it is. Clear the men around it, then stand on the hole for three seconds.','Ahí está. Saca a los hombres de alrededor y párate en el hoyo tres segundos.'],ok:g=>holes(g,1).length<3}],
+ say:[[1,'Shevchuk',['They were here, and then they were not. Look for fresh earth.','Estaban aquí y de pronto ya no. Busquen tierra fresca.']]]},
+{id:37,log:1,nat:['reb','ru'],light:'dusk',par:{m:10,f:520},biome:'desert',size:'m',seed:58,t:['Beneath their feet','Bajo sus pies'],b:['Tonight you lead the Rebels. You cannot win from the front, so you will not be at the front. Take the tunnel, come up behind them, burn two supply trucks and take the crossroads before the armour wakes up.','Esta noche mandas a los Rebeldes. De frente no ganas, así que no estarás de frente. Toma el túnel, sal detrás de ellos, quema dos camiones y toma el cruce antes de que despierten los blindados.'],cash:[90,0],lose:['You run out of men and supplies.','Te quedas sin hombres y sin suministros.'],
+ start(g){platoon(g,24,H/2+6,11);own(g,'eng',18,H/2-8);addVeh(g,0,'tech',20,H/2+18);g.pts[2].own=1;g.pts[3].own=1;const r=roadAt(g,1,2,.42),a=dig(g,'tun',0,38,H/2+8),b=dig(g,'tun',0,r.x-6,r.z+(r.z>H/2?22:-22));g.msn.bx=b.x;g.msn.bz=b.z;g.msn.rx=r.x;g.msn.rz=r.z;const c=P(g,2);foe(g,'mg',c.x-6,c.z-4,3);foe(g,'rifle',c.x-3,c.z+6,g.level?6:4);foe(g,'inf',c.x+2,c.z);foe(g,'rifle',c.x-12,c.z+10,4);if(g.level)foe(g,'hvy',c.x-9,c.z-10);foe(g,'rifle',P(g,3).x,P(g,3).z,4);const v=addVeh(g,1,'ifv',c.x-7,c.z+1);v.trk=1e9;g.lg.st[2]=50;g.lg.st[3]=30;g.tkl=[0,0]},
+ goals:[{t:['Send six men through the tunnel','Manda a seis hombres por el túnel'],at:g=>({x:g.msn.bx,z:g.msn.bz}),ok:g=>g.men.filter(m=>m.s===0&&m.st==='ok'&&hyp(m.x-g.msn.bx,m.z-g.msn.bz)<20).length>=6,num:g=>g.men.filter(m=>m.s===0&&m.st==='ok'&&hyp(m.x-g.msn.bx,m.z-g.msn.bz)<20).length+' / 6'},
+ {t:['Destroy two supply trucks on their road','Destruye dos camiones en su camino'],at:g=>({x:g.msn.rx,z:g.msn.rz}),go(g){g.cash[0]+=45;g.msn.k0=g.tkl?.[1]||0},ok:g=>(g.tkl?.[1]||0)-g.msn.k0>=2,num:g=>((g.tkl?.[1]||0)-(g.msn.k0||0))+' / 2'},
+ {t:['Take the crossroads from behind','Toma el cruce por detrás'],at:g=>P(g,2),go(g){g.lg.st[2]=0;g.cash[0]+=60;for(const q of g.sq)if(q.s===1)q.am=Math.min(q.am??1,.15)},ok:g=>g.pts[2].own===0}],
+ tick(g){const m=g.msn;if(m.i===1){g.lg.st[2]=Math.min(g.lg.st[2],40);if(g.veh.some(v=>v.kind==='truck'&&v.s===1&&v.ld))m.tw=m.t+7;else if(m.t>(m.tw||0)){m.tw=m.t+7;send(g,1,2)}}},
+ coach:[{t:['Tap a team, then tap the ground at the gold arrow. They choose the tunnel by themselves.','Toca un equipo y luego el suelo en la flecha dorada. Ellos solos escogen el túnel.'],ok:g=>g.msn.i>0||g.men.some(m=>m.s===0&&m.st==='under')},
+  {t:['Build, Roadside bomb: hide one on their road. Or just shoot the trucks.','Construir, Bomba en el camino: esconde una en su camino. O dispárales a los camiones.'],ok:g=>g.msn.i>1||(g.tkl?.[1]||0)>0}],
+ say:[[1,'Raven',['No tanks, no jets. We have shovels, and we have patience.','Sin tanques, sin aviones. Tenemos palas, y tenemos paciencia.']]]},
 {id:33,light:'storm',par:{m:8,h:1},biome:'winter',seed:29,t:['Under the guns','Bajo los cañones'],b:['Their batteries found your village. Watch the red circles on the ground: they fall where your men stand together. Spread out, use the houses and the trenches, and be ready when their infantry comes behind the shells.','Sus baterías encontraron tu pueblo. Mira los círculos rojos en el suelo: caen donde tus hombres están juntos. Sepárate, usa las casas y las trincheras, y prepárate para la infantería que viene detrás.'],cash:[90,0],lose:['Fewer than five men left standing.','Quedan menos de cinco hombres de pie.'],
  start(g){const b=P(g,1);platoon(g,b.x-8,b.z,12);own(g,'medic',b.x-16,b.z);g.pts[1].own=0;g.msn.next=12;g.msn.n=0},
  goals:[{t:['Keep your men alive under the shells','Mantén vivos a tus hombres bajo las bombas'],at:g=>P(g,1),left:g=>120-g.msn.t,ok:g=>g.msn.t>120,bad:g=>alive(g,0)<5,num:g=>alive(g,0)+''},
@@ -110,19 +127,19 @@ const LIST=[
  start(g){for(const s of [0,1]){const f=(k,x,z)=>addSquad(g,s,k,s?W-x:x,z);f('rifle',24,34);f('rifle',24,50);f('rifle',24,68);f('mg',21,42);f('at',20,60);f('eng',17,52);f('medic',13,54);if(!s){f('rifle',26,60);f('mg',22,58);if(g.level<2)f('at',21,48)}addVeh(g,s,'ifv',s?W-18:18,46);addVeh(g,s,'tank',s?W-18:18,60)}g.ai.on[1]=true;g.level=Math.max(1,g.level)},war:1,
  goals:[{t:['Break the enemy: hold more sectors','Quiebra al enemigo: controla más sectores'],at:g=>P(g,1),ok:g=>g.tick[1]<=0,bad:g=>g.tick[0]<=0}],
  say:[[1,'Kovalenko',['We started this in the snow. Let us finish it here.','Esto empezó en la nieve. Terminémoslo aquí.']],[150,'Kovalenko',['They are bending. Push!','Se están doblando. ¡Empujen!']]]}];
-const ORDER=[30,31,35,32,9,33,4,3,1,5,34];export const LEVELS=ORDER.length,missions=[...ORDER.map(i=>LIST.find(m=>m.id===i)),...LIST.filter(m=>!ORDER.includes(m.id))];
+const ORDER=[30,31,35,32,36,9,33,37,4,3,1,5,34];export const LEVELS=ORDER.length,missions=[...ORDER.map(i=>LIST.find(m=>m.id===i)),...LIST.filter(m=>!ORDER.includes(m.id))];
 /* how long can you hold? nobody has held forever */
 const stand={id:20,light:'dusk',par:{},biome:'winter',t:['Last stand','Última defensa'],b:['','' ],cash:[170,0],
  start(g){const b=P(g,1);own(g,'eng',b.x-5,b.z);own(g,'rifle',b.x-3,b.z-8);own(g,'rifle',b.x-3,b.z+8);own(g,'mg',b.x-7,b.z+3);own(g,'medic',b.x-12,b.z);g.pts[1].own=0;g.pts[0].own=g.pts[2].own=-1;g.msn.n=0;g.msn.next=35},
  goals:[{t:['Hold sector B','Defiende el sector B'],at:g=>P(g,1),ok:()=>false,bad:g=>g.msn.since&&g.msn.t-g.msn.since>20,wave:1}],
  tick(g){const m=g.msn,L=['rifle','rifle','mg','at','sniper','rifle','ifv','tank'];if(g.pts[1].own===1&&!m.since){m.since=m.t;g.ev.push({k:'radio',who:'Kovalenko',txt:['They took the sector! Twenty seconds to take it back!','¡Tomaron el sector! ¡Veinte segundos para recuperarlo!']})}else if(g.pts[1].own!==1)m.since=0;if(m.t>m.next&&(g.men.filter(k=>k.s===1&&k.st==='ok').length<8||m.t>m.next+38)){m.n++;g.waves=m.n;const n=Math.min(9,2+Math.floor(m.n*.75)+(g.level-1)),l=[];for(let i=0;i<n;i++)l.push(L[Math.min(L.length-1,(Math.random()*Math.min(L.length,2+m.n*.8))|0)]);wave(g,l,P(g,1));if(m.n>2&&m.n%2===0){g.cash[1]=300;g.cd[1]={};command(g,1,{k:'sup',u:['arty','drone','heli','grad'][(m.n/2|0)%4],x:P(g,1).x-3+Math.random()*6,z:P(g,1).z-4+Math.random()*8})}g.cash[1]=0;g.cash[0]=Math.min(400,g.cash[0]+26+m.n*3);m.next=m.t+30;g.ev.push({k:'wave',n:m.n})}},
  say:[[1,'Kovalenko',['Build. You have half a minute before the first ones arrive.','Construye. Tienes medio minuto antes de que lleguen los primeros.']]]};
-export {HOOD,FREE,CITY} from './hood.js?v=p19';
+export {HOOD,FREE,CITY} from './hood.js?v=p20';
 export const mission=id=>id===20?stand:id===46?FREE:id===47?CITY:id>=50&&id<60?TURF.find(m=>m.id===id):id>=40&&id<60?HOOD.find(m=>m.id===id):missions.find(m=>m.id===id);
 /* medals: the first for winning, the second for bringing them home, the third for speed or for never giving ground */
 export function medals(g){const M=mission(g.msn.id),p=M.par||{};return[true,g.lost[0]<=(p.m??0),p.f?g.msn.t<=p.f:!g.msn.lost]}
 export const aims=M=>{const p=M.par,m=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');return[['Win','Gana'],['Lose '+p.m+' men or fewer','Pierde '+p.m+' hombres o menos'],p.f?['Finish within '+m(p.f),'Termina en '+m(p.f)]:M.id===9?['Never lose the bridge','No pierdas nunca el puente']:M.id===6?['Let no truck escape','Que no escape ningún camión']:M.hood?['Never lose a corner you took','No pierdas ninguna esquina que tomaste']:['Never lose the sector','No pierdas nunca el sector']]};
-export function begin(g,id,turf){const M=mission(id);g.turf=turf||null;g.msn={id,t:0,i:0,s:0,free:M.war?1:0,log:M.log?1:0};if(M.cash)g.cash=[...M.cash];g.ai.on=[false,false];M.start(g);g.look=1}
+export function begin(g,id,turf){const M=mission(id);g.turf=turf||null;g.msn={id,t:0,i:0,s:0,free:M.war?1:0,log:M.log?1:0};if(M.cash)g.cash=[...M.cash];g.ai.on=[false,false];M.start(g);if([50,51,20,5].includes(id))for(const s of [0,1])if(reb(g,s))nest(g,s);g.look=1}
 export function tick(g,dt){const m=g.msn;if(!m)return;const M=mission(m.id);m.t+=dt;while(m.s<M.say.length&&M.say[m.s][0]<=m.t){g.ev.push({k:'radio',who:M.say[m.s][1],txt:M.say[m.s][2]});m.s++}
  M.tick?.(g);const G=M.goals[m.i];if(M.war){const a=g.pts.filter(p=>p.own===0).length,b=g.pts.filter(p=>p.own===1).length;drain(g,a,b,dt)}
  if(G.bad?.(g)||(!alive(g,0)&&(g.hood?!g.fly.length&&!g.offer:g.cash[0]<30))){g.result=1;return}if(G.ok(g)){m.i++;if(m.i>=M.goals.length){g.result=0;return}M.goals[m.i].go?.(g);g.ev.push({k:'goal'})}}

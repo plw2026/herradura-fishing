@@ -106,7 +106,7 @@ body:not([data-page=home]):not([data-page=side]) .shade{background:linear-gradie
 /* ---- flags, armies, maps ---- */
 .flag{display:inline-block;width:22px;height:14px;border-radius:2px;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1px #0006;flex:none}.flag.ua{background:linear-gradient(#0057b7 50%,#ffd700 50%)}.flag.ru{background:linear-gradient(#f4f4f4 33%,#1c3f9e 33% 67%,#d52b1e 67%)}
 #battle{--me:#58c4ff;--foe:#ff6a4d}.score.blue{--accent:var(--me)}.score.red{--accent:var(--foe)}
-.pick button .flag{margin-right:8px}
+.pick button .flag{margin-right:8px}.flag.reb{background:linear-gradient(150deg,#d98a22 52%,#1f6a66 53%)}
 #zooms{position:absolute;left:calc(var(--left) + 184px);bottom:calc(var(--bottom) + 92px);display:flex;flex-direction:column;gap:5px}#zooms button{width:42px;height:35px;min-height:0;padding:0;font:700 22px/1 Bar;justify-content:center}#zooms svg{width:20px;height:20px}#zooms .hot{border-color:#ff8c5a;color:#ffb48a}
 #radio i{margin-left:9px;padding:1px 8px;border:1px solid currentColor;border-radius:4px;font-style:normal;font-weight:700;color:var(--gold);white-space:nowrap}#radio:has(i){pointer-events:auto;cursor:pointer}
 #tray hr{grid-column:1/-1;width:100%;border:0;border-top:1px solid var(--line);margin:2px 0}

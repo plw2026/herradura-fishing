@@ -1,7 +1,7 @@
 // The heavy things you buy: a gun that fires over the hills, twin cannons that clean the sky, and a helicopter that is yours until somebody brings it down.
-import {W,H,clamp,hyp,PI,depth} from './world.js?v=p19';
-import {VEH,hurt,hurtVeh,boom,turn,mutate,say,pose,setYell,cvr,vname} from './sim.js?v=p19';
-import {shell} from './supply.js?v=p19';
+import {W,H,clamp,hyp,PI,depth} from './world.js?v=p20';
+import {VEH,hurt,hurtVeh,boom,turn,mutate,say,pose,setYell,cvr,vname} from './sim.js?v=p20';
+import {shell} from './supply.js?v=p20';
 const R=Math.random,wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const REACH={near:34,far:135},SKY=66;
 /* the best place to drop shells: many of them, none of ours */
@@ -16,14 +16,15 @@ export function howitzer(g,v,dt){if(v.path.length||v.v>.15||v.trk>1e6){v.sal=nul
  if(!v.sal){v.cd-=0;if(v.cd>0)return;v.th=(v.th||0)-dt;if(v.th>0)return;v.th=.8;const T=v.ft?{x:v.fx,z:v.fz}:crowd(g,v);if(!T)return;v.sal={x:T.x,z:T.z,n:5,t:.9};g.ev.push({k:'warn',s:v.s,x:T.x,z:T.z,r:7.5})}
  const S=v.sal,a=Math.atan2(S.x-v.x,S.z-v.z);v.a=turn(v.a,a,.9*dt);if(Math.abs(wrapA(a-v.a))>.06)return;S.t-=dt;if(S.t>0)return;S.t=1.15;const d=hyp(S.x-v.x,S.z-v.z),r=Math.sqrt(R())*(3.2+d*.024),q=R()*6.28,x=S.x+Math.cos(q)*r,z=S.z+Math.sin(q)*r,slow=shell(g,v,1/30);v.fl=.2;g.ev.push({k:'how',i:v.id,x:v.x,z:v.z,a:v.a,s:v.s});g.strike.push({k:'sh',s:v.s,x,z,t:1.5+d/62,r:4.5,p:122,by:v.id});if(--S.n<=0||slow>1&&R()<.6){v.sal=null;v.cd=(16+R()*4)*slow}}
 /* hunts drones and helicopters; with an empty sky it fires at men */
-export function flak(g,v,dt){v.th=(v.th||0)-dt;if(v.th<=0){v.th=.35;let b=null,bd=SKY;for(const f of g.fly)if(f.s!==v.s&&!f.lost&&!(f.fall>0)){const d=hyp(f.x-v.x,f.z-v.z)*(f.k?1:.8);if(d<bd){bd=d;b=['f',f.id]}}for(const e of g.veh)if(e.kind==='bird'&&e.s!==v.s&&e.y>4&&e.hp>0){const d=hyp(e.x-v.x,e.z-v.z);if(d<bd){bd=d;b=['v',e.id]}}
-  if(!b){bd=46;for(const e of g.men)if(e.s!==v.s&&e.st==='ok'&&e.seen>0){const d=hyp(e.x-v.x,e.z-v.z);if(d<bd&&g.sees(v.x,v.z,2.6,e.x,e.z,e.y+1)){bd=d;b=['m',e.id]}}}v.tk=b}
- const T=v.tk&&(v.tk[0]==='f'?g.fly.find(e=>e.id===v.tk[1]):v.tk[0]==='v'?g.veh.find(e=>e.id===v.tk[1]):g.men.find(e=>e.id===v.tk[1]&&e.st==='ok'));if(!T){v.a+=dt*.35;return}
- const a=Math.atan2(T.x-v.x,T.z-v.z);v.a=turn(v.a,a,3.6*dt);if(Math.abs(wrapA(a-v.a))>.12||v.cd>0)return;const air=v.tk[0]!=='m',d=hyp(T.x-v.x,T.z-v.z);v.cd=(air?.26:.5)*shell(g,v,1/170);v.fl=.1;const y=air?T.y:T.y+1,hit=R()<(air?T.k||v.tk[0]==='v'?.62:.20*(1.25-d/SKY):Math.max(.04,.27-d*.0042)*(depth(g.w,T.x,T.z)<-.5?.25:T.b>=0?.3:1-cvr(T,v.x,v.z)));
- for(const o of [-1,1])g.ev.push({k:'shot',i:0,x:v.x+Math.sin(v.a)*1.6+Math.cos(v.a)*o*.95,z:v.z+Math.cos(v.a)*1.6-Math.sin(v.a)*o*.95,y:2.5,tx:T.x+(hit?0:(R()-.5)*4),tz:T.z+(hit?0:(R()-.5)*4),ty:y+(hit?0:air?(R()-.5)*3:-.8),w:'mg',f:v.a,n:3});
- if(air&&R()<.5)g.ev.push({k:'puff',x:T.x+(R()-.5)*5,y:y+(R()-.5)*3,z:T.z+(R()-.5)*5});
- if(!air){T.sup=Math.min(1,T.sup+.3);for(const o of g.men)if(o.s===T.s&&o.st==='ok'&&hyp(o.x-T.x,o.z-T.z)<4)o.sup=Math.min(1,o.sup+.16);if(hit)hurt(g,T,44+R()*20,v.s,v.x,v.z,false,v.id);return}
- if(!hit)return;if(v.tk[0]==='v'){T.hp-=13;T.hot=g.t;T.lh=[v.s,v.id]}else if(T.k)T.hp-=8;else{const i=g.fly.indexOf(T);if(i>=0)g.fly.splice(i,1);g.ev.push({k:'boom',x:T.x,z:T.z,y:T.y,r:1.4,kind:'gren'});g.ev.push({k:'shotdown',s:T.s,x:T.x,z:T.z});v.tk=null}}
+const GUN={aa:{sky:66,gr:46,ca:.26,cg:.5,big:.62,small:.20,man:.27,d:44,n:2,air:13,am:170},tech:{sky:40,gr:54,ca:.4,cg:.4,big:.34,small:.07,man:.25,d:33,n:1,air:6,am:150}};
+export function flak(g,v,dt){const K=GUN[v.kind];v.th=(v.th||0)-dt;if(v.th<=0){v.th=.35;let b=null,bd=K.sky;for(const f of g.fly)if(f.s!==v.s&&!f.lost&&!(f.fall>0)){const d=hyp(f.x-v.x,f.z-v.z)*(f.k?1:.8);if(d<bd){bd=d;b=['f',f.id]}}for(const e of g.veh)if(e.kind==='bird'&&e.s!==v.s&&e.y>4&&e.hp>0){const d=hyp(e.x-v.x,e.z-v.z);if(d<bd){bd=d;b=['v',e.id]}}
+  if(!b){bd=K.gr;for(const e of g.men)if(e.s!==v.s&&e.st==='ok'&&e.seen>0){const d=hyp(e.x-v.x,e.z-v.z);if(d<bd&&g.sees(v.x,v.z,2.6,e.x,e.z,e.y+1)){bd=d;b=['m',e.id]}}}v.tk=b}
+ const T=v.tk&&(v.tk[0]==='f'?g.fly.find(e=>e.id===v.tk[1]):v.tk[0]==='v'?g.veh.find(e=>e.id===v.tk[1]):g.men.find(e=>e.id===v.tk[1]&&e.st==='ok'));if(!T){v.a=v.kind==='aa'?v.a+dt*.35:turn(v.a,v.f,dt);return}
+ const a=Math.atan2(T.x-v.x,T.z-v.z);v.a=turn(v.a,a,3.6*dt);if(Math.abs(wrapA(a-v.a))>.12||v.cd>0)return;const air=v.tk[0]!=='m',d=hyp(T.x-v.x,T.z-v.z);v.cd=(air?K.ca:K.cg)*shell(g,v,1/K.am);v.fl=.1;const y=air?T.y:T.y+1,hit=R()<(air?T.k||v.tk[0]==='v'?K.big:K.small*(1.25-d/K.sky):Math.max(.04,K.man-d*.0040)*(depth(g.w,T.x,T.z)<-.5?.25:T.b>=0?.3:1-cvr(T,v.x,v.z)));
+ for(const o of K.n>1?[-1,1]:[0])g.ev.push({k:'shot',i:0,x:v.x+Math.sin(v.a)*1.6+Math.cos(v.a)*o*.95,z:v.z+Math.cos(v.a)*1.6-Math.sin(v.a)*o*.95,y:2.5,tx:T.x+(hit?0:(R()-.5)*4),tz:T.z+(hit?0:(R()-.5)*4),ty:y+(hit?0:air?(R()-.5)*3:-.8),w:'mg',f:v.a,n:3});
+ if(air&&K.n>1&&R()<.5)g.ev.push({k:'puff',x:T.x+(R()-.5)*5,y:y+(R()-.5)*3,z:T.z+(R()-.5)*5});
+ if(!air){T.sup=Math.min(1,T.sup+.3);for(const o of g.men)if(o.s===T.s&&o.st==='ok'&&hyp(o.x-T.x,o.z-T.z)<4)o.sup=Math.min(1,o.sup+.16);if(hit)hurt(g,T,K.d+R()*20,v.s,v.x,v.z,false,v.id);return}
+ if(!hit)return;if(v.tk[0]==='v'){T.hp-=K.air;T.hot=g.t;T.lh=[v.s,v.id]}else if(T.k)T.hp-=K.air*.6;else{const i=g.fly.indexOf(T);if(i>=0)g.fly.splice(i,1);g.ev.push({k:'boom',x:T.x,z:T.z,y:T.y,r:1.4,kind:'gren'});g.ev.push({k:'shotdown',s:T.s,x:T.x,z:T.z});v.tk=null}}
 /* jets turn away from guns like these */
 export const shield=(g,s,x,z)=>g.veh.some(v=>v.kind==='aa'&&v.s===1-s&&hyp(v.x-x,v.z-z)<58&&(v.am??1)>.02);
 const pad=(g,v)=>{const h=g.w.hq[v.s];return{x:h.x+(v.s?-13:13),z:clamp(h.z+16+(v.id%2)*9,6,H-6)}};

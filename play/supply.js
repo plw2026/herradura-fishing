@@ -1,6 +1,6 @@
 // Bullets run out. Trucks bring more, up the road from the base to every sector you hold. Whoever stands on that road cuts it, and the front behind it goes quiet.
-import {W,H,hyp,clamp,route} from './world.js?v=p19';
-import {SQ,VEH,WPN,menOf,center,addVeh,say,orderVeh,orderSq} from './sim.js?v=p19';
+import {W,H,hyp,clamp,route} from './world.js?v=p20';
+import {SQ,VEH,WPN,menOf,center,addVeh,say,orderVeh,orderSq} from './sim.js?v=p20';
 export const uses=g=>!g.hood&&(!g.msn||!!g.msn.free||!!g.msn.log);
 const MAGS=3,R=Math.random;
 const init=g=>({st:g.pts.map(p=>p.own>=0?70:30),ln:[[],[]],cut:[{},{}],r:0,q:0,c:0,f:0,t:[7,10],raid:[95,70]});
@@ -43,10 +43,12 @@ export function supply(g,dt){const L=lines(g,dt);L.f-=dt;if(L.f<=0){L.f=.5;refil
  const most=1+(g.pts.length>3?1:0)+(g.pts.length>5?1:0);for(let s=0;s<2;s++){L.t[s]-=dt;if(L.t[s]>0)continue;L.t[s]=3;if(g.veh.filter(v=>v.s===s&&v.kind==='truck').length>=most)continue;let b=-1,bs=78;g.pts.forEach((p,i)=>{if(p.own!==s||p.fight||isCut(g,s,i)||!L.ln[s][i]?.p.length)return;const n=L.st[i]+R()*8+g.veh.filter(v=>v.kind==='truck'&&v.s===s&&v.to===i&&v.ld).length*45;if(n<bs){bs=n;b=i}});if(b<0)continue;
   const p=L.ln[s][b].p,v=addVeh(g,s,'truck',p[0][0],p[0][1]+(g.seq%2?2:-2));v.path=p.slice(1).map(q=>q.slice());v.to=b;v.ld=1;L.t[s]=g.pts.length>5?12:17}
  for(const v of g.veh.slice()){if(v.kind!=='truck'||v.to===undefined)continue;const h=g.w.hq[v.s],p=g.w.points[v.to],c=L.cut[v.s][v.to];
-  if(v.ld&&v.path.length){const ahead=c?.ok&&hyp(c.x-v.x,c.z-v.z)<30&&hyp(c.x-p.x,c.z-p.z)<hyp(v.x-p.x,v.z-p.z)+4;v.hold=ahead||g.pts[v.to].own!==v.s;if(v.hold){v.hw=(v.hw||0)+dt;if(v.hw>22||g.pts[v.to].own!==v.s){v.hold=false;v.gone0=1;v.hw=0;const ld=v.ld;if(orderVeh(g,v,h.x,h.z)){v.ld=0;v.keep=ld}else v.path=[]}}else v.hw=0;continue}
+  if(v.ld&&v.path.length){const ahead=c?.ok&&hyp(c.x-v.x,c.z-v.z)<30&&hyp(c.x-p.x,c.z-p.z)<hyp(v.x-p.x,v.z-p.z)+4;v.hold=ahead&&!v.brave||g.pts[v.to].own!==v.s;if(v.hold){v.hw=(v.hw||0)+dt;if(v.hw>22||g.pts[v.to].own!==v.s){v.hold=false;v.gone0=1;v.hw=0;const ld=v.ld;if(orderVeh(g,v,h.x,h.z)){v.ld=0;v.keep=ld}else v.path=[]}}else v.hw=0;continue}
   if(v.path.length){v.hold=false;continue}
   if(v.ld){v.w=(v.w||0)+dt;if(v.w<2.5)continue;const i=v.to;if(g.pts[i].own===v.s){L.st[i]=Math.min(100,L.st[i]+42*v.ld);const n=g.msn&&!g.msn.free?6:(g.pts.length>3?20:24)+(g.human[v.s]?0:[-8,0,8][g.level]);g.cash[v.s]=Math.min(400,g.cash[v.s]+n);g.ev.push({k:'supply',s:v.s,x:v.x,z:v.z,n,i})}v.ld=0;if(!orderVeh(g,v,h.x,h.z))g.veh.splice(g.veh.indexOf(v),1);continue}
   g.veh.splice(g.veh.indexOf(v),1)}}
+/* one truck that does not stop for anything */
+export const send=(g,s,i)=>{const p=g.lg?.ln[s][i]?.p;if(!p?.length)return;const v=addVeh(g,s,'truck',p[0][0],p[0][1]);v.path=p.slice(1).map(q=>q.slice());v.to=i;v.ld=1;v.brave=1;return v};
 /* what a sector still has when it changes hands */
 export const taken=(g,i)=>{if(g.lg){g.lg.st[i]=clamp(g.lg.st[i]*.6,18,60);g.lg.ln[0][i]=g.lg.ln[1][i]=null}};
 /* online: only the numbers travel, each side works out the lines itself */
