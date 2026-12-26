@@ -1,5 +1,5 @@
 // The hood: a grid of streets, row houses, corner stores, flats, yards and an alley behind them. Same rules as the battlefield, so saves and online games rebuild it exactly.
-import {TAG,W,H,N,HOODS,resize,KINDS,rng,hyp,clamp,ix,PI,floorH as FH,apply,_i} from './world.js?v=p31';
+import {TAG,W,H,N,HOODS,resize,KINDS,rng,hyp,clamp,ix,PI,floorH as FH,apply,_i} from './world.js?v=p32';
 export const ROAD=4.6,WALK=2.3;
 const SHOPS=[['MARKET 24H','#ffd257','#c0281f'],['LAUNDRY','#7fe4ff','#12405f'],['BARBER','#ffffff','#9b1f2f'],['TACOS','#ffef9a','#0d7a4a'],['LIQUOR','#ff6b5a','#2a1420'],['PAWN','#ffe14a','#2b2f7a'],['TIRES','#ffffff','#b5471c'],['PIZZA','#ffffff','#b3261e'],['PHARMACY','#aaffc4','#0f5136'],['CHECKS CASHED','#ffe14a','#7a1717'],['POLLO','#ffd257','#a63a12'],['BAKERY','#ffe9c9','#6b3a1c']];
 export function street(cfg){

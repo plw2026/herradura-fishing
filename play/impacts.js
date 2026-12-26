@@ -1,6 +1,6 @@
 // Where every round ends up: holes and dust on walls, dirt kicked off the ground, blood on what stands behind a man, brass on the floor, and the flash at the muzzle.
 import * as T from '../vendor/three.module.js';
-import {Pool} from './kit.js?v=p31';
+import {Pool} from './kit.js?v=p32';
 const PI=Math.PI,R=Math.random;
 const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t};
 export class Impacts{

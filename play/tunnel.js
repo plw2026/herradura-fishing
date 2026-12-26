@@ -1,6 +1,6 @@
 // The third army: no factories, no jets. Gun trucks, bombs under the road, and tunnels that come up where nobody looks.
-import {W,H,hyp,clamp,PI,ix,freeNear} from './world.js?v=p31';
-import {menOf,center,orderSq,leave,pose,setYell,boom,hurtVeh,hurt,say,assign} from './sim.js?v=p31';
+import {W,H,hyp,clamp,PI,ix,freeNear} from './world.js?v=p32';
+import {menOf,center,orderSq,leave,pose,setYell,boom,hurtVeh,hurt,say,assign} from './sim.js?v=p32';
 const R=Math.random;
 export const reb=(g,s)=>g.cfg.nat?.[s]==='reb';
 export const holes=(g,s)=>g.site.filter(t=>t.k==='tun'&&t.s===s);
