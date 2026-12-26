@@ -1,6 +1,6 @@
 // The battlefield: made from a seed, changed only through apply(), so a save or a rival's phone can rebuild it exactly.
-import {street} from './street.js?v=p16';
-import {quarters,WALLS} from './oasis.js?v=p16';
+import {street} from './street.js?v=p17';
+import {quarters,WALLS} from './oasis.js?v=p17';
 export let W=160,H=104,N=W*H;
 export const SIZES={s:[160,104],m:[256,164],l:[340,212],x:[480,304]},HOODS={s:[160,104],m:[224,144],l:[331,227],x:[441,275]},NMAX=480*304;
 export function resize(k,T=SIZES){const [a,b]=T[k]||T.s;W=a;H=b;N=a*b}
@@ -205,7 +205,7 @@ export function route(w,ax,az,bx,bz,veh,dg){
  mark++;let n=0;const si=ix(s.x,s.z),ei=ix(e.x,e.z),ex=ei%W,ez=ei/W|0;const push=(i,f)=>{let k=n++;while(k){const p=(k-1)>>1;if(heapF[p]<=f)break;heapF[k]=heapF[p];heapI[k]=heapI[p];k=p}heapF[k]=f;heapI[k]=i};
  const pop=()=>{const r=heapI[0],f=heapF[--n],i=heapI[n];let k=0;for(;;){let c=k*2+1;if(c>=n)break;if(c+1<n&&heapF[c+1]<heapF[c])c++;if(heapF[c]>=f)break;heapF[k]=heapF[c];heapI[k]=heapI[c];k=c}heapF[k]=f;heapI[k]=i;return r};
  G[si]=0;P[si]=-1;M[si]=mark;push(si,0);let found=false,guard=0;const lo=veh?1:.72,hw=lo*(hyp(s.x-e.x,s.z-e.z)>36?1.22:1);
- while(n&&guard++<60000){const c=pop();if(c===ei){found=true;break}const cx=c%W,cz=c/W|0;
+ while(n&&guard++<150000){const c=pop();if(c===ei){found=true;break}const cx=c%W,cz=c/W|0;
   for(let dz=-1;dz<2;dz++)for(let dx=-1;dx<2;dx++){if(!dx&&!dz)continue;const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=W||z>=H)continue;const i=x+z*W,v=g[i];if(v===1||(veh&&v))continue;if(dx&&dz){const p=g[cx+dx+cz*W],q=g[cx+(cz+dz)*W];if(p===1||q===1||(veh&&(p||q)))continue}
    let k=v===3?(w.wet[i]===2?2.4:5):v===2?2:1;if(dg)k*=1+dg[(x>>3)+(z>>3)*64];if(!veh&&w.td[x*2+1+(z*2+1)*W*2]<1)k*=lo;const q=G[c]+k*(dx&&dz?1.414:1);if(M[i]!==mark||q<G[i]-1e-4){G[i]=q;P[i]=c;M[i]=mark;push(i,q+hyp(x-ex,z-ez)*hw)}}}
  if(!found)return[];const cells=[];for(let c=ei;c>=0;c=P[c])cells.push([c%W+.5,(c/W|0)+.5]);cells.reverse();

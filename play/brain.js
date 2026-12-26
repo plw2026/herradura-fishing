@@ -1,8 +1,8 @@
 // The sergeant's head. Orders say where to go; how to get there alive is decided here, squad by squad.
-import {W,H,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=p16';
-import {orderSq,call} from './sim.js?v=p16';
+import {W,H,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=p17';
+import {orderSq,call} from './sim.js?v=p17';
 /* a map of where it hurts, 8 m squares, one for each army; roads through it cost more */
-export function danger(g,s){const D=(g.dng||=[new Float32Array(2048),new Float32Array(2048)])[s];for(let i=0;i<D.length;i++)D[i]*=.7;
+export function danger(g,s){const D=(g.dng||=[new Float32Array(2560),new Float32Array(2560)])[s];for(let i=0;i<D.length;i++)D[i]*=.7;
  const put=(x,z,r,k)=>{for(let b=Math.max(0,(z-r)>>3);b<=Math.min((H-1)>>3,(z+r)>>3);b++)for(let a=Math.max(0,(x-r)>>3);a<=Math.min((W-1)>>3,(x+r)>>3);a++){const d=hyp(a*8+4-x,b*8+4-z);if(d<r){const i=a+b*64;D[i]=Math.min(5,D[i]+k*(1-d/r))}}};
  for(const e of g.men)if(e.s!==s&&e.st==='ok'&&e.seen>0)put(e.x,e.z,e.r==='mg'?40:e.r==='sn'?44:27,e.r==='mg'?.7:e.r==='sn'?.5:.16);
  for(const v of g.veh)if(v.s!==s&&v.seen>0&&(v.kind==='tank'||v.kind==='ifv'))put(v.x,v.z,36,.9);for(const t of g.site)if(t.s===1-s&&(t.k==='nest'&&t.crew||t.k==='bunker'))put(t.x,t.z,44,1.2);
