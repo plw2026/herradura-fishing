@@ -1,6 +1,6 @@
 // On the big maps every place is worth taking for a reason of its own: one builds armour, one sees everything, one shells them, one sends men.
-import {W,H,hyp,clamp,freeNear} from './world.js?v=p45';
-import {addSquad,addVeh,support,capOf,menOf} from './sim.js?v=p45';
+import {W,H,hyp,clamp,freeNear} from './world.js?v=p46';
+import {addSquad,addVeh,support,capOf,menOf} from './sim.js?v=p46';
 const R=Math.random,pick=a=>a[R()*a.length|0];
 /* name, what it gives, seconds between gifts */
 export const JOBS={

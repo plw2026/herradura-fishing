@@ -1,26 +1,26 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p45';
-import {ground,craterMat} from './land.js?v=p45';
-import {town,cells,fallen,holed} from './town.js?v=p45';
-import {NAT,flag} from './nations.js?v=p45';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p45';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p45';
-import {clumps} from './models.js?v=p45';
-import {STR} from './sim.js?v=p45';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p45';
-import {Post} from './post.js?v=p45';
-import {extend} from './moves.js?v=p45';
-import * as HV from './hoodview.js?v=p45';
-import {person} from './folk.js?v=p45';
-import {Impacts} from './impacts.js?v=p45';
-import {Drones,Feed} from './fpv.js?v=p45';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p45';
-import {Life} from './life.js?v=p45';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p45';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p45';
-import {VEH} from './sim.js?v=p45';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p45';
-import {Fury,City,gunship} from './fury.js?v=p45';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p45';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p46';
+import {ground,craterMat} from './land.js?v=p46';
+import {town,cells,fallen,holed} from './town.js?v=p46';
+import {NAT,flag} from './nations.js?v=p46';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p46';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p46';
+import {clumps} from './models.js?v=p46';
+import {STR} from './sim.js?v=p46';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p46';
+import {Post} from './post.js?v=p46';
+import {extend} from './moves.js?v=p46';
+import * as HV from './hoodview.js?v=p46';
+import {person} from './folk.js?v=p46';
+import {Impacts} from './impacts.js?v=p46';
+import {Drones,Feed} from './fpv.js?v=p46';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p46';
+import {Life} from './life.js?v=p46';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p46';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p46';
+import {VEH} from './sim.js?v=p46';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p46';
+import {Fury,City,gunship} from './fury.js?v=p46';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p46';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -273,6 +273,8 @@ export class View{
   const F=g.flag;if(F){if(!this.fl){this.fl=new T.Mesh(new T.BoxGeometry(.75,.5,.2),new T.MeshStandardMaterial({color:0xc9ccd0,metalness:.75,roughness:.3}));this.fl.castShadow=true;this.s.add(this.fl)}const v=F.by&&this.mv.get(F.by);this.fl.position.set(v?v.x+Math.cos(v.f)*-.35:F.x,v?v.y+.62:.27,v?v.z+Math.sin(v.f)*.35:F.z);this.fl.rotation.y=v?v.f+PI/2:.5}
   // the two lamps go to the closest fires
   if(this.lamps.length){const l=this.fires.filter(f=>f.t>10).map(f=>[hyp(f.x-this.f.x,f.z-this.f.z),f]).sort((a,b)=>a[0]-b[0]);this.lamps.forEach((p,i)=>{const f=l[i]?.[1];if(!f){p.intensity=0;return}p.position.set(f.x,f.y+1.7,f.z);p.intensity=(f.keep?30:62)*(this.light==='night'?1.0:.55)*(.82+.18*Math.sin(this.time*17+i*3)*Math.sin(this.time*7.3+i))})}}
+ /* nobody stands inside another man: whoever shares a spot steps aside. Only the picture moves, the rules do not */
+ spread(g){const l=[],w=this.w;for(const m of g.men){const v=this.mv.get(m.id);if(!v)continue;if(m.st!=='ok'||m.b>=0||m.air>0||m.drag){v.px=(v.px||0)*.7;v.pz=(v.pz||0)*.7;continue}v.px=(v.px||0)*.97;v.pz=(v.pz||0)*.97;l.push(v);v.sid=m.id;v.wd=v.an==='prone'?1.05:.80}for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=l[i],b=l[j],r=Math.max(a.wd,b.wd);let dx=b.x+b.px-a.x-a.px,dz=b.z+b.pz-a.z-a.pz;if(dx>r||dx<-r||dz>r||dz<-r)continue;let d=Math.hypot(dx,dz);if(d>=r)continue;if(d<.05){const q=(a.sid*7+b.sid*3)%6.28;dx=Math.cos(q);dz=Math.sin(q);d=1}const k=(r-Math.min(d,r*.98))*.42/d;a.px-=dx*k;a.pz-=dz*k;b.px+=dx*k;b.pz+=dz*k}for(const v of l){const d=Math.hypot(v.px,v.pz);if(d>2.3){v.px*=2.3/d;v.pz*=2.3/d}if(d>.05&&(w.block[ix(v.x+v.px,v.z+v.pz)]||w.tall[ix(v.x+v.px,v.z+v.pz)]>1.2)){v.px*=.5;v.pz*=.5}}}
  copters(g,dt,real,K){const lv=new Set();for(const f of g.fly.concat(g.veh.filter(v=>v.kind==='bird').map(v=>({id:v.id,k:'heli',s:v.s,x:v.x,y:Math.max(1.55,v.y||0),z:v.z,f:v.f,hp:v.hp<=0?0:v.hp/2.3,hot:v.hot,sit:(v.y||0)<1.3})))){if(!f.k)continue;lv.add(f.id);let r=this.cop.get(f.id);if(!r){const G=new T.Group(),mk=(q,m,p)=>{const e=new T.Mesh(q,m);e.castShadow=true;p.add(e);return e};const mt=this.cm??=[0,1].map(i=>new T.MeshStandardMaterial({map:this.A.armor,color:i?0x9c9a8c:0xb9c0a8,roughness:.7,metalness:.15}));mk(this['cg'+f.k]??=f.k==='heli'?gunship():copterBody(f.k),f.k==='heli'?this.vm[f.s===this.side?0:1]:mt[f.s===this.side?0:1],G);const ro=mk(this.rot??=rotor(5.6,4),this.rbm??=new T.MeshStandardMaterial({color:0x14181a,transparent:true,opacity:.5,depthWrite:false}),G);const ds=new T.Mesh(this.rdg??=new T.PlaneGeometry(11.6,11.6).rotateX(-PI/2),this.rdm??=new T.MeshBasicMaterial({map:blur(),transparent:true,depthWrite:false,side:T.DoubleSide}));ro.add(ds);ro.position.y=1.72;const tr=mk(this.rot2??=rotor(.95,3),this.dm,G);tr.rotation.z=PI/2;tr.position.set(.28,f.k==='heli'?1.55:1.4,f.k==='heli'?-5.4:-6.7);G.scale.setScalar(1.18);this.band2(G,f.s===this.side,f.k);this.s.add(G);r={G,ro,tr,x:f.x,y:f.y,z:f.z,f:f.f,vx:0,vz:0};this.cop.set(f.id,r)}
    const px=r.x,pz=r.z,q=1-Math.exp(-real*6);r.x+=(f.x-r.x)*q;r.y+=(f.y-r.y)*q;r.z+=(f.z-r.z)*q;r.f+=Math.atan2(Math.sin(f.f-r.f),Math.cos(f.f-r.f))*q;const vx=(r.x-px)/Math.max(real,.001),vz=(r.z-pz)/Math.max(real,.001);r.vx+=(vx-r.vx)*.08;r.vz+=(vz-r.vz)*.08;const s=Math.sin(r.f),c=Math.cos(r.f);r.G.position.set(r.x,r.y+Math.sin(this.time*1.7)*.12,r.z);r.G.rotation.set(clamp((r.vx*s+r.vz*c)*.017,-.3,.3),r.f,clamp(-(r.vx*c-r.vz*s)*.02,-.35,.35),'YXZ');r.sp=(r.sp??1)+((f.sit?.35:1)-(r.sp??1))*dt*.6;r.ro.rotation.y+=dt*(f.sit?14:8.5)*r.sp;r.tr.rotation.x+=dt*44*r.sp;
    if(r.y>4&&f.hot>(r.fh||0)+3.2){r.fh=g.t;this.fury.flare(r.x,r.y,r.z,r.vx,r.vz,8)}if(r.y<14&&!f.sit)this.close?.gust(r.x,r.z,9,1);
@@ -295,7 +297,7 @@ export class View{
   this.shakeT=Math.max(0,this.shakeT-real*2.2);this.place(this.shakeT*this.shakeT);if(this.reT!==undefined&&this.reT!==null){this.reT=null;this.trenches()}
   if(this.fell)this.fell=this.fell.filter(t=>{t.v=Math.min(1,t.v+(.12+t.v*2.4)*dt);this.setTree(t);return t.v<1});
   // soldiers
-  const n=Object.fromEntries(Object.keys(this.men).map(k=>[k,0]));this.big=1+clamp((this.zoom-62)/130,0,1)*.95;let rg=0;const live=new Set(),K=1-Math.exp(-real*13);this.seenMen=[];
+  const n=Object.fromEntries(Object.keys(this.men).map(k=>[k,0]));this.big=1+clamp((this.zoom-62)/130,0,1)*.95;let rg=0;const live=new Set(),K=1-Math.exp(-real*13);this.seenMen=[];if((this.spn=(this.spn||0)+1)%4===0&&this.zoom<95)this.spread(g);
   for(const m of g.men){let v=this.mv.get(m.id);live.add(m.id);if(!v){v={x:m.x,z:m.z,y:m.y,f:m.f,a:m.a,t:0,fr:0,pf:0,mx:1,sp:0};this.mv.set(m.id,v)}
    const vis=m.st!=='under'&&(m.s===this.side||m.seen>0||m.st==='dead');v.al=vis?1:0;const ty=m.b>=0||m.air>0?m.y:w.wet[ix(m.x,m.z)]===2?-.62:depth(w,m.x,m.z)+(this.ruin?.lift(m.x,m.z)||0);const px=v.x,pz=v.z;const D=hyp(m.x-v.x,m.z-v.z);if(D>(m.ts||v.ts?11:5)||!dt&&D>.6){v.x=m.x;v.z=m.z;v.y=ty}else{v.x+=(m.x-v.x)*K;v.z+=(m.z-v.z)*K;v.y+=(ty-v.y)*K}v.f+=Math.atan2(Math.sin(m.f-v.f),Math.cos(m.f-v.f))*K;
    if(dt>0){const q=1-Math.exp(-dt*9),a=(v.x-px)/dt,b=(v.z-pz)/dt;if(hyp(a,b)<16){v.vx=(v.vx||0)+(a-(v.vx||0))*q;v.vz=(v.vz||0)+(b-(v.vz||0))*q}}
@@ -304,7 +306,7 @@ export class View{
    if(v.mx<1){f1=k>.5?f1:f0;f0=v.pf;k=v.mx*v.mx*(3-2*v.mx)}else v.fr=k>.5?f1:f0;
    let hop=0;if(v.ts){v.ts.t+=dt;const k=v.ts.t/.52;if(k>=1)v.ts=null;else hop=Math.sin(k*PI)*v.ts.h}if(m.air>0){hop=m.air>1.5?99:m.air/1.5*7.4;v.x=m.x;v.z=m.z}if(hop>50)continue;
    if(vis&&m.b<0)this.marks(m,v,dt);
-   if(!vis)continue;const mr=this.hood?this.men[m.r]?m.r:'r':(this.men.xr&&this.nat[m.s===this.side?0:1]==='reb'?'x':'')+(m.r==='gl'?'r':m.r==='dr'?'en':m.r)+(this.men.xr2&&(m.r==='r'||m.r==='gl')&&this.nat[m.s===this.side?0:1]==='reb'?['','2','3'][m.id%3]:''),p=this.men[mr],i=n[mr];if(i>=p.max)continue;n[mr]++;const o=p.o;o.position.set(v.x,v.y+hop,v.z);o.rotation.set(0,v.f,0);let s=1.17*this.big;if(m.st==='dead'&&m.dn<3)o.position.y-=(3-m.dn)*.14;o.scale.setScalar(s);o.updateMatrix();p.m.setMatrixAt(i,o.matrix);p.an.set([f0,f1,k,m.st==='dead'?1:m.bl||0],i*4);p.tm[i]=(m.s===2?2:m.s===this.side?0:1)+((m.id*37)%97)/97*.45;
+   if(!vis)continue;const mr=this.hood?this.men[m.r]?m.r:'r':(this.men.xr&&this.nat[m.s===this.side?0:1]==='reb'?'x':'')+(m.r==='gl'?'r':m.r==='dr'?'en':m.r)+(this.men.xr2&&(m.r==='r'||m.r==='gl')&&this.nat[m.s===this.side?0:1]==='reb'?['','2','3'][m.id%3]:''),p=this.men[mr],i=n[mr];if(i>=p.max)continue;n[mr]++;const o=p.o;v.sx=(v.sx||0)+((v.px||0)-(v.sx||0))*Math.min(1,real*5);v.sz=(v.sz||0)+((v.pz||0)-(v.sz||0))*Math.min(1,real*5);o.position.set(v.x+v.sx,v.y+hop,v.z+v.sz);o.rotation.set(0,v.f,0);let s=1.17*this.big;if(m.st==='dead'&&m.dn<3)o.position.y-=(3-m.dn)*.14;o.scale.setScalar(s);o.updateMatrix();p.m.setMatrixAt(i,o.matrix);p.an.set([f0,f1,k,m.st==='dead'?1:m.bl||0],i*4);p.tm[i]=(m.s===2?2:m.s===this.side?0:1)+((m.id*37)%97)/97*.45;
    if(m.st!=='dead')this.seenMen.push([m,v]);if(sel?.has(m.q)&&m.st==='ok'&&rg<80&&m.s===this.side)this.ring.put(rg++,v.x,v.y+(m.b>=0?.05:.09),v.z,0,.72)}
   if(this.hood){this.city||=new Life(this);this.city.tick(dt);const S=1.13*this.big;for(const q of this.city.peds){const p=this.men[q.k],i=n[q.k];if(i>=p.max)continue;n[q.k]++;const c=this.A.clip[q.a]||this.A.clip.idle;if(q.pa!==q.a){q.pa=q.a;q.pf=q.fr;q.mx=0}q.mx=Math.min(1,q.mx+dt*5);const t=(q.t*c.fps*(q.a==='cwalk'?q.sp/1.32:1))%c.n;let a=Math.floor(t),b=(a+1)%c.n,k=t-a;a+=c.at;b+=c.at;if(q.mx<1){b=k>.5?b:a;a=q.pf;k=q.mx}else q.fr=k>.5?b:a;const o=p.o;o.position.set(q.x,.12,q.z);o.rotation.set(0,q.f,0);o.scale.setScalar(S*(.95+q.c*.09));o.updateMatrix();p.m.setMatrixAt(i,o.matrix);p.an.set([a,b,k,0],i*4);p.tm[i]=3+q.c*.45}}
   {const f=this.q>0&&this.zoom<(this.q>1?40:24)?1:0;if(f!==this.fine){this.fine=f;for(const k in this.men){const p=this.men[k];p.m.geometry=p.lod[f]}}this.fleet.look(this.zoom);const tf=this.zoom<(this.q>1?48:27)?2:1;if(tf!==this.tfine){this.tfine=tf;for(const [p,a,b] of this.tlod||[])p.m.geometry=tf>1?b:a}}
