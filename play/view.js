@@ -1,33 +1,33 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p40';
-import {ground,craterMat} from './land.js?v=p40';
-import {town,cells,fallen,holed} from './town.js?v=p40';
-import {NAT,flag} from './nations.js?v=p40';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p40';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p40';
-import {clumps} from './models.js?v=p40';
-import {STR} from './sim.js?v=p40';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p40';
-import {Post} from './post.js?v=p40';
-import {extend} from './moves.js?v=p40';
-import * as HV from './hoodview.js?v=p40';
-import {person} from './folk.js?v=p40';
-import {Impacts} from './impacts.js?v=p40';
-import {Drones,Feed} from './fpv.js?v=p40';
-import {Fleet,rider,roll} from './garage.js?v=p40';
-import {Life} from './life.js?v=p40';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p40';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p40';
-import {VEH} from './sim.js?v=p40';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE} from './troops.js?v=p40';
-import {Fury,City,gunship} from './fury.js?v=p40';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p40';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p41';
+import {ground,craterMat} from './land.js?v=p41';
+import {town,cells,fallen,holed} from './town.js?v=p41';
+import {NAT,flag} from './nations.js?v=p41';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p41';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p41';
+import {clumps} from './models.js?v=p41';
+import {STR} from './sim.js?v=p41';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p41';
+import {Post} from './post.js?v=p41';
+import {extend} from './moves.js?v=p41';
+import * as HV from './hoodview.js?v=p41';
+import {person} from './folk.js?v=p41';
+import {Impacts} from './impacts.js?v=p41';
+import {Drones,Feed} from './fpv.js?v=p41';
+import {Fleet,rider,roll} from './garage.js?v=p41';
+import {Life} from './life.js?v=p41';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p41';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p41';
+import {VEH} from './sim.js?v=p41';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE} from './troops.js?v=p41';
+import {Fury,City,gunship} from './fury.js?v=p41';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p41';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
 export function load(onp,biome='winter'){ // art is loaded once and kept between battles
  const L=new T.TextureLoader();
  const tx=(f,srgb=true,rep=true)=>new Promise((ok,no)=>L.load(here(f),t=>{if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;ok(t)},undefined,no));
- const D=biome==='desert',S=biome==='winter',no=Promise.resolve(null),CT=biome==='hood'?'walls_h':D?'walls_d':'walls2',want=[[CT,CT+'.webp?v=3',1,0],[CT+'N',CT+'_n.webp?v=3',0,0],['armor','armor3d.webp',1,0],...(biome==='hood'?[]:[['rubble','rubble.webp',1,0],['rubbleN','rubble_n.webp',0,0]]),['crater','crater2.webp',1,0],['craterN','crater2_n.webp',0,0],['dirt','dirt.webp?v=3',1,0],['fire','fire.webp?v=3',1,0],['smoke','smoke.webp?v=3',1,0],['asphalt','asphalt.webp',1,1],['mud','mud.webp?v=2',1,1],['mudN','mud_n.webp?v=2',0,1],
+ const D=biome==='desert',S=biome==='winter',no=Promise.resolve(null),CT=biome==='hood'?'walls_h':D?'walls_d':'walls2',want=[[CT,CT+'.webp?v=3',1,0],[CT+'N',CT+'_n.webp?v=3',0,0],['armor','armor3d.webp',1,0],...(biome==='hood'?[]:[['rubble','rubble.webp',1,0],['rubbleN','rubble_n.webp',0,0]]),['crater','crater2.webp',1,0],['craterN','crater2_n.webp',0,0],['dirt','dirt.webp?v=3',1,0],['fire','fire.webp?v=3',1,0],['puff','puff.webp',0,0],['boom','boom.webp',0,0],['asphalt','asphalt.webp',1,1],['mud','mud.webp?v=2',1,1],['mudN','mud_n.webp?v=2',0,1],
   ...(D?[['sand','sand.webp',1,1],['sandN','sand_n.webp',0,1]]:[['earth','earth.webp?v=2',1,1],['earthN','earth_n.webp?v=2',0,1],...(S?[['snow','snow2.webp',1,1],['snowN','snow2_n.webp',0,1]]:[['grass','grass.webp?v=2',1,1],['grassN','grass_n.webp?v=2',0,1]])])];
  const o=shared,todo=want.filter(([k])=>!o[k]);let n=0;const N=todo.length+(o.men?0:2),tick=x=>{onp?.(++n/N);return x};
  const base=o.men?no:Promise.all([fetch(here('men.bin?v=3')).then(r=>r.arrayBuffer()).then(tick),fetch(here('men.json?v=3')).then(r=>r.json()).then(tick)]).then(a=>{[o.men,o.clips]=a;
@@ -140,9 +140,9 @@ export class View{
  wreck(k,live){const G=this.veh(k.kind,this.burnt,this.nat[k.side===this.side?0:1]);G.position.set(k.x,-.04,k.z);G.rotation.set(.02,k.a,.04);const U=G.userData.U;U.rotation.set(.12,k.x*3%6,.1);if(k.kind==='tank'&&(k.x*10|0)%2){U.position.set(2.7,.35,-.8);U.rotation.set(.5,1.9,.55);if(live)this.fury.turret(U,G)}if(live&&k.kind!=='truck'&&k.kind!=='sup')this.fury.cook(k.x,k.z,k.kind==='tank'||k.kind==='spg');this.fires.push({x:k.x,z:k.z,y:1.4,t:70,s:0,k:1})}
  /* ---- particles, decals, tracers ---- */
  gy(x,z){return Math.min(.05,depth(this.w,x,z))+(this.ruin?.lift(x,z)||0)}
- effects(){this.fury=new Fury(this);if(this.hood)this.nite=new City(this);this.imp=new Impacts(this);this.dr=new Drones(this);this.fires=[];this.parts=[];const mk=(map,n,fire,add)=>{const g=new T.InstancedBufferGeometry();const q=new T.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);const a=new T.InstancedBufferAttribute(new Float32Array(n*4),4),b=new T.InstancedBufferAttribute(new Float32Array(n*4),4),c=new T.InstancedBufferAttribute(new Float32Array(n*4),4);for(const [k,v] of [['pa',a],['pb',b],['pc',c]]){v.setUsage(T.DynamicDrawUsage);g.setAttribute(k,v)}g.instanceCount=0;
-    const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,uniforms:{map:{value:map},am:{value:fire?new T.Vector3(1,1,1):this.am},hd:{value:fire?1:0}},vertexShader:`attribute vec4 pa,pb,pc;varying vec2 u0,u1;varying float fm;varying vec4 col;void main(){vec4 mv=viewMatrix*vec4(pa.xyz,1.);float c=cos(pb.x),s=sin(pb.x);vec2 p=position.xy+vec2(0.,pb.w);p=vec2(p.x*c-p.y*s,p.x*s+p.y*c)*pa.w;mv.xy+=p;mv.z+=pa.w*.32;gl_Position=projectionMatrix*mv;float f=clamp(pb.y,0.,30.99),a=floor(f);fm=f-a;vec2 q=clamp(uv,.01,.99);u0=vec2((mod(a,8.)+q.x)/8.,1.-(floor(a/8.)+1.-q.y)/4.);float b=a+1.;u1=vec2((mod(b,8.)+q.x)/8.,1.-(floor(b/8.)+1.-q.y)/4.);col=vec4(pc.rgb,pb.z);}`,fragmentShader:`uniform sampler2D map;uniform vec3 am;uniform float hd;varying vec2 u0,u1;varying float fm;varying vec4 col;void main(){vec4 t=mix(texture2D(map,u0),texture2D(map,u1),fm);float ht=hd*smoothstep(.16,.8,t.r);t.rgb*=1.+ht*ht*3.1;gl_FragColor=vec4(t.rgb*col.rgb*mix(am,vec3(1.),ht),t.a*col.a);if(gl_FragColor.a<.004)discard;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;this.s.add(o);return{o,g,a,b,c,n,l:[]}};
-  this.sh={smoke:mk(this.A.smoke,this.q?560:280),dirt:mk(this.A.dirt,90),fire:mk(this.A.fire,110,true)};this.sh.smoke.o.renderOrder=6;this.sh.fire.o.renderOrder=7;
+ effects(){const SIM=`uniform sampler2D map;uniform vec3 am;uniform float hd;varying vec2 u0,u1;varying float fm,vG;varying vec4 col;void main(){vec4 t=mix(texture2D(map,u0),texture2D(map,u1),fm);float a=t.a*col.a*vG;if(a<.004)discard;vec3 c=col.rgb*am*(vec3(1.08,1.,.90)*t.r*.74+vec3(.78,.92,1.12)*t.b*.34);if(hd>0.){float h=t.g*1.3;float I=pow(max(h-.09,0.),1.7);vec3 f=mix(mix(vec3(1.,.20,.025),vec3(1.,.47,.10),smoothstep(.16,.52,h)),vec3(1.,.80,.46),smoothstep(.55,1.15,h));c=mix(c,c*.5,smoothstep(.1,.5,h))+f*I*hd;}gl_FragColor=vec4(c,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`;this.fury=new Fury(this);if(this.hood)this.nite=new City(this);this.imp=new Impacts(this);this.dr=new Drones(this);this.fires=[];this.parts=[];const mk=(map,n,fire,add,sim)=>{const g=new T.InstancedBufferGeometry();const q=new T.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);const a=new T.InstancedBufferAttribute(new Float32Array(n*4),4),b=new T.InstancedBufferAttribute(new Float32Array(n*4),4),c=new T.InstancedBufferAttribute(new Float32Array(n*4),4);for(const [k,v] of [['pa',a],['pb',b],['pc',c]]){v.setUsage(T.DynamicDrawUsage);g.setAttribute(k,v)}g.instanceCount=0;
+    const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,uniforms:{map:{value:map},am:{value:fire?new T.Vector3(1,1,1):this.am},hd:{value:sim?sim-1:fire?1:0}},vertexShader:`attribute vec4 pa,pb,pc;varying vec2 u0,u1;varying float fm,vG;varying vec4 col;void main(){vec4 mv=viewMatrix*vec4(pa.xyz,1.);float c=cos(pb.x),s=sin(pb.x);vec2 p=position.xy+vec2(0.,pb.w);p=vec2(p.x*c-p.y*s,p.x*s+p.y*c)*pa.w;mv.xy+=p;mv.z+=pa.w*.32;vG=smoothstep(-.04*pa.w,.17*pa.w,pa.y+dot(viewMatrix[1].xyz,vec3(p,pa.w*.32)));gl_Position=projectionMatrix*mv;float f=clamp(pb.y,0.,30.99),a=floor(f);fm=f-a;vec2 q=clamp(uv,.01,.99);u0=vec2((mod(a,8.)+q.x)/8.,1.-(floor(a/8.)+1.-q.y)/4.);float b=a+1.;u1=vec2((mod(b,8.)+q.x)/8.,1.-(floor(b/8.)+1.-q.y)/4.);col=vec4(pc.rgb,pb.z);}`,fragmentShader:sim?SIM:`uniform sampler2D map;uniform vec3 am;uniform float hd;varying vec2 u0,u1;varying float fm;varying vec4 col;void main(){vec4 t=mix(texture2D(map,u0),texture2D(map,u1),fm);float ht=hd*smoothstep(.16,.8,t.r);t.rgb*=1.+ht*ht*3.1;gl_FragColor=vec4(t.rgb*col.rgb*mix(am,vec3(1.),ht),t.a*col.a);if(gl_FragColor.a<.004)discard;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;this.s.add(o);return{o,g,a,b,c,n,l:[]}};
+  this.sh={smoke:mk(this.A.puff,this.q?560:280,0,0,1),boom:mk(this.A.boom,this.q?46:24,0,0,this.post?4.6:3.0),dirt:mk(this.A.dirt,90),fire:mk(this.A.fire,110,true)};this.sh.smoke.o.renderOrder=6;this.sh.fire.o.renderOrder=7;this.sh.boom.o.renderOrder=6.5;
   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#fff');gr.addColorStop(.25,'rgba(255,225,150,.9)');gr.addColorStop(1,'rgba(255,120,20,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);const gl=new T.CanvasTexture(c);this.glow=[];for(let i=0;i<34;i++){const s=new T.Sprite(new T.SpriteMaterial({map:gl,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:this.post?new T.Color(4.5,3.2,1.7):0xffd9a0}));s.visible=false;s.t=0;this.s.add(s);this.glow.push(s)}
   this.trc=new Pool(new T.BoxGeometry(.03,.03,1),new T.MeshBasicMaterial({color:new T.Color(5,3.1,1.1),toneMapped:!!this.post,fog:false}),90,{recv:false});this.s.add(this.trc.m);this.tl=[];
   this.deb=new Pool(chunk(3),this.w.desert?this.mPlain(0x8d7350):this.mPlain(0x3b3026),240,{cast:true});this.s.add(this.deb.m);this.dl=[];
@@ -161,13 +161,13 @@ export class View{
  /* a shell going off: flash, ring of pressure, fire, earth in jets, sparks, a glowing hole and smoke that stays */
  blast(e){this.nite?.shock(e.x,e.z,e.r);if((e.y||0)<4)this.close?.gust(e.x,e.z,e.r*3.2,1.2);const {x,z}=e,y=e.y||0,r=e.r,R=Math.random,D=this.w.desert,K=e.kind,big=r/4.5,full=this.sh.smoke.l.length/this.sh.smoke.n,q=(this.q?1:.6)*(full>.75?.35:full>.5?.6:1);
   this.gl(x,y+1,z,r*1.9,.1);if(big*220>this.flash.intensity){this.flash.position.set(x,y+2.4,z);this.flash.intensity=(this.light==='night'?120:190)*Math.min(1.5,big);this.flash.t=.34}
-  if(big>.6){this.gl(x,y+1.6,z,r*5.2,.085);this.gl(x,y+1.2,z,r*2.6,.17)}
+  if(big>.6)this.gl(x,y+1.6,z,r*2.3,.045);
   const low=y<1.2,dc=D?[1.5,1.16,.78]:this.snow?[.62,.57,.53]:[.72,.58,.44];
-  if(low){this.ringAt(x,z,r*2.1,.34,big>.8?1:.55);this.hotAt(x,z,r*.62,1.6+big);
+  if(low){this.ringAt(x,z,r*2.1,.24,big>.8?.10:.06);this.hotAt(x,z,r*.62,1.6+big);
    this.p('dirt',x,y-.12,z,r*(big>.6?3.7:2.7),1.6+big*.6,{c:dc,r:(R()-.5)*.16,g:.15});if(big>.6){/* earth thrown up in columns, and black smoke climbing through it */for(let i=0;i<Math.round((5+big*5)*q);i++){const a=R()*6.3,s=R();this.p('smoke',x+Math.cos(a)*r*.3*s,y+.4+s*r*.5,z+Math.sin(a)*r*.3*s,r*(.5+R()*.4),3.2+R()*2.6,{wait:.03+R()*.10,g:r*.46,vx:Math.cos(a)*2.2*s+.3,vz:Math.sin(a)*2.2*s,vy:(7+R()*10)*Math.sqrt(big),a:.86,c:R()<.42?dc.map(v=>v*.36):[.045,.042,.04],f0:2,f1:29,vr:(R()-.5)*.4})}}if(big>.6)for(let i=0;i<3;i++)this.p('dirt',x+(R()-.5)*r*.6,y-.1,z+(R()-.5)*r*.6,r*(1.9+R()*1.5),1.3+R()*.7,{c:dc.map(v=>v*(.8+R()*.3)),r:(R()-.5)*.7,wait:i*.05});
    const n=Math.round((6+big*8)*q);for(let i=0;i<n;i++){const a=i/n*6.283+R()*.3,v=3.5+R()*3*big;this.p('smoke',x+Math.cos(a)*r*.35,.35,z+Math.sin(a)*r*.35,r*.22,1.3+R()*1.2,{g:r*.34,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:.35,a:.42,c:D?[.98,.8,.55]:this.dust,f0:3,f1:31})}}
-  if(K!=='gren'||big>.7){const c=[1,.88,.68];this.p('fire',x,y+r*.26,z,r*1.55,.85+big*.55,{vy:1.1,g:.5,c,f0:2,vr:(R()-.5)*.4});this.p('fire',x+(R()-.5)*r*.6,y+r*.34,z+(R()-.5)*r*.6,r*1.0,.7+big*.5,{wait:.04,vy:1.7,g:.5,c});if(K==='veh'){for(let i=0;i<5;i++)this.p('fire',x+(R()-.5)*3,y+1+R()*2.2,z+(R()-.5)*3,3+R()*2.2,1.3+R()*.8,{wait:.05+i*.11,vy:2.2,g:.8,c})}}
-  else this.p('fire',x,y+.45,z,r*.75,.5,{f0:1,f1:22});
+  if(K!=='gren'||big>.7){const c=[1,.88,.68],bc=D?[.42,.33,.24]:[.17,.155,.145];this.p('boom',x,y+r*.62,z,r*1.75,1.5+big*.75,{vy:1.0,g:r*.24,c:bc,r:(R()-.5)*.7});if(big>.6)for(let i=0;i<2;i++){const a=R()*6.3;this.p('boom',x+Math.cos(a)*r*.42,y+r*.3,z+Math.sin(a)*r*.42,r*(.8+R()*.5),1.1+big*.5,{wait:.02+i*.05,vx:Math.cos(a)*1.6,vz:Math.sin(a)*1.6,vy:1.2,g:r*.2,c:bc,r:(R()-.5)*1.6})}if(K==='veh'){for(let i=0;i<4;i++)this.p('boom',x+(R()-.5)*3,y+1.6+R()*2.4,z+(R()-.5)*3,4+R()*3,1.6+R()*.8,{wait:.08+i*.13,vy:2.6,g:1.6,c:[.07,.065,.062],r:(R()-.5)*1.5})}}
+  else this.p('boom',x,y+.7,z,r*1.0,.85,{g:r*.3,vy:.6,c:D?[.5,.4,.3]:[.26,.24,.22],r:(R()-.5)*1.4});
   // burning streamers that drag smoke behind them
   const st=Math.round((K==='veh'?10:big>.6?6:2)*q);for(let i=0;i<st;i++)this.chip(x,y+.6,z,3.5+R()*5.5*Math.sqrt(big),6+R()*7*Math.sqrt(big),.10+R()*.12,1);
   this.spark(x,y+.5,z,Math.round((9+big*17)*q),7+big*6);

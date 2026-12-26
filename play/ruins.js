@@ -1,8 +1,9 @@
 // What a house leaves behind when it falls: a heap of the stuff it was built from. Brick leaves bricks, concrete leaves slabs and bent steel, timber leaves planks.
-import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p40';
-import {chunk} from './models.js?v=p40';
-import {made} from './near.js?v=p40';
-import {rng,W,H,ix} from './world.js?v=p40';
+import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p41';
+import {holed} from './town.js?v=p41';
+import {chunk} from './models.js?v=p41';
+import {made} from './near.js?v=p41';
+import {rng,W,H,ix} from './world.js?v=p41';
 const PI=Math.PI;
 /* 0 brick 1 concrete 2 timber */
 export const stuff=(v,wall)=>wall===6||!v.w.desert&&wall===7?2:v.w.desert||wall===0||wall===1||wall===12?1:0;
@@ -41,7 +42,7 @@ export class Ruins{
   const flat=(map,o={})=>new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6,...o}),R=rng(99);
   this.dst=add(new Pool(new T.PlaneGeometry(1,1).rotateX(-PI/2),flat(blob((x,n)=>{for(let i=0;i<520;i++){const a=R()*6.3,d=Math.pow(R(),.8)*n*.36,r=n*(.02+R()*.09)*(1.3-d/n*2),X=n/2+Math.cos(a)*d,Y=n/2+Math.sin(a)*d,g=x.createRadialGradient(X,Y,0,X,Y,Math.max(3,r)),k=60+R()*90;g.addColorStop(0,`rgba(${k|0},${k*.94|0},${k*.86|0},.16)`);g.addColorStop(1,`rgba(${k|0},${k*.94|0},${k*.86|0},0)`);x.fillStyle=g;x.fillRect(X-r,Y-r,r*2,r*2)}for(let i=0;i<900;i++){const a=R()*6.3,d=Math.sqrt(R())*n*.46,k=50+R()*110;x.fillStyle=`rgba(${k|0},${k*.9|0},${k*.8|0},${.35+R()*.4})`;x.fillRect(n/2+Math.cos(a)*d,n/2+Math.sin(a)*d,1+R()*2,1+R()*2)}}),{color:D?0xd9bd92:0xb9b2a8}),n*2));this.dst.m.renderOrder=1;
   /* smoke has licked up the wall over every hole */
-  this.soot=add(new Pool(new T.PlaneGeometry(1,1),flat(blob((x,n)=>{for(let i=0;i<420;i++){const t=Math.pow(R(),1.25),X=n/2+(R()-.5)*n*(.42+t*.36),Y=n*.96-t*n*.86,r=n*(.05+R()*.09),g=x.createRadialGradient(X,Y,0,X,Y,r),a=.17*(1-t)+.012;g.addColorStop(0,`rgba(10,9,8,${a})`);g.addColorStop(1,'rgba(10,9,8,0)');x.fillStyle=g;x.fillRect(X-r,Y-r,r*2,r*2)}},128),{side:T.DoubleSide}),700));this.soot.m.renderOrder=1;this.c=new T.Color()}
+  this.soot=add(new Pool(new T.PlaneGeometry(1,1),holed(v,flat(blob((x,n)=>{for(let i=0;i<420;i++){const t=Math.pow(R(),1.25),X=n/2+(R()-.5)*n*(.42+t*.36),Y=n*.96-t*n*.86,r=n*(.05+R()*.09),g=x.createRadialGradient(X,Y,0,X,Y,r),a=.17*(1-t)+.012;g.addColorStop(0,`rgba(10,9,8,${a})`);g.addColorStop(1,'rgba(10,9,8,0)');x.fillStyle=g;x.fillRect(X-r,Y-r,r*2,r*2)}},128),{side:T.DoubleSide}),'soot'),700));this.soot.m.renderOrder=1;this.c=new T.Color()}
  tint(P,i,r,g,b){P.m.setColorAt(i,this.c.setRGB(r,g,b));P.m.instanceColor.needsUpdate=true;return i}
  /* pieces lying about: y0 gives the ground under them */
  bits(k,n,at,r){const D=this.D;for(let i=0;i<n;i++){const [x,y,z]=at(),a=r()*6.3,l=r();
@@ -55,6 +56,6 @@ export class Ruins{
   this.bits(k,Math.round(Math.min(420,b.a*b.b*(k===2?.9:1.7)*(1+b.f*.12))*M),at,r);if(k!==2)this.bits(2,Math.round(b.a*b.b*.09*M),at,r)}
  /* one hole in a wall: a skirt of rubble under it, soot over it */
  hole(b,f,y,fl,r){const v=this.v,k=stuff(v,b.wall??2),M=v.q>1?1:v.q?.65:.4,ry=Math.atan2(f.nx,f.nz),tx=Math.abs(f.nz),tz=Math.abs(f.nx),s=.75+r()*.5,X=f.x+f.nx*.75,Z=f.z+f.nz*.75;this.heap[k][r()<.5?0:1].add(X,-.02,Z,ry,3.3*s,.42*s,2.5*s);const at=()=>{const u=(r()+r()-1)*2.1,d=r()*r()*2.6;return[f.x+f.nx*(.2+d)+tx*u,Math.max(0,.3-d*.2-Math.abs(u)*.1),f.z+f.nz*(.2+d)+tz*u]};this.bits(k,Math.round(24*M),at,r);
-  if(r()<.8){const h=2.2+r()*1.5,i=this.soot.add(f.x+f.nx*.045,y+1.5+h*.44,f.z+f.nz*.045,ry,2.5+r()*.8,h,1);return i}}
+  const h=Math.min(2.2+r()*1.5,(b.h-y-1.35)*1.02);if(h>.9&&r()<.85){const i=this.soot.add(f.x+f.nx*.045,y+1.5+h*.44,f.z+f.nz*.045,ry,2.5+r()*.8,h,1);return i}}
  lift(x,z){return x<0||z<0||x>=W||z>=H?0:this.top[ix(x|0,z|0)]}
  scatter(k,x,z,a,n){const r=Math.random;this.bits(k,n,()=>[x+(r()-.5)*a,.02,z+(r()-.5)*a],r)}}
