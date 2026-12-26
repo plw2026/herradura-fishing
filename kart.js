@@ -73,3 +73,32 @@
   new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
   if(location.hash==='#soccer')addEventListener('DOMContentLoaded',()=>window.KWShell?.go('soccer'));
 })();
+
+/* World War III runs in its own frame, so its styles and keys stay apart from the app. It saves the battle by itself. */
+(() => {
+  if(document.getElementById('v-ww3'))return;
+  const root=document.createElement('section');
+  root.className='view';root.id='v-ww3';root.setAttribute('aria-label','World War III');
+  document.querySelector('main').append(root);
+  const nav=document.createElement('button');nav.dataset.v='ww3';nav.textContent='World War III';
+  document.getElementById('mainNav').append(nav);
+  let frame=null,bye=0;
+  const drop=()=>{clearTimeout(bye);bye=0;frame?.remove();frame=null};
+  function sync(){
+    const on=root.classList.contains('show');
+    if(!on){
+      if(!frame||bye)return;
+      frame.contentWindow?.postMessage({type:'kw-ww3-hide'},location.origin); // saves the battle
+      bye=setTimeout(drop,400);return;
+    }
+    if(frame&&!bye)return;
+    drop();
+    const es=document.documentElement.lang.startsWith('es');
+    frame=document.createElement('iframe');frame.title='World War III';frame.allow='autoplay';
+    frame.onload=()=>frame?.contentWindow?.focus();
+    frame.src='ww3/index.html?kw=1&lang='+(es?'es':'en');root.append(frame);
+  }
+  addEventListener('message',e=>{if(frame&&e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='kw-ww3-exit')window.KWShell?.go('games')});
+  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
+  if(location.hash==='#ww3')addEventListener('DOMContentLoaded',()=>window.KWShell?.go('ww3'));
+})();

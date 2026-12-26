@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#10191c">
+<title>World War III · Kike World</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="coast.webp">
+</head>
+<body>
+<main id="game">
+ <div id="front">
+  <div class="art"></div><div class="shade"></div><div class="dust" aria-hidden="true"></div>
+  <header class="banner">
+    <div class="brand"><img src="mark.svg" width="35" height="38" alt="">KIKE WORLD</div>
+    <div class="row"><button id="leave" hidden></button><button id="lang">ES</button><button id="sound"></button></div>
+  </header>
+  <div class="landing">
+   <div class="kicker"><i></i><span id="mapName"></span></div>
+   <h1>WORLD WAR <em>III</em></h1>
+   <div class="launch">
+    <div class="choose" id="choose"><button id="control"></button><button id="raid"></button></div>
+    <div class="desc" id="brief"></div>
+    <div class="diff"><span id="diffLabel"></span><div id="levels"></div></div>
+    <button class="primary" id="launch"></button>
+    <button class="secondary" id="resume" hidden></button>
+    <button class="manual" id="guide"></button>
+   </div>
+  </div>
+  <div class="callSign" aria-hidden="true"><i></i>BRUMA &nbsp; / &nbsp; 09° 38' N &nbsp; 84° 39' W</div>
+ </div>
+ <section id="battle" hidden>
+  <div id="field"><canvas id="map" aria-label="Battlefield"></canvas></div>
+  <div id="hud">
+    <div class="score blue"><span id="us"></span><strong id="ourPts">0</strong><div><b id="ourBar"></b></div></div>
+    <div class="time"><b id="clock"></b><span id="rule"></span></div>
+    <div class="score red"><strong id="theirPts">0</strong><span id="them"></span><div><b id="theirBar"></b></div></div>
+    <div id="right"><button id="speed">1×</button><button id="pause"></button><button id="menu"></button></div>
+  </div>
+  <div id="tabs"></div><div id="notice" role="status"></div>
+  <div id="navmap"><canvas id="mini" width="320" height="200"></canvas><div id="zoom"><button id="less">−</button><button id="fit"></button><button id="more">+</button></div></div>
+  <div id="tips"></div>
+  <div id="tools"></div>
+  <div id="dock"><div id="squads"></div><div id="support"><button id="recruit"></button></div></div>
+  <div id="intake" hidden></div>
+ </section>
+ <div id="modal" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
+</main>
+<script type="module" src="main.js"></script>
+</body></html>
