@@ -1,13 +1,13 @@
 // How the hood looks: wet asphalt under orange lamps, shop signs, painted walls, a city that goes on past the map, patrol cars.
-import {made} from './near.js?v=p25';
-import {T,patch,rep,NOISE,Pool} from './kit.js?v=p25';
-import {Mesh3} from './models.js?v=p25';
-import {W,H,hyp,rng,clamp,ix,KINDS} from './world.js?v=p25';
-import {ROAD,WALK} from './street.js?v=p25';
-import {NAT} from './nations.js?v=p25';
-import {rider} from './garage.js?v=p25';
-import {furnish,live} from './streetset.js?v=p25';
-import {holed} from './town.js?v=p25';
+import {made} from './near.js?v=p26';
+import {T,patch,rep,NOISE,Pool} from './kit.js?v=p26';
+import {Mesh3} from './models.js?v=p26';
+import {W,H,hyp,rng,clamp,ix,KINDS} from './world.js?v=p26';
+import {ROAD,WALK} from './street.js?v=p26';
+import {NAT} from './nations.js?v=p26';
+import {rider} from './garage.js?v=p26';
+import {furnish,live} from './streetset.js?v=p26';
+import {holed} from './town.js?v=p26';
 const PI=Math.PI;
 export const SKY={day:{bg:0xa9bfd2,sun:0xfff1d8,si:4.2,el:.95,sky:0xbdd2ee,gr:0x6a665f,hi:1.75,am:[1,.99,.97]},dusk:{bg:0x9a6470,sun:0xffa060,si:5.6,el:.40,sky:0xa39fd6,gr:0x6a545c,hi:2.7,am:[.86,.70,.74]},night:{bg:0x10162a,sun:0xa9bdf2,si:2.1,el:.80,sky:0x6076b4,gr:0x34303e,hi:2.7,am:[.30,.31,.44]},storm:{bg:0x59626c,sun:0xcfdcea,si:1.7,el:.85,sky:0x9fb0c2,gr:0x4c4c50,hi:2.6,fog:[90,260],am:[.62,.66,.74]}};
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
@@ -40,7 +40,7 @@ export function ground(v){const A=v.A,w=v.w,r=rng(w.cfg.seed+77),E=110,K=Math.mi
  for(const [a,b,e,d] of w.parkings||[]){p.fillStyle='rgb(230,0,0)';for(let zz=b+3.4;zz<b+d-2.4;zz+=7.4)for(let u=a+.55;u<a+e-.6;u+=2.9)p.fillRect(u,zz-2.5,.12,5)}for(const [a,b] of w.gas||[]){p.fillStyle='rgb(0,220,0)';p.fillRect(a-9,b+9,18,.18);p.fillRect(a-9,b-2.1,18,.18)}
  p.strokeStyle='rgb(0,0,190)';p.lineCap='round';for(let i=0;i<70*W*H/16640;i++){let a=r()*W,z=r()*H,t=r()*6.3;p.lineWidth=.07+r()*.09;p.beginPath();p.moveTo(a,z);for(let k=0;k<9;k++){t+=(r()-.5)*1.3;a+=Math.cos(t)*.9;z+=Math.sin(t)*.9;p.lineTo(a,z)}p.stroke()}
  for(const a of X)for(const z of Z){p.fillStyle='rgb(0,0,210)';p.beginPath();p.arc(a+2.2,z-2.1,.48,0,7);p.fill()}
- const m2=tex(c2,false);m2.flipY=false;m2.anisotropy=8;const wetB=v.light==='night'?.82:v.light==='storm'?.95:v.light==='dusk'?.55:.10;
+ const m2=tex(c2,false);m2.flipY=false;m2.anisotropy=8;v.gu={splat:{value:m1}};const wetB=v.rainy?.97:v.light==='night'?.82:v.light==='storm'?.95:v.light==='dusk'?.55:.10;
  const M=patch((m=>{m.defines.GROUND='';return m})(made(new T.MeshStandardMaterial({map:A.grass,normalMap:A.grassN,roughness:.93}),5,{s:.55,a:.32,b:.45})),'hoodland'+v.light,s=>{Object.assign(s.uniforms,v.u,{m1:{value:m1},m2:{value:m2},asp:{value:A.asphalt},ear:{value:A.earth},gx:{value:X.concat(Array(12).fill(9999)).slice(0,12)},gz:{value:Z.concat(Array(8).fill(9999)).slice(0,8)}});
   s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying vec2 vW;'),'#include <begin_vertex>','#include <begin_vertex>\nvW=position.xz;');let f=s.fragmentShader;
   f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;uniform sampler2D m1,m2,asp,ear;uniform vec3 skyc;uniform float gx[12],gz[8];float wet,rd,sl,gd,pool;'+NOISE+LM);

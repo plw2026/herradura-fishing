@@ -1,6 +1,6 @@
 // The drones you can see and the picture their pilot sees.
 import * as T from '../vendor/three.module.js';
-import {Mesh3,rbox} from './models.js?v=p25';
+import {Mesh3,rbox} from './models.js?v=p26';
 const PI=Math.PI,R=Math.random;
 let G=null;
 const disc=()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);const g=x.createRadialGradient(0,0,4,0,0,62);g.addColorStop(0,'rgba(30,32,34,.55)');g.addColorStop(.75,'rgba(40,42,44,.20)');g.addColorStop(.97,'rgba(70,72,74,.34)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,62,0,7);x.fill();for(let i=0;i<3;i++){x.save();x.rotate(i*PI*2/3);const h=x.createLinearGradient(0,-9,0,9);h.addColorStop(0,'rgba(15,16,18,0)');h.addColorStop(.5,'rgba(15,16,18,.62)');h.addColorStop(1,'rgba(15,16,18,0)');x.fillStyle=h;x.fillRect(3,-9,56,18);x.restore()}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};

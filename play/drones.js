@@ -1,6 +1,6 @@
 // Drones the way this war uses them: a pilot with goggles sends a small racing drone with a warhead, it hunts, dives and is gone. Heavier ones hang above a trench and let go of grenades. Jammers cut the link.
-import {W,H,clamp,hyp,PI,freeNear,depth,bldAt} from './world.js?v=p25';
-import {boom,setYell,menOf,turn,pose} from './sim.js?v=p25';
+import {W,H,clamp,hyp,PI,freeNear,depth,bldAt} from './world.js?v=p26';
+import {boom,setYell,menOf,turn,pose} from './sim.js?v=p26';
 const R=Math.random;
 export const JAM=27;
 const pilotOf=(g,s,x,z)=>{let b=null,bd=1e9;for(const m of g.men)if(m.s===s&&m.r==='dr'&&m.st==='ok'&&!(m.task?.k==='pil')&&m.b<0){const d=hyp(m.x-x,m.z-z);if(d<bd){bd=d;b=m}}return b&&bd<135?b:null};
@@ -36,7 +36,7 @@ export function droneTick(g,f,dt){f.t+=dt;const w=g.w;f.m||='fpv';
  if(f.m==='drop'){ // hangs over them and lets go of what it carries
   const top=14;f.y+=((b&&!b.down?Math.max(top,b.h+3):top)-f.y)*Math.min(1,dt*1.4);let gx=f.tx,gz=f.tz;if(!T&&d<3)f.lo=(f.lo||0)+dt;f.cd=(f.cd||0)-dt;
   if(T&&d<1&&f.cd<0&&f.n>0&&!f.home){f.cd=2.5;f.n--;const er=.35+(T.v>1||T.a==='run'?1.6:.5);const x=clamp(T.x+(R()-.5)*er*2,1,W-1),z=clamp(T.z+(R()-.5)*er*2,1,H-1),ft=Math.sqrt(f.y/4.9);g.strike.push({k:'sh',s:f.s,x,z,t:ft,r:2.7,p:92,y:0,by:f.by});g.ev.push({k:'bomb',x:f.x,z:f.z,y:f.y,tx:x,tz:z,l:ft,s:f.s})}
-  if(!f.home&&(f.n<=0&&f.cd<1.6||(f.lo||0)>9||f.t>40))f.home=1;if(f.home){gx=f.hx;gz=f.hz;f.tx=gx;f.tz=gz;f.tg=0;if(hyp(gx-f.x,gz-f.z)<2){gone(g,f);return}}
+  if(!f.home&&(!f.eye&&f.n<=0&&f.cd<1.6||(f.lo||0)>9||f.t>(f.eye?28:40)))f.home=1;if(f.home){gx=f.hx;gz=f.hz;f.tx=gx;f.tz=gz;f.tg=0;if(hyp(gx-f.x,gz-f.z)<2){gone(g,f);return}}
   const k=hyp(gx-f.x,gz-f.z),sp=Math.min(12,k*1.6);f.v+=(sp-f.v)*Math.min(1,dt*2);if(k>.2){f.f=k>3?turn(f.f,Math.atan2(gx-f.x,gz-f.z),dt*3):f.f;f.x+=(gx-f.x)/k*Math.min(k,f.v*dt);f.z+=(gz-f.z)/k*Math.min(k,f.v*dt)}f.p=clamp(f.v/40,0,.3)}
  else{const up=f.t<1.2&&f.by,dive=!up&&(T&&d<17||f.dv);if(!T&&!up&&d<7){f.lo=(f.lo||0)+dt;if(f.lo>7)f.dv=1}
   let a=Math.atan2(f.tx-f.x,f.tz-f.z);if(f.lo&&!T&&!f.dv)a+=1.35;f.f=turn(f.f,a,dt*(dive?3.7:2.9));const sp=up?6:dive?22:f.lo&&!T?9:17.5;f.v+=(sp-f.v)*Math.min(1,dt*(dive?3.2:1.6));
