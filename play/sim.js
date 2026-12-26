@@ -1,13 +1,13 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p23';
-import {NAT} from './nations.js?v=p23';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p23';
-import {think,danger} from './brain.js?v=p23';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p23';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p23';
-import {howitzer,flak,bird,shield} from './arms.js?v=p23';
-import {reb,nest,under,tunnels} from './tunnel.js?v=p23';
-import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p23';
+import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p24';
+import {NAT} from './nations.js?v=p24';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p24';
+import {think,danger} from './brain.js?v=p24';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p24';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p24';
+import {howitzer,flak,bird,shield} from './arms.js?v=p24';
+import {reb,nest,under,tunnels} from './tunnel.js?v=p24';
+import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p24';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1,SKYR=60;
 export const SQ={
@@ -22,7 +22,7 @@ export const digs=k=>k==='eng'||k==='spec';
 export const VEH={ifv:{price:90,hp:420,speed:6.2,range:56,cd:2.1,arm:.55,turn:1.5},tank:{price:145,hp:950,speed:4.4,range:68,cd:4.6,arm:.3,turn:1.05},truck:{price:0,hp:130,speed:7.5,range:0,cd:9,arm:.8,turn:1.7},sup:{price:25,hp:190,speed:7.5,range:0,cd:9,arm:.8,turn:1.7},spg:{price:130,hp:330,speed:4.3,range:135,cd:9,arm:.62,turn:1.1},aa:{price:85,hp:300,speed:5.8,range:46,cd:.3,arm:.62,turn:1.6},tech:{price:48,hp:165,speed:9.2,range:54,cd:.4,arm:.85,turn:2.0},bird:{price:175,hp:230,speed:19,range:46,cd:.3,arm:.8,turn:2},cop:{price:0,hp:170,speed:11,range:0,cd:9,arm:.8,turn:2.4},ride:{price:0,hp:200,speed:9,range:0,cd:9,arm:.8,turn:2.2}};
 const CAR=k=>k==='truck'||k==='sup'||k==='cop'||k==='ride';
 export const ARMS=['ifv','tank','spg','aa','bird','sup'];
-export const SUP={smoke:{price:15,cd:12},drone:{price:35,cd:16},drop:{price:25,cd:22},arty:{price:55,cd:34},assault:{price:75,cd:50},heli:{price:120,cd:80},air:{price:110,cd:75},grad:{price:130,cd:85}};
+export const SUP={smoke:{price:15,cd:12},drone:{price:35,cd:16},drop:{price:25,cd:22},hunt:{price:15,cd:9},arty:{price:55,cd:34},assault:{price:75,cd:50},heli:{price:120,cd:80},air:{price:110,cd:75},grad:{price:130,cd:85}};
 export const BLD={trench:3,bags:8,wire:6,hedge:7,mine:12,tun:22,ied:14,nest:30,tent:40,barr:70,fact:110,depot:60,radar:80,fob:85,tower:25,bunker:60,jam:40};
 /* every man has a name and earns his own stripes */
 export const STRIPE=[2,5,9,14],stripes=m=>{const k=m.k||0;return k>=14?4:k>=9?3:k>=5?2:k>=2?1:0};
@@ -98,7 +98,7 @@ export function support(g,s,k,x,z,x2,z2){const c=SUP[k];if(!c||!(x>=0&&z>=0&&x<=
  if(k==='smoke')for(let i=0;i<4;i++)g.strike.push({k:'sm',s,x:x+(R()-.5)*9,z:z+(R()-.5)*9,t:1.2+i*.35});
  if(k==='arty'){g.ev.push({k:'warn',s,x,z,r:11});for(let i=0;i<9;i++){const a=R()*6.28,r=Math.sqrt(R())*10;g.strike.push({k:'sh',s,x:x+Math.cos(a)*r,z:z+Math.sin(a)*r,t:4+i*.62+R()*.4,r:4.6,p:115})}}
  if(k==='air'){let dx=(x2??x+1)-x,dz=(z2??z)-z;const L=hyp(dx,dz);if(L<2){dx=.35;dz=.94}else{dx/=L;dz/=L}g.ev.push({k:'plane',s,x,z,dx,dz});const AA=shield(g,s,x,z);if(AA)g.ev.push({k:'flak',s,x,z});for(let i=0;i<(AA?3:7);i++)g.strike.push({k:'sh',s,x:x+dx*(i-3)*5.2+(R()-.5)*2,z:z+dz*(i-3)*5.2+(R()-.5)*2,t:3.4+i*.17,r:6.2,p:190})}
- if(k==='drone'||k==='drop')launch(g,s,x,z,k==='drop'?'drop':'fpv');
+ if(k==='drone'||k==='drop'||k==='hunt')launch(g,s,x,z,k==='drone'?'fpv':k);
  if(k==='heli'||k==='assault'){const h=g.w.hq[s],p=k==='assault'?freeNear(g.w,x,z):{x,z};g.fly.push({id:g.seq++,s,k,x:h.x-(s?-26:26),z:h.z+(z-h.z)*.3,y:15,tx:p.x,tz:p.z,t:0,hp:100,f:s?-PI/2:PI/2,cd:0,rk:0,st:0})}
  if(k==='grad'){const l=[];g.ev.push({k:'warn',s,x,z,r:15});for(let i=0;i<24;i++){const a=i*2.4+R()*.5,r=Math.sqrt((i+.5)/24)*14,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r,t=3.2+i*.17+R()*.12;l.push([+X.toFixed(1),+Z.toFixed(1),+t.toFixed(2)]);g.strike.push({k:'sh',s,x:X,z:Z,t,r:4.2,p:115})}g.ev.push({k:'storm',s,x,z,l})}
  say(g,s,'HQ',k);return true}
@@ -344,7 +344,7 @@ function command2(g,s,lite){
  if(g.t>A.buy&&L>0&&g.t>100&&R()<.3){A.buy=g.t+[0,17,12][L];A.sup=Math.min(A.sup,g.t+3)}
  if(g.t>A.buy&&!saving){const n=count(g,s),vs=g.veh.filter(v=>v.s===s&&!CAR(v.kind)).length,has=k=>mine.filter(q=>q.kind===k).length,big=g.pts.length>3,foeV=g.veh.filter(v=>v.s===o&&v.seen>0&&!CAR(v.kind)&&v.kind!=='bird').length;let k=A.eng&&!has('eng')&&(A.eng=0,1)?'eng':!has('medic')&&!has('inf')&&men>8?'medic':foeV&&has('at')<foeV?'at':vs<1+(g.t>150)+(L>1&&g.t>260)&&g.cash[s]>110&&L?(g.t>120?'tank':'ifv'):has('rifle')+has('inf')<(big?4:3)?'inf':pick(['rifle','mg','inf','at','sniper','eng']);if(vs<2&&g.t>170&&g.cash[s]<145&&men>14&&R()<.4&&L>0)k=null;if(k&&g.t>90&&L>0&&g.t>(A.hv||0)){const n1=t=>g.veh.filter(v=>v.s===s&&v.kind===t).length,air=g.veh.filter(v=>v.s===o&&v.kind==='bird').length*2+(g.used[o]>3?1:0);const w1=air>n1('aa')*2&&g.cash[s]>VEH.aa.price+6?'aa':null;if(w1){k=w1;A.hv=g.t+40}else if(g.pts.length>3||g.t>240){/* one big thing at a time: it saves for it while the line holds */if(!A.want&&g.t>(A.wt??[150,115,80][L]))A.want=n1('spg')?n1('bird')||R()<.5?'tank':'bird':R()<.3?'bird':'spg';if(A.want){const pr=price(g,s,A.want)*[.9,.6,.5][L];if(g.cash[s]>=pr){g.cash[s]+=price(g,s,A.want)-pr;k=A.want;A.want=null;A.wt=g.t+[140,95,60][L]}else if(men>Math.max(13,foeMen*.8))k=null}}}if(k&&reb(g,s)){if(['ifv','spg','aa','bird'].includes(k)||k==='tank'&&R()<.6)k='tech';if(A.want&&A.want!=='tank')A.want=null}if(k&&need(g,s,k))k='rifle';if(k&&n<capOf(g)-4&&buy(g,s,k))A.buy=g.t+[16,9,5][L]*(A.mood==='gather'?.5:1)}
  if(g.t>A.sup&&L>0){const foes=g.men.filter(m=>m.s===o&&m.st==='ok'&&m.seen>0);let b=null,bs=0;for(const m of foes){const n=foes.filter(k=>hyp(k.x-m.x,k.z-m.z)<8).length-g.men.filter(k=>k.s===s&&k.st==='ok'&&hyp(k.x-m.x,k.z-m.z)<11).length*2;if(n>bs){bs=n;b=m}}const v=g.veh.find(v=>v.s===o&&v.seen>0&&v.kind!=='bird');
-  if(v&&R()<.6&&support(g,s,'drone',v.x,v.z))A.sup=g.t+[60,34,18][L];else if(b&&bs>=6&&L>1&&g.t>170&&R()<.4&&support(g,s,'air',b.x,b.z))A.sup=g.t+30;else if(b&&bs>=4&&support(g,s,'arty',b.x,b.z))A.sup=g.t+[70,40,24][L];else if(b&&bs>=5&&g.t>150&&R()<.35&&support(g,s,'grad',b.x,b.z))A.sup=g.t+[90,50,34][L];else if(b&&g.t>130&&R()<.3&&support(g,s,'heli',b.x,b.z))A.sup=g.t+[90,45,28][L];else if(L>1&&g.t>120&&men<30&&A.mood==='attack'&&A.focus!==undefined&&R()<.25&&support(g,s,'assault',P[A.focus].x+D*12,P[A.focus].z+(R()-.5)*14))A.sup=g.t+20;else if(b&&R()<.3&&support(g,s,'drone',b.x,b.z))A.sup=g.t+[60,34,20][L]}}
+  const sky=g.fly.find(f=>!f.k&&f.s!==s&&!f.lost&&f.t>.8);if(sky&&!g.hood&&R()<.5&&support(g,s,'hunt',sky.x,sky.z))A.sup=g.t+[24,14,8][L];else if(v&&R()<.6&&support(g,s,'drone',v.x,v.z))A.sup=g.t+[60,34,18][L];else if(b&&bs>=6&&L>1&&g.t>170&&R()<.4&&support(g,s,'air',b.x,b.z))A.sup=g.t+30;else if(b&&bs>=4&&support(g,s,'arty',b.x,b.z))A.sup=g.t+[70,40,24][L];else if(b&&bs>=5&&g.t>150&&R()<.35&&support(g,s,'grad',b.x,b.z))A.sup=g.t+[90,50,34][L];else if(b&&g.t>130&&R()<.3&&support(g,s,'heli',b.x,b.z))A.sup=g.t+[90,45,28][L];else if(L>1&&g.t>120&&men<30&&A.mood==='attack'&&A.focus!==undefined&&R()<.25&&support(g,s,'assault',P[A.focus].x+D*12,P[A.focus].z+(R()-.5)*14))A.sup=g.t+20;else if(b&&R()<.3&&support(g,s,'drone',b.x,b.z))A.sup=g.t+[60,34,20][L]}}
 /* ---- one tenth of a second ---- */
 export function step(g,dt=DT,hook){
  if(g.result!==null)return;g.t+=dt;const w=g.w;

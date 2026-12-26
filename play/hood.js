@@ -1,7 +1,7 @@
 // The street side: crews with invented names, five guys and their skills, money from every corner, and police who come when it gets loud.
-import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p23';
-import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p23';
-import {NAT} from './nations.js?v=p23';
+import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p24';
+import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p24';
+import {NAT} from './nations.js?v=p24';
 const S=t=>t.split(',');
 /* every crew here is invented. The player can also type a name of his own */
 export const CREWS=[['Canal Street Foxes','#ff8a2b','F'],['Ninth Avenue Ghosts','#e9edf2','9'],['Mango Lane Mob','#ffd02e','M'],['Railyard Ravens','#a86bff','R'],['Los del Puente','#28c76f','P'],['Copper Hill Wolves','#e0703a','W'],['Night Laundry Crew','#38c6ff','N'],['Tin Roof Boys','#c9d23a','T'],['Los Relámpagos','#ffe14a','L'],['Harbor Side Eels','#19b8a6','H'],['Velvet Hammers','#e0459b','V'],['Pier Eleven','#5f9bff','11'],['Brickyard Boys','#ff5d5d','B'],['La Cuadra Norte','#7ed957','C'],['Sunset Scorpions','#ff6f91','S'],['Dead End Elm','#d7a13b','E']];
