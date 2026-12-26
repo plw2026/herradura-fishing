@@ -1,9 +1,10 @@
 // Buildings made of real parts: walls with openings, frames, glass, sills, gutters, rafters and what people keep on their roofs.
-import {T,patch,rep,NOISE,FRAME,HOLE,Pool} from './kit.js?v=p22';
-import {Mesh3,chunk} from './models.js?v=p22';
-import {LM} from './hoodview.js?v=p22';
-import {roofBits} from './oasisview.js?v=p22';
-import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p22';
+import {made} from './near.js?v=p23';
+import {T,patch,rep,NOISE,FRAME,HOLE,Pool} from './kit.js?v=p23';
+import {Mesh3,chunk} from './models.js?v=p23';
+import {LM} from './hoodview.js?v=p23';
+import {roofBits} from './oasisview.js?v=p23';
+import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p23';
 const PI=Math.PI;
 /* parts carry a role: 0 wall 1 reveal 2 frame 3 glass 4 concrete 5 door 6 dark 7 metal */
 class Part extends Pool{constructor(g,m,n,o){super(g,m,n,o);this.c=new Float32Array(n*4);this.f=new Float32Array(n*3);g.setAttribute('cell',new T.InstancedBufferAttribute(this.c,4));g.setAttribute('off',new T.InstancedBufferAttribute(this.f,3))}
@@ -47,7 +48,7 @@ export function town(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.
  const mkP=(N,nb)=>({win:add(new Part(windowPart(-.62,.62,.92,2.34,2,2),M,N,{cast:true})),shop:add(new Part(windowPart(-1.2,1.2,.55,2.42,3,1),M,Math.max(1,N>>1),{cast:true})),tall:add(new Part(windowPart(-1.0,1.0,.55,2.75,4,4,0),M,Math.max(1,N>>1),{cast:true})),wall:add(new Part((()=>{const m=hole(new Mesh3(),0,0,0,0);return m.make()})(),M,N,{cast:true})),door:add(new Part(doorPart(),M,nb*3+4,{cast:true})),brk:add(new Part(brokenPart(),M,N,{cast:true})),
   box:add(new Part(unit(0),M,nb*34+120,{cast:true})),trim:add(new Part(unit(4),M,nb*22+90,{cast:true})),met:add(new Part(unit(7),M,nb*18+90,{cast:true})),bal:add(new Part((()=>{const m=new Mesh3();m.box(2.5,.14,1.05,{p:[0,0,.5],role:4});m.box(2.5,.85,.06,{p:[0,.5,1.0],role:0});for(const s of [-1,1])m.box(.06,.85,1.0,{p:[s*1.22,.5,.5],role:0});m.box(2.56,.06,.1,{p:[0,.95,1.0],role:4});return m.make()})(),M,Math.max(8,N>>2),{cast:true})),gab:add(new Part((()=>{const s=new T.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);s.lineTo(0,1);return new Mesh3().add(new T.ExtrudeGeometry(s,{depth:.3,bevelEnabled:false}),{role:0}).make()})(),M,nb*2+16,{cast:true}))});v.PR={};for(const k in qn)v.PR[k]=mkP(...qn[k]);v.P=b=>v.PR[Qk(b)];
  v.shut=add(new Pool(new T.BoxGeometry(.42,1.44,.06),new T.MeshStandardMaterial({roughness:.9}),1200,{cast:false}));
- v.mRub=new T.MeshStandardMaterial({color:D?0xcfc3b0:0xa39a8f,roughness:1,flatShading:true,map:D?v.A.sand:v.A.mud});v.rub=[1,2].map(k=>add(new Pool(chunk(k),v.mRub,1500,{cast:true})));v.dark=add(new Pool(new T.BoxGeometry(1,1,1),holed(v,new T.MeshStandardMaterial({color:D?0x8a7354:0x4c4238,roughness:.95}),'beam'),600,{cast:true}));
+ v.mRub=made(new T.MeshStandardMaterial({color:D?0xcfc3b0:0xa39a8f,roughness:1,flatShading:true,map:D?v.A.sand:v.A.mud}),0,{s:1.4,a:1.2,b:1.3});v.rub=[1,2].map(k=>add(new Pool(chunk(k),v.mRub,1500,{cast:true})));v.dark=add(new Pool(new T.BoxGeometry(1,1,1),holed(v,made(new T.MeshStandardMaterial({color:D?0x8a7354:0x5a4d40,roughness:.95}),1,{s:.8,a:1.1}),'beam'),600,{cast:true}));
  v.mSn=new T.MeshStandardMaterial({color:D?0xd0b68c:snow?0xe6eaf1:0x8b877f,roughness:1});v.bv=[];v.chims=[];v.id=0;
  const dome=v.domeP=add(new Pool(new T.LatheGeometry([[.0,1.55],[.05,1.4],[.16,1.22],[.42,.98],[.60,.70],[.62,.45],[.50,.16],[.40,0]].reverse().map(p=>new T.Vector2(p[0],p[1])),14),holed(v,new T.MeshStandardMaterial({color:0xc9983a,metalness:.85,roughness:.34}),'dome'),12,{cast:true}));
  for(const b of w.blds){const P=v.P(b),kd=KINDS[b.kind],r=rng(b.seed+3),e={b,p:[],c:{},roof:[]};const wall=b.wall??2,tone=.92+r()*.2,hue=1+(r()*5|0),hs=()=>Math.min(.99,r()*.999),ry=f=>Math.atan2(f.nx,f.nz),cel=(id,t=tone,g=0,h=hue)=>[id,t,g,h+hs()*.0999*10*.1];const rec=(P,i)=>(e.p.push([P,i]),i);

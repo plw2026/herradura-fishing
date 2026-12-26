@@ -1,7 +1,7 @@
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
-import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p22';
-import {Mesh3} from './models.js?v=p22';
-import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p22';
+import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p23';
+import {Mesh3} from './models.js?v=p23';
+import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p23';
 const PI=Math.PI,HW=.95;export const E=110;
 /* ripe, cut, sown, bare: what grows on each kind of field in each season */
 const CROP={summer:['vec3(.92,1.02,.80)','vec3(.24,.185,.135)','vec3(.56,.42,.19)','vec3(.36,.43,.13)','vec3(.26,.40,.12)'],autumn:['vec3(1.12,.94,.70)','vec3(.225,.175,.135)','vec3(.56,.44,.25)','vec3(.25,.19,.12)','vec3(.27,.33,.13)'],winter:['vec3(1.)','vec3(.20,.165,.135)','vec3(.55,.47,.34)','vec3(.30,.24,.18)','vec3(.36,.42,.28)'],desert:['vec3(1.)','vec3(.62,.46,.29)','vec3(.72,.60,.36)','vec3(.6,.5,.3)','vec3(.52,.50,.26)']};
@@ -29,10 +29,11 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
  // distance to the river
  const rd=new Uint8Array(fx*fz);rd.fill(255);if(w.river){const R=ext(w.river);v.rext=R;for(let i=1;i<R.length;i++){const [a,b]=R[i-1],[e,f]=R[i];for(let z=Math.max(0,(Math.min(b,f)-16+E)>>1);z<Math.min(fz,(Math.max(b,f)+18+E)/2);z++)for(let x=Math.max(0,(Math.min(a,e)-16+E)>>1);x<Math.min(fx,(Math.max(a,e)+18+E)/2);x++){const q=segD(x*2+1-E,z*2+1-E,a,b,e,f)*16;const j=x+z*fx;if(q<rd[j])rd[j]=q}}}
  const rt=new T.DataTexture(rd,fx,fz,T.RedFormat);rt.magFilter=rt.minFilter=T.LinearFilter;rt.unpackAlignment=1;rt.needsUpdate=true;Object.assign(v.u,{rdf:{value:rt},ext:{value:new T.Vector4(E,E,X,Z)}});
+ v.gu={splat:{value:sp},sp2:{value:s2},fld:{value:ft}};
  const C=CROP[bio]||CROP.winter,base=D?[A.sand,A.sandN]:snow?[A.snow,A.snowN]:[A.grass,A.grassN];
  const M=patch(new T.MeshStandardMaterial({map:base[0],normalMap:base[1],roughness:.96}),'land'+bio,s=>{Object.assign(s.uniforms,v.u,{splat:{value:sp},sp2:{value:s2},fld:{value:ft},mud:{value:D?A.mud:A.earth},mudN:{value:D?A.mudN:A.earthN},asp:{value:A.asphalt}});
   s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying vec2 vW;'),'#include <begin_vertex>','#include <begin_vertex>\nvW=position.xz;');
-  let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;uniform sampler2D sdf,splat,mud,mudN,sp2,fld,rdf,asp;uniform vec2 wh;uniform vec4 ext;float mudK,rowK,wetK;vec2 rowD;float rowS;'+NOISE);
+  let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nfloat detL=4.,detA=.8,detB=.8;varying vec2 vW;uniform sampler2D sdf,splat,mud,mudN,sp2,fld,rdf,asp;uniform vec2 wh;uniform vec4 ext;float mudK,rowK,wetK;vec2 rowD;float rowS;'+NOISE);
   f=rep(f,'#include <map_fragment>',`vec2 wu=vW/wh;bool inside=wu.x>0.&&wu.y>0.&&wu.x<1.&&wu.y<1.;vec2 eu=(vW+ext.xy)/ext.zw;float td=inside?texture2D(sdf,wu).r*4.:4.;float n1=vn(vW*1.7),n2=vn(vW*.23+9.),n4=vn(vW*4.);if(td<${HW.toFixed(2)}+(n4-.5)*.14)discard;
    float rv=texture2D(rdf,eu).r*15.94+(n1-.5)*1.1+(n2-.5)*.9;if(rv<5.3)discard;
    vec3 sp=inside?texture2D(splat,wu).rgb:vec3(0.);vec3 s2=texture2D(sp2,eu).rgb;
@@ -57,14 +58,14 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
    wetK=${bio==='autumn'?'smoothstep(.60,.72,vn(vW*.55+17.)*.62+sp.b*.30+sp.r*.22)*mk*(1.-s2.r)':bio==='summer'?'smoothstep(.74,.84,vn(vW*.55+17.)*.62+sp.b*.30+sp.r*.18)*mk*(1.-s2.r)':'0.'};
    col=mix(col,md,mk);col*=1.-sp.b*${D?'.22':snow?'.42':'.34'}*(1.-s2.r);
    // paved road with worn edges, dirt dragged across, faded paint
-   float ak=smoothstep(.36,.62,s2.r+(n1-.5)*.30+(n4-.5)*.22);if(ak>0.){vec3 as=mix(texture2D(asp,vW/5.).rgb,texture2D(asp,(mat2(.6,-.8,.8,.6)*vW)/9.3+.2).rgb,.42)*${D?'vec3(1.5,1.35,1.15)':'vec3(1.32,1.30,1.28)'};float dt=smoothstep(.40,.72,vn(vW*.45+5.)*.62+sp.r*.5+n4*.16);as=mix(as,${snow?'vec3(.70,.73,.79)*(.8+.3*n4)':'md*1.15'},dt*${snow?'.72':'.6'});col=mix(col,as,ak);mk*=1.-ak;rowK*=1.-ak;}mudK=mk;
+   float ak=smoothstep(.36,.62,s2.r+(n1-.5)*.30+(n4-.5)*.22);if(ak>0.){vec3 as=mix(texture2D(asp,vW/5.).rgb,texture2D(asp,(mat2(.6,-.8,.8,.6)*vW)/9.3+.2).rgb,.42)*${D?'vec3(1.5,1.35,1.15)':'vec3(1.32,1.30,1.28)'};float dt=smoothstep(.40,.72,vn(vW*.45+5.)*.62+sp.r*.5+n4*.16);as=mix(as,${snow?'vec3(.70,.73,.79)*(.8+.3*n4)':'md*1.15'},dt*${snow?'.72':'.6'});col=mix(col,as,ak);mk*=1.-ak;rowK*=1.-ak;}mudK=mk;detL=ak>.5?5.:4.;detA=ak>.5?.62:mix(.35,.9,mk)*(1.-wetK);detB=ak>.5?.45:mix(.35,.85,mk)*(1.-wetK);
    col*=1.-s2.b*(inside?.42:.0);float lip=smoothstep(1.5,.95,td);col*=1.-lip*.38;col=mix(col,col*vec3(.55,.5,.44),smoothstep(6.6,5.3,rv)*.8);
    col=mix(col,${D?'vec3(.10,.08,.06)':'vec3(.055,.06,.062)'},wetK*.82);
    col*=.90+.20*vn(vW*.031+2.)*.6+.10*vn(vW*.11);if(!inside){float o=max(max(-vW.x,vW.x-wh.x),max(-vW.y,vW.y-wh.y));col*=1.-.30*smoothstep(0.,5.,o);}diffuseColor.rgb*=col;`);
   f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07,wetK);');
   f=rep(f,'#include <normal_fragment_maps>','#include <normal_fragment_maps>\nvec3 mn=texture2D(mudN,vMapUv*2.).xyz*2.-1.;mn.xy*=1.0;normal=normalize(mix(normal,normalize(tbn*mn),mudK));normal=normalize(normal+(viewMatrix*vec4(rowD.x,0.,rowD.y,0.)).xyz*rowS*rowK*(1.-mudK)*'+(snow?'.38':'.30')+');normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),wetK*.95));');
   f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=skyc*wetK*.34;');f=rep(f,'uniform vec4 ext;','uniform vec4 ext;uniform vec3 skyc;');s.fragmentShader=f});
- M.normalScale.set(...(snow?[.8,.8]:D?[.75,.75]:[.55,.55]));const g=new T.PlaneGeometry(X,Z,1,1);g.rotateX(-PI/2);g.translate(W/2,0,H/2);const P=g.attributes.position,U=g.attributes.uv,sc=snow||D?14:7.5;for(let i=0;i<P.count;i++)U.setXY(i,P.getX(i)/sc,P.getZ(i)/sc);const m=new T.Mesh(g,M);m.receiveShadow=true;v.s.add(m);v.gm=m;if(w.river)water(v)}
+ M.defines={...M.defines,DET:'detL',DETA:'detA',DETB:'detB',DETS:'.55',GROUND:''};M.normalScale.set(...(snow?[.8,.8]:D?[.75,.75]:[.55,.55]));const g=new T.PlaneGeometry(X,Z,1,1);g.rotateX(-PI/2);g.translate(W/2,0,H/2);const P=g.attributes.position,U=g.attributes.uv,sc=snow||D?14:7.5;for(let i=0;i<P.count;i++)U.setXY(i,P.getX(i)/sc,P.getZ(i)/sc);const m=new T.Mesh(g,M);m.receiveShadow=true;v.s.add(m);v.gm=m;if(w.river)water(v)}
 /* a river below its banks: slope, water that moves, fords and bridges */
 function water(v){const w=v.w,snow=w.cfg.biome==='winter',R=v.rext,A=v.A,p=[],n=[],u=[],I=[];const side=(s)=>{let l=0;const k0=p.length/3;for(let i=0;i<R.length;i++){const a=R[Math.max(0,i-1)],b=R[Math.min(R.length-1,i+1)],L=hyp(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*s,nz=(b[0]-a[0])/L*s;if(i)l+=hyp(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);for(const [o,y] of [[6.6,.02],[5.5,-.18],[4.0,-.95],[.0,-1.5]]){p.push(R[i][0]+nx*o,y,R[i][1]+nz*o);n.push(-nx*.5,.85,-nz*.5);u.push(l/6,o/6)}if(i)for(let q=0;q<3;q++){const c=k0+(i-1)*4+q,e=c+4;I.push(...(s>0?[c,e,c+1,c+1,e,e+1]:[c,c+1,e,c+1,e+1,e]))}}};side(1);side(-1);
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(I);const bank=new T.Mesh(g,new T.MeshStandardMaterial({map:A.earth,normalMap:A.earthN,roughness:1,color:snow?0xd8d0c8:0xbfae98,side:T.DoubleSide}));bank.receiveShadow=true;v.s.add(bank);

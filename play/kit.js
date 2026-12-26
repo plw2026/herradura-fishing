@@ -3,7 +3,7 @@ import * as T from '../vendor/three.module.js';
 export {T};
 /* clouds drift over the land: every lit thing loses some sun where one passes. One shared object, so moving it moves the shade on everything */
 export const CLOUD={x:0,y:0,z:0};
-if(!T.ShaderChunk.lights_pars_begin.includes('cloudAt')){T.ShaderLib.standard.uniforms.cloud={value:CLOUD};
+if(!T.ShaderChunk.lights_pars_begin.includes('cloudAt')){T.ShaderLib.physical.uniforms.cloud=T.ShaderLib.standard.uniforms.cloud={value:CLOUD};
  T.ShaderChunk.lights_pars_begin+='\n#ifdef STANDARD\nuniform vec3 cloud;float cloudAt(vec2 p){p=p*.034+cloud.xy;vec2 q=p+vec2(sin(p.y*1.7),cos(p.x*1.3))*.8;float v=sin(q.x)*sin(q.y*1.1+1.)+.5*sin(q.x*2.3+q.y*1.1)*sin(q.y*2.7-.6*q.x)+.22*sin(q.x*5.1+2.*q.y)*sin(q.y*6.3-q.x)+.09*sin(q.x*13.+q.y*4.)*sin(q.y*11.-q.x*5.);return 1.-cloud.z*smoothstep(.30,.72,v);}\n#endif\n';
  T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n\t\t#ifdef STANDARD\n\t\tif(cloud.z>0.)directLight.color*=cloudAt((cameraPosition-vViewPosition*mat3(viewMatrix)).xz);\n\t\t#endif')}
 // noise comes from a small picture made once, much cheaper for a phone than working it out for every dot
@@ -13,7 +13,9 @@ export const NOISE=`uniform sampler2D nz;float vn(vec2 p){vec2 i=floor(p),f=frac
 export const FRAME=`mat3 tfr(vec3 p,vec3 n,vec2 uv){vec3 a=dFdx(p),b=dFdy(p);vec2 c=dFdx(uv),d=dFdy(uv);vec3 e=cross(b,n),f=cross(n,a);vec3 t=e*c.x+f*d.x,u=e*c.y+f*d.y;float k=max(dot(t,t),dot(u,u));k=k==0.?0.:inversesqrt(k);return mat3(t*k,u*k,n);}`;
 /* whatever stands between the camera and the place it looks at opens up, so nobody fights hidden by a roof */
 export const HOLE=`uniform vec4 foc;float bay(vec2 p){vec2 a=mod(floor(p),4.);vec2 b=mod(a,2.),c=floor(a*.5);return (b.x+b.y*2.-b.x*b.y*4.+4.*b.x*b.y*.0+(c.x+c.y*2.)*.25+.5)/4.;}void hole(vec3 P){if(foc.w<=0.)return;vec3 d=foc.xyz-cameraPosition;float L=length(d);d/=L;vec3 q=P-cameraPosition;float t=dot(q,d);if(t>L-1.2||P.y<1.1)return;float r=length(q-d*t);float k=smoothstep(foc.w,foc.w*.62,r)*smoothstep(1.2,4.,L-t);if(k>.985||k>fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584)))))discard;}`;
-export const patch=(mat,key,fn)=>{mat.onBeforeCompile=s=>{s.uniforms.nz={value:NZ};fn(s);mat.userData.s=s};mat.customProgramCacheKey=()=>key;return mat};
+/* the close-up surface sheet, filled in by near.js */
+export const SHEET={t:null};
+export const patch=(mat,key,fn)=>{mat.onBeforeCompile=s=>{s.uniforms.nz={value:NZ};s.uniforms.det={value:SHEET.t};fn(s);mat.userData.s=s};mat.customProgramCacheKey=()=>key;return mat};
 export const rep=(s,a,b)=>{if(!s.includes(a))console.warn('shader',a);return s.replace(a,b)};
 export class Pool{ // instanced mesh with simple add
  constructor(geo,mat,n,o={}){this.m=new T.InstancedMesh(geo,mat,n);this.n=0;this.max=n;this.m.count=0;this.m.frustumCulled=false;this.m.castShadow=!!o.cast;this.m.receiveShadow=o.recv!==false;this.o=new T.Object3D()}

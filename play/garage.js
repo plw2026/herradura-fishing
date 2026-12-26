@@ -1,7 +1,8 @@
 // Every car on the map: parked, moving, shot up or burnt out.
-import {T,Pool,patch,rep,NOISE} from './kit.js?v=p22';
-import {car,wheelOf,spec,shine} from './cars.js?v=p22';
-import {LM} from './hoodview.js?v=p22';
+import {made} from './near.js?v=p23';
+import {T,Pool,patch,rep,NOISE} from './kit.js?v=p23';
+import {car,wheelOf,spec,shine} from './cars.js?v=p23';
+import {LM} from './hoodview.js?v=p23';
 const PI=Math.PI;
 const HUES=[[0x7c0f10,3],[0x12305c,3],[0x8b9095,4],[0x101215,5],[0x1f3d2c,1],[0x575c62,3],[0xb08a3a,1],[0x3f1637,1],[0xaeaca4,3],[0x0e4a55,1],[0xa4400f,1]],OLDS=[[0x7a1f1a,2],[0x35506b,2],[0x86827a,3],[0x4c5c42,2],[0x8d7b4b,2],[0x30343a,1],[0x9a9482,2]];
 const pickW=(l,r)=>{let t=0;for(const e of l)t+=e[1];let q=r()*t;for(const e of l)if((q-=e[1])<=0)return e[0];return l[0][0]};
@@ -15,7 +16,7 @@ export function paint(v,o={}){const H=v.hood,on=v.lk>.2||v.light==='night'||v.li
    {float gr=smoothstep(.55,.15,vO.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${v.w.desert?'.30,.23,.15':v.snow?'.42,.42,.44':'.07,.062,.055'}),gr*(ro==6?.35:${H?'.32':'.62'})*(.6+.4*h1(floor(vO.xz*14.))));}
    if(bu>.5){float n=vn(vO.xz*2.1+vO.y*1.7)*.6+vn(vO.zy*5.3+vO.x*3.)*.4;diffuseColor.rgb=ro==1?vec3(.004):mix(vec3(.018,.016,.015),vec3(.15,.075,.042),smoothstep(.35,.8,n)*.8);}`),'#include <roughnessmap_fragment>',`float roughnessFactor=bu>.5?.97:ro==0?${H?'.26':'.52'}:ro==1?${H?'.05':'.14'}:ro==3?.20:ro==4||ro==5?.10:ro==6?.88:.62;`),'#include <metalnessmap_fragment>','float metalnessFactor=bu>.5?.1:ro==0?.25:ro==3?.92:0.;'),'#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n${o.lights&&on?`if(bu<.5){if(ro==4)totalEmissiveRadiance+=vec3(1.,.93,.78)*${v.post?'7.':'1.'};if(ro==5)totalEmissiveRadiance+=vec3(1.,.07,.03)*${v.post?'2.6':'.8'};}`:''}${H?'totalEmissiveRadiance+=diffuseColor.rgb*lampAt(vWl)*2.0*exp(-max(0.,vWl.y)*.10);':''}`)})}
 export class Fleet{
- constructor(v){this.v=v;this.p={};const n=v.w.props.filter(p=>p.t==='car').length;this.cap=n;this.mat=paint(v);this.fine=0}
+ constructor(v){this.v=v;this.p={};const n=v.w.props.filter(p=>p.t==='car').length;this.cap=n;this.mat=made(paint(v),2,{s:.7,a:v.hood?.22:.6,b:v.hood?.2:.6});this.fine=0}
  /* close up they get every spoke; from above, a shape with a third of the faces */
  look(z){const f=this.v.q>1&&z<33?1:0;if(f===this.fine)return;this.fine=f;for(const t in this.p)this.p[t].m.geometry=car(this.p[t].t,f)}
  pool(t,q=''){return this.p[t+q]||=(()=>{const p=new Pool(car(t,this.fine),this.mat,Math.min(q?60:1e9,Math.ceil(this.cap*(t==='sedan'||t==='lada'?.55:.34))+6),{cast:true});this.v.s.add(p.m);p.t=t;return p})()}
