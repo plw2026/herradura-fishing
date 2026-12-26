@@ -1,8 +1,8 @@
 // The city lives without you: cars that keep to their lane and brake for people, neighbours who walk, talk and sit on the steps, and run indoors at the first shot. They are never in the line of fire.
-import {W,H,hyp,ix,clamp,rng} from './world.js?v=p26';
-import {ROAD} from './street.js?v=p26';
-import {rider,roll} from './garage.js?v=p26';
-import {signal} from './streetset.js?v=p26';
+import {W,H,hyp,ix,clamp,rng} from './world.js?v=p27';
+import {ROAD} from './street.js?v=p27';
+import {rider,roll} from './garage.js?v=p27';
+import {signal} from './streetset.js?v=p27';
 const PI=Math.PI,R=Math.random,pick=l=>l[(R()*l.length)|0],LANE=1.32,CURB=ROAD+1.25;
 const KIND=[['sedan',4],['suv',2.6],['hatch',2],['coupe',1.4],['pickup',1.6],['van',1.4],['classic',1.3],['taxi',2]],COL=[0x7c0f10,0x12305c,0x8b9095,0x101215,0x1f3d2c,0x575c62,0xaeaca4,0xa4400f,0x3f1637];
 const typ=()=>{let q=R()*KIND.reduce((a,b)=>a+b[1],0);for(const [k,n] of KIND)if((q-=n)<=0)return k;return'sedan'};

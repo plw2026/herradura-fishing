@@ -1,6 +1,6 @@
 // The shared side of the game: who is here, one map for everybody, one list of names. Small messages over public relays; every phone keeps a copy and heals what is missing.
-import {clean} from './career.js?v=p26';
-import {CREWS} from './hood.js?v=p26';
+import {clean} from './career.js?v=p27';
+import {CREWS} from './hood.js?v=p27';
 const Q=new URLSearchParams(location.search),NS='hoodorwar/'+(Q.get('ns')||'').replace(/[^a-z0-9]/gi,'').slice(0,12)+(Q.get('ns')?'':'v1')+'/',HOSTS=()=>window.KW_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const enc=s=>new TextEncoder().encode(s),dec=b=>new TextDecoder().decode(b),id=(n=10)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>'abcdefghijkmnpqrstuvwxyz23456789'[v&31]).join('');
 /* ---- a very small MQTT client that can leave a message pinned ---- */

@@ -1,7 +1,7 @@
 // The violence of it: turrets that fly off, fire that jets from a hatch, columns of black smoke, flares, a gunship worth fearing.
-import {T} from './kit.js?v=p26';
-import {Mesh3,loft,rbox} from './models.js?v=p26';
-import {W,clamp,hyp} from './world.js?v=p26';
+import {T} from './kit.js?v=p27';
+import {Mesh3,loft,rbox} from './models.js?v=p27';
+import {W,clamp,hyp} from './world.js?v=p27';
 const PI=Math.PI,R=Math.random,px=(x,y)=>[x/1024,1-y/1024],skin=(v,n)=>px(620+((v.x*70+v.y*41+90)%380+380)%380,860+((v.z*22+v.y*17+70)%150+150)%150),dk=()=>px(30,860),gl=()=>px(26,752);
 /* a tube along z through rings [z, half width, half height, height] */
 const tube=(m,l,uv,seg=14)=>m.add(loft(l.map(([z,a,b,y=0,x=0])=>[z,a,b,x,-y]),seg),{r:[PI/2,0,0],uv});

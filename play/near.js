@@ -1,6 +1,6 @@
 // What you see when you come close: worn surfaces, blades of grass, stones, and dark corners where things touch.
-import {T,patch,rep,NOISE,SHEET} from './kit.js?v=p26';
-import {W,H,rng,clamp} from './world.js?v=p26';
+import {T,patch,rep,NOISE,SHEET} from './kit.js?v=p27';
+import {W,H,rng,clamp} from './world.js?v=p27';
 /* one sheet of six small surfaces: 0 plaster, 1 wood, 2 metal, 3 sackcloth, 4 soil, 5 gravel. Every lit thing picks one by its DET number */
 export const DK={x:0,y:0,z:0,w:0},GR={x:.09,y:.065,z:.045};export const grime=(x,y,z)=>{GR.x=x;GR.y=y;GR.z=z};
 const PARS=`

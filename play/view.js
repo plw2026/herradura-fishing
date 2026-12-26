@@ -1,25 +1,25 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p26';
-import {ground,craterMat} from './land.js?v=p26';
-import {town,cells,fallen,holed} from './town.js?v=p26';
-import {NAT,flag} from './nations.js?v=p26';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p26';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p26';
-import {clumps} from './models.js?v=p26';
-import {STR} from './sim.js?v=p26';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p26';
-import {Post} from './post.js?v=p26';
-import {extend} from './moves.js?v=p26';
-import * as HV from './hoodview.js?v=p26';
-import {person} from './folk.js?v=p26';
-import {Impacts} from './impacts.js?v=p26';
-import {Drones,Feed} from './fpv.js?v=p26';
-import {Fleet,rider,roll} from './garage.js?v=p26';
-import {Life} from './life.js?v=p26';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p26';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p26';
-import {VEH} from './sim.js?v=p26';
-import {Fury,City,gunship} from './fury.js?v=p26';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p26';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p27';
+import {ground,craterMat} from './land.js?v=p27';
+import {town,cells,fallen,holed} from './town.js?v=p27';
+import {NAT,flag} from './nations.js?v=p27';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p27';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p27';
+import {clumps} from './models.js?v=p27';
+import {STR} from './sim.js?v=p27';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p27';
+import {Post} from './post.js?v=p27';
+import {extend} from './moves.js?v=p27';
+import * as HV from './hoodview.js?v=p27';
+import {person} from './folk.js?v=p27';
+import {Impacts} from './impacts.js?v=p27';
+import {Drones,Feed} from './fpv.js?v=p27';
+import {Fleet,rider,roll} from './garage.js?v=p27';
+import {Life} from './life.js?v=p27';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p27';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p27';
+import {VEH} from './sim.js?v=p27';
+import {Fury,City,gunship} from './fury.js?v=p27';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p27';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -297,5 +297,5 @@ export class View{
   const RD=this.eye?.box.big;if(RD)this.r.shadowMap.needsUpdate=true;if(RD);else if(this.post&&!this.post.render(this.s,this.cam,time)){this.post.dispose();this.post=null;this.tried=1}if(!this.post&&!RD)this.r.render(this.s,this.cam);
   if(this.eye&&this.q>0){const f=g.fly.find(f=>f.id===this.eye.id);if(f)(this.feed||=new Feed(this)).draw(f,this.eye.box,time);else if(RD&&this.feed)this.feed.snow(this.eye.box,time)}
   // slow phones get a lighter picture instead of a slow game
-  this.ft=(this.ft||16)*.96+real*1000*.04;this.fn=(this.fn||0)+1;if(this.fn>(this.pd>1.2?70:150)&&this.ft>(this.pd>1.2?27:34)&&this.pd>.8){this.fn=0;this.dpr=Math.max(.8,this.pd*.8);if(this.pd<1.05&&this.post&&!this.tried){this.tried=1;this.post.dispose();this.post=null}if(this.pd<1.3&&this.sun.shadow.mapSize.x>1024){this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null}this.resize()}}
+  this.ft=(this.ft||16)*.96+real*1000*.04;this.fn=(this.fn||0)+1;if(this.fn>(this.pd>1.2?70:150)&&this.ft>(this.pd>1.2?27:34)&&this.pd>.8){this.fn=0;if(!this.eased){this.eased=1;this.ft=22;if(this.post){this.post.taps=0;this.post.end.uniforms.aok.value=0}for(const o of [this.close?.g,this.close?.l])if(o)o.geometry.instanceCount=o.geometry.instanceCount*.45|0;return}this.dpr=Math.max(.8,this.pd*.8);if(this.pd<1.05&&this.post&&!this.tried){this.tried=1;this.post.dispose();this.post=null}if(this.pd<1.3&&this.sun.shadow.mapSize.x>1024){this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null}this.resize()}}
  dispose(){this.dead=true;this.s.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==this.mWall)for(const m of [].concat(o.material))m.dispose()});this.post?.dispose();this.r.dispose();this.r.forceContextLoss?.()}}
