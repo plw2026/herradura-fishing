@@ -1,17 +1,17 @@
 // The five ways to play that are not a campaign: quick kills, a drone duel, one against one, a very big war, and holding out.
-import {W,H,clamp,hyp,freeNear} from './world.js?v=p37';
-import {addSquad,addVeh,orderSq,center,support,menOf,command} from './sim.js?v=p37';
-import {STR,raise,fits} from './base.js?v=p37';
-import {home,ME,ends} from './hood.js?v=p37';
-import {launch} from './drones.js?v=p37';
-import {field,fieldTick} from './pilot.js?v=p37';
+import {W,H,clamp,hyp,freeNear} from './world.js?v=p38';
+import {addSquad,addVeh,orderSq,center,support,menOf,command} from './sim.js?v=p38';
+import {STR,raise,fits} from './base.js?v=p38';
+import {home,ME,ends} from './hood.js?v=p38';
+import {launch} from './drones.js?v=p38';
+import {field,fieldTick} from './pilot.js?v=p38';
 const R=Math.random,pick=a=>a[R()*a.length|0];
 export const isMode=r=>r==='tdm'||r==='sky';
 /* what each man of the small teams does */
 const SOLO=['sr','smg','ssn','smd','sgl'],PAIR=['pr','pmg','psn','pmd','pat'],HOODL=['hsh','hsg','hak','hmo','hdc','hak','hsh','hbg','hsg','hlk'];
 export const SKY={drone:{price:18,cd:3},drop:{price:22,cd:6},hunt:{price:10,cd:2},smoke:{price:12,cd:14}};
 /* the settings behind each card */
-export const WAYS={war:['tdm','conq','sky','arena','surv'],hood:['tdm','conq','arena','surv']};
+export const WAYS={war:['sky','conq','tdm','arena','surv'],hood:['tdm','conq','arena','surv']};
 export const wayCfg=(w,hood,o={})=>({tdm:{rules:'tdm',n:+o.n||5,size:'s'},conq:{rules:'war',n:32,size:o.size||'l'},sky:{rules:'sky',size:'m'},arena:{rules:'tdm',n:5,size:'s'}})[w];
 export function setupMode(g){const c=g.cfg,n=c.n||5;g.md={r:c.rules,n,sc:[0,0],left:c.rules==='sky'?420:n>5?540:360,goal:c.rules==='sky'?80:n>5?50:25,slot:[[],[]],due:[[],[]]};g.md.max=g.md.left;g.tick=[100,100].concat(g.hood?[100]:[]);
  if(g.hood){g.pvp=1;g.heat=0;g.gave={}}if(c.rules==='tdm'){g.cap=n*2+8;const L=g.hood?HOODL.slice(0,n):n>5?PAIR:SOLO;for(const s of [0,1])L.forEach((k,i)=>{g.md.slot[s][i]={k,no:1+L.slice(0,i).filter(x=>x===k).length};put(g,s,i,true)});g.cash=[0,0].concat(g.hood?[0]:[])}

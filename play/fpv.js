@@ -1,6 +1,6 @@
 // The drones you can see and the picture their pilot sees.
 import * as T from '../vendor/three.module.js';
-import {Mesh3,rbox} from './models.js?v=p37';
+import {Mesh3,rbox} from './models.js?v=p38';
 const PI=Math.PI,R=Math.random;
 let G=null;
 const disc=()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);const g=x.createRadialGradient(0,0,4,0,0,62);g.addColorStop(0,'rgba(30,32,34,.55)');g.addColorStop(.75,'rgba(40,42,44,.20)');g.addColorStop(.97,'rgba(70,72,74,.34)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,62,0,7);x.fill();for(let i=0;i<3;i++){x.save();x.rotate(i*PI*2/3);const h=x.createLinearGradient(0,-9,0,9);h.addColorStop(0,'rgba(15,16,18,0)');h.addColorStop(.5,'rgba(15,16,18,.62)');h.addColorStop(1,'rgba(15,16,18,0)');x.fillStyle=h;x.fillRect(3,-9,56,18);x.restore()}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
@@ -30,7 +30,7 @@ export class Drones{
  bomb(e){const m=new T.Mesh(parts().bomb,this.mats('w'));m.scale.setScalar(2.4);m.castShadow=true;this.v.s.add(m);this.bombs.push({m,x:e.x,y:e.y,z:e.z,tx:e.tx,tz:e.tz,l:e.l,t:0})}}
 /* the real sky: a photograph all the way round, turned until its sun stands where the light of the game comes from */
 const MOOD={day:[1,1,1,1],winter:[1.02,1.04,1.08,.45],desert:[1.12,1.0,.80,.55],storm:[.50,.54,.60,.22],dusk:[1.35,1.18,1.08,1.25],night:[.36,.40,.50,.9]},SHOT={dusk:['sky_dusk.webp?v=1',0x8f8f94],night:['sky_night.webp?v=1',0x2a3644]};
-class Sky{constructor(v){this.v=v;const l=v.light,k=l==='day'?v.snow?'winter':v.w.desert?'desert':'day':l==='storm'||l==='dusk'||l==='night'?l:'day',m=MOOD[k];this.k=k;const pic=SHOT[k]||['sky_day.webp?v=1',0xb9cbdc],HZ=new T.Color(pic[1]);this.fog=new T.Color(HZ.r*m[0],HZ.g*m[1],HZ.b*m[2]);const g=this.fog.r*.3+this.fog.g*.59+this.fog.b*.11;this.fog.lerp(new T.Color(g,g,g),1-m[3]);this.fog0=new T.Color();
+class Sky{constructor(v){this.v=v;const l=v.light,k=l==='day'?v.snow?'winter':v.w.desert?'desert':'day':l==='storm'||l==='dusk'||l==='night'?l:'day',m=MOOD[k];this.k=k;const pic=SHOT[k]||['sky_day.webp?v=2',0xb9cbdc],HZ=new T.Color(pic[1]);this.fog=new T.Color(HZ.r*m[0],HZ.g*m[1],HZ.b*m[2]);const g=this.fog.r*.3+this.fog.g*.59+this.fog.b*.11;this.fog.lerp(new T.Color(g,g,g),1-m[3]);this.fog0=new T.Color();
   this.mt=new T.ShaderMaterial({depthWrite:false,fog:false,uniforms:{t:{value:null},m:{value:new T.Vector3(m[0],m[1],m[2])},sa:{value:m[3]},f:{value:this.fog}},vertexShader:'varying vec2 u;varying float e;void main(){u=uv;e=normalize(position).y;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
    fragmentShader:'varying vec2 u;varying float e;uniform sampler2D t;uniform vec3 m,f;uniform float sa;void main(){vec3 c=texture2D(t,u).rgb;float l=dot(c,vec3(.3,.59,.11));c*=1.+3.2*smoothstep(.72,1.,l);c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,sa)*m;c=mix(f,c,smoothstep(-.085,-.018,e));gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
   const G=new T.SphereGeometry(200,64,28,0,Math.PI*2,0,96/180*Math.PI);G.scale(-1,1,1);this.o=new T.Mesh(G,this.mt);this.o.frustumCulled=false;this.o.renderOrder=-10;this.o.visible=false;v.s.add(this.o);new T.TextureLoader().load(new URL(pic[0],import.meta.url).href,t=>{if(v.dead){t.dispose();return}t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;t.wrapS=T.RepeatWrapping;this.mt.uniforms.t.value=t;this.ok=1},undefined,()=>{})}
@@ -38,7 +38,7 @@ class Sky{constructor(v){this.v=v;const l=v.light,k=l==='day'?v.snow?'winter':v.
  off(){this.o.visible=false;if(this.v.s.fog)this.v.s.fog.color.copy(this.fog0)}}
 /* ---- the goggles ---- */
 export class Feed{
- constructor(v){this.v=v;this.th=0;if(v.q>0&&!v.hood)this.sky=new Sky(v);const big=v.q>1;this.w=big?400:288;this.h=big?225:162;this.rt=new T.WebGLRenderTarget(this.w,this.h,{type:v.post?T.HalfFloatType:T.UnsignedByteType,depthBuffer:true,samples:0});this.cam=new T.PerspectiveCamera(96,16/9,.12,240);this.n=0;
+ constructor(v){this.v=v;this.th=0;if(!v.hood)this.sky=new Sky(v);const big=v.q>1;this.w=big?400:288;this.h=big?225:162;this.rt=new T.WebGLRenderTarget(this.w,this.h,{type:v.post?T.HalfFloatType:T.UnsignedByteType,depthBuffer:true,samples:0});this.cam=new T.PerspectiveCamera(96,16/9,.12,240);this.n=0;
   this.s=new T.Scene();this.c=new T.OrthographicCamera(-1,1,1,-1,0,1);this.mt=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{t:{value:this.rt.texture},th:{value:0},fs:{value:0},k:{value:0},j:{value:0},ex:{value:v.post?v.post.end.uniforms.ex.value*1.25:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
    fragmentShader:`varying vec2 u;uniform sampler2D t;uniform float k,j,ex,th,fs;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vec2 q=u-.5;float r=dot(q,q);vec2 p=.5+q*(1.+r*mix(.34,.20,fs))*mix(1.,.905,fs);float ln=floor(p.y*150.);float tear=j*(h(vec2(ln,floor(k*24.)))-.5)*.22*step(.55,h(vec2(floor(p.y*9.),floor(k*11.))));p.x+=tear+sin(p.y*40.+k*9.)*.0014;

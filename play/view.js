@@ -1,26 +1,26 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p37';
-import {ground,craterMat} from './land.js?v=p37';
-import {town,cells,fallen,holed} from './town.js?v=p37';
-import {NAT,flag} from './nations.js?v=p37';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p37';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p37';
-import {clumps} from './models.js?v=p37';
-import {STR} from './sim.js?v=p37';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p37';
-import {Post} from './post.js?v=p37';
-import {extend} from './moves.js?v=p37';
-import * as HV from './hoodview.js?v=p37';
-import {person} from './folk.js?v=p37';
-import {Impacts} from './impacts.js?v=p37';
-import {Drones,Feed} from './fpv.js?v=p37';
-import {Fleet,rider,roll} from './garage.js?v=p37';
-import {Life} from './life.js?v=p37';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p37';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p37';
-import {VEH} from './sim.js?v=p37';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE} from './troops.js?v=p37';
-import {Fury,City,gunship} from './fury.js?v=p37';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p37';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p38';
+import {ground,craterMat} from './land.js?v=p38';
+import {town,cells,fallen,holed} from './town.js?v=p38';
+import {NAT,flag} from './nations.js?v=p38';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p38';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p38';
+import {clumps} from './models.js?v=p38';
+import {STR} from './sim.js?v=p38';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p38';
+import {Post} from './post.js?v=p38';
+import {extend} from './moves.js?v=p38';
+import * as HV from './hoodview.js?v=p38';
+import {person} from './folk.js?v=p38';
+import {Impacts} from './impacts.js?v=p38';
+import {Drones,Feed} from './fpv.js?v=p38';
+import {Fleet,rider,roll} from './garage.js?v=p38';
+import {Life} from './life.js?v=p38';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p38';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p38';
+import {VEH} from './sim.js?v=p38';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE} from './troops.js?v=p38';
+import {Fury,City,gunship} from './fury.js?v=p38';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p38';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -310,12 +310,12 @@ export class View{
   for(const f of this.flags){const p=f.m.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.2;p.setZ(i,Math.sin(time*5-x*2.4)*.13*x*.6)}p.needsUpdate=true;if(!f.fix){const o=g.pts[f.i].own,M=f.m.material,t=o<0?null:this.flT[this.nat[o===this.side?0:1]];if(M.map!==t){M.map=t;M.color.set(o<0?0xe9e5d8:0xffffff);M.needsUpdate=true}const R=this.sect[f.i].ring.material;R.color.set(o<0?0xe9e5d8:NAT[this.nat[o===this.side?0:1]].hex);R.opacity=g.pts[f.i].fight?.3+.3*Math.sin(time*6):.34}}
   this.fury.tick(dt,time);this.nite?.tick(dt,time);this.close.step(dt);if(this.post)this.post.rad=clamp(this.zoom*.034,.75,4);CLOUD.x=time*.0052+this.w.cfg.seed%50;CLOUD.y=time*.0021;CLOUD.z=this.light==='day'?this.w.desert?.50:.36:this.light==='dusk'?.25:0;(this.zn||=new Zones(this,this.hood?[NAT[this.nat[0]].hex,NAT[this.nat[1]].hex]:this.nat.map(n=>n==='ua'?0x0a4fd8:n==='reb'?0xe08a08:0xd81e10))).tick(real);const u=this.sn.material.uniforms;u.t.value=time;u.c.value.set(this.f.x,0,this.f.z);this.sn.visible=this.zoom<(this.sn.isLineSegments?200:100);u.k.value=this.sn.isLineSegments?this.zoom/52:DK*this.pd*clamp(52/this.zoom,.7,1.6)*(this.light==='storm'?1.2:1);
   const RD=this.eye?.box.big;if(RD)this.r.shadowMap.needsUpdate=true;if(RD);else if(this.post&&!this.post.render(this.s,this.cam,time)){this.post.dispose();this.post=null;this.tried=1}if(!this.post&&!RD)this.r.render(this.s,this.cam);
-  if(this.eye&&this.q>0){const f=g.fly.find(f=>f.id===this.eye.id);if(f)(this.feed||=new Feed(this)).draw(f,this.eye.box,time);else if(RD&&this.feed)this.feed.snow(this.eye.box,time)}
+  if(this.eye&&(this.q>0||RD)){const f=g.fly.find(f=>f.id===this.eye.id);if(f)(this.feed||=new Feed(this)).draw(f,this.eye.box,time);else if(RD&&this.feed)this.feed.snow(this.eye.box,time)}
   // slow phones get a lighter picture instead of a slow game
   // A phone that saves battery shows 30 pictures a second however light the picture is: that is not a slow phone. Only what is slower than that loses quality.
   if(real>0&&(this.wu=(this.wu||0)+1)>80){this.ft=(this.ft||16)*.96+Math.min(90,real*1000)*.04;this.fn=(this.fn||0)+1;const cap=View.base>25,slow=this.ft>39;if(this.fn>110&&(slow||this.ft>27&&!cap&&!this.eased&&!(this.ft>31.5&&this.ft<35.5))){this.fn=0;if(!this.eased){this.eased=1;this.ft=cap?33:20;if(this.post){this.post.taps=0;this.post.end.uniforms.aok.value=0}for(const o of [this.close?.g,this.close?.l])if(o)o.geometry.instanceCount=o.geometry.instanceCount*.45|0}else if(this.pd>.85){this.dpr=Math.max(.8,this.pd*.82);if(this.pd<1.05&&this.post&&!this.tried){this.tried=1;this.post.dispose();this.post=null}if(this.pd<1.3&&this.sun.shadow.mapSize.x>1024){this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null}this.resize();this.wu=40}}}}
  /* Everything that can appear in a battle is drawn once behind the loading picture: a phone that meets an effect for the first time in the middle of a fight stops while it prepares it. */
- warm(){if(this.g.md?.fly&&this.q>0)this.feed||=new Feed(this);const h=[];this.s.traverse(o=>{if(o.isLight||!(o.isMesh||o.isPoints||o.isSprite))return;let p=o,lit=0;while(p){if(p.isLight)lit=1;p=p.parent}if(lit)return;h.push([o,o.visible,o.frustumCulled,o.count]);o.frustumCulled=false;o.visible=true;if(o.isInstancedMesh&&!o.count)o.count=1});
+ warm(){if(this.g.md?.fly)this.feed||=new Feed(this);const h=[];this.s.traverse(o=>{if(o.isLight||!(o.isMesh||o.isPoints||o.isSprite))return;let p=o,lit=0;while(p){if(p.isLight)lit=1;p=p.parent}if(lit)return;h.push([o,o.visible,o.frustumCulled,o.count]);o.frustumCulled=false;o.visible=true;if(o.isInstancedMesh&&!o.count)o.count=1});
   const up=new Set();for(const [o] of h)for(let p=o.parent;p&&p!==this.s;p=p.parent)if(!p.visible&&!p.isLight){up.add(p);p.visible=true}
   try{this.r.shadowMap.needsUpdate=true;if(!this.post||!this.post.render(this.s,this.cam,0))this.r.render(this.s,this.cam)}catch(e){console.warn('warm',e)}
   for(const p of up)p.visible=false;for(const [o,v,c,n] of h){o.visible=v;o.frustumCulled=c;if(o.isInstancedMesh)o.count=n}}
