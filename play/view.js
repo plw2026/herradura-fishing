@@ -1,26 +1,26 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p46';
-import {ground,craterMat} from './land.js?v=p46';
-import {town,cells,fallen,holed} from './town.js?v=p46';
-import {NAT,flag} from './nations.js?v=p46';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p46';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p46';
-import {clumps} from './models.js?v=p46';
-import {STR} from './sim.js?v=p46';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p46';
-import {Post} from './post.js?v=p46';
-import {extend} from './moves.js?v=p46';
-import * as HV from './hoodview.js?v=p46';
-import {person} from './folk.js?v=p46';
-import {Impacts} from './impacts.js?v=p46';
-import {Drones,Feed} from './fpv.js?v=p46';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p46';
-import {Life} from './life.js?v=p46';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p46';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p46';
-import {VEH} from './sim.js?v=p46';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p46';
-import {Fury,City,gunship} from './fury.js?v=p46';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p46';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p47';
+import {ground,craterMat} from './land.js?v=p47';
+import {town,cells,fallen,holed} from './town.js?v=p47';
+import {NAT,flag} from './nations.js?v=p47';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p47';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p47';
+import {clumps} from './models.js?v=p47';
+import {STR} from './sim.js?v=p47';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p47';
+import {Post} from './post.js?v=p47';
+import {extend} from './moves.js?v=p47';
+import * as HV from './hoodview.js?v=p47';
+import {person} from './folk.js?v=p47';
+import {Impacts} from './impacts.js?v=p47';
+import {Drones,Feed} from './fpv.js?v=p47';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p47';
+import {Life} from './life.js?v=p47';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p47';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p47';
+import {VEH} from './sim.js?v=p47';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p47';
+import {Fury,City,gunship} from './fury.js?v=p47';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p47';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -165,7 +165,7 @@ export class View{
  gy(x,z){return Math.min(.05,depth(this.w,x,z))+(this.ruin?.lift(x,z)||0)}
  effects(){this.fires=[];const SIM=`uniform sampler2D map;uniform vec3 am;uniform float hd;varying vec2 u0,u1;varying float fm,vG;varying vec4 col;void main(){vec4 t=mix(texture2D(map,u0),texture2D(map,u1),fm);float a=t.a*col.a*vG;if(a<.004)discard;vec3 c=col.rgb*am*(vec3(1.08,1.,.90)*t.r*.74+vec3(.78,.92,1.12)*t.b*.34);if(hd>0.){float h=t.g*1.3;float I=pow(max(h-.09,0.),1.7);vec3 f=mix(mix(vec3(1.,.20,.025),vec3(1.,.47,.10),smoothstep(.16,.52,h)),vec3(1.,.80,.46),smoothstep(.55,1.15,h));c=mix(c,c*.5,smoothstep(.1,.5,h))+f*I*hd;}gl_FragColor=vec4(c,a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`;this.fury=new Fury(this);if(this.hood)this.nite=new City(this);this.imp=new Impacts(this);this.dr=new Drones(this);this.fires=[];this.parts=[];const mk=(map,n,fire,add,sim,lp)=>{const g=new T.InstancedBufferGeometry();const q=new T.PlaneGeometry(1,1);g.index=q.index;g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);const a=new T.InstancedBufferAttribute(new Float32Array(n*4),4),b=new T.InstancedBufferAttribute(new Float32Array(n*4),4),c=new T.InstancedBufferAttribute(new Float32Array(n*4),4);for(const [k,v] of [['pa',a],['pb',b],['pc',c]]){v.setUsage(T.DynamicDrawUsage);g.setAttribute(k,v)}g.instanceCount=0;
     const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending,uniforms:{map:{value:map},am:{value:fire?new T.Vector3(1,1,1):this.am},hd:{value:sim?sim-1:fire?1:0}},vertexShader:`attribute vec4 pa,pb,pc;varying vec2 u0,u1;varying float fm,vG;varying vec4 col;void main(){vec4 mv=viewMatrix*vec4(pa.xyz,1.);float c=cos(pb.x),s=sin(pb.x);vec2 p=position.xy+vec2(0.,pb.w);p=vec2(p.x*c-p.y*s,p.x*s+p.y*c)*pa.w;mv.xy+=p;mv.z+=pa.w*.32;vG=smoothstep(-.04*pa.w,.17*pa.w,pa.y+dot(viewMatrix[1].xyz,vec3(p,pa.w*.32)));gl_Position=projectionMatrix*mv;float f=${lp?'mod(pb.y,31.999)':'clamp(pb.y,0.,30.99)'},a=floor(f);fm=f-a;vec2 q=clamp(uv,.01,.99);u0=vec2((mod(a,8.)+q.x)/8.,1.-(floor(a/8.)+1.-q.y)/4.);float b=${lp?'mod(a+1.,32.)':'a+1.'};u1=vec2((mod(b,8.)+q.x)/8.,1.-(floor(b/8.)+1.-q.y)/4.);col=vec4(pc.rgb,pb.z);}`,fragmentShader:sim?SIM:`uniform sampler2D map;uniform vec3 am;uniform float hd;varying vec2 u0,u1;varying float fm;varying vec4 col;void main(){vec4 t=mix(texture2D(map,u0),texture2D(map,u1),fm);float ht=hd*smoothstep(.16,.8,t.r);t.rgb*=1.+ht*ht*3.1;gl_FragColor=vec4(t.rgb*col.rgb*mix(am,vec3(1.),ht),t.a*col.a);if(gl_FragColor.a<.004)discard;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=5;this.s.add(o);return{o,g,a,b,c,n,l:[]}};
-  this.sh={smoke:mk(this.A.puff,this.q?560:280,0,0,1),boom:mk(this.A.boom,this.q?46:24,0,0,this.post?4.6:3.0),flame:mk(this.A.flame,this.q?54:26,0,0,this.post?6.0:4.0,1),dirt:mk(this.A.dirt,90),fire:mk(this.A.fire,110,true)};this.sh.smoke.o.renderOrder=6;this.sh.fire.o.renderOrder=7;this.sh.boom.o.renderOrder=6.5;
+  this.sh={smoke:mk(this.A.puff,this.q?560:280,0,0,1),boom:mk(this.A.boom,this.q?84:40,0,0,this.post?4.6:3.0),flame:mk(this.A.flame,this.q?54:26,0,0,this.post?6.0:4.0,1),dirt:mk(this.A.dirt,90),fire:mk(this.A.fire,110,true)};this.sh.smoke.o.renderOrder=6;this.sh.fire.o.renderOrder=7;this.sh.boom.o.renderOrder=6.5;
   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#fff');gr.addColorStop(.25,'rgba(255,225,150,.9)');gr.addColorStop(1,'rgba(255,120,20,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);const gl=new T.CanvasTexture(c);this.glow=[];for(let i=0;i<34;i++){const s=new T.Sprite(new T.SpriteMaterial({map:gl,blending:T.AdditiveBlending,depthWrite:false,transparent:true,color:this.post?new T.Color(4.5,3.2,1.7):0xffd9a0}));s.visible=false;s.t=0;this.s.add(s);this.glow.push(s)}
   this.trc=new Pool(new T.BoxGeometry(.03,.03,1),new T.MeshBasicMaterial({color:new T.Color(5,3.1,1.1),toneMapped:!!this.post,fog:false}),90,{recv:false});this.s.add(this.trc.m);this.tl=[];
   this.deb=new Pool(chunk(3),this.w.desert?this.mPlain(0x8d7350):this.mPlain(0x3b3026),240,{cast:true});this.s.add(this.deb.m);this.dl=[];
@@ -223,7 +223,7 @@ export class View{
   else this.event2(e);
   if(0);
   else if(e.k==='plane'){const m=new T.Mesh(this.jg??=jet(),this.jm??=this.mPlain(0x6d747a,.5));m.castShadow=true;m.scale.setScalar(1.7);m.rotation.y=Math.atan2(e.dx,e.dz);this.s.add(m);this.jets=(this.jets||[]).concat({m,e,t:0})}
-  else if(e.k==='fall'){const b=this.w.blds[e.b];this.fallen(e.b);for(let i=0;i<Math.round(b.a*b.b/5);i++)this.p('smoke',b.x+R()*b.a,.5+R()*b.h*.7,b.z+R()*b.b,3,4+R()*3.5,{g:3.8,vx:(R()-.5)*2.6+.3,vz:(R()-.5)*2.6,vy:.5+R(),a:.86,c:D?[.95,.8,.6]:[.74,.7,.66],vr:(R()-.5)*.3});for(let i=0;i<40;i++)this.chip(b.x+R()*b.a,R()*b.h,b.z+R()*b.b,1+R()*4,1+R()*4,.12+R()*.3);this.shakeT=1}}
+  else if(e.k==='fall'){const b=this.w.blds[e.b];if(this.hood)this.fallen(e.b);else{/* the dust hides it first, then the walls are gone */(this.fal||=[]).push({b:e.b,t:.42});const L=Math.max(b.a,b.b);for(let i=0;i<14;i++){const a=i/14*6.283+R()*.3;this.p('smoke',b.x+b.a/2+Math.cos(a)*b.a*.42,1.2,b.z+b.b/2+Math.sin(a)*b.b*.42,L*.22,3.2+R()*1.6,{g:L*.42,vx:Math.cos(a)*(4+R()*3),vz:Math.sin(a)*(4+R()*3),vy:.7+R()*.6,a:.82,c:D?[.95,.8,.6]:this.dust,vr:(R()-.5)*.5})}for(let i=0;i<9;i++)this.p('smoke',b.x+b.a*(.15+R()*.7),b.h*(.25+R()*.6),b.z+b.b*(.15+R()*.7),L*.34,3.4+R()*1.8,{g:L*.30,vy:-.6+R()*1.4,vx:(R()-.5)*2,vz:(R()-.5)*2,a:.9,c:D?[.92,.78,.58]:[.70,.66,.61],vr:(R()-.5)*.4});this.shakeT=Math.min(1,this.shakeT+.25)}for(let i=0;i<Math.round(b.a*b.b/5);i++)this.p('smoke',b.x+R()*b.a,.5+R()*b.h*.7,b.z+R()*b.b,3,4+R()*3.5,{g:3.8,vx:(R()-.5)*2.6+.3,vz:(R()-.5)*2.6,vy:.5+R(),a:.86,c:D?[.95,.8,.6]:[.74,.7,.66],vr:(R()-.5)*.3});for(let i=0;i<40;i++)this.chip(b.x+R()*b.a,R()*b.h,b.z+R()*b.b,1+R()*4,1+R()*4,.12+R()*.3);this.shakeT=1}}
  lob(e){this.lobs=(this.lobs||[]).concat({e,t:0})}
  mut(m){const k=m[0];if(k==='t')this.reT=.05;else if(k==='c')this.crater(m[1],m[2],m[3],m[4]);else if(k==='b'){this.cells(m[1]);const b=this.w.blds[m[1]];for(const c of m[2].slice(0,5)){const f=cellFace(b,c%b.per),y=(c/b.per|0)*floorH+1.3;for(let i=0;i<4;i++)this.p('smoke',f.x+f.nx*.6,y,f.z+f.nz*.6,1.1,2+Math.random()*1.6,{g:1.7,vx:f.nx*2.2+(Math.random()-.5),vz:f.nz*2.2+(Math.random()-.5),vy:.2,a:.72,c:this.w.desert?[.95,.8,.6]:[.76,.73,.7]});for(let i=0;i<5;i++)this.chip(f.x,y,f.z,1.5+Math.random()*3.5,1+Math.random()*3,.1+Math.random()*.25)}}
   else if(k==='k'&&!this.w.blds[m[1]].v2){this.w.blds[m[1]].v2=1}else if(k==='p')this.props();else if(k==='x')this.unprop(m[1],true);else if(k==='h'){this.flat(m[1]);const f=this.w.fences[m[1]];for(let q=0;q<5;q++)this.chip(f[0]+(f[2]?0:1.5),.6,f[1]+(f[2]?1.5:0),1+Math.random()*2,1+Math.random()*2,.06+Math.random()*.08)}else if(k==='f'){const t=this.w.trees[m[1]];t.v=0;(this.fell||=[]).push(t)}else if(k==='w')this.wreck(this.w.wrecks.at(-1),true)}
@@ -327,7 +327,7 @@ export class View{
   let tn=0;this.tl=this.tl.filter(t=>{t.t+=dt;if(t.t<0)return true;const a=t.t*t.v;if(a-t.len>t.d){if(t.hit)this.imp.land(t.hit);return false}const h=Math.min(a,t.d),b=Math.max(0,a-t.len),m=(h+b)/2/t.d,o=this.trc.o;o.position.set(t.x+(t.X-t.x)*m,t.y+(t.Y-t.y)*m,t.z+(t.Z-t.z)*m);o.lookAt(t.X,t.Y,t.Z);o.scale.set(t.w,t.w,Math.max(.1,h-b));o.updateMatrix();this.trc.m.setMatrixAt(tn++,o.matrix);if(t.smoke&&a<t.d)this.p('smoke',t.x+(t.X-t.x)*h/t.d,t.y+(t.Y-t.y)*h/t.d,t.z+(t.Z-t.z)*h/t.d,.4,1.5,{g:.7,a:.6});return true});this.trc.m.count=tn;this.trc.m.instanceMatrix.needsUpdate=true;
   let dn=0;this.dl=this.dl.filter(d=>{d.t+=dt;if(d.t>6)return false;if(d.y>.04||d.vy>0){d.vy-=13*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.r+=dt*7;if(d.b&&d.t<1.25&&(d.e=(d.e||0)+dt)>.034){d.e=0;const k=1-d.t/1.3;this.p('smoke',d.x,d.y,d.z,.16+.2*k,1.2+k*.7,{g:.75,a:.5*k+.12,c:[.24,.22,.21],vy:.3});if(d.t<.5)this.p('fire',d.x,d.y,d.z,.55*k,.22,{f0:8,f1:20,a:.9})}if(d.y<.04){d.y=.04;if(d.vy<-3){d.vy*=-.28;d.vx*=.5;d.vz*=.5}else d.vy=0}}const s=d.t>5?d.s*(6-d.t):d.s;this.deb.put(dn++,d.x,d.y,d.z,d.r,s*1.6,s*1.6,s*1.6,d.r*1.3);return true});this.deb.m.count=dn;
   for(const s of this.glow)if(s.visible){s.t-=real;s.material.opacity=clamp(s.t/s.life,0,1);if(s.t<=0)s.visible=false}if(this.flash.intensity>0){this.flash.t-=real;this.flash.intensity=this.flash.t>0?this.flash.intensity*Math.exp(-real*9):0}
-  for(const f of this.fires){if(!f.keep)f.t-=dt;f.s-=dt;if(f.s<0&&f.t>0){f.s=f.keep?.16:.13;const fk=f.k||1;if(!f.keep||Math.random()<.35)this.p('smoke',f.x+(Math.random()-.5)*fk,f.y+.8,f.z+(Math.random()-.5)*fk,1.0*fk,4.6*fk,{g:2.4*fk,vy:1.9,vx:.8,a:.66*Math.min(1,f.t/15),c:[.17,.165,.16],vr:.2});if(f.t>12&&!f.fl){f.fl=1;const R=Math.random,L=f.keep?9e3:f.t-9,n=f.keep||fk<.5?1:3;for(let i=0;i<n;i++){const a=R()*6.3+i*2.1,d=i?.55*fk+R()*.5:0,h=R()*32,sp=22+R()*8;this.p('flame',f.x+Math.cos(a)*d,f.y-.05,f.z+Math.sin(a)*d,(f.keep?2.5:i?3.2+R()*1.8:6.4)*(f.keep?1:fk),L*(i?.7+R()*.3:1),{r:(R()-.5)*.12,f0:h,f1:h+L*sp,c:[.16,.15,.145]})}}else if(f.t>12&&!f.keep&&Math.random()<.10&&this.zoom<70)this.spark(f.x,f.y+.6,f.z,1,2.4)}}this.fires=this.fires.filter(f=>f.t>0);
+  if(this.fal?.length)this.fal=this.fal.filter(f=>{if((f.t-=dt)>0)return true;this.fallen(f.b);return false});for(const f of this.fires){if(!f.keep)f.t-=dt;f.s-=dt;if(f.s<0&&f.t>0){f.s=f.keep?.16:.13;const fk=f.k||1;if(!f.keep||Math.random()<.35)this.p('smoke',f.x+(Math.random()-.5)*fk,f.y+.8,f.z+(Math.random()-.5)*fk,1.0*fk,4.6*fk,{g:2.4*fk,vy:1.9,vx:.8,a:.66*Math.min(1,f.t/15),c:[.17,.165,.16],vr:.2});if(f.t>12&&!f.fl){f.fl=1;const R=Math.random,L=f.keep?9e3:f.t-9,n=f.keep||fk<.5?1:3;for(let i=0;i<n;i++){const a=R()*6.3+i*2.1,d=i?.55*fk+R()*.5:0,h=R()*32,sp=22+R()*8;this.p('flame',f.x+Math.cos(a)*d,f.y-.05,f.z+Math.sin(a)*d,(f.keep?2.5:i?3.2+R()*1.8:6.4)*(f.keep?1:fk),L*(i?.7+R()*.3:1),{r:(R()-.5)*.12,f0:h,f1:h+L*sp,c:[.16,.15,.145]})}}else if(f.t>12&&!f.keep&&Math.random()<.10&&this.zoom<70)this.spark(f.x,f.y+.6,f.z,1,2.4)}}this.fires=this.fires.filter(f=>f.t>0);
   const cp=this.cam.position,cd=V();this.cam.getWorldDirection(cd);for(const k in this.sh){const L=this.sh[k];L.l=L.l.filter(p=>{p.t+=dt;if(p.t<0)return true;if(p.t>p.life)return false;if(p.st){p.d=(p.x-cp.x)*cd.x+(p.y-cp.y)*cd.y+(p.z-cp.z)*cd.z;return true}p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const q=Math.exp(-dt*1.1);p.vx=p.vx*q+.25*(1-q);p.vz*=q;p.vy*=Math.exp(-dt*.5);p.r+=p.vr*dt;p.d=(p.x-cp.x)*cd.x+(p.y-cp.y)*cd.y+(p.z-cp.z)*cd.z;return true});L.l.sort((a,b)=>b.d-a.d);let i=0;const a=L.a.array,b=L.b.array,c=L.c.array;for(const p of L.l){if(p.t<0||i>=L.n)continue;const t=p.t/p.life,s=p.s+p.g*Math.sqrt(t);a.set([p.x,p.y,p.z,s],i*4);b.set([p.r,p.f0+(p.f1-p.f0)*t,p.a*(k==='smoke'?Math.min(1,p.t*7)*Math.min(1,(1-t)*3):p.st?Math.min(1,p.t*2)*Math.min(1,(p.life-p.t)*.4):1),p.an],i*4);c.set([p.c[0],p.c[1],p.c[2],0],i*4);i++}L.g.instanceCount=i;L.a.needsUpdate=L.b.needsUpdate=L.c.needsUpdate=true}
   // crates at every sector: what you see is what it has
   if(g.lg){if(!this.pile){this.pile=new Pool(crates(),this.mPlain(w.desert?0x62613c:0x535c38),w.points.length*6,{cast:true});this.s.add(this.pile.m);this.pn2=w.points.map(()=>-1);w.points.forEach((p,i)=>{for(let k=0;k<6;k++)this.pile.add(p.x,-90,p.z)})}w.points.forEach((p,i)=>{const n=g.pts[i].own<0?0:Math.ceil(g.lg.st[i]/100*5.6);if(n===this.pn2[i])return;this.pn2[i]=n;for(let k=0;k<6;k++)this.pile.put(i*6+k,p.x+1.7+(k%3)*1.15,k<n?(k>2?.62:0):-90,p.z-1.5+(k>2?.1:0),k*.21,k>2?.8:1)})}
