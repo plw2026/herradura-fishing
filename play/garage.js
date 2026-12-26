@@ -1,8 +1,8 @@
 // Every car on the map: parked, moving, shot up or burnt out.
-import {made} from './near.js?v=p33';
-import {T,Pool,patch,rep,NOISE} from './kit.js?v=p33';
-import {car,wheelOf,spec,shine} from './cars.js?v=p33';
-import {LM} from './hoodview.js?v=p33';
+import {made} from './near.js?v=p34';
+import {T,Pool,patch,rep,NOISE} from './kit.js?v=p34';
+import {car,wheelOf,spec,shine} from './cars.js?v=p34';
+import {LM} from './hoodview.js?v=p34';
 const PI=Math.PI;
 const HUES=[[0x7c0f10,3],[0x12305c,3],[0x8b9095,4],[0x101215,5],[0x1f3d2c,1],[0x575c62,3],[0xb08a3a,1],[0x3f1637,1],[0xaeaca4,3],[0x0e4a55,1],[0xa4400f,1]],OLDS=[[0x7a1f1a,2],[0x35506b,2],[0x86827a,3],[0x4c5c42,2],[0x8d7b4b,2],[0x30343a,1],[0x9a9482,2]];
 const pickW=(l,r)=>{let t=0;for(const e of l)t+=e[1];let q=r()*t;for(const e of l)if((q-=e[1])<=0)return e[0];return l[0][0]};

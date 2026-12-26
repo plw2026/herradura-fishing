@@ -1,11 +1,11 @@
 // The war levels and the last stand. Text in both languages; the rules live next to the words.
-import {roadAt,isCut,send} from './supply.js?v=p33';
-import {dig,holes,nest,reb} from './tunnel.js?v=p33';
-import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p33';
-import {freeNear,apply} from './world.js?v=p33';
-import {raise,fits,has} from './base.js?v=p33';
-import {HOOD,FREE,CITY,LAST} from './hood.js?v=p33';
-import {TURF} from './turf.js?v=p33';
+import {roadAt,isCut,send} from './supply.js?v=p34';
+import {dig,holes,nest,reb} from './tunnel.js?v=p34';
+import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p34';
+import {freeNear,apply} from './world.js?v=p34';
+import {raise,fits,has} from './base.js?v=p34';
+import {HOOD,FREE,CITY,LAST} from './hood.js?v=p34';
+import {TURF} from './turf.js?v=p34';
 export const foe=(g,k,x,z,n)=>{const q=addSquad(g,1,k,x,z,n);orderSq(g,q,x,z,'hold',true);q.fixed=1;return q},own=(g,k,x,z,n)=>addSquad(g,0,k,x,z,n);
 const P=(g,i)=>g.w.points[i],alive=(g,s)=>g.men.filter(m=>m.s===s&&(m.st==='ok'||m.st==='under')).length;
 export const wave=(g,list,to,fx=W-5,z0=14,z1=90)=>{for(const k of list){const z=z0+Math.random()*(z1-z0);if(k==='ifv'||k==='tank'){const v=addVeh(g,1,k,fx-1,z);command(g,1,{k:'go',ids:[v.id],x:to.x+7,z:to.z+(Math.random()-.5)*12})}else{const q=addSquad(g,1,k,fx,z);orderSq(g,q,to.x+Math.random()*6-3,to.z+(Math.random()-.5)*14,'move',true)}}};
@@ -134,7 +134,7 @@ const stand={id:20,light:'dusk',par:{},biome:'winter',t:['Last stand','Última d
  goals:[{t:['Hold sector B','Defiende el sector B'],at:g=>P(g,1),ok:()=>false,bad:g=>g.msn.since&&g.msn.t-g.msn.since>20,wave:1}],
  tick(g){const m=g.msn,L=['rifle','rifle','mg','at','sniper','rifle','ifv','tank'];if(g.pts[1].own===1&&!m.since){m.since=m.t;g.ev.push({k:'radio',who:'Kovalenko',txt:['They took the sector! Twenty seconds to take it back!','¡Tomaron el sector! ¡Veinte segundos para recuperarlo!']})}else if(g.pts[1].own!==1)m.since=0;if(m.t>m.next&&(g.men.filter(k=>k.s===1&&k.st==='ok').length<8||m.t>m.next+38)){m.n++;g.waves=m.n;const n=Math.min(9,2+Math.floor(m.n*.75)+(g.level-1)),l=[];for(let i=0;i<n;i++)l.push(L[Math.min(L.length-1,(Math.random()*Math.min(L.length,2+m.n*.8))|0)]);wave(g,l,P(g,1));if(m.n>2&&m.n%2===0){g.cash[1]=300;g.cd[1]={};command(g,1,{k:'sup',u:['arty','drone','heli','grad'][(m.n/2|0)%4],x:P(g,1).x-3+Math.random()*6,z:P(g,1).z-4+Math.random()*8})}g.cash[1]=0;g.cash[0]=Math.min(400,g.cash[0]+26+m.n*3);m.next=m.t+30;g.ev.push({k:'wave',n:m.n})}},
  say:[[1,'Kovalenko',['Build. You have half a minute before the first ones arrive.','Construye. Tienes medio minuto antes de que lleguen los primeros.']]]};
-export {HOOD,FREE,CITY,LAST} from './hood.js?v=p33';
+export {HOOD,FREE,CITY,LAST} from './hood.js?v=p34';
 export const mission=id=>id===20?stand:id===46?FREE:id===47?CITY:id===48?LAST:id>=50&&id<60?TURF.find(m=>m.id===id):id>=40&&id<60?HOOD.find(m=>m.id===id):missions.find(m=>m.id===id);
 /* medals: the first for winning, the second for bringing them home, the third for speed or for never giving ground */
 export function medals(g){const M=mission(g.msn.id),p=M.par||{};return[true,g.lost[0]<=(p.m??0),p.f?g.msn.t<=p.f:!g.msn.lost]}
