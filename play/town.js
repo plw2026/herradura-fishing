@@ -1,11 +1,11 @@
 // Buildings made of real parts: walls with openings, frames, glass, sills, gutters, rafters and what people keep on their roofs.
-import {made} from './near.js?v=p51';
-import {T,patch,rep,NOISE,FRAME,HOLE,Pool,WV} from './kit.js?v=p51';
-import {Mesh3,chunk} from './models.js?v=p51';
-import {LM} from './hoodview.js?v=p51';
-import {Ruins} from './ruins.js?v=p51';
-import {roofBits} from './oasisview.js?v=p51';
-import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p51';
+import {made} from './near.js?v=p52';
+import {T,patch,rep,NOISE,FRAME,HOLE,Pool,WRB} from './kit.js?v=p52';
+import {Mesh3,chunk} from './models.js?v=p52';
+import {LM} from './hoodview.js?v=p52';
+import {Ruins} from './ruins.js?v=p52';
+import {roofBits} from './oasisview.js?v=p52';
+import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p52';
 const PI=Math.PI;
 /* parts carry a role: 0 wall 1 reveal 2 frame 3 glass 4 concrete 5 door 6 dark 7 metal */
 class Part extends Pool{constructor(g,m,n,o){super(g,m,n,o);this.c=new Float32Array(n*4);this.f=new Float32Array(n*3);g.setAttribute('cell',new T.InstancedBufferAttribute(this.c,4));g.setAttribute('off',new T.InstancedBufferAttribute(this.f,3))}
@@ -21,7 +21,7 @@ function windowPart(x0,x1,y0,y1,cols,rows,sill=1){const m=hole(new Mesh3(),x0,x1
 function doorPart(){const m=hole(new Mesh3(),-.55,.55,0,2.2);m.box(1.0,2.15,.06,{p:[0,1.08,-.16],role:5}).box(.09,2.2,.1,{p:[-.52,1.1,-.12],role:2}).box(.09,2.2,.1,{p:[.52,1.1,-.12],role:2}).box(1.1,.09,.1,{p:[0,2.15,-.12],role:2}).box(.05,.12,.05,{p:[.36,1.05,-.1],role:7});m.box(1.5,.16,.8,{p:[0,.08,.4],role:4}).box(1.7,.07,.95,{p:[0,2.52,.45],r:[.14,0,0],role:7});for(const x of [-.78,.78])m.box(.05,.05,1.0,{p:[x,2.3,.38],r:[-.55,0,0],role:7});return m.make()}
 function brokenPart(skin){const s=new T.Shape();[[-1.5,0],[1.5,0],[1.5,1.7],[1.2,1.95],[1.28,2.4],[1.05,2.9],[.72,2.9],[.86,2.35],[.6,2.0],[.72,1.5],[.3,1.15],[.1,.72],[-.35,.86],[-.55,.5],[-.86,1.0],[-.8,1.6],[-1.05,1.9],[-.98,2.5],[-1.18,2.9],[-1.5,2.9]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new T.ExtrudeGeometry(s,{depth:TH,bevelEnabled:false});g.translate(0,0,-TH);const m=new Mesh3();if(skin){g.scale(1,1,.86);const k=new T.Shape();[[-1.5,0],[1.5,0],[1.5,1.42],[1.33,1.5],[1.12,1.66],[1.02,1.32],[.84,1.12],[.52,.94],[.34,.52],[.06,.40],[-.2,.56],[-.5,.2],[-.8,.48],[-1.1,.93],[-1.03,1.5],[-1.29,1.8],[-1.2,2.4],[-1.37,2.9],[-1.5,2.9]].forEach(([x,y],i)=>i?k.lineTo(x,y):k.moveTo(x,y));const q=new T.ExtrudeGeometry(k,{depth:.045,bevelEnabled:false});q.translate(0,0,-.045);g.translate(0,0,-.042);m.add(q,{role:10})}m.add(g,{role:skin?9:0});for(const [x,y,a,l] of [[.62,2.0,.5,.55],[-.86,1.35,-.7,.5],[.2,1.0,.1,.45],[-.45,.7,-.2,.4]])m.box(.022,l,.022,{p:[x,y+l*.4,-.12],r:[.2,0,a],role:7});return m.make()}
 const unit=(role=0)=>new Mesh3().box(1,1,1,{role}).make();
-function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk',NV=WV&&!v.hood;
+function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk',NV=WRB&&!v.hood;
  return patch(new T.MeshStandardMaterial({map:v.A.walls,normalMap:v.q>0?v.A.wallsN:null,roughness:.93,side:T.DoubleSide}),'bld'+D+snow+v.q+!!v.hood+(NV?'w':''),s=>{if(v.hood){s.uniforms.lm=v.u.lm;s.uniforms.lk=v.u.lk;s.uniforms.wh=v.u.wh}s.uniforms.skyc=v.u.skyc;s.uniforms.foc=v.u.foc;
   s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;attribute vec4 cell;attribute vec3 off;varying vec4 vC;varying vec2 vB;varying float vR;varying vec3 vWp;varying float vUp;varying vec2 vL;'),'#include <begin_vertex>',`#include <begin_vertex>
    {vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vec3 lp=position*sc+vec3(off.xy,0.);vec3 an=abs(normal);vB=an.z>.6?lp.xy/vec2(3.,${FH}):an.x>.6?lp.zy/vec2(3.,${FH}):lp.xz/3.;vL=position.xy;vC=cell;vR=rb.x;vWp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vUp=normalize(mat3(instanceMatrix)*(normal/(sc*sc))).y;}`);
@@ -51,12 +51,12 @@ function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.lig
 export function town(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk';let N=0;for(const b of w.blds)N+=b.per*b.f;N=Math.max(1,N);const M=v.mB=material(v),add=p=>(v.s.add(p.m),p);
  /* one set of parts for each quarter, so the quarters out of sight cost nothing */
  const Qk=b=>((b.x+b.a/2)/100|0)+((b.z+b.b/2)/88|0)*10,qn={};for(const b of w.blds){const k=Qk(b);(qn[k]||=[0,0]);qn[k][0]+=b.per*b.f;qn[k][1]++}
- const mkP=(N,nb)=>({win:add(new Part(windowPart(-.62,.62,.92,2.34,2,2),M,N,{cast:true})),shop:add(new Part(windowPart(-1.2,1.2,.55,2.42,3,1),M,Math.max(1,N>>1),{cast:true})),tall:add(new Part(windowPart(-1.0,1.0,.55,2.75,4,4,0),M,Math.max(1,N>>1),{cast:true})),wall:add(new Part((()=>{const m=hole(new Mesh3(),0,0,0,0);return m.make()})(),M,N,{cast:true})),door:add(new Part(doorPart(),M,nb*3+4,{cast:true})),brk:add(new Part(brokenPart(!v.hood&&!WV),M,N,{cast:true})),
+ const mkP=(N,nb)=>({win:add(new Part(windowPart(-.62,.62,.92,2.34,2,2),M,N,{cast:true})),shop:add(new Part(windowPart(-1.2,1.2,.55,2.42,3,1),M,Math.max(1,N>>1),{cast:true})),tall:add(new Part(windowPart(-1.0,1.0,.55,2.75,4,4,0),M,Math.max(1,N>>1),{cast:true})),wall:add(new Part((()=>{const m=hole(new Mesh3(),0,0,0,0);return m.make()})(),M,N,{cast:true})),door:add(new Part(doorPart(),M,nb*3+4,{cast:true})),brk:add(new Part(brokenPart(!v.hood&&!WRB),M,N,{cast:true})),
   box:add(new Part(unit(0),M,nb*34+120,{cast:true})),trim:add(new Part(unit(4),M,nb*22+90,{cast:true})),met:add(new Part(unit(7),M,nb*18+90,{cast:true})),bal:add(new Part((()=>{const m=new Mesh3();m.box(2.5,.14,1.05,{p:[0,0,.5],role:4});m.box(2.5,.85,.06,{p:[0,.5,1.0],role:0});for(const s of [-1,1])m.box(.06,.85,1.0,{p:[s*1.22,.5,.5],role:0});m.box(2.56,.06,.1,{p:[0,.95,1.0],role:4});return m.make()})(),M,Math.max(8,N>>2),{cast:true})),gab:add(new Part((()=>{const s=new T.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);s.lineTo(0,1);return new Mesh3().add(new T.ExtrudeGeometry(s,{depth:.3,bevelEnabled:false}),{role:0}).make()})(),M,nb*2+16,{cast:true}))});v.PR={};for(const k in qn)v.PR[k]=mkP(...qn[k]);v.P=b=>v.PR[Qk(b)];
  v.shut=add(new Pool(new T.BoxGeometry(.42,1.44,.06),new T.MeshStandardMaterial({roughness:.9}),1200,{cast:false}));
  v.mRub=made(new T.MeshStandardMaterial({color:D?0xcfc3b0:0xa39a8f,roughness:1,flatShading:true,map:D?v.A.sand:v.A.mud}),0,{s:1.4,a:1.2,b:1.3});v.rub=[1,2].map(k=>add(new Pool(chunk(k),v.mRub,1500,{cast:true})));v.dark=add(new Pool(new T.BoxGeometry(1,1,1),holed(v,made(new T.MeshStandardMaterial({color:D?0x8a7354:0x5a4d40,roughness:.95}),1,{s:.8,a:1.1}),'beam'),600,{cast:true}));
- if(WV&&!v.hood)warRubble(v,add);
- v.ruin=v.hood||WV?null:new Ruins(v,add);
+ if(WRB&&!v.hood)warRubble(v,add);
+ v.ruin=v.hood||WRB?null:new Ruins(v,add);
  v.mSn=new T.MeshStandardMaterial({color:D?0xd0b68c:snow?0xe6eaf1:0x8b877f,roughness:1});v.bv=[];v.chims=[];v.id=0;
  const dome=v.domeP=add(new Pool(new T.LatheGeometry([[.0,1.55],[.05,1.4],[.16,1.22],[.42,.98],[.60,.70],[.62,.45],[.50,.16],[.40,0]].reverse().map(p=>new T.Vector2(p[0],p[1])),14),holed(v,new T.MeshStandardMaterial({color:0xc9983a,metalness:.85,roughness:.34}),'dome'),12,{cast:true}));
  for(const b of w.blds){const P=v.P(b),kd=KINDS[b.kind],r=rng(b.seed+3),e={b,p:[],c:{},roof:[]};const wall=b.wall??2,tone=.92+r()*.2,hue=1+(r()*5|0),hs=()=>Math.min(.99,r()*.999),ry=f=>Math.atan2(f.nx,f.nz),cel=(id,t=tone,g=0,h=hue)=>[id,t,g,h+hs()*.0999*10*.1];const rec=(P,i)=>(e.p.push([P,i]),i);

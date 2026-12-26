@@ -19,6 +19,8 @@ export const patch=(mat,key,fn)=>{mat.onBeforeCompile=s=>{s.uniforms.nz={value:N
 export const rep=(s,a,b)=>{if(!s.includes(a))console.warn('shader',a);return s.replace(a,b)};
 /* ?warVisuals=1: the new WAR look, kept apart until the owner says yes */
 export const WV=new URLSearchParams(location.search).get('warVisuals')==='1';
+/* the older Duet rubble, kept for comparison only: &rubble=duet. The rubble everybody sees is ruins.js */
+export const WRB=WV&&new URLSearchParams(location.search).get('rubble')==='duet';
 export class Pool{ // instanced mesh with simple add
  constructor(geo,mat,n,o={}){this.m=new T.InstancedMesh(geo,mat,n);this.n=0;this.max=n;this.m.count=0;this.m.frustumCulled=false;this.m.castShadow=!!o.cast;this.m.receiveShadow=o.recv!==false;this.o=new T.Object3D()}
  put(i,x,y,z,ry=0,sx=1,sy=sx,sz=sx,rx=0,rz=0){const o=this.o;o.position.set(x,y,z);o.rotation.set(rx,ry,rz,'YXZ');o.scale.set(sx,sy,sz);o.updateMatrix();this.m.setMatrixAt(i,o.matrix);this.m.instanceMatrix.needsUpdate=true}
