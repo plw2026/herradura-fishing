@@ -1,20 +1,20 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT} from './kit.js?v=p8';
-import {ground,craterMat} from './land.js?v=p8';
-import {town,cells,fallen,holed} from './town.js?v=p8';
-import {NAT,flag} from './nations.js?v=p8';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p8';
-import {STR} from './sim.js?v=p8';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p8';
-import {Post} from './post.js?v=p8';
-import {extend} from './moves.js?v=p8';
-import * as HV from './hoodview.js?v=p8';
-import {person} from './folk.js?v=p8';
-import {Impacts} from './impacts.js?v=p8';
-import {Drones,Feed} from './fpv.js?v=p8';
-import {Fleet,rider,roll} from './garage.js?v=p8';
-import {Life} from './life.js?v=p8';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p8';
-import {VEH} from './sim.js?v=p8';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT} from './kit.js?v=p9';
+import {ground,craterMat} from './land.js?v=p9';
+import {town,cells,fallen,holed} from './town.js?v=p9';
+import {NAT,flag} from './nations.js?v=p9';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p9';
+import {STR} from './sim.js?v=p9';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p9';
+import {Post} from './post.js?v=p9';
+import {extend} from './moves.js?v=p9';
+import * as HV from './hoodview.js?v=p9';
+import {person} from './folk.js?v=p9';
+import {Impacts} from './impacts.js?v=p9';
+import {Drones,Feed} from './fpv.js?v=p9';
+import {Fleet,rider,roll} from './garage.js?v=p9';
+import {Life} from './life.js?v=p9';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p9';
+import {VEH} from './sim.js?v=p9';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -32,7 +32,7 @@ export function load(onp,biome='winter'){ // art is loaded once and kept between
 const UNI={ua:{pal:[0x8b8566,0x6b6850,0xb98b6c,0x1d1f20,0x5b4a35,0x79745a,0x2a7fe8,0x6d6a50,0xe8e6df,0x7a5b38],camo:[0x9a9474,0x6a694b,0x45443a,0xb0a98a],b2:0xffd21f},ru:{pal:[0x5b6643,0x47503a,0xb98b6c,0x1b1c1d,0x1f1c1a,0x4f5a3c,0xe03427,0x4a5238,0xe8e6df,0x7a5b38],camo:[0x65704a,0x414b2f,0x272b20,0x6b5839],b2:0xf2f2f2}};
 // the hour and the weather: sun colour, strength and height, sky light, haze
 const HOUR={day:{summer:{bg:0xb4cbe0,sun:0xfff0d6,si:4.6,el:.82,sky:0xb8d2f2,gr:0x74714f,hi:2.25},autumn:{bg:0xb2b8bc,sun:0xffe6c6,si:4.7,el:.66,sky:0xc8d2de,gr:0x6e654e,hi:2.9},winter:{bg:0xc6cedb,sun:0xfff0d8,si:4.1,el:.62,sky:0xc2d6f6,gr:0x9a98a0,hi:2.0},desert:{bg:0xc9ab7c,sun:0xffe2b4,si:4.3,el:.92,sky:0xdfe6f2,gr:0xa8845a,hi:1.7}},
- dusk:{summer:{bg:0xc8926f,sun:0xff9f56,si:5.0,el:.38,sky:0xa2accf,gr:0x6a5f4a,hi:2.5,am:[.95,.79,.7]},autumn:{bg:0xb8958a,sun:0xffb07a,si:4.6,el:.36,sky:0xaab2cc,gr:0x62584c,hi:2.6,am:[.92,.8,.74]},winter:{bg:0xb9929a,sun:0xffa666,si:5.0,el:.36,sky:0xa3b2de,gr:0x7a6e80,hi:2.0,am:[.92,.78,.76]},desert:{bg:0xc08458,sun:0xffa254,si:5.2,el:.38,sky:0xb4aace,gr:0x96683f,hi:1.8,am:[.95,.78,.66]}},
+ dusk:{summer:{bg:0xd09a72,sun:0xffa861,si:6.3,el:.47,sky:0xb0bad8,gr:0x7c6f56,hi:3.4,am:[.95,.79,.7]},autumn:{bg:0xc39e8c,sun:0xffb882,si:5.9,el:.45,sky:0xb6bfd6,gr:0x74685a,hi:3.5,am:[.92,.8,.74]},winter:{bg:0xb9929a,sun:0xffa666,si:5.0,el:.36,sky:0xa3b2de,gr:0x7a6e80,hi:2.0,am:[.92,.78,.76]},desert:{bg:0xc08458,sun:0xffa254,si:5.2,el:.38,sky:0xb4aace,gr:0x96683f,hi:1.8,am:[.95,.78,.66]}},
  night:{summer:{bg:0x0e1722,sun:0xb3c8f4,si:1.55,el:.72,sky:0x54688f,gr:0x20261f,hi:1.6,am:[.19,.22,.28]},autumn:{bg:0x0f151e,sun:0xb0c4ee,si:1.4,el:.72,sky:0x50628a,gr:0x23231f,hi:1.6,am:[.19,.21,.27]},winter:{bg:0x101828,sun:0xb3c8f4,si:1.55,el:.72,sky:0x5a6f98,gr:0x2a3040,hi:1.6,am:[.2,.23,.31]},desert:{bg:0x10141f,sun:0xb6c8f2,si:1.55,el:.72,sky:0x586a92,gr:0x332e38,hi:1.5,am:[.19,.2,.27]}},
  storm:{summer:{bg:0x94a0a6,sun:0xe6edf5,si:2.2,el:.85,sky:0xc2ced8,gr:0x6c6a58,hi:3.7,fog:[80,270],am:[.7,.73,.77]},autumn:{bg:0x8f9597,sun:0xe6e9ec,si:2.2,el:.85,sky:0xc0c9d1,gr:0x6c6354,hi:3.9,fog:[70,250],am:[.68,.7,.73]},winter:{bg:0xb2bac5,sun:0xdfe8f5,si:1.5,el:.85,sky:0xd6dfec,gr:0x9aa0a8,hi:2.7,fog:[34,128],am:[.88,.9,.94]},desert:{bg:0xb48f5a,sun:0xffd9a0,si:1.7,el:.85,sky:0xe0c290,gr:0xa07a48,hi:2.2,fog:[32,118],am:[.92,.84,.7]}}};
 const hdrOK=(()=>{let v=null;return()=>{if(v===null){try{const c=document.createElement('canvas'),x=c.getContext('webgl2');v=!!x&&!!(x.getExtension('EXT_color_buffer_float')||x.getExtension('EXT_color_buffer_half_float'));x?.getExtension('WEBGL_lose_context')?.loseContext()}catch{v=false}}return v}})();

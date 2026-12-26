@@ -1,16 +1,16 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p8';
-import {NAT} from './nations.js?v=p8';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p8';
-import {think,danger} from './brain.js?v=p8';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p8';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p8';
+import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p9';
+import {NAT} from './nations.js?v=p9';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p9';
+import {think,danger} from './brain.js?v=p9';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p9';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p9';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1;
 export const SQ={
  rifle:{men:['r','r','r','mg','r','r'],price:40,range:46},mg:{men:['mg','r','r'],price:45,range:58},at:{men:['at','at','r'],price:50,range:46},
  sniper:{men:['sn','sn'],price:45,range:78},medic:{men:['md','md'],price:30,range:36},eng:{men:['en','en','en','en'],price:35,range:40},
- inf:{men:['r','r','r','gl','md'],price:45,range:47},hvy:{men:['mg','mg','at','at','r'],price:60,range:56},spec:{men:['sn','r','dr','en','en'],price:60,range:50},
+ inf:{men:['r','r','r','gl','md'],price:45,range:47},hvy:{men:['mg','mg','at','at','r'],price:60,range:56},spec:{men:['sn','r','dr','en','en'],price:60,range:50},dro:{men:['dr'],price:999,range:46},
  // the street: every guy is his own team; rivals and police move in groups
  hsh:{men:['r'],price:5,range:35},hsg:{men:['sg'],price:6,range:21},hak:{men:['ak'],price:8,range:43},hmo:{men:['mo'],price:6,range:28},hdc:{men:['md'],price:7,range:27},hbg:{men:['bg'],price:9,range:32},hlk:{men:['sn'],price:8,range:62},
  hr2:{men:['r','sg'],price:9,range:33},hr3:{men:['r','r','sg'],price:12,range:33},hr4:{men:['ak','r','mo','r'],price:16,range:37},hbs:{men:['bs','ak','bg','ak'],price:30,range:40},hcp:{men:['cp','cp'],price:0,range:32},hsw:{men:['sw','sw','sw','sw'],price:0,range:42}};
@@ -371,7 +371,7 @@ export function step(g,dt=DT,hook){
   const see=(e,x,z,y)=>{const l=g.pvp?(e.s<2?eyes[1-e.s]:eyes[0].concat(eyes[1])):g.hood?(e.s===0?eyes[1].concat(eyes[2]):eyes[0]):eyes[1-e.s];for(let i=0;i<l.length;i++){const o=l[i],d=hyp(o[0]-x,o[1]-z);if(d<(e.spot?82:o[3])&&(d<13||sight(w,o[0],o[1],o[2],x,z,y,g.smoke)))return true}return false};
   for(const m of g.men)if(m.st==='ok'||m.st==='down'){if(see(m,m.x,m.z,m.y+1.2))m.seen=2.4;m.spot=0}for(const v of g.veh){if(see(v,v.x,v.z,2))v.seen=2.4;v.spot=0}}
  // sectors
- w.points.forEach((c,i)=>{const p=g.pts[i],n=[0,0];for(const m of g.men)if(m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<11.5)n[m.s]++;p.fight=!!(n[0]&&n[1]);if(p.fight)return;const s=n[0]?0:n[1]?1:-1;if(s<0||s===p.own||!can(g,s,i)){p.bar=Math.max(0,p.bar-dt*.2);return}if(p.by!==s){p.by=s;p.bar=0}p.bar+=dt/(g.cfg.rules==='front'?15:7);if(p.bar>=1){if(p.own===1-s&&!g.msn)g.tick[1-s]=Math.max(0,g.tick[1-s]-3);{const m=g.men.find(m=>m.s===s&&m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<12);if(m){g['y'+s]=0;yell(g,m,'cheer')}}for(const m of g.men)if(m.s===s&&m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<12&&!m.task&&m.b<0&&R()<.4)m.task={k:'chr',t:1.4};p.own=s;p.bar=0;g.ev.push({k:'cap',s,i});say(g,s,freshName(g,s),'cap')}});
+ w.points.forEach((c,i)=>{const p=g.pts[i],n=[0,0];for(const m of g.men)if(m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<11.5)n[m.s]++;p.fight=!!(n[0]&&n[1]);if(p.fight)return;const s=n[0]?0:n[1]?1:-1;if(s<0||s===p.own||!can(g,s,i)){p.bar=Math.max(0,p.bar-dt*.2);return}if(p.by!==s){p.by=s;p.bar=0}p.bar+=dt/(g.cfg.rules==='front'?15:7);if(p.bar>=1){if(p.own===1-s&&!g.msn)g.tick[1-s]=Math.max(0,g.tick[1-s]-3);{const m=g.men.find(m=>m.s===s&&m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<12);if(m){g['y'+s]=0;yell(g,m,'cheer')}}for(const m of g.men)if(m.s===s&&m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<12&&!m.task&&m.b<0&&R()<.4)m.task={k:'chr',t:1.4};g.ev.push({k:'cap',s,i,w:p.own});p.own=s;p.bar=0;say(g,s,freshName(g,s),'cap')}});
  if(g.mode!=='story'&&g.cfg.rules==='front'&&g.result===null)for(let s=0;s<2;s++)if(g.pts.every(p=>p.own===s))g.result=s;
  if(g.mode!=='story'&&g.cfg.rules!=='base'){const a=g.pts.filter(p=>p.own===0).length,b=g.pts.filter(p=>p.own===1).length;drain(g,a,b,dt);for(let s=0;s<2;s++){if(!g.sq.some(q=>q.s===s)&&g.cash[s]<(g.pvp?3:30))g.tick[s]-=dt*(g.pvp?9:2);if(g.tick[s]<=0&&g.result===null){g.tick[s]=0;g.result=1-s}}}
  for(let s=0;s<2;s++)if(g.ai.on[s]){g.ai['n'+s]=(g.ai['n'+s]||0)-dt;if(g.ai['n'+s]<=0){g.ai['n'+s]=2.2;commander(g,s)}}routes(g);

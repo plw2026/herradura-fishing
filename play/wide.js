@@ -1,6 +1,6 @@
 // The shared side of the game: who is here, one map for everybody, one list of names. Small messages over public relays; every phone keeps a copy and heals what is missing.
-import {clean} from './career.js?v=p8';
-import {CREWS} from './hood.js?v=p8';
+import {clean} from './career.js?v=p9';
+import {CREWS} from './hood.js?v=p9';
 const Q=new URLSearchParams(location.search),NS='hoodorwar/'+(Q.get('ns')||'').replace(/[^a-z0-9]/gi,'').slice(0,12)+(Q.get('ns')?'':'v1')+'/',HOSTS=()=>window.KW_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const enc=s=>new TextEncoder().encode(s),dec=b=>new TextDecoder().decode(b),id=(n=10)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>'abcdefghijkmnpqrstuvwxyz23456789'[v&31]).join('');
 /* ---- a very small MQTT client that can leave a message pinned ---- */
@@ -29,7 +29,7 @@ export class Wide{
  constructor(me,on){this.me=me;this.on=on;this.cells={hood:{},war:{}};this.past={hood:{},war:{}};this.folk=new Map();this.here=new Map();this.lines=[];this.w=week();this.busy=0;this.sess=id(8);this.seen=new Set();this.seek=null;
   for(const a of ['hood','war']){const o=rd(a);if(o?.w===this.w)for(const [i,r] of Object.entries(o.c||{})){const q=land(r);if(q&&+i<N)this.cells[a][i]=q}}}
  subs(){return[NS+'t/hood/'+this.w+'/+',NS+'t/war/'+this.w+'/+',NS+'t/hood/'+(this.w-1)+'/+',NS+'t/war/'+(this.w-1)+'/+',NS+'p/+',NS+'on',NS+'q/+',NS+'i/'+this.me().i]}
- open(){if(this.lines.length)return;this.lines=HOSTS().map(u=>new Line(u,()=>this.subs(),(t,s)=>this.take(t,s),()=>{this.on('line');if(this.ok){this.hi();clearTimeout(this.ht);this.ht=setTimeout(()=>this.heal(),3500)}}));this.iv=setInterval(()=>this.tick(),1200);this.at=0}
+ open(){if(this.lines.length)return;this.lines=HOSTS().map(u=>new Line(u,()=>this.subs(),(t,s)=>this.take(t,s),()=>{this.on('line');if(this.ok){this.hi();clearTimeout(this.ht);this.ht=setTimeout(()=>this.heal(),3500)}}));this.iv=setInterval(()=>this.tick(),1200);this.at=0;this.t0=Date.now();setTimeout(()=>{if(!this.ok)this.on('line')},14500)}
  get ok(){return this.lines.some(l=>l.ok)}
  close(){this.stop();clearInterval(this.iv);clearTimeout(this.ht);if(this.ok)this.pub('on',{i:this.me().i,z:1});const l=this.lines;this.lines=[];setTimeout(()=>l.forEach(q=>q.end()),200)}
  pub(t,o,pin){const s=JSON.stringify(o);for(const l of this.lines)l.pub(NS+t,s,pin)}
