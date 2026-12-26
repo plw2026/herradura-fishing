@@ -1,14 +1,14 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT} from './kit.js?v=p1';
-import {ground,craterMat} from './land.js?v=p1';
-import {town,cells,fallen,holed} from './town.js?v=p1';
-import {NAT,flag} from './nations.js?v=p1';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p1';
-import {STR} from './sim.js?v=p1';
-import {Mesh3,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p1';
-import {Post} from './post.js?v=p1';
-import {extend} from './moves.js?v=p1';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p1';
-import {VEH} from './sim.js?v=p1';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT} from './kit.js?v=p2';
+import {ground,craterMat} from './land.js?v=p2';
+import {town,cells,fallen,holed} from './town.js?v=p2';
+import {NAT,flag} from './nations.js?v=p2';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p2';
+import {STR} from './sim.js?v=p2';
+import {Mesh3,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p2';
+import {Post} from './post.js?v=p2';
+import {extend} from './moves.js?v=p2';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p2';
+import {VEH} from './sim.js?v=p2';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -243,7 +243,7 @@ export class View{
    if(v.mx<1){f1=k>.5?f1:f0;f0=v.pf;k=v.mx*v.mx*(3-2*v.mx)}else v.fr=k>.5?f1:f0;
    let hop=0;if(v.ts){v.ts.t+=dt;const k=v.ts.t/.52;if(k>=1)v.ts=null;else hop=Math.sin(k*PI)*v.ts.h}if(m.air>0){hop=m.air>1.5?99:m.air/1.5*7.4;v.x=m.x;v.z=m.z}if(hop>50)continue;
    if(vis&&m.b<0)this.marks(m,v,dt);
-   if(!vis)continue;const p=this.men[m.r],i=n[m.r];if(i>=p.max)continue;n[m.r]++;const o=p.o;o.position.set(v.x,v.y+hop,v.z);o.rotation.set(0,v.f,0);let s=1.17*this.big;if(m.st==='dead'&&m.dn<3)o.position.y-=(3-m.dn)*.14;o.scale.setScalar(s);o.updateMatrix();p.m.setMatrixAt(i,o.matrix);p.an.set([f0,f1,k,m.st==='dead'?1:m.bl||0],i*4);p.tm[i]=m.s===this.side?0:1;
+   if(!vis)continue;const mr=m.r==='gl'?'r':m.r==='dr'?'en':m.r,p=this.men[mr],i=n[mr];if(i>=p.max)continue;n[mr]++;const o=p.o;o.position.set(v.x,v.y+hop,v.z);o.rotation.set(0,v.f,0);let s=1.17*this.big;if(m.st==='dead'&&m.dn<3)o.position.y-=(3-m.dn)*.14;o.scale.setScalar(s);o.updateMatrix();p.m.setMatrixAt(i,o.matrix);p.an.set([f0,f1,k,m.st==='dead'?1:m.bl||0],i*4);p.tm[i]=m.s===this.side?0:1;
    if(m.st!=='dead')this.seenMen.push([m,v]);if(sel?.has(m.q)&&m.st==='ok'&&rg<80&&m.s===this.side)this.ring.put(rg++,v.x,v.y+(m.b>=0?.05:.09),v.z,0,.72)}
   for(const k in n){const p=this.men[k];p.m.count=n[k];if(p.x)p.x.count=this.zoom<95?n[k]:0;p.m.instanceMatrix.needsUpdate=true;p.m.geometry.attributes.anim.needsUpdate=true;p.m.geometry.attributes.team.needsUpdate=true}for(const k of this.mv.keys())if(!live.has(k))this.mv.delete(k);
   // armour

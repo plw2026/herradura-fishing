@@ -150,3 +150,6 @@ kbd{position:absolute;top:3px;right:5px;font:700 11px Bar;color:#ffffff70}#tools
 
 .build{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));text-align:center;z-index:2;font-size:12.500px;color:#c7d0d2;pointer-events:none;text-shadow:0 1px 4px #000}
 body[data-page=side] h1{display:block!important;font-size:clamp(56px,min(9vw,16vh),130px)}
+
+#men{width:196px}#men>b i{font:500 12px system-ui;color:#8ea2a8;text-transform:none;letter-spacing:0;font-style:normal}#men div{height:auto;min-height:30px}#men span{flex:1;min-width:0;line-height:1.15}#men span small{display:block;font-size:11px;color:var(--gold)}
+#tips.coach{background:#2a210cf5;border:1px solid var(--gold);font-size:17px;padding:12px 18px;font-weight:600;max-width:min(620px,74vw)}#tips.coach b{color:var(--gold);font:700 17px Bar;margin-right:10px}

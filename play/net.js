@@ -1,13 +1,13 @@
 // Online, one against one. The phone that opened the room runs the battle; the other sends orders and gets back what its army can see.
 import {createRoom} from '../arena-room.js?v=2';
-import {command,flush,SQ,VEH,stripes} from './sim.js?v=p1';
-import {apply} from './world.js?v=p1';
+import {command,flush,SQ,VEH,stripes} from './sim.js?v=p2';
+import {apply} from './world.js?v=p2';
 export const code=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
-const RO=['r','mg','sn','at','md','en'],KI=Object.keys(SQ),ST=['ok','down','dead','pow'],SK=['mine','nest','tent','hq','barr','fact','depot','radar','fob','tower','bunker'],WY=['','hide','smoke','fall','left','right','on','house','dig'],FK=[0,'heli','assault'],r1=v=>Math.round(v*10),VK=Object.keys(VEH);
+const RO=['r','mg','sn','at','md','en','gl','dr'],KI=Object.keys(SQ),ST=['ok','down','dead','pow'],SK=['mine','nest','tent','hq','barr','fact','depot','radar','fob','tower','bunker'],WY=['','hide','smoke','fall','left','right','on','house','dig'],FK=[0,'heli','assault'],r1=v=>Math.round(v*10),VK=Object.keys(VEH);
 export function encode(g,clips,evs){
  const men=[];for(const m of g.men)if(m.s===1||m.seen>0||m.st==='dead')men.push([m.id,m.q,m.s,RO.indexOf(m.r),r1(m.x),r1(m.z),r1(m.y),Math.round(m.f*20),clips.indexOf(m.a),ST.indexOf(m.st),m.b,m.st==='dead'?Math.round(m.dn):0,Math.round((m.bl||0)*9),m.k||0,m.air>0?r1(m.air):0]);
  const veh=g.veh.filter(v=>v.s===1||v.seen>0).map(v=>[v.id,v.s,VK.indexOf(v.kind),r1(v.x),r1(v.z),Math.round(v.f*50),Math.round(v.a*50),Math.round(v.hp),r1(v.v),v.trk>0?1:0]);
- const sq=g.sq.filter(q=>q.s===1).map(q=>[q.id,KI.indexOf(q.kind),q.name,Math.round(q.x),Math.round(q.z),q.ctc>0?1:0,q.build?2:q.path.length&&!q.done?1:0,q.b,g.men.filter(m=>m.q===q.id).map(m=>[m.id,m.n]),Math.max(0,WY.indexOf(q.why||'')),q.stance|0]);
+ const sq=g.sq.filter(q=>q.s===1).map(q=>[q.id,KI.indexOf(q.kind),q.name,Math.round(q.x),Math.round(q.z),q.ctc>0?1:0,q.build?2:q.path.length&&!q.done?1:0,q.b,g.men.filter(m=>m.q===q.id).map(m=>[m.id,m.n]),Math.max(0,WY.indexOf(q.why||'')),q.stance|0,q.no||0]);
  const ev=[];const site=g.site.filter(t=>t.k!=='mine'||t.s===1).map(t=>[t.id,SK.indexOf(t.k),t.s,r1(t.x),r1(t.z),Math.round((t.a||0)*20),Math.round((t.f??t.a??0)*20),Math.round(t.hp||0)]);evs=evs.filter(e=>e.k!=='rank'||e.s===1);if(evs.length>62)evs=evs.filter(e=>e.k!=='hit'&&(e.k!=='shot'||Math.random()<.6));for(const e of evs.slice(-62)){if(e.k==='shot')ev.push(['s',e.i||0,r1(e.x),r1(e.z),r1(e.y),r1(e.tx),r1(e.tz),r1(e.ty),e.w,e.n,Math.round(e.f*20)]);else if(e.k!=='say'||e.s===1)ev.push(e)}
  return[Math.round(g.t*10)/10,men,veh,sq,[Math.round(g.cash[0]),Math.round(g.cash[1])],g.tick.map(r1),g.pts.map(p=>[p.own,p.by,Math.round(p.bar*100),p.fight?1:0]),g.fly.map(f=>[f.id,f.s,r1(f.x),r1(f.z),r1(f.y),Math.round((f.f||0)*20),FK.indexOf(f.k||0),Math.round(f.hp??100),f.st||0,r1(f.tx),r1(f.tz)]),g.result,Object.fromEntries(Object.entries(g.cd[1]).map(([k,v])=>[k,Math.max(0,Math.round(v-g.t))])),g.kills,g.saves,g.lost,g.used,ev,site,g.pow]}
 export function decode(g,p,clips){

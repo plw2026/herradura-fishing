@@ -1,4 +1,4 @@
-import {SFX,VOICE} from './words.js?v=p1';
+import {SFX,VOICE} from './words.js?v=p2';
 // Recorded weapons and voices when they have arrived; until then every sound is made here, in the phone: weapons in layers, the field around you, and a score that follows the battle.
 let ac,bus,noise,wet,mus,amb,on=true,mOn=true,last={},L={},M={i:0,want:0,next:0,step:0,bar:0,mode:'off'};
 const V=(g=1)=>{const v=ac.createGain();v.gain.value=g;return v},F=(t,f,q=.7)=>{const b=ac.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;return b};
@@ -38,7 +38,7 @@ const B={},busy={};let live=0,voiceN=0,farV=null,base='';
 async function get(k,url,rate,ch=1){if(B[k]||busy[k])return;busy[k]=1;try{const r=await fetch(url);if(!r.ok)throw 0;const a=await r.arrayBuffer();let buf;try{const c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(ch,8,rate);buf=await new Promise((ok,no)=>{const q=c.decodeAudioData(a.slice(0),ok,no);q?.then?.(ok,no)})}catch{buf=await new Promise((ok,no)=>ac.decodeAudioData(a,ok,no))}
   const d=buf.getChannelData(0),n=Math.min(d.length,buf.sampleRate*.45|0);let off=0;for(let i=0;i<n;i++)if(Math.abs(d[i])>.3){off=i/buf.sampleRate-.1;break}B[k]={buf,off}}catch{}busy[k]=0}
 /* what this battle needs; safe to call again */
-export function loadSounds(langs=[]){if(!ac||!on)return;const u=f=>new URL('snd/'+f+'.mp3?v=p1',import.meta.url).href;get('sfx',u('sfx'),32000).then(()=>get('far',u('far'),24000,2)).then(async()=>{farLoop();for(const l of langs)await get(l,u(l),24000)});for(const k of Object.keys(B))if(VOICE[k]&&!langs.includes(k))delete B[k]}
+export function loadSounds(langs=[]){if(!ac||!on)return;const u=f=>new URL('snd/'+f+'.mp3?v=p2',import.meta.url).href;get('sfx',u('sfx'),32000).then(()=>get('far',u('far'),24000,2)).then(async()=>{farLoop();for(const l of langs)await get(l,u(l),24000)});for(const k of Object.keys(B))if(VOICE[k]&&!langs.includes(k))delete B[k]}
 function farLoop(){if(!B.far||farV)return;const n=ac.createBufferSource();n.buffer=B.far.buf;n.loop=true;n.loopStart=.4;n.loopEnd=46.4;farV=V(0);n.connect(farV).connect(amb);n.start(0,Math.random()*40)}
 function slice(b,at,len,t,g,p=0,rate=1,o={}){if(live>34)return;const n=ac.createBufferSource(),v=V(g);n.buffer=b.buf;n.playbackRate.value=rate;let h=n;if(o.lp){const f=F('lowpass',o.lp,.5);h.connect(f);h=f}h.connect(v);let e=v;if(ac.createStereoPanner&&p){const q=ac.createStereoPanner();q.pan.value=Math.max(-1,Math.min(1,p));v.connect(q);e=q}e.connect(o.out||bus);if(o.send){const s=V(o.send);e.connect(s).connect(wet)}live++;n.onended=()=>live--;n.start(t,Math.max(0,at+b.off),len);return n}
 const R=Math.random,rnd=a=>a[(R()*a.length)|0],hit=(k,t,g,p,rate=1,o)=>{const l=SFX[k];if(!l)return;const [a,d]=rnd(l);return slice(B.sfx,a,d,t,g,p,rate*(.96+R()*.08),o)},gapped=(k,t,s)=>{if(t-(last[k]||0)<s)return true;last[k]=t;return false};

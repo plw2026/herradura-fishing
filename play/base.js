@@ -1,6 +1,6 @@
 // What an army builds behind and at the front: each piece costs supplies, does one clear job and can be blown up.
-import {W,H,STRUCT,clamp,hyp,PI,ix,sight,freeNear,apply} from './world.js?v=p1';
-import {SQ,VEH,SUP,shellHit,menOf,center,mutate,say,plan,aimAt} from './sim.js?v=p1';
+import {W,H,STRUCT,clamp,hyp,PI,ix,sight,freeNear,apply} from './world.js?v=p2';
+import {digs,SQ,VEH,SUP,shellHit,menOf,center,mutate,say,plan,aimAt} from './sim.js?v=p2';
 export const STR={hq:{price:0,hp:2600,w:200,max:1},barr:{price:70,hp:640,w:40,max:2},fact:{price:110,hp:820,w:54,max:2},depot:{price:60,hp:480,w:30,max:3},radar:{price:80,hp:380,w:34,max:1},fob:{price:85,hp:560,w:34,max:2},tower:{price:25,hp:190,w:14,max:4},bunker:{price:60,hp:950,w:36,max:5}};
 export const has=(g,s,k)=>g.site.filter(t=>t.s===s&&t.k===k).length;
 const war=g=>g.cfg.rules==='base';
@@ -31,7 +31,7 @@ export function run(g,dt){for(const t of g.site){if(!STR[t.k])continue;
  // whoever holds more of the map brings up his guns and shells the other base
  if(war(g)&&!g.msn&&g.t>60){g.sg=(g.sg??30)-dt;if(g.sg<=0){g.sg=27;const a=g.pts.filter(p=>p.own===0).length,b=g.pts.filter(p=>p.own===1).length,s=a>b?0:b>a?1:-1;if(s>=0){const l=g.site.filter(t=>t.s===1-s&&STR[t.k]).sort((p,q)=>(p.k==='hq')-(q.k==='hq')||q.hp-p.hp);const t=l[(Math.random()*Math.min(l.length,g.t>300?l.length:2))|0];if(t){const n=2+Math.abs(a-b)*2;g.ev.push({k:'siege',s,x:t.x,z:t.z});for(let i=0;i<n;i++)g.strike.push({k:'sh',s,x:t.x+(Math.random()-.5)*11,z:t.z+(Math.random()-.5)*11,t:3.4+i*.7+Math.random()*.3,r:4.4,p:120})}}}}}
 /* the enemy commander also builds */
-export function aiBuild(g,s,A,mine){if(g.cfg.size===undefined||g.cfg.size==='s'||g.t<(A.bt||0))return false;A.bt=g.t+[15,9,6][g.level];const L=g.level,h=g.w.hq[s],D=s?-1:1,q=mine.find(q=>q.kind==='eng'&&!q.build&&q.ctc<=0);
+export function aiBuild(g,s,A,mine){if(g.cfg.size===undefined||g.cfg.size==='s'||g.t<(A.bt||0))return false;A.bt=g.t+[15,9,6][g.level];const L=g.level,h=g.w.hq[s],D=s?-1:1,q=mine.find(q=>digs(q.kind)&&!q.build&&q.ctc<=0);
  const list=war(g)?['depot','fact','bunker','barr','radar','depot','fob','bunker','tower','bunker']:['fob','bunker','depot','barr'];const cnt={};let k=null;for(const i of list){cnt[i]=(cnt[i]||0)+1;if(has(g,s,i)<cnt[i]){k=i;break}}if(!k||!war(g)&&g.t<50)return false;
  if(!q){A.eng=1;return false}if(g.cash[s]<STR[k].price+8)return A.sv=k;A.sv=null;
  for(let i=0;i<26;i++){let x,z;const P=g.w.points.filter((p,i)=>g.pts[i].own===s&&!g.pts[i].fight);if((k==='fob'||k==='bunker'&&(!war(g)||i%2))&&P.length){const p=P[(Math.random()*P.length)|0];x=p.x-D*(5+Math.random()*9);z=p.z+(Math.random()-.5)*26}else{x=h.x+D*(k==='bunker'||k==='tower'?16+Math.random()*12:-4+Math.random()*24);z=h.z+(Math.random()-.5)*46}if(fits(g,s,k,x,z)&&plan(g,s,[q.id],[[x,z,0]],k))return true}return false}
