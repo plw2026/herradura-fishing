@@ -1,17 +1,17 @@
 // The hood: a grid of streets, row houses, corner stores, flats, yards and an alley behind them. Same rules as the battlefield, so saves and online games rebuild it exactly.
-import {TAG,W,H,N,HOODS,resize,KINDS,rng,hyp,clamp,ix,PI,floorH as FH,apply,_i} from './world.js?v=p35';
+import {TAG,W,H,N,HOODS,vast,resize,KINDS,rng,hyp,clamp,ix,PI,floorH as FH,apply,_i} from './world.js?v=p36';
 export const ROAD=4.6,WALK=2.3;
 const SHOPS=[['MARKET 24H','#ffd257','#c0281f'],['LAUNDRY','#7fe4ff','#12405f'],['BARBER','#ffffff','#9b1f2f'],['TACOS','#ffef9a','#0d7a4a'],['LIQUOR','#ff6b5a','#2a1420'],['PAWN','#ffe14a','#2b2f7a'],['TIRES','#ffffff','#b5471c'],['PIZZA','#ffffff','#b3261e'],['PHARMACY','#aaffc4','#0f5136'],['CHECKS CASHED','#ffe14a','#7a1717'],['POLLO','#ffd257','#a63a12'],['BAKERY','#ffe9c9','#6b3a1c']];
 export function street(cfg){
  resize(cfg.size||'s',HOODS);const r=rng(cfg.seed),big=W>170;
- const [X,Z]={s:[[40,80,120],[27,77]],m:[[38,75,112,149,186],[26,72,118]],l:[[34,71,108,145,182,219,256,293],[30,72,114,156,198]],x:[[34,71,108,145,182,219,256,293,330,367,404],[28,70,112,154,196,238]]}[cfg.size||'s'].map(l=>l.slice());
+ const [X,Z]={s:[[40,80,120],[27,77]],m:[[38,75,112,149,186],[26,72,118]],l:[[34,71,108,145,182,219,256,293],[30,72,114,156,198]],x:[[34,71,108,145,182,219,256,293,330,367,404],[28,70,112,154,196,238]],g:[[34,71,108,145,182,219,256,293,330,367,404,441,478,515],[28,70,112,154,196,238,280,322]]}[cfg.size||'s'].map(l=>l.slice());
  const w={cfg,desert:false,hood:true,X,Z,trees:[],blds:[],props:[],segs:[],craters:[],wrecks:[],roads:[],fences:[],poles:[],nodes:[],bucket:new Map(),log:[],lamps:[],signs:[],tags:[],yards:[],lots:[],courts:[],
   low:new Uint8Array(N),wet:new Uint8Array(N),river:null,bridges:[],fields:[],round:[],fmap:new Uint16Array(N),fgone:[],block:new Uint8Array(N),vblk:new Uint8Array(N),tall:new Float32Array(N),td:new Float32Array(N*4).fill(9),ver:0,vdirty:true,
   hq:[{x:11,z:Z.at(-1)+5.6},{x:W-11,z:Z[0]-5.6},{x:W/2,z:Z[0]}],points:[]};
  for(const z of Z)w.roads.push(Object.assign([[-6,z],[W*.25,z],[W*.5,z],[W*.75,z],[W+6,z]],{k:'a'}));for(const x of X)w.roads.push(Object.assign([[x,-6],[x,H*.5],[x,H+6]],{k:'a'}));
  // the corners that matter, from your side of the hood to theirs
- const all=[];for(const [i,x] of X.entries())for(const [j,z] of Z.entries())all.push([i,j,x,z]);const want=cfg.pts||({m:[[0,2],[1,1],[2,0],[2,2],[4,0]],l:[[0,4],[1,2],[3,3],[2,0],[4,2],[6,3],[7,1]],x:[[0,5],[1,3],[3,4],[2,1],[5,3],[6,5],[7,1],[9,3],[10,1]]}[cfg.size]||[[0,1],[1,0],[1,1],[2,1],[2,0]]);
- w.points=want.map(([i,j],k)=>({x:X[i]+(i%2?-1:1)*(ROAD+1.5),z:Z[j]+(j%2?-1:1)*(ROAD+1.5),tag:TAG[k],i,j}));
+ const all=[];for(const [i,x] of X.entries())for(const [j,z] of Z.entries())all.push([i,j,x,z]);const want=cfg.pts||({m:[[0,2],[1,1],[2,0],[2,2],[4,0]],l:[[0,4],[1,2],[3,3],[2,0],[4,2],[6,3],[7,1]],x:[[0,5],[1,3],[3,4],[2,1],[5,3],[6,5],[7,1],[9,3],[10,1]],g:[[0,7],[2,4],[4,6],[3,1],[7,3],[9,6],[10,1],[11,4],[13,1]]}[cfg.size]||[[0,1],[1,0],[1,1],[2,1],[2,0]]);
+ w.points=want.map(([i,j],k)=>({x:X[i]+(i%2?-1:1)*(ROAD+1.5),z:Z[j]+(j%2?-1:1)*(ROAD+1.5),tag:TAG[k],i,j}));if(cfg.jobs&&w.points.length>4){const n=w.points.length,q=['crib','look','clin'].sort(()=>r()-.5);w.jobs=w.points.map((_,i)=>i===n>>1?'cash':q[Math.min(i,n-1-i)%3])}
  const free=(x,z,a,b,m=.4)=>!w.blds.some(q=>x<q.x+q.a+m&&q.x<x+a+m&&z<q.z+q.b+m&&q.z<z+b+m)&&x>1&&z>1&&x+a<W-1&&z+b<H-1;
  // face: 0 looks to -z, 1 to +x, 2 to +z, 3 to -x
  const put=(kind,x,z,face)=>{const k=KINDS[kind],rot=face%2===1,a=(rot?k.d:k.w)*3,b=(rot?k.w:k.d)*3;x=Math.round(x);z=Math.round(z);if(!free(x,z,a,b,0))return null;const nx=a/3,nz=b/3,per=2*(nx+nz),B={i:w.blds.length,kind,x,z,a,b,rot,nx,nz,per,f:k.f,h:k.f*FH,hp:k.hp,max:k.hp,down:false,cells:new Uint8Array(per*k.f),types:[],seed:(r()*1e6)|0,face};

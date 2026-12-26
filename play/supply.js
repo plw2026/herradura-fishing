@@ -1,6 +1,6 @@
 // Bullets run out. Trucks bring more, up the road from the base to every sector you hold. Whoever stands on that road cuts it, and the front behind it goes quiet.
-import {W,H,hyp,clamp,route} from './world.js?v=p35';
-import {SQ,VEH,WPN,menOf,center,addVeh,say,orderVeh,orderSq} from './sim.js?v=p35';
+import {W,H,hyp,clamp,route} from './world.js?v=p36';
+import {SQ,VEH,WPN,menOf,center,addVeh,say,orderVeh,orderSq} from './sim.js?v=p36';
 export const uses=g=>!g.hood&&(!g.msn||!!g.msn.free||!!g.msn.log);
 const MAGS=3,R=Math.random;
 const init=g=>({st:g.pts.map(p=>p.own>=0?70:30),ln:[[],[]],cut:[{},{}],r:0,q:0,c:0,f:0,t:[7,10],raid:[95,70]});

@@ -1,8 +1,8 @@
 // The street side: crews with invented names, five guys and their skills, money from every corner, and police who come when it gets loud.
-import {launch} from './drones.js?v=p35';
-import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p35';
-import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p35';
-import {NAT} from './nations.js?v=p35';
+import {launch} from './drones.js?v=p36';
+import {W,H,hyp,clamp,route,freeNear,bldAt} from './world.js?v=p36';
+import {addSquad,addVeh,orderSq,command,center,menOf,VEH,hitBy,bangAt} from './sim.js?v=p36';
+import {NAT} from './nations.js?v=p36';
 const S=t=>t.split(',');
 /* every crew here is invented. The player can also type a name of his own */
 export const CREWS=[['Canal Street Foxes','#ff8a2b','F'],['Ninth Avenue Ghosts','#e9edf2','9'],['Mango Lane Mob','#ffd02e','M'],['Railyard Ravens','#a86bff','R'],['Los del Puente','#28c76f','P'],['Copper Hill Wolves','#e0703a','W'],['Night Laundry Crew','#38c6ff','N'],['Tin Roof Boys','#c9d23a','T'],['Los Relámpagos','#ffe14a','L'],['Harbor Side Eels','#19b8a6','H'],['Velvet Hammers','#e0459b','V'],['Pier Eleven','#5f9bff','11'],['Brickyard Boys','#ff5d5d','B'],['La Cuadra Norte','#7ed957','C'],['Sunset Scorpions','#ff6f91','S'],['Dead End Elm','#d7a13b','E']];
@@ -46,7 +46,7 @@ export function street(g,s,c){const pay=n=>{if(g.cash[s]<n)return false;g.cash[s
  return false}
 /* who among the beaten would come with you */
 function offer(g,i){const p=g.w.points[i],l=[];for(const m of g.men.filter(m=>m.s===1&&(m.st==='down'||m.st==='pow')&&hyp(m.x-p.x,m.z-p.z)<30).slice(0,3)){l.push({n:m.n,k:m.k||0,kind:{r:'hsh',sg:'hsg',ak:'hak',mo:'hmo',md:'hdc',bg:'hbg',sn:'hlk',bs:'hbg'}[m.r]||'hsh'});m.st='dead';m.dn=-1}
- const pool=['hsh','hbg','hak','hlk','hsg','hdc','hmo'].sort(()=>Math.random()-.5);while(l.length<3){const n=FIRST[(Math.random()*FIRST.length)|0];if(!l.some(e=>e.n===n)&&!g.men.some(m=>m.n===n))l.push({n,k:(Math.random()*4)|0,kind:pool.pop()})}g.offer={i,l,t:g.t};g.ev.push({k:'offer',i})}
+ const pool=['hsh','hbg','hak','hlk','hsg','hdc','hmo'].sort(()=>Math.random()-.5);for(let t=0;l.length<3&&t<400;t++){const b=FIRST[(Math.random()*FIRST.length)|0],n=t>60?b+' '+'ABCDEFGJKLMNRSTV'[(Math.random()*16)|0]+'.':b;if(t>300||!l.some(e=>e.n===n)&&!g.men.some(m=>m.n===n))l.push({n,k:(Math.random()*4)|0,kind:pool.pop()||'hsh'})}g.offer={i,l,t:g.t};g.ev.push({k:'offer',i})}
 /* ---- a tenth of a second in the hood ---- */
 /* two real players: the same five friends each, one corner each, and one police force for both */
 export function duel(g){g.hood=1;g.pvp=1;g.heat=0;g.cap=16;g.cash=[14,14,0];g.gave={};home(g,[],5,0);home(g,[],5,1);const d=(p,s)=>hyp(p.x-g.w.hq[s].x,p.z-g.w.hq[s].z),l=g.w.points.map((p,i)=>[i,d(p,0)-d(p,1)]).sort((a,b)=>a[1]-b[1]);g.pts.forEach(p=>p.own=-1);g.pts[l[0][0]].own=0;g.pts[l.at(-1)[0]].own=1;g.gave['0:'+l[0][0]]=g.gave['1:'+l.at(-1)[0]]=1;return g}

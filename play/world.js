@@ -1,11 +1,11 @@
 // The battlefield: made from a seed, changed only through apply(), so a save or a rival's phone can rebuild it exactly.
-import {street} from './street.js?v=p35';
-import {quarters,WALLS} from './oasis.js?v=p35';
+import {street} from './street.js?v=p36';
+import {quarters,WALLS} from './oasis.js?v=p36';
 export let W=160,H=104,N=W*H;
-export const SIZES={s:[160,104],m:[256,164],l:[340,212],x:[480,304]},HOODS={s:[160,104],m:[224,144],l:[331,227],x:[441,275]},NMAX=480*304;
+export const SIZES={s:[160,104],m:[256,164],l:[340,212],x:[480,304],g:[640,400]},HOODS={s:[160,104],m:[224,144],l:[331,227],x:[441,275],g:[552,359]},NMAX=640*400,vast=k=>k==='x'||k==='g';
 export function resize(k,T=SIZES){const [a,b]=T[k]||T.s;W=a;H=b;N=a*b}
 /* things an army puts up: half width, half depth, height that blocks the view */
-export const STRUCT={hq:[5,4,3.3],barr:[5,3,2.9],fact:[6,4.5,4.6],depot:[4,3,1.4],radar:[2.4,2.4,1.4],fob:[3.6,3,2.2],tower:[1.1,1.1,0],jam:[1,1,0],mast:[2.4,2.2,1.6],bunker:[2.3,2,1.7],pad:[0,0,0]};
+export const STRUCT={hq:[5,4,3.3],barr:[5,3,2.9],fact:[6,4.5,4.6],depot:[4,3,1.4],radar:[2.4,2.4,1.4],fob:[3.6,3,2.2],tower:[1.1,1.1,0],jam:[1,1,0],mast:[2.4,2.2,1.6],bunker:[2.3,2,1.7],med:[4.6,3.3,2.9],guns:[3.9,3.3,1],air:[3.4,2.6,2.7],pad:[0,0,0]};
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot,PI=Math.PI;
 export function rng(s){s=s>>>0||1;return()=>{s=Math.imul(s^s>>>15,1|s);s=s+Math.imul(s^s>>>7,61|s)^s;s=s+0x6D2B79F5|0;return((s^s>>>14)>>>0)/4294967296}}
 export const ix=(x,z)=>clamp(x|0,0,W-1)+clamp(z|0,0,H-1)*W;
@@ -26,11 +26,11 @@ export function build(cfg){if(cfg.biome==='hood')return street(cfg);
   hq:[{x:big?13:9,z:CZ},{x:W-(big?13:9),z:CZ}],points:[]};
  const mid=W/2,j=()=>(r()-.5)*8;
  const at=(a,b)=>({x:W*a+j()*.5,z:H*b+j()*.4});
- w.points=(!big?[{x:mid-4+j(),z:19+j()*.4},{x:mid,z:52},{x:mid+4+j(),z:85+j()*.4}]:cfg.size==='x'?(cfg.rules==='front'?[at(.165,.56),at(.275,.30),at(.385,.64),at(.5,.5),at(.615,.36),at(.725,.70),at(.835,.44)]:[at(.5,.10),at(.27,.24),at(.5,.5),at(.73,.76),at(.5,.90),at(.27,.74),at(.73,.26),at(.16,.48),at(.84,.52)]):cfg.rules==='front'?[at(.21,.56),at(.355,.34),at(.5,.5),at(.645,.66),at(.79,.44)]:[at(.52,.135),at(.29,.34),at(.5,.5),at(.71,.66),at(.48,.865)]).map((p,i)=>({x:Math.round(p.x),z:Math.round(p.z),tag:TAG[i]}));
+ w.points=(!big?[{x:mid-4+j(),z:19+j()*.4},{x:mid,z:52},{x:mid+4+j(),z:85+j()*.4}]:vast(cfg.size)?(cfg.rules==='front'?[at(.165,.56),at(.275,.30),at(.385,.64),at(.5,.5),at(.615,.36),at(.725,.70),at(.835,.44)]:[at(.5,.10),at(.27,.24),at(.5,.5),at(.73,.76),at(.5,.90),at(.27,.74),at(.73,.26),at(.16,.48),at(.84,.52)]):cfg.rules==='front'?[at(.21,.56),at(.355,.34),at(.5,.5),at(.645,.66),at(.79,.44)]:[at(.52,.135),at(.29,.34),at(.5,.5),at(.71,.66),at(.48,.865)]).map((p,i)=>({x:Math.round(p.x),z:Math.round(p.z),tag:TAG[i]}));
  // roads: one along the valley, one across it, and a farm track
  const wob=(a,b,k)=>{const o=[];const n=12;for(let i=0;i<=n;i++){const t=i/n;o.push([a[0]+(b[0]-a[0])*t+Math.sin(t*PI*k)*4,a[1]+(b[1]-a[1])*t+Math.sin(t*PI*(k+1)+1)*3.2])}return o};
  if(!big)w.roads=[wob([-6,50],[W+6,55],2),wob([72,-6],[90,H+6],2),wob([18,-6],[58,H+6],1)];
- else if(cfg.size==='x')vastRoads(w,r,cfg);else grandRoads(w,r,cfg);
+ else if(vast(cfg.size))vastRoads(w,r,cfg);else grandRoads(w,r,cfg);
  w.roads.forEach((p,i)=>p.k=p.k||(i<2&&!desert||i<1?'a':'d'));if(big&&cfg.river!==0&&!desert)river(w,r);
  const onRoad=(x,z,m)=>w.roads.some(p=>p.some((q,i)=>i&&segD(x,z,p[i-1][0],p[i-1][1],q[0],q[1])<m));
  const EX=big?33:20,put=(kind,x,z,rot)=>{const k=KINDS[kind],a=(rot?k.d:k.w)*3,b=(rot?k.w:k.d)*3;x=Math.round(x-a/2);z=Math.round(z-b/2);
@@ -43,12 +43,12 @@ export function build(cfg){if(cfg.biome==='hood')return street(cfg);
   {const l=desert&&WALLS[kind]||k.wall;B.wall=l[(q()*l.length)|0]}B.door=door;w.blds.push(B);return B};
  const town=['house','cottage','block','shop','house','cottage'];
  const ring=(cx,cz,n,R,list)=>{for(let i=0,t=0;t<n&&i<n*9;i++){const a=r()*PI*2,d=6+r()*R;if(put(list[(r()*list.length)|0],cx+Math.cos(a)*d*1.25,cz+Math.sin(a)*d,r()<.5))t++}};
- if(desert)quarters(w,r,put,ring,onRoad);else if(cfg.size==='x')vastLand(w,r,put,ring,desert);else if(big)grandTown(w,r,put,ring,desert,mid);else{put('block',mid+13,40,false);
+ if(desert)quarters(w,r,put,ring,onRoad);else if(vast(cfg.size))vastLand(w,r,put,ring,desert);else if(big)grandTown(w,r,put,ring,desert,mid);else{put('block',mid+13,40,false);
  ring(mid,52,12,19,town);
  ring(w.points[0].x,w.points[0].z,3,11,['barn','house','cottage']);
  ring(w.points[2].x,w.points[2].z,3,11,['barn','cottage']);
  ring(42,72,2,9,['house','barn']);ring(118,32,2,9,['house','barn'])}
- for(const b of w.blds)stamp(w,b);
+ for(const b of w.blds)stamp(w,b);if(cfg.jobs&&big)deal(w,onRoad);
  // trees: woods on the edges, single trees and shrubs in the fields
  const tree=(x,z,k)=>{if(x<2||z<2||x>W-2||z>H-2||w.block[ix(x,z)]||onRoad(x,z,2.4)||w.wet[ix(x,z)]||hyp(x-w.hq[0].x,z-CZ)<(big?27:11)||hyp(x-w.hq[1].x,z-CZ)<(big?27:11)||w.round.some(p=>hyp(p[1]-x,p[2]-z)<p[3]+2)||w.points.some(p=>hyp(p.x-x,p.z-z)<4))return;
   for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(w.block[ix(x+a,z+b)])return;w.trees.push({i:w.trees.length,x,z,k,s:.8+r()*.55,a:r()*6.3,fell:0})};
@@ -78,7 +78,7 @@ export function build(cfg){if(cfg.biome==='hood')return street(cfg);
  // opening trenches: each army holds a zigzag line, the middle keeps an older broken one
  if(cfg.trenches!==false&&!desert){
   const line=(x0,z0,z1,dir)=>{let px=x0,pz=z0;for(let z=z0;z<z1;){const nz=Math.min(z1,z+4+r()*3.5),nx=x0+(r()-.5)*5;if(!hits(w,px,pz,nx,nz))apply(w,['t',px,pz,nx,nz]);if(r()<.34&&!hits(w,nx,nz,nx+dir*7,nz+(r()-.5)*4))apply(w,['t',nx,nz,nx+dir*(5+r()*4),nz+(r()-.5)*5]);px=nx;pz=nz;z=nz}};
-  if(big){const a=W*.255,b=W-a,c=W*.415,d=W-c,h=H/2;for(const [x,D] of [[a,-1],[b,1]]){line(x,9,h-9,D);line(x+D*-1,h+8,H-9,D)}line(c,h+20,H-12,-1);line(d,10,h-20,1);if(cfg.rules==='front')line(W*.5,8,h-22,1);if(cfg.size==='x'){line(W*.335,12,h-26,-1);line(W*.665,h+26,H-12,1);line(W*.56,h+30,H-14,1);line(W*.44,14,h-30,-1)}}
+  if(big){const a=W*.255,b=W-a,c=W*.415,d=W-c,h=H/2;for(const [x,D] of [[a,-1],[b,1]]){line(x,9,h-9,D);line(x+D*-1,h+8,H-9,D)}line(c,h+20,H-12,-1);line(d,10,h-20,1);if(cfg.rules==='front')line(W*.5,8,h-22,1);if(vast(cfg.size)){line(W*.335,12,h-26,-1);line(W*.665,h+26,H-12,1);line(W*.56,h+30,H-14,1);line(W*.44,14,h-30,-1)}}
   else{line(47,8,42,-1);line(48,60,96,-1);line(113,8,44,1);line(112,60,96,1);line(68,70,97,-1);line(93,6,34,1)}
   for(const [x,s] of big?[[W*.255+6,1],[W-W*.255-6,-1]]:[[52,1],[108,-1]])for(let i=0;i<9*(big?1.4:1);i++){const z=9+i*10.5+r()*3;if(!w.block[ix(x,z)]&&!w.wet[ix(x,z)]&&!onRoad(x,z,3))apply(w,['p',i%3===1?'hedge':'wire',x+(r()-.5)*3,z,i%3===1?0:PI/2+(r()-.5)*.4])}
  }
@@ -88,6 +88,15 @@ export function build(cfg){if(cfg.biome==='hood')return street(cfg);
  for(let s=0;s<2;s++){const h=w.hq[s],d=s?-1:1;for(const [a,b,t] of [[7,-6,0],[8,0,0],[7,6,0]])apply(w,['p','bags',h.x+a*d,h.z+b,PI/2])}
  w.rdg=new Uint8Array(N);for(const p of w.roads)for(let i=1;i<p.length;i++){const [a,b]=p[i-1],[c,d]=p[i],L=hyp(c-a,d-b),n=Math.ceil(L);for(let k=0;k<=n;k++){const x=a+(c-a)*k/n,z=b+(d-b)*k/n;for(let u=-2;u<3;u++)for(let v=-2;v<3;v++)if(u*u+v*v<6&&x+u>=0&&z+v>=0&&x+u<W&&z+v<H)w.rdg[ix(x+u,z+v)]=1}}
  if(big)open3(w);w.log=[];return w}
+/* what each place is good for, the same for both sides, and the building that shows it from far away */
+const MARK={fac:'fact',dep:'depot',bar:'barr',rad:'mast',med:'med',gun:'guns',air:'air'};
+function deal(w,onRoad){const r=rng(w.cfg.seed+771),P=w.points,n=P.length,J=w.jobs=Array(n),two=a=>r()<.5?a:a.slice().reverse(),front=w.cfg.rules==='front';
+ if(front){const l=two(['bar','rad']);for(let i=0;i<n;i++){const e=Math.min(i,n-1-i);J[i]=n&1&&i===n>>1?'fac':e===0?'dep':l[(e-1)%2]}if(n>5)J[(n>>1)-1]=J[(n>>1)+1]='gun'}
+ else if(n>7){J[2]='fac';[J[0],J[4]]=two(['gun','air']);const l=two(['bar','rad']);J[1]=J[6]=l[0];J[3]=J[5]=l[1];J[7]=J[8]='dep';if(r()<.5)J[5]=J[6]='med'}
+ else{J[2]='fac';[J[0],J[4]]=two(['gun','rad']);J[1]=J[3]=pickr(r,['bar','med','air'])}
+ P.forEach((p,i)=>{const k=MARK[J[i]],[hx,hz]=STRUCT[k];for(let q=0;q<150;q++){const a=r()*6.28,d=8+hx+q*.12,x=Math.round(p.x+Math.cos(a)*d*1.15),z=Math.round(p.z+Math.sin(a)*d);let ok=x>34&&x<W-34&&z>hz+4&&z<H-hz-4;for(let u=-hx-1.6;ok&&u<=hx+1.6;u+=.8)for(let v=-hz-1.6;v<=hz+1.6;v+=.8)if(w.block[ix(x+u,z+v)]||w.wet[ix(x+u,z+v)]){ok=false;break}
+   if(!ok||w.round.some(o=>hyp(o[1]-x,o[2]-z)<o[3]+hx+2)||onRoad(x-hx,z,3.4)||onRoad(x+hx,z,3.4)||onRoad(x,z-hz,3.4)||onRoad(x,z+hz,3.4)||onRoad(x,z,4))continue;apply(w,['p',k,x,z,p.x<W/2?0:PI]);break}})}
+const pickr=(r,a)=>a[r()*a.length|0];
 /* armour must be able to drive to every sector: whatever stands in the way and can be carried off, is */
 function open3(w){for(let q=0;q<4;q++){const g=vgrid(w),R=[8,13,19,27][q];let bad=0;for(const p of w.points){let ok=0;for(let a=-4;a<5;a++)for(let b=-4;b<5;b++)if(!g[ix(p.x+a,p.z+b)])ok=1;if(ok)continue;bad=1;for(const o of w.props){if(o.t==='gone'||hyp(o.x-p.x,o.z-p.z)>R)continue;unnode(w,'p'+o.i);const L=o.t==='car'?2:PLEN[o.t]||.9,c=Math.cos(o.a),s=-Math.sin(o.a);for(let e=-L-.4;e<=L+.4;e+=.3)for(const f of o.t==='car'?[-.5,0,.5]:[0]){const k=ix(o.x+c*e-s*f,o.z+s*e+c*f);if(w.wet[k]||w.blds.some(b=>!b.down&&o.x+c*e-s*f>=b.x&&o.x+c*e-s*f<b.x+b.a&&o.z+s*e+c*f>=b.z&&o.z+s*e+c*f<b.z+b.b))continue;w.block[k]=0}o.t='gone';o.on=0;w.vdirty=true}}if(!bad)return}}
 /* the war was here before you: holes in the walls, whole houses gone, burnt armour on the roads, trees cut to splinters */
@@ -151,14 +160,14 @@ function hits(w,a,b,c,d){const n=Math.ceil(hyp(c-a,d-b)*1.5);for(let i=0;i<=n;i+
 export const canDig=(w,a,b,c,d)=>!hits(w,a,b,c,d);
 function stamp(w,b){for(let z=b.z;z<b.z+b.b;z++)for(let x=b.x;x<b.x+b.a;x++){const k=ix(x,z);w.block[k]=b.down?0:1;w.tall[k]=b.down?.9:b.h+(KINDS[b.kind].roof==='flat'?.6:1.6)}w.vdirty=true;w.ver++}
 /* cover nodes: a place to stand and the object that protects it */
-function node(w,x,z,ox,oz,q,tag,tall=0){if(x<1||z<1||x>W-1||z>H-1||w.block[ix(x,z)]===1)return;const n={x,z,ox,oz,q,tag,tall,by:0};w.nodes.push(n);const k=(x>>3)+(z>>3)*64;let b=w.bucket.get(k);if(!b)w.bucket.set(k,b=[]);b.push(n)}
+function node(w,x,z,ox,oz,q,tag,tall=0){if(x<1||z<1||x>W-1||z>H-1||w.block[ix(x,z)]===1)return;const n={x,z,ox,oz,q,tag,tall,by:0};w.nodes.push(n);const k=(x>>3)+(z>>3)*128;let b=w.bucket.get(k);if(!b)w.bucket.set(k,b=[]);b.push(n)}
 function unnode(w,tag){for(const b of w.bucket.values())for(let i=b.length;i--;)if(b[i].tag===tag){b[i].q=0;b.splice(i,1)}w.nodes=w.nodes.filter(n=>n.tag!==tag)}
 function ring8(w,x,z,r,q,n,tag,tall=0){for(let i=0;i<n;i++){const a=i/n*PI*2+.4;node(w,x+Math.cos(a)*(r+.35),z+Math.sin(a)*(r+.35),x,z,q,tag,tall)}}
 function bnodes(w,b){const t='b'+b.i,o=.55;for(const [x,z] of [[b.x-o,b.z-o],[b.x+b.a+o,b.z-o],[b.x-o,b.z+b.b+o],[b.x+b.a+o,b.z+b.b+o]]){const cx=b.x+b.a/2,cz=b.z+b.b/2,sx=Math.sign(cx-x),sz=Math.sign(cz-z);
   node(w,x+sx*1.3,z,x+sx*1.3,z+sz*2,.72,t,1);node(w,x,z+sz*1.3,x+sx*2,z+sz*1.3,.72,t,1)}
  for(let x=b.x+3;x<b.x+b.a-2;x+=3){node(w,x,b.z-o,x,b.z+2,.72,t,1);node(w,x,b.z+b.b+o,x,b.z+b.b-2,.72,t,1)}
  for(let z=b.z+3;z<b.z+b.b-2;z+=3){node(w,b.x-o,z,b.x+2,z,.72,t,1);node(w,b.x+b.a+o,z,b.x+b.a-2,z,.72,t,1)}}
-export function near(w,x,z,r,f){for(let b=(z-r)>>3;b<=(z+r)>>3;b++)for(let a=(x-r)>>3;a<=(x+r)>>3;a++){const l=w.bucket.get(a+b*64);if(l)for(const n of l){const d=hyp(n.x-x,n.z-z);if(d<r)f(n,d)}}}
+export function near(w,x,z,r,f){for(let b=(z-r)>>3;b<=(z+r)>>3;b++)for(let a=(x-r)>>3;a<=(x+r)>>3;a++){const l=w.bucket.get(a+b*128);if(l)for(const n of l){const d=hyp(n.x-x,n.z-z);if(d<r)f(n,d)}}}
 const PLEN={bags:1.7,wire:2.6,hedge:.9,wall:1.5,stall:1.3,crate:.5,car:0,dump:1.1};
 export const inTrench=(w,x,z)=>w.td[clamp(x*2|0,0,W*2-1)+clamp(z*2|0,0,H*2-1)*W*2]<.95;
 export const depth=(w,x,z)=>{const d=w.td[clamp(x*2|0,0,W*2-1)+clamp(z*2|0,0,H*2-1)*W*2];return d<.8?-1.25:d<1.3?-1.25*(1.3-d)/.5:0};
@@ -208,7 +217,7 @@ export function route(w,ax,az,bx,bz,veh,dg,rd){
  G[si]=0;P[si]=-1;M[si]=mark;push(si,0);let found=false,guard=0;rd=rd&&w.rdg;const lo=rd?.5:veh?1:.72,hw=lo*(hyp(s.x-e.x,s.z-e.z)>36?1.22:1);
  while(n&&guard++<150000){const c=pop();if(c===ei){found=true;break}const cx=c%W,cz=c/W|0;
   for(let dz=-1;dz<2;dz++)for(let dx=-1;dx<2;dx++){if(!dx&&!dz)continue;const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=W||z>=H)continue;const i=x+z*W,v=g[i];if(v===1||(veh&&v))continue;if(dx&&dz){const p=g[cx+dx+cz*W],q=g[cx+(cz+dz)*W];if(p===1||q===1||(veh&&(p||q)))continue}
-   let k=v===3?(w.wet[i]===2?2.4:5):v===2?2:1;if(dg)k*=1+dg[(x>>3)+(z>>3)*64];if(rd)k=w.rdg[i]?.5:1;if(!veh&&w.td[x*2+1+(z*2+1)*W*2]<1)k*=lo;const q=G[c]+k*(dx&&dz?1.414:1);if(M[i]!==mark||q<G[i]-1e-4){G[i]=q;P[i]=c;M[i]=mark;push(i,q+hyp(x-ex,z-ez)*hw)}}}
+   let k=v===3?(w.wet[i]===2?2.4:5):v===2?2:1;if(dg)k*=1+dg[(x>>3)+(z>>3)*96];if(rd)k=w.rdg[i]?.5:1;if(!veh&&w.td[x*2+1+(z*2+1)*W*2]<1)k*=lo;const q=G[c]+k*(dx&&dz?1.414:1);if(M[i]!==mark||q<G[i]-1e-4){G[i]=q;P[i]=c;M[i]=mark;push(i,q+hyp(x-ex,z-ez)*hw)}}}
  if(!found)return[];const cells=[];for(let c=ei;c>=0;c=P[c])cells.push([c%W+.5,(c/W|0)+.5]);cells.reverse();
  const tr=(p)=>!veh&&inTrench(w,p[0],p[1]);const out=[];let i=0;while(i<cells.length-1){let j=Math.min(cells.length-1,i+(rd?7:18));const it=tr(cells[i]);while(j>i+1){let ok=walkable(w,cells[i][0],cells[i][1],cells[j][0],cells[j][1],veh);if(ok&&it)for(let k=i;k<=j&&ok;k++){const t=(k-i)/(j-i);if(tr(cells[k])&&!inTrench(w,cells[i][0]+(cells[j][0]-cells[i][0])*t,cells[i][1]+(cells[j][1]-cells[i][1])*t))ok=false}if(ok&&!it)for(let k=i+1;k<j;k++)if(tr(cells[k])){ok=false;break}if(ok)break;j--}out.push(cells[j]);i=j}
  if(out.length)out[out.length-1]=[e.x,e.z];return out}

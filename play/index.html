@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#10191c">
 <title>Hood or War (test)</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=p35">
+<link rel="stylesheet" href="style.css?v=p36">
 </head>
 <body>
 <main id="game">
@@ -22,7 +22,8 @@
    <div id="right"><button id="talk" hidden></button><button id="speed">1×</button><button id="pause"></button><button id="menu"></button></div></div>
   <div id="heat" hidden></div><div id="goal" hidden></div><div id="radio" role="status"></div><div id="tips"></div>
   <button id="fpv" hidden><span class="x"></span><span id="fpvt"></span><span id="fpvh"></span></button>
-  <div id="ride" hidden><canvas id="osd"></canvas><button id="rideT"></button><button id="rideX"></button></div>
+  <button id="flyB" class="primary" hidden></button>
+  <div id="ride" hidden><canvas id="osd"></canvas><div id="stick" hidden><i></i></div><button id="rideB" hidden></button><button id="rideT"></button><button id="rideX"></button></div>
   <div id="men" hidden></div>
   <canvas id="mini" width="320" height="208"></canvas><div id="zooms"><button id="zfight" hidden></button><button id="zin" hidden>+</button><button id="zout" hidden>−</button></div>
   <div id="tools"></div><div id="tray" hidden></div>
@@ -34,5 +35,5 @@
  <div id="modal" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
 </main>
 <script>/* an update still being copied: try again in a few seconds */function again(){let n=0;try{n=+(sessionStorage.getItem("gz.try")||0);sessionStorage.setItem("gz.try",n+1)}catch{}if(n<8)setTimeout(()=>location.reload(),5000)}</script>
-<script type="module" src="main.js?v=p35" onerror="again()" onload="try{sessionStorage.removeItem('gz.try')}catch{}"></script>
+<script type="module" src="main.js?v=p36" onerror="again()" onload="try{sessionStorage.removeItem('gz.try')}catch{}"></script>
 </body></html>

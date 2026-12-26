@@ -1,14 +1,15 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p35';
-import {NAT} from './nations.js?v=p35';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p35';
-import {think,danger} from './brain.js?v=p35';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p35';
-import {isMode,setupMode,modeTick,bigWar,SKY} from './modes.js?v=p35';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p35';
-import {howitzer,flak,bird,shield} from './arms.js?v=p35';
-import {reb,nest,under,tunnels} from './tunnel.js?v=p35';
-import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p35';
+import {jobTick} from './jobs.js?v=p36';
+import {vast,W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p36';
+import {NAT} from './nations.js?v=p36';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p36';
+import {think,danger} from './brain.js?v=p36';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p36';
+import {isMode,setupMode,modeTick,bigWar,SKY} from './modes.js?v=p36';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p36';
+import {howitzer,flak,bird,shield} from './arms.js?v=p36';
+import {reb,nest,under,tunnels} from './tunnel.js?v=p36';
+import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p36';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1,SKYR=60;
 export const SQ={
@@ -32,15 +33,15 @@ export const WPN={r:{dmg:36,cd:1.25,burst:3,mag:9},en:{dmg:34,cd:1.4,burst:2,mag
 export const CAP=54,capOf=g=>g.cap||CAP;
 let R=Math.random;const pick=a=>a[(R()*a.length)|0];
 export function fresh(o={}){
- const cfg={seed:o.seed||1+(Math.random()*1e6|0),biome:o.biome||'winter',trenches:o.trenches,light:o.light||'day',rules:o.rules||'war',size:o.size||(['base','front'].includes(o.rules)?'m':'s'),river:o.river,nat:o.nat||(o.biome==='hood'?['cr0','cr1','cop']:['ua','ru']),pts:o.pts,crew:o.crew,n:o.n};if(cfg.biome==='hood')cfg.trenches=false;
- const g={v:9,cap:{s:54,m:62,l:70,x:84}[cfg.size],mode:o.mode||'skirmish',level:o.level??1,cfg,t:0,seq:1,men:[],sq:[],veh:[],cash:o.cash||(cfg.size==='s'?[100,100]:[150,150]),tick:[100,100],kills:[0,0],saves:[0,0],lost:[0,0],used:[0,0],cd:[{},{}],
+ const cfg={seed:o.seed||1+(Math.random()*1e6|0),biome:o.biome||'winter',trenches:o.trenches,light:o.light||'day',rules:o.rules||'war',size:o.size||(['base','front'].includes(o.rules)?'m':'s'),river:o.river,nat:o.nat||(o.biome==='hood'?['cr0','cr1','cop']:['ua','ru']),pts:o.pts,crew:o.crew,n:o.n};if(o.jobs??(o.mode!=='story'&&!o.bare&&cfg.size!=='s'&&['war','front'].includes(cfg.rules)))cfg.jobs=1;if(cfg.biome==='hood')cfg.trenches=false;
+ const g={v:9,cap:{s:54,m:62,l:72,x:88,g:100}[cfg.size],mode:o.mode||'skirmish',level:o.level??1,cfg,t:0,seq:1,men:[],sq:[],veh:[],cash:o.cash||(cfg.size==='s'?[100,100]:[150,150]),tick:[100,100],kills:[0,0],saves:[0,0],lost:[0,0],used:[0,0],cd:[{},{}],
   pts:[],fox:[0,0],smoke:[],gren:[],strike:[],fly:[],ev:[],result:null,ai:{on:[false,o.mode!=='online'],t:3,buy:14,sup:30,plan:0},msn:o.msn||null,human:o.mode==='online'?[1,1]:[1,0],eid:0,log:[],rsv:[75,75],site:[],flag:null,truck:[14,17],pow:[0,0],intel:[0,0],vets:o.vets||null};
  g.w=build(cfg);g.pts=g.w.points.map(()=>({own:-1,by:-1,bar:0,fight:false}));
  // twenty men, four teams, each man with his own job
  const MD=isMode(cfg.rules);if(MD)o={...o,bare:true};if(cfg.biome==='hood'){g.hood=1;g.heat=0;for(const k of ['cash','tick','kills','saves','lost','used','rsv','truck','pow','intel','human'])g[k].push(k==='tick'?100:0);g.cd.push({})}
- if(!o.bare)for(let s=0;s<2;s++){const c=cfg.size==='s'?0:H/2-52,e=cfg.size==='s'?0:8,f=(k,x,z)=>addSquad(g,s,k,s?W-x-e:x+e,z+c);f('inf',24,40);f('inf',24,64);f('hvy',21,52);f('spec',16,57);if(cfg.size==='l'||cfg.size==='x')f('inf',30,82);if(cfg.size==='x'){f('hvy',30,20);f('rifle',22,96);addVeh(g,s,'tank',s?W-24-e:24+e,34+c)}addVeh(g,s,cfg.nat?.[s]==='reb'?'tech':'ifv',s?W-18-e:18+e,(s?46:60)+c);if(cfg.nat?.[s]==='reb')addVeh(g,s,'tech',s?W-24-e:24+e,(s?40:66)+c);
+ if(!o.bare)for(let s=0;s<2;s++){const c=cfg.size==='s'?0:H/2-52,e=cfg.size==='s'?0:8,f=(k,x,z)=>addSquad(g,s,k,s?W-x-e:x+e,z+c);f('inf',24,40);f('inf',24,64);f('hvy',21,52);f('spec',16,57);if(cfg.size==='l'||vast(cfg.size))f('inf',30,82);if(vast(cfg.size)){f('hvy',30,20);f('rifle',22,96);addVeh(g,s,'tank',s?W-24-e:24+e,34+c)}addVeh(g,s,cfg.nat?.[s]==='reb'?'tech':'ifv',s?W-18-e:18+e,(s?46:60)+c);if(cfg.nat?.[s]==='reb')addVeh(g,s,'tech',s?W-24-e:24+e,(s?40:66)+c);
   if(cfg.rules==='base'){const h=g.w.hq[s],d=s?-1:1,put=(k,x,z)=>{for(let i=0;i<60;i++){const a=i*2.4,r=Math.sqrt(i)*1.9,X=h.x+d*x+Math.cos(a)*r,Z=h.z+z+Math.sin(a)*r;if(fits(g,s,k,X,Z)){raise(g,s,k,X,Z);return}}};put('hq',2,0);put('barr',4,-15);put('depot',3,14);put('bunker',19,-9);put('bunker',19,9);f('eng',26,H/2+6)}
-  if(cfg.rules==='front')for(const i of cfg.size==='x'?(s?[4,5,6]:[0,1,2]):s?[3,4]:[0,1])g.pts[i].own=s}
+  if(cfg.rules==='front')for(const i of vast(cfg.size)?(s?[4,5,6]:[0,1,2]):s?[3,4]:[0,1])g.pts[i].own=s}
  for(const s of [0,1])if(!o.bare&&reb(g,s)&&cfg.rules!=='base')nest(g,s);
  if(cfg.rules==='front'){g.tick=[100,100];g.rsv=[75,75]}
  if(MD)setupMode(g);else if(cfg.n&&cfg.rules==='war'&&!o.bare)bigWar(g);if(g.mode==='online')g.log=[];
@@ -375,7 +376,7 @@ export function step(g,dt=DT,hook){
  for(const n of g.gren.slice()){n.t-=dt;if(n.t<=0){g.gren.splice(g.gren.indexOf(n),1);const b=bldAt(w,n.x,n.z);if(n.mo){(g.burn||=[]).push({x:n.x,z:n.z,t:7,s:n.s,by:n.by});g.ev.push({k:'burn',x:n.x,z:n.z,t:7});if(g.hood)g.heat=Math.min(100,g.heat+3);if(b)for(const m of g.men)if(m.b===b.i&&m.st==='ok'){leave(g,m);const p=freeNear(w,m.x+(R()-.5)*9,m.z+(R()-.5)*9);m.task={k:'flee',x:p.x,z:p.z,t:2.4};const q=g.sq.find(q=>q.id===m.q);if(q)q.b=-1}continue}boom(g,n.x,n.z,3.3,105,n.s,'gren',0,n.by);if(b)for(const m of g.men)if(m.b===b.i&&m.st==='ok'&&R()<.3)hurt(g,m,50+R()*50,n.s,n.x,n.z,true)}}
  if(g.burn?.length)g.burn=g.burn.filter(b=>{for(const m of g.men)if((m.st==='ok'||m.st==='down')&&m.b<0&&hyp(m.x-b.x,m.z-b.z)<2.5){hurt(g,m,26*dt,b.s,b.x,b.z,false,b.by);m.sup=1;if(m.st==='ok'&&!m.task){const a=Math.atan2(m.x-b.x,m.z-b.z),p=freeNear(w,m.x+Math.sin(a)*4,m.z+Math.cos(a)*4);m.task={k:'flee',x:p.x,z:p.z,t:1.2}}}return(b.t-=dt)>0});
  for(const k of g.strike.slice()){k.t-=dt;if(k.t<=0){g.strike.splice(g.strike.indexOf(k),1);if(k.k==='fw')continue;if(k.k==='sm'){g.smoke.push({id:g.seq++,x:k.x,z:k.z,r:k.r||6.5,t:k.l||17});g.ev.push({k:'smoke',x:k.x,z:k.z,r:k.r||6.5})}else boom(g,clamp(k.x,1,W-1),clamp(k.z,1,H-1),k.r,k.p,k.s,k.ap?(k.ap===2?'mine':'ap'):'he',k.y||0,k.by)}}
- fuses(g,dt);if(!g.hood)tunnels(g,dt);if(g.hood)hoodTick(g,dt);sites(g,dt);baseRun(g,dt);g.dt=(g.dt||0)-dt;if(g.dt<=0){g.dt=.9;g.ds=1-(g.ds||0);danger(g,g.ds)}if(uses(g))supply(g,dt);else if(!g.md)convoy(g,dt);if(g.flag)caseRun(g,dt);if(!g.md)reserves(g,dt);else modeTick(g,dt);
+ fuses(g,dt);if(!g.hood)tunnels(g,dt);if(g.hood)hoodTick(g,dt);sites(g,dt);baseRun(g,dt);g.dt=(g.dt||0)-dt;if(g.dt<=0){g.dt=.9;g.ds=1-(g.ds||0);danger(g,g.ds)}if(uses(g))supply(g,dt);else if(!g.md)convoy(g,dt);if(g.flag)caseRun(g,dt);if(!g.md)reserves(g,dt);else modeTick(g,dt);if(g.w.jobs)jobTick(g,dt);
  g.smoke=g.smoke.filter(s=>(s.t-=dt)>0);
  for(const f of g.fly.slice()){if(f.k)copter(g,f,dt);else droneTick(g,f,dt)}if(!g.hood)pilots(g,dt);
  // what each army can see
@@ -392,9 +393,9 @@ export function step(g,dt=DT,hook){
 /* holding everything breaks the other side fast, a narrow lead slowly */
 /* on a front line a sector can only fall when the one before it has */
 export const can=(g,s,i)=>!g.md&&(g.cfg.rules!=='front'||(s?i===g.pts.length-1||g.pts[i+1].own===1:i===0||g.pts[i-1].own===0));
-export function drain(g,a,b,dt){if(g.cfg.size==='x')dt*=.62;const k=(g.cfg.rules==='front'?[0,.05,.07,.11,.17,.3]:g.pts.length>3?[0,.07,.12,.18,.27,.42]:[0,.1,.2,.42])[Math.min(g.pts.length>3?5:3,Math.abs(a-b))];if(a>b)g.tick[1]=Math.max(0,g.tick[1]-dt*k);if(b>a)g.tick[0]=Math.max(0,g.tick[0]-dt*k);
+export function drain(g,a,b,dt){if(vast(g.cfg.size))dt*=g.cfg.size==='g'?.5:.62;const k=(g.cfg.rules==='front'?[0,.05,.07,.11,.17,.3]:g.pts.length>3?[0,.07,.12,.18,.27,.42]:[0,.1,.2,.42])[Math.min(g.pts.length>3?5:3,Math.abs(a-b))];if(a>b)g.tick[1]=Math.max(0,g.tick[1]-dt*k);if(b>a)g.tick[0]=Math.max(0,g.tick[0]-dt*k);
  // after six minutes both armies tire, so no battle drags on
- const T0=g.cfg.size==='x'?900:g.pts.length>3?540:360;if(g.t>T0)for(let s=0;s<2;s++)g.tick[s]=Math.max(0,g.tick[s]-dt*Math.min(.22,(g.t-T0)*.0006))}
+ const T0=vast(g.cfg.size)?1000:g.pts.length>3?540:360;if(g.t>T0)for(let s=0;s<2;s++)g.tick[s]=Math.max(0,g.tick[s]-dt*Math.min(.22,(g.t-T0)*.0006))}
 /* ---- save and load ---- */
 export function pack(g){const {w,ev,log,hist,dng,...o}=g;const muts=g.all||[];return JSON.parse(JSON.stringify({...o,men:g.men.map(({nd,hop,...m})=>m),muts,hp:w.blds.map(b=>Math.round(b.hp))}))}
 export function unpack(o){const {muts,hp,...g}=o;g.w=build(g.cfg);for(const m of muts)apply(g.w,m);g.w.log=[];hp.forEach((h,i)=>g.w.blds[i].hp=h);g.all=muts;g.ev=[];g.log=[];for(const q of g.sq)if(!q.path.length)assign(g,q);return g}

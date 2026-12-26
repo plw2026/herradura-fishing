@@ -1,6 +1,7 @@
 // Drones the way this war uses them: a pilot with goggles sends a small racing drone with a warhead, it hunts, dives and is gone. Heavier ones hang above a trench and let go of grenades. Jammers cut the link.
-import {W,H,clamp,hyp,PI,freeNear,depth,bldAt} from './world.js?v=p35';
-import {boom,setYell,menOf,turn,pose} from './sim.js?v=p35';
+import {W,H,clamp,hyp,PI,freeNear,depth,bldAt} from './world.js?v=p36';
+import {boom,setYell,menOf,turn,pose} from './sim.js?v=p36';
+import {handTick} from './pilot.js?v=p36';
 const R=Math.random;
 export const JAM=27;
 const pilotOf=(g,s,x,z)=>{let b=null,bd=1e9;for(const m of g.men)if(m.s===s&&m.r==='dr'&&m.st==='ok'&&!(m.task?.k==='pil')&&m.b<0){const d=hyp(m.x-x,m.z-z);if(d<bd){bd=d;b=m}}return b&&bd<135?b:null};
@@ -19,10 +20,10 @@ function heard(g,f,d,dt){let n=0;for(const m of g.men){if(m.s===f.s||m.st!=='ok'
 const gone=(g,f)=>{const i=g.fly.indexOf(f);if(i>=0)g.fly.splice(i,1)};
 /* one drone sent after another: it climbs, closes in and rams */
 function hunt(g,f,dt){let T=g.fly.find(o=>o.id===f.tg&&!o.lost);if(!T){f.tg=0;if((f.sk=(f.sk||0)-dt)<=0){f.sk=.2;let b=60;for(const o of g.fly)if(!o.k&&o.s!==f.s&&!o.lost&&!o.home){const d=hyp(o.x-f.x,o.z-f.z)-(o.m==='hunt'?-8:0);if(d<b){b=d;T=o}}if(T){f.tg=T.id;g.ev.push({k:'lock',s:f.s,x:T.x,z:T.z,i:f.id})}}}
- if(T){f.tx=T.x+Math.sin(T.f)*T.v*.18;f.tz=T.z+Math.cos(T.f)*T.v*.18;f.lo=0}else f.lo=(f.lo||0)+dt;const up=f.t<1&&f.by,d=hyp(f.tx-f.x,f.tz-f.z);let a=Math.atan2(f.tx-f.x,f.tz-f.z);if(!T&&d<9)a+=1.3;f.f=turn(f.f,a,dt*(T?4.6:3));const sp=up?8:T?24:15;f.v+=(sp-f.v)*Math.min(1,dt*2);const gy=up?6:T?T.y+(d>6?1.2:0):11;f.y+=(gy-f.y)*Math.min(1,dt*(T&&d<8?6:2.4));f.p=T?.55:.3;f.x=clamp(f.x+Math.sin(f.f)*f.v*dt,-20,W+20);f.z=clamp(f.z+Math.cos(f.f)*f.v*dt,-20,H+20);
- if(T&&d<1.5&&Math.abs(T.y-f.y)<2){const ok=R()<(g.mast?.62:.78);if(ok){gone(g,T);g.ev.push({k:'shotdown',s:T.s,x:T.x,z:T.z,by:f.s,air:1});if(g.dk)g.dk[f.s]++}else{f.f+=PI*(.5+R());f.v*=.5}g.ev.push({k:'boom',x:T.x,z:T.z,y:T.y,r:1.7,kind:'air'});if(ok){gone(g,f);if(T.n>0&&T.m!=='hunt')g.ev.push({k:'crash',x:T.x,z:T.z})}return}
+ if(T){f.tx=T.x+Math.sin(T.f)*T.v*.18;f.tz=T.z+Math.cos(T.f)*T.v*.18;f.lo=0}else f.lo=(f.lo||0)+dt;const up=f.t<1&&f.by,d=hyp(f.tx-f.x,f.tz-f.z);let a=Math.atan2(f.tx-f.x,f.tz-f.z);if(!T&&d<9)a+=1.3;f.f=turn(f.f,a,dt*(T?4.6:3));const sp=up?8:T?T.hand?22.5:24:15;f.v+=(sp-f.v)*Math.min(1,dt*2);const gy=up?6:T?T.y+(d>6?1.2:0):11;f.y+=(gy-f.y)*Math.min(1,dt*(T&&d<8?6:2.4));f.p=T?.55:.3;f.x=clamp(f.x+Math.sin(f.f)*f.v*dt,-20,W+20);f.z=clamp(f.z+Math.cos(f.f)*f.v*dt,-20,H+20);
+ if(T&&d<1.5&&Math.abs(T.y-f.y)<2){const ok=R()<(T.hand?.55:g.mast?.62:.78);if(ok){if(T.hand){T.lost=.01;T.lf=T.f;T.vy=1;T.shot=2}else gone(g,T);g.ev.push({k:'shotdown',s:T.s,x:T.x,z:T.z,by:f.s,air:1});if(g.dk)g.dk[f.s]++}else{f.f+=PI*(.5+R());f.v*=.5}g.ev.push({k:'boom',x:T.x,z:T.z,y:T.y,r:1.7,kind:'air'});if(ok){gone(g,f);if(T.n>0&&T.m!=='hunt')g.ev.push({k:'crash',x:T.x,z:T.z})}return}
  if(f.lo>9||f.t>30){f.lost=.01;f.lf=f.f;f.vy=0}}
-export function droneTick(g,f,dt){f.t+=dt;const w=g.w;f.m||='fpv';
+export function droneTick(g,f,dt){if(f.hand&&!f.lost){handTick(g,f,dt,heard);return}f.t+=dt;const w=g.w;f.m||='fpv';
  // no link: the picture freezes and it falls
  if(f.lost){f.lost+=dt;f.f+=dt*9;f.vy=(f.vy||0)-7*dt;f.y+=f.vy*dt;f.x+=Math.sin(f.lf)*5*dt;f.z+=Math.cos(f.lf)*5*dt;if(f.y<.3||bldAt(w,f.x,f.z)&&f.y<3){gone(g,f);if(f.n>0&&R()<.55)boom(g,clamp(f.x,1,W-1),clamp(f.z,1,H-1),2.2,60,f.s,'gren',0,f.by);else g.ev.push({k:'crash',x:f.x,z:f.z})}return}
  const pm=f.by&&g.men.find(m=>m.id===f.by),cut=f.by&&!f.home&&(!pm||pm.st!=='ok');let jam=cut?2.2:0;
