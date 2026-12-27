@@ -7,9 +7,39 @@
   const S = { dep: null, known: null, w: 912, h: 864, rel: null, coast: null, task: null, ok: false, BOX };
   const img = async u => { const r = await fetch(u); if (!r.ok) throw Error(u); const b = await r.blob(); if ('createImageBitmap' in window) try { return await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); } catch (_) {} const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return i; };
   const bytes = i => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const k = c.getContext('2d', { willReadFrequently: true }); k.drawImage(i, 0, 0); return k.getImageData(0, 0, c.width, c.height).data; };
+  // Adapted GMRT 4.5.1, Ryan et al. (2009), CC BY 4.0. https://www.gmrt.org/services/gridserverinfo.php
+  // Regional topo and topo-mask, resampled at ~60 m intervals. Spacing is not accuracy.
+  // Use the existing coastal grid near shore and outside valid data. Bit 15 marks
+  // contiguous survey coverage. Remaining bits are depth in quarter metres.
+  async function detail() {
+    if (!('DecompressionStream' in window)) return;
+    S.supported();
+    if (S.maxTex && S.maxTex < 2736) return;
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+    try {
+      const r = await fetch('pacific.bin?v=1', { signal:ctl.signal });
+      if (!r.ok) return;
+      let buf = await r.arrayBuffer();
+      if (new DataView(buf).getUint16(0) === 0x1f8b)
+        buf = await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      const h0 = new DataView(buf), w = h0.getUint16(4,true), h = h0.getUint16(6,true);
+      if (h0.getUint32(0) !== 0x4b573031 || w!==2736 || h!==2592 || buf.byteLength!==8+w*h*2) return;
+      const a = new Uint16Array(buf,8), dep = new Float32Array(w*h), known = new Uint8Array(w*h);
+      for (let y=0,i=0;y<h;y++) {
+        let z=0;
+        for (let x=0;x<w;x++,i++) {
+          z=(z+a[i])&65535;
+          dep[i]=(z&32767)*.25;
+          known[i]=(z&32768)?255:0;
+        }
+      }
+      return { w, h, dep, known, fine:true };
+    } catch (_) { /* Keep the smaller grid available on legacy phones and offline. */ }
+    finally { clearTimeout(timer); }
+  }
   S.load = () => S.task ||= (async () => {
-    const [d, c] = await Promise.all([img('sea/depth.png?v=' + V), img('sea/coast.png?v=' + V)]), p = bytes(d), q = bytes(c), n = d.width * d.height; S.w = d.width; S.h = d.height; S.dep = new Float32Array(n); S.known = new Uint8Array(n); for (let i = 0, j = 0; i < n; i++, j += 4) { S.dep[i] = (p[j] * 256 + p[j + 1]) / 2; S.known[i] = p[j + 2]; }
-    S.cw = c.width; S.ch = c.height; S.coast = new Uint8Array(c.width * c.height); for (let i = 0, j = 0; i < S.coast.length; i++, j += 4) S.coast[i] = q[j]; S.ok = true; return S;
+    const [d, c, hi] = await Promise.all([img('sea/depth.png?v=' + V), img('sea/coast.png?v=' + V), detail()]), p = bytes(d), q = bytes(c), n = d.width * d.height; S.w = d.width; S.h = d.height; S.dep = new Float32Array(n); S.known = new Uint8Array(n); for (let i = 0, j = 0; i < n; i++, j += 4) { S.dep[i] = (p[j] * 256 + p[j + 1]) / 2; S.known[i] = p[j + 2]; }
+    S.cw = c.width; S.ch = c.height; S.coast = new Uint8Array(c.width * c.height); for (let i = 0, j = 0; i < S.coast.length; i++, j += 4) S.coast[i] = q[j]; if (hi) Object.assign(S,hi); S.ok = true; return S;
   })().catch(e => { S.task = null; throw e; });
   S.relief = () => S.rtask ||= img('sea/relief.webp?v=' + V).catch(e => { S.rtask = null; throw e; });
   const bil = (a, w, h, u, v) => { const x = Math.min(w - 1.001, Math.max(0, u * w - .5)), y = Math.min(h - 1.001, Math.max(0, v * h - .5)), i = x | 0, j = y | 0, f = x - i, g = y - j, k = j * w + i; return (a[k] * (1 - f) + a[k + 1] * f) * (1 - g) + (a[k + w] * (1 - f) + a[k + w + 1] * f) * g; };
@@ -47,7 +77,8 @@ vec3 ramp(float d){vec3 c=mix(vec3(.64,.94,.88),vec3(.36,.86,.84),smoothstep(0.,
   const FS = `#version 300 es
 precision highp float;precision highp sampler2D;in vec2 s;out vec4 o;
 uniform sampler2D D,C,L,K;uniform vec4 B;uniform vec2 px;uniform float t,z,lines,show,sat,steep;uniform vec2 cur;
-const float DW=912.,DH=864.;
+#define DW float(textureSize(D,0).x)
+#define DH float(textureSize(D,0).y)
 float cub(sampler2D q,vec2 uv,vec2 n){vec2 x=uv*n-.5,f=fract(x);x-=f;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),g=w1+w2,h=w2/g;vec2 a=(x-.5)/n,b=(x+.5+h)/n,c=(x+2.5)/n;
  float r=texture(q,vec2(a.x,b.y)).r*w0.x*g.y+texture(q,vec2(b.x,b.y)).r*g.x*g.y+texture(q,vec2(c.x,b.y)).r*w3.x*g.y+texture(q,vec2(b.x,a.y)).r*g.x*w0.y+texture(q,vec2(b.x,c.y)).r*g.x*w3.y;float k=g.x*g.y+w0.x*g.y+w3.x*g.y+g.x*w0.y+g.x*w3.y;return r/k;}
 ${COMMON}// moving water: height of a little swell travelling with the wind and the tide
@@ -58,7 +89,7 @@ float ln(float d,float L,float w){float f=max(fwidth(d),1e-5);return 1.-smoothst
 void main(){vec2 uv=B.xy+vec2(s.x,1.-s.y)*B.zw;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.){vec2 e=clamp(uv,0.,1.);float q=length((uv-e)/B.zw);o=vec4(mix(vec3(.02,.07,.17),vec3(.012,.03,.07),min(1.,q*3.)),1.);return;}
  float c=(cub(C,uv,vec2(1368.,1296.))*255.-128.)*8.,aa=max(fwidth(c),.01),wt=smoothstep(-aa*.7,aa*.7,c);
  float d=max(cub(D,uv,vec2(DW,DH)),.4),kn=texture(K,uv).r;float r=(texture(L,uv).r-.502)*2.;
- vec2 e=vec2(1.2/DW,1.2/DH);float gx=texture(D,uv+vec2(e.x,0.)).r-texture(D,uv-vec2(e.x,0.)).r,gy=texture(D,uv+vec2(0.,e.y)).r-texture(D,uv-vec2(0.,e.y)).r;float hs=clamp((gx+gy)*-.0032*(1.+30./(20.+d)),-.32,.32);
+ vec2 e=vec2(1.2/DW,1.2/DH);float gx=texture(D,uv+vec2(e.x,0.)).r-texture(D,uv-vec2(e.x,0.)).r,gy=texture(D,uv+vec2(0.,e.y)).r-texture(D,uv-vec2(0.,e.y)).r;float hs=clamp((gx+gy)*-.0032*(DW/912.)*(1.+30./(20.+d)),-.32,.32);
  vec3 col=ramp(d);float sh=r*(d>150.?1.1:.75)+hs;col*=1.+sh*1.15;col+=max(sh,0.)*vec3(.10,.14,.15)*(1.-smoothstep(1500.,3500.,d)*.4);col-=max(-sh,0.)*vec3(.0,.02,.05);
  // water that moves, always the same size on the screen
  float zi=floor(z),zf=z-zi;vec2 wp=uv*vec2(1.,.9466)*exp2(zi-9.)*62.;vec2 dr=cur*t*.05;float T=t*.9;
@@ -67,16 +98,16 @@ void main(){vec2 uv=B.xy+vec2(s.x,1.-s.y)*B.zw;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.
  // light nets on shallow sand
  float cu=(1.-smoothstep(3.,24.,d))*smoothstep(10.5,13.,z);if(cu>.01){float k=mix(net(wp*.75,T),net(wp*1.5,T),smoothstep(.35,.9,zf));col+=vec3(.62,.86,.80)*k*.21*cu;}
  // steep ground
- if(steep>.5){float sl=length(vec2(gx,gy))/440.,m=smoothstep(.045,.13,sl)*wt*smoothstep(12.,30.,d)*(1.-smoothstep(700.,1200.,d));col=mix(col,vec3(1.,.42,.33),m*.55);}
+ if(steep>.5){float sl=length(vec2(gx,gy))/(440.*912./DW),m=smoothstep(.045,.13,sl)*wt*smoothstep(12.,30.,d)*(1.-smoothstep(700.,1200.,d));col=mix(col,vec3(1.,.42,.33),m*.55);}
  // contour lines
- if(lines>.5){float w=.55*px.x,m=0.,M=0.;m=max(m,ln(d,200.,w*1.7));M=m;m=max(m,ln(d,1000.,w*1.5));m=max(m,ln(d,100.,w));m=max(m,ln(d,50.,w));m=max(m,ln(d,500.,w));m=max(m,ln(d,2000.,w));if(z>9.6){m=max(m,ln(d,20.,w));m=max(m,ln(d,30.,w)*.8);m=max(m,ln(d,75.,w)*.7);m=max(m,ln(d,150.,w)*.8);m=max(m,ln(d,300.,w)*.8);m=max(m,ln(d,750.,w)*.7);m=max(m,ln(d,1500.,w)*.7);}if(z>11.6){m=max(m,ln(d,10.,w));m=max(m,ln(d,15.,w)*.6);m=max(m,ln(d,5.,w)*.8);m=max(m,ln(d,40.,w)*.6);m=max(m,ln(d,60.,w)*.6);}float al=(.27+.23*max(kn,.35))*m;col=mix(col,vec3(.86,.97,1.),al);col=mix(col,vec3(1.,.84,.42),M*.62);}
+ if(lines>.5){float w=.55*px.x,m=0.,M=0.;m=max(m,ln(d,200.,w*1.7));M=m;m=max(m,ln(d,1000.,w*1.5));m=max(m,ln(d,100.,w));m=max(m,ln(d,50.,w));m=max(m,ln(d,500.,w));m=max(m,ln(d,2000.,w));if(z>9.6){m=max(m,ln(d,20.,w));m=max(m,ln(d,30.,w)*.8);m=max(m,ln(d,75.,w)*.7);m=max(m,ln(d,150.,w)*.8);m=max(m,ln(d,300.,w)*.8);m=max(m,ln(d,750.,w)*.7);m=max(m,ln(d,1500.,w)*.7);}if(z>11.6){m=max(m,ln(d,10.,w));m=max(m,ln(d,15.,w)*.6);m=max(m,ln(d,5.,w)*.8);m=max(m,ln(d,40.,w)*.6);m=max(m,ln(d,60.,w)*.6);}if(z>12.7&&kn>.9){float gap=d<100.?2.:(d<250.?5.:(d<800.?20.:50.));m=max(m,ln(d,floor(d/gap+.5)*gap,w*.8)*.54*(1.-smoothstep(.18,.45,fwidth(d)/gap)));}float al=(.27+.23*max(kn,.35))*m;col=mix(col,vec3(.86,.97,1.),al);col=mix(col,vec3(1.,.84,.42),M*.62);}
  if(show>.5){float hx=step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/(9.*px.x)));float un=1.-smoothstep(.2,.6,kn);vec3 gr=vec3(dot(col,vec3(.3,.5,.2)));col=mix(col,mix(gr*vec3(1.05,.95,.85),col,.35)*(.78+.09*hx),un*.48);col+=vec3(.05,.22,.16)*smoothstep(.4,.8,kn)*.55;}
  // shore: wet sand, foam that comes and goes
  float fo=ns(wp*3.+t*.12),br=.5+.5*sin(t*.8+ns(wp*.8)*6.);float wd=max(24.+34.*br,aa*(1.2+1.3*br));float foam=(1.-smoothstep(wd*.25,wd,c))*smoothstep(.25,.75,fo+.25);col=mix(col,vec3(.96,1.,.98),foam*.72*step(0.,c)*(1.-sat*smoothstep(12.6,13.4,z)));
  vec3 ld=mix(vec3(.10,.235,.155),vec3(.23,.42,.25),clamp(.5+r*1.1,0.,1.));ld=mix(ld,vec3(.40,.43,.27),smoothstep(.25,.95,r)*.6);ld*=.86+r*.75;ld=mix(ld,vec3(.90,.80,.58),(1.-smoothstep(aa*.4,max(42.,aa*1.6),-c))*.85);
  float ph=sat*smoothstep(12.2,13.1,z),al=mix(1.,wt*mix(1.,.12+.88*smoothstep(0.,230.,c),smoothstep(12.8,13.6,z)),ph);col=mix(ld,col,wt);float vg=length(s-.5);col*=1.-vg*vg*.24;o=vec4(col*al,al);}`;
 
-  S.supported = () => { if (S._sup === undefined) { const c = document.createElement('canvas'); S._sup = !!c.getContext('webgl2'); } return S._sup; };
+  S.supported = () => { if (S._sup === undefined) { const c = document.createElement('canvas'); const gl = c.getContext('webgl2'); S._sup=!!gl; S.maxTex=gl?.getParameter(gl.MAX_TEXTURE_SIZE); } return S._sup; };
   if (window.L) S.Layer = L.Layer.extend({
     options: { lines: true, measured: false, steep: false },
     initialize(o) { L.setOptions(this, o); },

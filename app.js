@@ -276,7 +276,7 @@ function levelsFor(z) {
   if (z <= 11) return [10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000, 1500, 2000, 3000];
   return [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000];
 }
-const opts = Object.assign({ contours: true, structure: true, seamarks: false, rings: true, rocks: true, base: 'sea', alpha: 0.55, steep: false, measured: false }, LS.get('ff.layers', {}));
+const opts = Object.assign({ contours: true, structure: true, seamarks: false, rings: true, rocks: true, peaks: true, base: 'sea', alpha: 0.55, steep: false, measured: false }, LS.get('ff.layers', {}));
 // the living sea map is the first thing everyone sees once; after that each person keeps their own choice
 if (!LS.get('ff.seamap', false) || !['sea', 'sat', 'sathd'].includes(opts.base)) { opts.base = 'sea'; LS.set('ff.seamap', true); LS.set('ff.layers', opts); }
 const seaOK = () => !!(window.KWSea && KWSea.supported());
@@ -372,7 +372,7 @@ window.KWMap = { get map() { return map; }, get fix() { return lastFix && Date.n
   go: selectView, spot: spotDialog, save: items => setSpots(items), stop: stopGPS, known: KNOWN, HOME, PLACES, LS, SAT, opts };
 Object.assign(window, { openCache, OFF, fmtLL, showPoint, checkSaved, sunAlt, moonAlt });
 let map, depthLayer, satLayer, satHDLayer, bmLayer, seaLayer, seaNo, rocksLayer, seamLayer, ringLayer, knownLayer, mineLayer, foundLayer, gpsMark, gpsAcc, gpsWatch = null, follow = false, lastFix = null;
-const SEA_CREDIT = 'Sea floor: <a href="https://www.gmrt.org" target="_blank" rel="noopener">GMRT</a> (Ryan et al. 2009, CC BY 4.0), <a href="https://www.gebco.net" target="_blank" rel="noopener">GEBCO</a> · Coast: GSHHG · Not for navigation';
+const SEA_CREDIT = 'Adapted sea floor: <a href="https://www.gmrt.org" target="_blank" rel="noopener">GMRT</a> (Ryan et al. 2009, CC BY 4.0), <a href="https://www.gebco.net" target="_blank" rel="noopener">GEBCO</a> · Coast: GSHHG · Not for navigation';
 function initMap() {
   const b = L.latLngBounds([BOX.s, BOX.w], [BOX.n, BOX.e]);
   map = L.map('map', { zoomControl: false, minZoom: 8, maxZoom: 18, maxBounds: b.pad(0.15), preferCanvas: true, attributionControl: true }).setView([9.635, -84.690], 12);
@@ -849,6 +849,7 @@ function toggleGPS() {
   const accept=p=>{
     if (generation !== gpsGeneration || Date.now()-p.timestamp >= 45000 || p.timestamp<(lastFix?.t||0)) return;
     const { latitude:lat, longitude:lon, accuracy, speed, heading } = p.coords;
+    const firstFix = !gpsMark;
     lastFix = { lat, lon, accuracy, speed, heading, t:p.timestamp };
     if (!gpsMark) {
       gpsMark = L.circleMarker([lat,lon],{radius:8,color:'#fff',weight:3,fillColor:'#087bfd',fillOpacity:1}).addTo(map);
@@ -856,7 +857,7 @@ function toggleGPS() {
       gpsAcc = L.circle([lat,lon],{radius:accuracy,color:'#2f8cff',weight:1,fillOpacity:.12,interactive:false}).addTo(map);
     }
     gpsMark.setLatLng([lat,lon]); gpsAcc.setLatLng([lat,lon]).setRadius(accuracy);
-    if(follow && !document.getElementById("info").classList.contains("show")) centerBoat(lastFix);
+    if(follow && !document.getElementById("info").classList.contains("show")) centerBoat(lastFix,firstFix);
     SeaUI.update();
   };
   const lost=err=>{
@@ -881,8 +882,8 @@ function toggleGPS() {
   gpsWatch=navigator.geolocation.watchPosition(accept,lost,options);
   renew();SeaUI.update();
 }
-function centerBoat(f) {
-  if(KWSea.at(f.lat,f.lon)) map.setView([f.lat,f.lon],Math.max(map.getZoom(),13),{animate:false});
+function centerBoat(f,zoomIn=true) {
+  if(KWSea.at(f.lat,f.lon)) map.setView([f.lat,f.lon],zoomIn?Math.max(map.getZoom(),13):map.getZoom(),{animate:false});
 }
 setInterval(()=>{
   if(gpsWatch !== null && lastFix && gpsMark && !KWMap.fix){
@@ -894,7 +895,7 @@ setInterval(()=>{
 /* ---------- layers dialog ---------- */
 function layersDialog() {
   const sea = opts.base === 'sea' && seaOK();
-  const items = [['contours', tr('Depth lines and numbers', 'Líneas y números de profundidad')], sea ? ['steep', tr('Highlight steep drops', 'Resaltar caídas fuertes')] : ['structure', tr('Steep drop-offs in pink', 'Caídas fuertes en rosado')], ...(sea ? [['measured', tr('Show survey coverage', 'Ver cobertura de sondeos')]] : []), ['rocks', tr('Rocks, reefs and coral areas', 'Piedras, arrecifes y zonas de coral')], ['seamarks', tr('Buoys and sea marks', 'Boyas y señales de mar')], ['rings', tr('Distance rings 25, 50, 100 km', 'Círculos de 25, 50 y 100 km')]];
+  const items = [['contours', tr('Depth lines and numbers', 'Líneas y números de profundidad')], sea ? ['steep', tr('Highlight steep drops', 'Resaltar caídas fuertes')] : ['structure', tr('Steep drop-offs in pink', 'Caídas fuertes en rosado')], ...(sea ? [['measured', tr('Show survey coverage', 'Ver cobertura de sondeos')]] : []), ['peaks', tr('Underwater rises', 'Bajos sumergidos')], ['rocks', tr('Rocks, reefs and coral areas', 'Piedras, arrecifes y zonas de coral')], ['seamarks', tr('Buoys and sea marks', 'Boyas y señales de mar')], ['rings', tr('Distance rings 25, 50, 100 km', 'Círculos de 25, 50 y 100 km')]];
   const bases = [['sea', tr('Living sea', 'Mar vivo'), tr('The bottom and the water. Works with no signal.', 'El fondo y el agua. Funciona sin señal.')], ['sat', tr('Satellite and depths', 'Satélite y profundidad'), tr('Photo with depth colors.', 'Foto con colores de profundidad.')], ['sathd', tr('Sharp satellite', 'Satélite nítido'), tr('Needs internet. Docks and boats up close.', 'Necesita internet. Muelles y botes de cerca.')]];
   dialog(`<h3 style="margin-top:0">${tr('Map view', 'Vista del mapa')}</h3><div class="mpBases">${bases.map(([k, t, d]) => `<label class="${k}"><input type="radio" name="base" value="${k}" ${opts.base === k ? 'checked' : ''}><i aria-hidden="true"></i><b>${t}</b><small>${d}</small></label>`).join('')}</div>
     ${sea ? '' : `<label class="mpRange" for="alphaR"><span>${tr('Water color strength over satellite', 'Fuerza del color del agua sobre la foto')}</span><input type="range" id="alphaR" min="0" max="90" value="${Math.round(opts.alpha * 100)}"></label>`}
@@ -905,6 +906,7 @@ function layersDialog() {
     const k = i.dataset.k; opts[k] = i.checked; LS.set('ff.layers', opts);
     if (k === 'seamarks') i.checked ? seamLayer.addTo(map) : map.removeLayer(seamLayer);
     else if (k === 'rings') i.checked ? ringLayer.addTo(map) : map.removeLayer(ringLayer);
+    else if (k === 'peaks') SeaUI.drawPeaks();
     else if (k === 'rocks') i.checked ? rocksLayer.addTo(map) : map.removeLayer(rocksLayer);
     else if (sea) { seaLayer.set({ lines: opts.contours, steep: opts.steep, measured: opts.measured }); if (k === 'contours') i.checked ? seaNo.addTo(map) : map.removeLayer(seaNo); if (k === 'measured') $('seaKey').hidden = !i.checked; }
     else { depthLayer.redraw(); if(k==='contours')i.checked?seaNo.addTo(map):map.removeLayer(seaNo); }
