@@ -1,27 +1,28 @@
-import {paintCanopy,breeze,grain} from './war-scenery.js?v=p64';
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p64';
-import {ground,craterMat} from './land.js?v=p64';
-import {town,cells,fallen,holed} from './town.js?v=p64';
-import {NAT,flag} from './nations.js?v=p64';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p64';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p64';
-import {clumps} from './models.js?v=p64';
-import {STR} from './sim.js?v=p64';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p64';
-import {Post} from './post.js?v=p64';
-import {extend} from './moves.js?v=p64';
-import * as HV from './hoodview.js?v=p64';
-import {person} from './folk.js?v=p64';
-import {Impacts} from './impacts.js?v=p64';
-import {Drones,Feed} from './fpv.js?v=p64';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p64';
-import {Life} from './life.js?v=p64';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p64';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p64';
-import {VEH} from './sim.js?v=p64';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p64';
-import {Fury,City,gunship} from './fury.js?v=p64';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p64';
+import {paintCanopy,breeze,grain} from './war-scenery.js?v=p65';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p65';
+import {ground,craterMat} from './land.js?v=p65';
+import {town,cells,fallen,holed} from './town.js?v=p65';
+import {NAT,flag} from './nations.js?v=p65';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p65';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p65';
+import {clumps} from './models.js?v=p65';
+import {STR} from './sim.js?v=p65';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p65';
+import {Post} from './post.js?v=p65';
+import {extend} from './moves.js?v=p65';
+import * as HV from './hoodview.js?v=p65';
+import {person} from './folk.js?v=p65';
+import {Impacts} from './impacts.js?v=p65';
+import {Drones,Feed} from './fpv.js?v=p65';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p65';
+import {Life} from './life.js?v=p65';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p65';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p65';
+import {VEH} from './sim.js?v=p65';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p65';
+import {Fury,City,gunship} from './fury.js?v=p65';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p65';
+import {horizon} from './horizon.js?v=p65';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -61,7 +62,7 @@ export class View{
   this.yaw=side?PI+.62:.62;this.pitch=0;this.zoom=this.zt=52;this.zx=W*1.3;this.f={x:g.w.hq[side].x+(side?-16:16),z:H/2};this.goal=null;this.cam=new T.PerspectiveCamera(27/DK,1,4,900);
   this.sun=new T.DirectionalLight(L.sun,L.si);this.sun.castShadow=true;const S=q>1&&WV&&!HD?4096:q>0?2048:1024;this.sun.shadow.mapSize.set(S,S);this.sun.shadow.bias=-.0007;this.sun.shadow.normalBias=LT==='dusk'?.09:.05;this.s.add(this.sun,this.sun.target);
   /* open sky fills the shadows, so faces and helmets still read in the shade and at night */const FILL=HD?1:({day:B==='winter'?1.12:B==='desert'?1.45:1.6,dusk:1.3,night:2.1,storm:1.5})[LT]||1,GAIN=HD?1:({day:1.07,dusk:1.06,night:1.22,storm:1.12})[LT]||1;this.hemi=new T.HemisphereLight(L.sky,L.gr,L.hi*FILL*(WV&&!HD&&LT==='day'?.82:1));this.s.add(this.hemi);if(WV&&!HD&&LT!=='night')skyLight(this,R,LT);if(WV&&!HD&&LT==='day'){this.sun.intensity*=1.08;this.sun.color.lerp(new T.Color(0xfff1dc),.35)}R.toneMappingExposure*=GAIN;if(this.post)this.post.end.uniforms.ex.value*=GAIN;this.gain=GAIN;this.flash=new T.PointLight(0xffa040,0,LT==='night'?52:38,1.5);this.s.add(this.flash);this.lamps=[];if(q>0&&(LT==='night'||LT==='dusk'))for(let i=0;i<2;i++){const p=new T.PointLight(0xff8a38,0,30,1.5);p.position.set(0,-50,0);this.s.add(p);this.lamps.push(p)}
-  this.mats();this.ground();this.trenches(true);this.town();this.woods();this.tufts();grime(...(w0=>w0.desert?[.42,.31,.19]:this.snow?[.55,.57,.62]:this.hood?[.075,.07,.062]:[.095,.070,.048])(this.w));this.close=new Close(this);this.items();this.troops();this.effects();this.life();this.vr=new Map();this.fr=new Map();this.mv=new Map();this.shakeT=0;
+  this.mats();this.ground();this.trenches(true);this.town();this.woods();this.hz=horizon(this);this.tufts();grime(...(w0=>w0.desert?[.42,.31,.19]:this.snow?[.55,.57,.62]:this.hood?[.075,.07,.062]:[.095,.070,.048])(this.w));this.close=new Close(this);this.items();this.troops();this.effects();this.life();this.vr=new Map();this.fr=new Map();this.mv=new Map();this.shakeT=0;
   for(const c of this.w.craters)this.crater(...c);for(const k of this.w.wrecks)this.wreck(k);for(const s of g.smoke)this.screen(s.x,s.z,s.t,s.r);
   this.resize();}
  mats(){const A=this.A,d=this.w.desert;this.sdf=new T.DataTexture(new Uint8Array(W*H*4),W*2,H*2,T.RedFormat);this.sdf.magFilter=this.sdf.minFilter=T.LinearFilter;this.sdf.unpackAlignment=1;
@@ -236,7 +237,7 @@ export class View{
   else if(k==='k'&&!this.w.blds[m[1]].v2){this.w.blds[m[1]].v2=1}else if(k==='p')this.props();else if(k==='x')this.unprop(m[1],true);else if(k==='h'){this.flat(m[1]);const f=this.w.fences[m[1]];for(let q=0;q<5;q++)this.chip(f[0]+(f[2]?0:1.5),.6,f[1]+(f[2]?1.5:0),1+Math.random()*2,1+Math.random()*2,.06+Math.random()*.08)}else if(k==='f'){const t=this.w.trees[m[1]];t.v=0;(this.fell||=[]).push(t)}else if(k==='w')this.wreck(this.w.wrecks.at(-1),true)}
  /* ---- camera ---- */
  resize(){const w=this.cv.clientWidth||innerWidth,h=this.cv.clientHeight||innerHeight,d=Math.min(devicePixelRatio||1,this.dpr||(this.q>1?2:this.q?2:1.25));this.vw=w;this.vh=h;this.pd=d;this.r.setPixelRatio(d);this.r.setSize(w,h,false);this.post?.size(w,h,d);const o=Math.min(devicePixelRatio||1,2);this.ov.width=w*o;this.ov.height=h*o;this.od=o;this.cam.aspect=w/h;this.cam.fov=lens(w<h?36:27);this.place();}
- place(sh=0){this.zoom=clamp(this.zoom,5,this.zx);this.f.x=clamp(this.f.x,4,W-4);this.f.z=clamp(this.f.z,4,H-4);const z=this.zoom,D=z*DK,p=lerpT([[5,.16],[7,.25],[9,.35],[16,.52],[34,.64],[60,.74],[110,.86],[220,1.02]],z)+this.pitch,c=Math.cos(p)*D,y=Math.sin(p)*D;const t=this.time*41;const sx=sh*Math.sin(t)*.35,sy=sh*Math.cos(t*1.3)*.3;this.cam.position.set(this.f.x-Math.sin(this.yaw)*c+sx,y+sy,this.f.z-Math.cos(this.yaw)*c);this.cam.lookAt(this.f.x+sx,z<16?(16-z)*.13:0,this.f.z);this.cam.near=Math.max(z<14?1.5:4,D-z*1.15-34);this.cam.far=D*1.6+260;this.cam.updateProjectionMatrix();this.cam.updateMatrixWorld();const F=this.s.fog,k0=Math.max(0,z-52);F.near=this.fg[0]+k0*1.5+D-z;F.far=this.fg[1]+k0*2.3+D-z;this.u.foc.value.set(this.f.x,1,this.f.z,z<82?Math.min(11,z*.26)*clamp((82-z)/10,0,1):0);this.u.zk.value=clamp(38/z,.12,1);
+ place(sh=0){this.zoom=clamp(this.zoom,5,this.zx);this.f.x=clamp(this.f.x,4,W-4);this.f.z=clamp(this.f.z,4,H-4);const z=this.zoom,D=z*DK,p=lerpT([[5,.16],[7,.25],[9,.35],[16,.52],[34,.64],[60,.74],[110,.86],[220,1.02]],z)+this.pitch,c=Math.cos(p)*D,y=Math.sin(p)*D;const t=this.time*41;const sx=sh*Math.sin(t)*.35,sy=sh*Math.cos(t*1.3)*.3;this.cam.position.set(this.f.x-Math.sin(this.yaw)*c+sx,y+sy,this.f.z-Math.cos(this.yaw)*c);this.cam.lookAt(this.f.x+sx,z<16?(16-z)*.13:0,this.f.z);this.cam.near=Math.max(z<14?1.5:4,D-z*1.15-34);this.cam.far=D*1.6+260;this.cam.updateProjectionMatrix();this.cam.updateMatrixWorld();const F=this.s.fog,k0=Math.max(0,z-52);F.near=this.fg[0]+k0*1.5+D-z;F.far=this.fg[1]+k0*2.3+D-z;this.u.foc.value.set(this.f.x,1,this.f.z,z<82?Math.min(11,z*.26)*clamp((82-z)/10,0,1):0);this.u.zk.value=clamp(38/z,.12,1);this.hz?.place();
   const a=this.yaw+(this.light==='day'&&!this.hood?1.9:-2.18+PI),e=this.L.el,R=clamp(z*(this.vw<this.vh?.72:.84),18,150),s=this.sun;const q=R*2/s.shadow.mapSize.x*4,fx=Math.round(this.f.x/q)*q,fz=Math.round(this.f.z/q)*q;s.target.position.set(fx,0,fz);s.position.set(fx+Math.sin(a)*Math.cos(e)*150,Math.sin(e)*150,fz+Math.cos(a)*Math.cos(e)*150);if(s.R!==R){s.R=R;Object.assign(s.shadow.camera,{left:-R,right:R,top:R,bottom:-R,near:5,far:330});s.shadow.camera.updateProjectionMatrix()}s.target.updateMatrixWorld()}
  ray(x,y){const v=V(x/this.vw*2-1,1-y/this.vh*2,.5).unproject(this.cam).sub(this.cam.position);const t=-this.cam.position.y/v.y;return{x:this.cam.position.x+v.x*t,z:this.cam.position.z+v.z*t}}
  to(x,y,z){const v=V(x,y,z).project(this.cam);return{x:(v.x+1)/2*this.vw,y:(1-v.y)/2*this.vh,on:v.z<1}}
