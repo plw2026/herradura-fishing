@@ -252,3 +252,20 @@ body[data-page=side] .landing{width:min(560px,88vw)!important}body[data-page=sid
 @media(prefers-reduced-motion:reduce){.bigplay::after{animation:none}}
 @media(min-height:481px){body[data-page=ways] .landing{max-height:calc(94dvh - 104px)}}
 @media(min-width:900px) and (min-height:481px){body[data-page=ways] .landing{width:min(980px,90vw)!important}body[data-page=ways] .ways{grid-template-columns:1fr 1fr}body[data-page=ways] .ways>:first-child{grid-column:1/-1}body[data-page=ways] .ways>:first-child{min-height:120px}body[data-page=ways] .ways>:first-child b{font-size:30px}body[data-page=ways] .modes.more{grid-template-columns:1fr 1fr}body[data-page=ways] .modes.more>*{grid-column:auto!important}}
+
+/* World War III preview. All selectors are scoped to the new front screen. */
+#split.ww3-home{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;background:#080e14}
+#split.ww3-home canvas{display:block;position:absolute;top:0;left:0;pointer-events:none}
+#split.ww3-home button{position:absolute;margin:0;border:0;border-radius:1px;display:block;padding:0;overflow:hidden;white-space:nowrap;text-indent:-9999px;background:transparent;color:transparent;touch-action:manipulation;transition:background .15s,box-shadow .15s}
+#split.ww3-home button:focus-visible{outline:3px solid white;outline-offset:-3px}
+@media(hover:hover){#split.ww3-home button:hover{background:#ffdf9d19;box-shadow:inset 0 0 0 1px #ffcc72ad}}
+#split.ww3-home button:active{background:#ffeccc36;transform:none}
+.ww3-home>i{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .ww3-home>i{position:absolute;display:block;left:calc(25% + var(--i)*11%);top:65%;height:3px;width:1.5px;background:#ffce8a;box-shadow:0 0 5px 1px #ff771e;opacity:0;pointer-events:none;animation:ww3ember 7s linear infinite;animation-delay:calc(var(--i)*-2.7s)}
+ @keyframes ww3ember{0%{opacity:0;transform:translate(0,0)}15%{opacity:.72}40%{opacity:.23}66%{opacity:.6}100%{opacity:0;transform:translate(38px,-36vh) rotate(66deg)}}
+}
+#panel .ww3-options{display:grid;gap:8px}
+#panel .ww3-options button{margin:0;display:flex;justify-content:space-between;text-align:left;min-height:54px;padding:8px 14px;color:#f5f2e9}
+#panel .ww3-options button[aria-pressed=true]{background:#342b1b;border-color:#ffb549;color:#ffd781}
+#panel .ww3-options small{font:500 13px/1.3 system-ui;text-align:right;max-width:66%}
