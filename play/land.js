@@ -1,9 +1,9 @@
-import {shallows,riverLight,waveHeight} from './war-scenery.js?v=p78';
+import {shallows,riverLight,waveHeight} from './war-scenery.js?v=p79';
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
-import {T,patch,rep,NOISE,FRAME,Pool,WV} from './kit.js?v=p78';
-import {Mesh3} from './models.js?v=p78';
-import {DIGV,DIGVB,DIGF,digCut,digCol} from './dig.js?v=p78';
-import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p78';
+import {T,patch,rep,NOISE,FRAME,Pool,WV} from './kit.js?v=p79';
+import {Mesh3} from './models.js?v=p79';
+import {DIGV,DIGVB,DIGF,digCut,digCol} from './dig.js?v=p79';
+import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p79';
 const PI=Math.PI,HW=.95;export const E=110;
 /* ripe, cut, sown, bare: what grows on each kind of field in each season */
 const CROP={summer:['vec3(.92,1.02,.80)','vec3(.24,.185,.135)','vec3(.56,.42,.19)','vec3(.36,.43,.13)','vec3(.26,.40,.12)'],autumn:['vec3(1.12,.94,.70)','vec3(.225,.175,.135)','vec3(.56,.44,.25)','vec3(.25,.19,.12)','vec3(.27,.33,.13)'],winter:['vec3(1.)','vec3(.20,.165,.135)','vec3(.55,.47,.34)','vec3(.30,.24,.18)','vec3(.36,.42,.28)'],desert:['vec3(1.)','vec3(.62,.46,.29)','vec3(.72,.60,.36)','vec3(.6,.5,.3)','vec3(.52,.50,.26)']};
@@ -75,7 +75,7 @@ const RMUTE='{float l=dot(totalEmissiveRadiance,vec3(.33));totalEmissiveRadiance
 /* ---- ?warVisuals=1, WAR only: roads and ground ---- */
 // how much forest stands over each metre: soft circles around every tree, over the land and the country around it
 function treeMap(w,X,Z){const k=Math.min(1,1024/X),c=document.createElement('canvas');c.width=X*k|0;c.height=Z*k|0;const d=c.getContext('2d');d.fillStyle='#000';d.fillRect(0,0,c.width,c.height);d.scale(k,k);d.translate(E,E);d.globalCompositeOperation='lighter';
- for(const t of w.trees){const R=t.k===1?4.5:5.5,g=d.createRadialGradient(t.x,t.z,0,t.x,t.z,R);g.addColorStop(0,'rgba(80,0,0,1)');g.addColorStop(1,'rgba(0,0,0,1)');d.fillStyle=g;d.fillRect(t.x-R,t.z-R,R*2,R*2)}
+ for(const t of w.trees){if(!Number.isFinite(t.x+t.z))continue;const R=t.k===1?4.5:5.5,g=d.createRadialGradient(t.x,t.z,0,t.x,t.z,R);g.addColorStop(0,'rgba(80,0,0,1)');g.addColorStop(1,'rgba(0,0,0,1)');d.fillStyle=g;d.fillRect(t.x-R,t.z-R,R*2,R*2)}
  const t=new T.CanvasTexture(c);t.flipY=false;return t}
 // hash from the noise picture, and the distance to the nearest crack between cells
 const NVG=`uniform sampler2D tdn;vec2 nvT=vec2(0.);float nvR=1.,nvW=0.;vec2 hh2(vec2 i){return vec2(texture2D(nz,(i+.5)/256.).r,texture2D(nz,(i+vec2(97.5,41.5))/256.).r);}
