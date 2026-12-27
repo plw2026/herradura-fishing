@@ -1,6 +1,6 @@
 // What you see when you come close: worn surfaces, blades of grass, stones, and dark corners where things touch.
-import {T,patch,rep,NOISE,SHEET} from './kit.js?v=p76';
-import {W,H,rng,clamp} from './world.js?v=p76';
+import {T,patch,rep,NOISE,SHEET} from './kit.js?v=p77';
+import {W,H,rng,clamp} from './world.js?v=p77';
 /* one sheet of six small surfaces: 0 plaster, 1 wood, 2 metal, 3 sackcloth, 4 soil, 5 gravel. Every lit thing picks one by its DET number */
 export const DK={x:0,y:0,z:0,w:0},GR={x:.09,y:.065,z:.045};export const grime=(x,y,z)=>{GR.x=x;GR.y=y;GR.z=z};
 const PARS=`
@@ -76,7 +76,7 @@ const LAYH=`uniform sampler2D splat;uniform vec2 wh;uniform vec4 at;uniform vec4
  vec2 spot(){return (fract(cell.xy-at.xy/at.z)-.5)*at.z+at.xy;}
  vec4 land(vec2 w){vec2 wu=w/wh;if(wu.x<.002||wu.y<.002||wu.x>.998||wu.y>.998)return vec4(1.);vec3 k=textureLod(splat,wu,0.).rgb;float n1=vn(w*1.7),n5=vn(w*.55+30.);float gd=smoothstep(.55,.75,k.b+(n1-.5)*.3)*(1.-step(.12,k.r))*(1.-step(.12,k.g));float bare=smoothstep(.5,.75,n5*.6+n1*.4);return vec4(1.-gd*(1.-bare*.8),0.,0.,0.);}`;
 export class Close{
- constructor(v){this.v=v;const q=v.q,D=v.w.desert,SN=v.snow,FA=v.bio==='autumn';this.at=new T.Vector4(0,0,q>1?74:66,0);this.gu=[new T.Vector4(),new T.Vector4()];this.gi=0;if(!v.gu)return;const HD=v.hood,LY=HD?LAYH:LAY;const U={...v.gu,...v.u,at:{value:this.at},gus:{value:this.gu}};
+ constructor(v){this.v=v;const q=v.q,D=v.w.desert,SN=v.snow,FA=v.bio==='autumn';this.at=new T.Vector4(0,0,q>1?74:66,0);this.gu=[new T.Vector4(),new T.Vector4()];this.gi=0;if(!v.gu)return;const HD=v.hood,LY=HD?LAYH:v.dig?LAY.replace('vec4 land(vec2 w){','uniform sampler2D cdf;vec4 land0(vec2 w);vec4 land(vec2 w){vec4 r=land0(w);r.x=max(r.x,smoothstep(.25,.6,textureLod(cdf,w/wh,0.).r));return r;}vec4 land0(vec2 w){'):LAY;const U={...v.gu,...v.u,at:{value:this.at},gus:{value:this.gu}};
   const cells=(n,seed)=>{const a=new Float32Array(n*4),r=rng(seed),k=Math.ceil(Math.sqrt(n));for(let i=0;i<n;i++){a[i*4]=((i%k)+r())/k;a[i*4+1]=((i/k|0)+r())/k;a[i*4+2]=r();a[i*4+3]=r()}return new T.InstancedBufferAttribute(a,4)};
   const add=(g,n,seed,m)=>{const e=new T.InstancedBufferGeometry();e.index=g.index;for(const k in g.attributes)e.setAttribute(k,g.attributes[k]);e.setAttribute('cell',cells(n,seed));e.instanceCount=n;const o=new T.Mesh(e,m);o.frustumCulled=false;o.receiveShadow=true;o.visible=false;v.s.add(o);return o};
   // a tuft: a handful of bent blades, darker at the root

@@ -1,8 +1,9 @@
-import {shallows,riverLight,waveHeight} from './war-scenery.js?v=p76';
+import {shallows,riverLight,waveHeight} from './war-scenery.js?v=p77';
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
-import {T,patch,rep,NOISE,FRAME,Pool,WV} from './kit.js?v=p76';
-import {Mesh3} from './models.js?v=p76';
-import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p76';
+import {T,patch,rep,NOISE,FRAME,Pool,WV} from './kit.js?v=p77';
+import {Mesh3} from './models.js?v=p77';
+import {DIGV,DIGVB,DIGF,digCut,digCol} from './dig.js?v=p77';
+import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p77';
 const PI=Math.PI,HW=.95;export const E=110;
 /* ripe, cut, sown, bare: what grows on each kind of field in each season */
 const CROP={summer:['vec3(.92,1.02,.80)','vec3(.24,.185,.135)','vec3(.56,.42,.19)','vec3(.36,.43,.13)','vec3(.26,.40,.12)'],autumn:['vec3(1.12,.94,.70)','vec3(.225,.175,.135)','vec3(.56,.44,.25)','vec3(.25,.19,.12)','vec3(.27,.33,.13)'],winter:['vec3(1.)','vec3(.20,.165,.135)','vec3(.55,.47,.34)','vec3(.30,.24,.18)','vec3(.36,.42,.28)'],desert:['vec3(1.)','vec3(.62,.46,.29)','vec3(.72,.60,.36)','vec3(.6,.5,.3)','vec3(.52,.50,.26)']};
@@ -34,9 +35,9 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
  const C=CROP[bio]||CROP.winter,base=D?[A.sand,A.sandN]:snow?[A.snow,A.snowN]:[A.grass,A.grassN];
  const NV=WV&&!v.hood,ST=NV&&v.light==='storm'&&!snow,TDN=NV?treeMap(w,X,Z):null;
  const M=patch(new T.MeshStandardMaterial({map:base[0],normalMap:base[1],roughness:.96}),'land'+bio+(NV?'w'+ST+(v.q>0):''),s=>{Object.assign(s.uniforms,v.u,{splat:{value:sp},sp2:{value:s2},fld:{value:ft},mud:{value:D?A.mud:A.earth},mudN:{value:D?A.mudN:A.earthN},asp:{value:A.asphalt}});if(TDN)s.uniforms.tdn={value:TDN};
-  s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying vec2 vW;'),'#include <begin_vertex>','#include <begin_vertex>\nvW=position.xz;');
-  let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nfloat detL=4.,detA=.8,detB=.8;varying vec2 vW;uniform sampler2D sdf,splat,mud,mudN,sp2,fld,rdf,asp;uniform vec2 wh;uniform vec4 ext;float mudK,rowK,wetK;vec2 rowD;float rowS;'+NOISE+(NV?NVG:''));
-  f=rep(f,'#include <map_fragment>',`vec2 wu=vW/wh;bool inside=wu.x>0.&&wu.y>0.&&wu.x<1.&&wu.y<1.;vec2 eu=(vW+ext.xy)/ext.zw;float td=inside?texture2D(sdf,wu).r*4.:4.;float n1=vn(vW*1.7),n2=vn(vW*.23+9.),n4=vn(vW*4.);if(td<${HW.toFixed(2)}+(n4-.5)*.14)discard;
+  s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying vec2 vW;'+(NV?DIGV:'')),'#include <begin_vertex>','#include <begin_vertex>\nvW=position.xz;'+(NV?DIGVB:''));
+  let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\n'+(NV?DIGF:'')+'float detL=4.,detA=.8,detB=.8;varying vec2 vW;uniform sampler2D sdf,splat,mud,mudN,sp2,fld,rdf,asp;uniform vec2 wh;uniform vec4 ext;float mudK,rowK,wetK;vec2 rowD;float rowS;'+NOISE+(NV?NVG:''));
+  f=rep(f,'#include <map_fragment>',`vec2 wu=vW/wh;bool inside=wu.x>0.&&wu.y>0.&&wu.x<1.&&wu.y<1.;vec2 eu=(vW+ext.xy)/ext.zw;float td=inside?texture2D(sdf,wu).r*4.:4.;float n1=vn(vW*1.7),n2=vn(vW*.23+9.),n4=vn(vW*4.);if(td<${HW.toFixed(2)}+(n4-.5)*.14)discard;${NV?digCut:''}
    float rv=texture2D(rdf,eu).r*15.94+(n1-.5)*1.1+(n2-.5)*.9;if(rv<5.3)discard;
    vec3 sp=inside?texture2D(splat,wu).rgb:vec3(0.);vec3 s2=texture2D(sp2,eu).rgb;
    // two sizes of the same surface, mixed by slow noise, so no pattern repeats
@@ -61,7 +62,7 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
    col=mix(col,md,mk);col*=1.-sp.b*${D?'.22':snow?'.42':'.34'}*(1.-s2.r);
    // paved road with worn edges, dirt dragged across, faded paint
    float ak=smoothstep(.36,.62,s2.r+(n1-.5)*.30+(n4-.5)*.22);if(ak>0.){vec3 as=mix(texture2D(asp,vW/5.).rgb,texture2D(asp,(mat2(.6,-.8,.8,.6)*vW)/9.3+.2).rgb,.42)*${D?'vec3(1.5,1.35,1.15)':'vec3(1.32,1.30,1.28)'};float dt=smoothstep(.40,.72,vn(vW*.45+5.)*.62+sp.r*.5+n4*.16);as=mix(as,${snow?'vec3(.70,.73,.79)*(.8+.3*n4)':'md*1.15'},dt*${snow?'.72':'.6'});col=mix(col,as,ak);mk*=1.-ak;rowK*=1.-ak;}mudK=mk;detL=ak>.5?5.:4.;detA=ak>.5?.62:mix(.35,.9,mk)*(1.-wetK);detB=ak>.5?.45:mix(.35,.85,mk)*(1.-wetK);
-   ${NV?nvGround(D,snow,ST,v.q>0,bio==='autumn'):''}
+   ${NV?nvGround(D,snow,ST,v.q>0,bio==='autumn'):''}${NV?digCol(D,snow,ST):''}
    col*=1.-s2.b*(inside?.42:.0);float lip=smoothstep(1.5,.95,td);col*=1.-lip*.38;col=mix(col,col*vec3(.55,.5,.44),smoothstep(6.6,5.3,rv)*.8);
    col=mix(col,${D?'vec3(.10,.08,.06)':'vec3(.055,.06,.062)'},wetK*.82);
    col*=.90+.20*vn(vW*.031+2.)*.6+.10*vn(vW*.11);if(!inside){float o=max(max(-vW.x,vW.x-wh.x),max(-vW.y,vW.y-wh.y));col*=1.-.30*smoothstep(0.,5.,o);}diffuseColor.rgb*=col;`);
