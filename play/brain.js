@@ -1,6 +1,6 @@
 // The sergeant's head. Orders say where to go; how to get there alive is decided here, squad by squad.
-import {W,H,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=p67';
-import {orderSq,call} from './sim.js?v=p67';
+import {W,H,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=p68';
+import {orderSq,call} from './sim.js?v=p68';
 /* a map of where it hurts, 8 m squares, one for each army; roads through it cost more */
 export function danger(g,s){const D=(g.dng||=[new Float32Array(4800),new Float32Array(4800)])[s];for(let i=0;i<D.length;i++)D[i]*=.7;
  const put=(x,z,r,k)=>{for(let b=Math.max(0,(z-r)>>3);b<=Math.min((H-1)>>3,(z+r)>>3);b++)for(let a=Math.max(0,(x-r)>>3);a<=Math.min((W-1)>>3,(x+r)>>3);a++){const d=hyp(a*8+4-x,b*8+4-z);if(d<r){const i=a+b*96;D[i]=Math.min(5,D[i]+k*(1-d/r))}}};
@@ -10,6 +10,9 @@ export function danger(g,s){const D=(g.dng||=[new Float32Array(4800),new Float32
 /* the best place with cover close by: to the side or back (or ahead on the way), never much closer to them */
 function spot(g,q,l,x,z,best,R,ahead){const w=g.w,D=g.dng?.[q.s],a=Math.atan2(x-best.x,z-best.z),d0=hyp(x-best.x,z-best.z),sc=(X,Z)=>{let c1=0;near(w,X,Z,6,k=>{if(k.by&&!l.some(m=>m.id===k.by))return;const dx=best.x-k.x,dz=best.z-k.z,f=k.tag==='tr'?1:((k.ox-k.x)*dx+(k.oz-k.z)*dz)/((hyp(dx,dz)||1)*(hyp(k.ox-k.x,k.oz-k.z)||1));if(f>.35)c1+=k.q*f});return Math.min(5,c1*.55)+(inTrench(w,X,Z)?2.5:0)-(D?D[(X>>3)+(Z>>3)*96]*1.4:0)};
  const here=sc(x,z);let c=null,cs=here+1.3;const O=ahead?[-2.6,-2,-1.4,-.7,0,.7,1.4,2,2.6,3.14]:[-1.7,-1.1,-.55,0,.55,1.1,1.7];for(const o of O)for(const r of R>16?[9,16,24]:[6,10,14]){const X=x+Math.sin(a+o)*r,Z=z+Math.cos(a+o)*r;if(X<4||Z<4||X>W-4||Z>H-4||hyp(X-best.x,Z-best.z)<Math.min(d0-4,d0*.8))continue;const k=sc(X,Z)-r*.045;if(k>cs){cs=k;c=[X,Z,o]}}return c}
+export function perch(g,q,X,Z,not){const w=g.w,s=q.s,D=g.dng?.[s],E=w.hq[1-s],dX=hyp(X-E.x,Z-E.z);let best=null,bs=-1e9;
+ for(const b of w.blds){if(b.down||KINDS[b.kind].roof==='church')continue;const bx=b.x+b.a/2,bz=b.z+b.b/2,d=hyp(bx-X,bz-Z);if(d<40||d>68||hyp(bx-E.x,bz-E.z)<dX+8||not&&hyp(bx-not[0],bz-not[1])<9)continue;if(g.men.some(m=>m.b===b.i&&m.st==='ok'&&m.q!==q.id))continue;const k=Math.min(3,b.f||1)*1.3-Math.abs(d-54)*.04-(D?D[(bx>>3)+(bz>>3)*96]*1.5:0)+1.5;if(k>bs){bs=k;best=[bx,bz]}}
+ const a0=Math.atan2(E.x-X,E.z-Z);for(const o of [-1.1,-.55,0,.55,1.1])for(const r of [46,56]){const px=X-Math.sin(a0+o)*r,pz=Z-Math.cos(a0+o)*r;if(px<5||pz<5||px>W-5||pz>H-5||not&&hyp(px-not[0],pz-not[1])<9)continue;const p=freeNear(w,px,pz);let c1=0;near(w,p.x,p.z,5,n=>{if(!n.by||n.by&&q.id){const dx=X-n.x,dz=Z-n.z,f=n.tag==='tr'?1:((n.ox-n.x)*dx+(n.oz-n.z)*dz)/((hyp(dx,dz)||1)*(hyp(n.ox-n.x,n.oz-n.z)||1));if(f>.3)c1+=n.q*f}});const k=Math.min(2.5,c1*.6)-(D?D[(p.x>>3)+(p.z>>3)*96]*1.5:0)-Math.abs(o)*.3+(sight(w,p.x,p.z,1.7,X,Z,1,g.smoke)?1:-2);if(k>bs){bs=k;best=[p.x,p.z]}}return best}
 const occupied=(g,b,s)=>g.men.some(m=>m.b===b.i&&m.st==='ok'&&(m.s!==s||true));
 export function think(g,q,l,R){
  const w=g.w,T=g.t,s=q.s,n=l.length;let x=0,z=0,sup=0,cv=0,rk=0,tr=0;for(const m of l){x+=m.x;z+=m.z;sup+=m.sup;cv+=m.cq||0;rk+=m.rk||0;if(inTrench(w,m.x,m.z))tr++}x/=n;z/=n;sup/=n;cv/=n;
@@ -22,6 +25,7 @@ export function think(g,q,l,R){
  // smoke between us and them, when men lie pinned in the open
  if(sup>.4&&q.sm>0&&best&&bd>13&&T>(g['smk'+s]||0)&&(moving||cv<.3&&!tr)&&q.b<0){q.sm--;g['smk'+s]=T+15;const a=Math.atan2(best.x-x,best.z-z),k=Math.min(bd*.42,14);for(const o of [-3.3,3.3])g.strike.push({k:'sm',s,x:x+Math.sin(a)*k+Math.cos(a)*o,z:z+Math.cos(a)*k-Math.sin(a)*o,t:.9+R()*.4,r:4.4,l:11});call(g,l[0],'smoke');why('smoke',5);if(!moving)return}
  if(q.fixed)return;
+ if(q.kind==='sniper'&&!moving&&!rush&&st!==1&&T-(q.hum||-99)>25&&T>(q.sr||0)){const near0=best&&bd<30,hot=(q.ns||0)>=4&&l.some(m=>m.seen>0);if(near0||hot){const f=best||q.lf;if(f){const p=perch(g,q,f.x,f.z,[x,z]);q.sr=T+(near0?12:20);q.ns=0;if(p&&go(p[0],p[1],'snipe')){q.goal=null;q.pw=p;call(g,l[0],near0?'fall':'move');return}}}}
  // armour and nothing to stop it: out of its sight
  if(tank&&!rk&&!rush&&td<48&&q.b<0&&!tr&&T>(q.hd||0)&&(!moving||sup>.35)&&!(st===1&&cv>.4)){q.hd=T+15;let b=null,d0=17;if(q.kind!=='medic')for(const k of w.blds){if(k.down)continue;const d=hyp(k.x+k.a/2-x,k.z+k.b/2-z);if(d<d0&&!occupied(g,k,s)){d0=d;b=k}}if(b){if(go(b.x+b.a/2,b.z+b.b/2,'hide',18)){call(g,l[0],'hide');return}}
   let c=null,cs=0;near(w,x,z,16,(k,d)=>{if(k.by||k.q<.4||sight(w,tank.x,tank.z,2.3,k.x,k.z,1,g.smoke))return;const v=k.q*3-d*.08;if(v>cs){cs=v;c=k}});if(c&&go(c.x,c.z,'hide',18)){call(g,l[0],'tank');return}}

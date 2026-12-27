@@ -1,12 +1,12 @@
 // Online, one against one, in the war and in the hood. The phone that opened the room runs the battle; the other sends orders and gets back what its army can see.
 import {createRoom} from '../arena-room.js?v=2';
-import {command,flush,SQ,VEH,WPN,stripes} from './sim.js?v=p67';
-import {apply} from './world.js?v=p67';
-import {clean} from './career.js?v=p67';
-import {NAT} from './nations.js?v=p67';
-import {wrap,unwrap} from './supply.js?v=p67';
+import {command,flush,SQ,VEH,WPN,stripes} from './sim.js?v=p68';
+import {apply} from './world.js?v=p68';
+import {clean} from './career.js?v=p68';
+import {NAT} from './nations.js?v=p68';
+import {wrap,unwrap} from './supply.js?v=p68';
 export const code=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
-const RO=Object.keys(WPN),KI=Object.keys(SQ),ST=['ok','down','dead','pow','under'],SK=['mine','nest','tent','hq','barr','fact','depot','radar','fob','tower','bunker','jam','tun','ied','mast'],WY=['','hide','smoke','fall','left','right','on','house','dig','ammo','cover'],r1=v=>Math.round(v*10),VK=Object.keys(VEH);
+const RO=Object.keys(WPN),KI=Object.keys(SQ),ST=['ok','down','dead','pow','under'],SK=['mine','nest','tent','hq','barr','fact','depot','radar','fob','tower','bunker','jam','tun','ied','mast'],WY=['','hide','smoke','fall','left','right','on','house','dig','ammo','cover','snipe'],r1=v=>Math.round(v*10),VK=Object.keys(VEH);
 const flat=f=>{const o={};for(const k in f){const v=f[k];if(typeof v==='number')o[k]=Math.round(v*100)/100;else if(typeof v==='string'||typeof v==='boolean')o[k]=v}return o};
 export function encode(g,clips,evs){const V=g.coop?0:1;
  const men=[];for(const m of g.men)if(m.s===V||m.seen>0||m.st==='dead')men.push([m.id,m.q,m.s,RO.indexOf(m.r),r1(m.x),r1(m.z),r1(m.y),Math.round(m.f*20),clips.indexOf(m.a),ST.indexOf(m.st),m.b,m.st==='dead'?Math.round(m.dn):0,Math.round((m.bl||0)*9),m.k||0,m.air>0?r1(m.air):0]);
