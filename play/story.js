@@ -1,11 +1,13 @@
 // The war levels and the last stand. Text in both languages; the rules live next to the words.
-import {roadAt,isCut,send} from './supply.js?v=p63';
-import {dig,holes,nest,reb} from './tunnel.js?v=p63';
-import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p63';
-import {freeNear,apply} from './world.js?v=p63';
-import {raise,fits,has} from './base.js?v=p63';
-import {HOOD,FREE,CITY,LAST} from './hood.js?v=p63';
-import {TURF} from './turf.js?v=p63';
+import {roadAt,isCut,send} from './supply.js?v=p64';
+import {dig,holes,nest,reb} from './tunnel.js?v=p64';
+import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p64';
+import {freeNear,apply} from './world.js?v=p64';
+import {raise,fits,has} from './base.js?v=p64';
+import {HOOD,FREE,CITY,LAST} from './hood.js?v=p64';
+import {TURF} from './turf.js?v=p64';
+import {banner} from './msnui.js?v=p64';
+import {me,rank} from './career.js?v=p64';
 export const foe=(g,k,x,z,n)=>{const q=addSquad(g,1,k,x,z,n);orderSq(g,q,x,z,'hold',true);q.fixed=1;return q},own=(g,k,x,z,n)=>addSquad(g,0,k,x,z,n);
 const P=(g,i)=>g.w.points[i],alive=(g,s)=>g.men.filter(m=>m.s===s&&(m.st==='ok'||m.st==='under')).length;
 export const wave=(g,list,to,fx=W-5,z0=14,z1=90)=>{for(const k of list){const z=z0+Math.random()*(z1-z0);if(k==='ifv'||k==='tank'){const v=addVeh(g,1,k,fx-1,z);command(g,1,{k:'go',ids:[v.id],x:to.x+7,z:to.z+(Math.random()-.5)*12})}else{const q=addSquad(g,1,k,fx,z);orderSq(g,q,to.x+Math.random()*6-3,to.z+(Math.random()-.5)*14,'move',true)}}};
@@ -127,19 +129,46 @@ const LIST=[
  start(g){for(const s of [0,1]){const f=(k,x,z)=>addSquad(g,s,k,s?W-x:x,z);f('rifle',24,34);f('rifle',24,50);f('rifle',24,68);f('mg',21,42);f('at',20,60);f('eng',17,52);f('medic',13,54);if(!s){f('rifle',26,60);f('mg',22,58);if(g.level<2)f('at',21,48)}addVeh(g,s,'ifv',s?W-18:18,46);addVeh(g,s,'tank',s?W-18:18,60)}g.ai.on[1]=true;g.level=Math.max(1,g.level)},war:1,
  goals:[{t:['Break the enemy: hold more sectors','Quiebra al enemigo: controla más sectores'],at:g=>P(g,1),ok:g=>g.tick[1]<=0,bad:g=>g.tick[0]<=0}],
  say:[[1,'Kovalenko',['We started this in the snow. Let us finish it here.','Esto empezó en la nieve. Terminémoslo aquí.']],[150,'Kovalenko',['They are bending. Push!','Se están doblando. ¡Empujen!']]]}];
+/* one thing worth knowing before each mission */
+const MT={30:['Machine guns win this one. Put the Heavy team where the field is widest.','Aquí ganan las ametralladoras. Pon al equipo Pesado donde el campo es más ancho.'],
+ 31:['Pin the barn gun with the Heavy team first, then send both assault teams around the side.','Primero clava la ametralladora del granero con el equipo Pesado, luego manda a los dos de asalto por el costado.'],
+ 35:['Do not attack the crossroads. Go around the town and stand on the red dashed road.','No ataques el cruce. Rodea el pueblo y párate sobre el camino rojo punteado.'],
+ 32:['Engineers can put up a jammer (Build). Drones go blind around it.','Los ingenieros pueden poner un inhibidor (Construir). Los drones quedan ciegos a su alrededor.'],
+ 36:['Keep the engineers in front. They find the road bombs before your vehicles hit them.','Pon a los ingenieros adelante. Encuentran las bombas del camino antes que tus vehículos.'],
+ 9:['Dig a trench on your bank in the first half minute. Mines at the far end stop the carrier.','Cava una trinchera en tu orilla en el primer medio minuto. Las minas al otro extremo frenan al blindado.'],
+ 33:['Never let more than three men stand together. When a red circle appears, move.','No dejes a más de tres hombres juntos. Cuando aparezca un círculo rojo, muévete.'],
+ 37:['Send everybody through the tunnel together. Six men must come up on the far side.','Manda a todos juntos por el túnel. Seis hombres tienen que salir del otro lado.'],
+ 4:['Tap a house to put a team inside. A drone opens a house that will not fall.','Toca una casa para meter a un equipo. Un dron abre la casa que no cae.'],
+ 3:['Rockets from the side or the back. Throw smoke before you cross the wheat.','Cohetes por el costado o por detrás. Tira humo antes de cruzar el trigo.'],
+ 1:['Draw a trench across the road with Dig before the first wave, at about 45 seconds.','Dibuja una trinchera sobre el camino con Cavar antes de la primera oleada, a los 45 segundos.'],
+ 5:['Every sector you keep drains their morale. Take one, dig in, then take the next.','Cada sector que conservas les baja la moral. Toma uno, atrinchérate y toma el siguiente.'],
+ 34:['Tanks on the road, infantry in the houses beside them. Keep a medic with each push.','Tanques por el camino y la infantería en las casas de al lado. Un médico con cada avance.'],
+ 0:['Keep the medic behind the rifles. Nobody gets left in the snow.','Deja al médico detrás de los fusileros. Nadie se queda en la nieve.'],
+ 2:['Clear the guards around the pilot before the medic walks in.','Limpia a los guardias alrededor de la piloto antes de que entre el médico.'],
+ 6:['Lay mines on the road before the first truck, at about 45 seconds.','Pon minas en el camino antes del primer camión, a los 45 segundos.'],
+ 7:['Rockets at the guns from the side. Leave one team near the landing zone.','Cohetes a los cañones por el costado. Deja un equipo cerca de la zona de aterrizaje.'],
+ 8:['Depot first, factory second, then a bunker on the road.','Primero el depósito, luego la fábrica, después un búnker en el camino.']};
+for(const m of LIST)if(MT[m.id])m.tip=MT[m.id];
 const ORDER=[30,31,35,32,36,9,33,37,4,3,1,5,34];export const LEVELS=ORDER.length,missions=[...ORDER.map(i=>LIST.find(m=>m.id===i)),...LIST.filter(m=>!ORDER.includes(m.id))];
 /* how long can you hold? nobody has held forever */
 const stand={id:20,light:'dusk',par:{},biome:'winter',t:['Last stand','Última defensa'],b:['','' ],cash:[170,0],
  start(g){const b=P(g,1);own(g,'eng',b.x-5,b.z);own(g,'rifle',b.x-3,b.z-8);own(g,'rifle',b.x-3,b.z+8);own(g,'mg',b.x-7,b.z+3);own(g,'medic',b.x-12,b.z);g.pts[1].own=0;g.pts[0].own=g.pts[2].own=-1;g.msn.n=0;g.msn.next=35},
  goals:[{t:['Hold sector B','Defiende el sector B'],at:g=>P(g,1),ok:()=>false,bad:g=>g.msn.since&&g.msn.t-g.msn.since>20,wave:1}],
  tick(g){const m=g.msn,L=['rifle','rifle','mg','at','sniper','rifle','ifv','tank'];if(g.pts[1].own===1&&!m.since){m.since=m.t;g.ev.push({k:'radio',who:'Kovalenko',txt:['They took the sector! Twenty seconds to take it back!','¡Tomaron el sector! ¡Veinte segundos para recuperarlo!']})}else if(g.pts[1].own!==1)m.since=0;if(m.t>m.next&&(g.men.filter(k=>k.s===1&&k.st==='ok').length<8||m.t>m.next+38)){m.n++;g.waves=m.n;const n=Math.min(9,2+Math.floor(m.n*.75)+(g.level-1)),l=[];for(let i=0;i<n;i++)l.push(L[Math.min(L.length-1,(Math.random()*Math.min(L.length,2+m.n*.8))|0)]);wave(g,l,P(g,1));if(m.n>2&&m.n%2===0){g.cash[1]=300;g.cd[1]={};command(g,1,{k:'sup',u:['arty','drone','heli','grad'][(m.n/2|0)%4],x:P(g,1).x-3+Math.random()*6,z:P(g,1).z-4+Math.random()*8})}g.cash[1]=0;g.cash[0]=Math.min(400,g.cash[0]+26+m.n*3);m.next=m.t+30;g.ev.push({k:'wave',n:m.n})}},
- say:[[1,'Kovalenko',['Build. You have half a minute before the first ones arrive.','Construye. Tienes medio minuto antes de que lleguen los primeros.']]]};
-export {HOOD,FREE,CITY,LAST} from './hood.js?v=p63';
+ tip:['Spend between waves. Trenches and machine guns last the longest.','Gasta entre oleadas. Las trincheras y las ametralladoras son lo que más dura.'],say:[[1,'Kovalenko',['Build. You have half a minute before the first ones arrive.','Construye. Tienes medio minuto antes de que lleguen los primeros.']]]};
+export {HOOD,FREE,CITY,LAST} from './hood.js?v=p64';
 export const mission=id=>id===20?stand:id===46?FREE:id===47?CITY:id===48?LAST:id>=50&&id<60?TURF.find(m=>m.id===id):id>=40&&id<60?HOOD.find(m=>m.id===id):missions.find(m=>m.id===id);
 /* medals: the first for winning, the second for bringing them home, the third for speed or for never giving ground */
 export function medals(g){const M=mission(g.msn.id),p=M.par||{};return[true,g.lost[0]<=(p.m??0),p.f?g.msn.t<=p.f:!g.msn.lost]}
 export const aims=M=>{const p=M.par,m=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');return[['Win','Gana'],['Lose '+p.m+' men or fewer','Pierde '+p.m+' hombres o menos'],p.f?['Finish within '+m(p.f),'Termina en '+m(p.f)]:M.id===9?['Never lose the bridge','No pierdas nunca el puente']:M.id===6?['Let no truck escape','Que no escape ningún camión']:M.hood?['Never lose a corner you took','No pierdas ninguna esquina que tomaste']:['Never lose the sector','No pierdas nunca el sector']]};
-export function begin(g,id,turf){const M=mission(id);g.turf=turf||null;g.msn={id,t:0,i:0,s:0,free:M.war?1:0,log:M.log?1:0};if(M.cash)g.cash=[...M.cash];g.ai.on=[false,false];M.start(g);if([50,51,20,5].includes(id))for(const s of [0,1])if(reb(g,s))nest(g,s);g.look=1}
-export function tick(g,dt){const m=g.msn;if(!m)return;const M=mission(m.id);m.t+=dt;while(m.s<M.say.length&&M.say[m.s][0]<=m.t){g.ev.push({k:'radio',who:M.say[m.s][1],txt:M.say[m.s][2]});m.s++}
+/* your rank brings a few more supplies to every mission you play alone */
+export const rankBonus=M=>{try{const p=me();return p?Math.min(50,5*rank(p,M&&M.hood?'hood':'war').i):0}catch{return 0}};
+export const levelNo=id=>ORDER.indexOf(id)+1;
+export function begin(g,id,turf){const M=mission(id);g.turf=turf||null;g.msn={id,t:0,i:0,s:0,free:M.war?1:0,log:M.log?1:0};if(M.cash)g.cash=[...M.cash];g.ai.on=[false,false];M.start(g);if(!g.coop&&g.mode!=='online'&&!turf){const b=rankBonus(M);if(b){g.cash[0]+=b;g.msn.rb=b}}if([50,51,20,5].includes(id))for(const s of [0,1])if(reb(g,s))nest(g,s);g.look=1}
+/* the orders card, and a word from HQ when supplies sit unused */
+function words(g,m,M){if(g.coop||g.mode==='online')return;if(!m.bn){m.bn=1;const n=levelNo(m.id),G=M.goals[0];banner(n?['Level '+n,'Nivel '+n]:['Mission','Misión'],M.t,G&&[(M.goals.length>1?'First: ':'Goal: ')+G.t[0],(M.goals.length>1?'Primero: ':'Objetivo: ')+G.t[1]]);if(m.rb)g.ev.push({k:'radio',who:'HQ',txt:['Your rank brings '+m.rb+' extra supplies.','Tu rango trae '+m.rb+' suministros extra.']})}
+ if((m.bi|0)!==m.i&&M.goals[m.i]){m.bi=m.i;banner(['New orders · '+(m.i+1)+' of '+M.goals.length,'Nuevas órdenes · '+(m.i+1)+' de '+M.goals.length],M.goals[m.i].t)}
+ const c=g.cash[0];if(c<(m.pc??c)-8)m.ls=m.t;m.pc=c;if(c>=260&&m.t-(m.ls||0)>70&&m.t-(m.nd??-999)>150&&(m.nn|0)<2&&!g.hood){m.nd=m.t;m.nn=(m.nn|0)+1;g.ev.push({k:'radio',who:'HQ',txt:['You have '+Math.round(c)+' supplies waiting. Tap Reinforce for more men, or Support for a strike.','Tienes '+Math.round(c)+' suministros esperando. Toca Refuerzos para más hombres, o Apoyo para un ataque.']})}}
+export function tick(g,dt){const m=g.msn;if(!m)return;const M=mission(m.id);m.t+=dt;words(g,m,M);while(m.s<M.say.length&&M.say[m.s][0]<=m.t){g.ev.push({k:'radio',who:M.say[m.s][1],txt:M.say[m.s][2]});m.s++}
  M.tick?.(g);const G=M.goals[m.i];if(M.war){const a=g.pts.filter(p=>p.own===0).length,b=g.pts.filter(p=>p.own===1).length;drain(g,a,b,dt)}
  if(G.bad?.(g)||(!alive(g,0)&&(g.hood?!g.fly.length&&!g.offer:g.cash[0]<30))){g.result=1;return}if(G.ok(g)){m.i++;if(m.i>=M.goals.length){g.result=0;return}M.goals[m.i].go?.(g);g.ev.push({k:'goal'})}}
