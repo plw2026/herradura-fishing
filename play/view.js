@@ -1,26 +1,26 @@
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD} from './kit.js?v=p52';
-import {ground,craterMat} from './land.js?v=p52';
-import {town,cells,fallen,holed} from './town.js?v=p52';
-import {NAT,flag} from './nations.js?v=p52';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p52';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p52';
-import {clumps} from './models.js?v=p52';
-import {STR} from './sim.js?v=p52';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p52';
-import {Post} from './post.js?v=p52';
-import {extend} from './moves.js?v=p52';
-import * as HV from './hoodview.js?v=p52';
-import {person} from './folk.js?v=p52';
-import {Impacts} from './impacts.js?v=p52';
-import {Drones,Feed} from './fpv.js?v=p52';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p52';
-import {Life} from './life.js?v=p52';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p52';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p52';
-import {VEH} from './sim.js?v=p52';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p52';
-import {Fury,City,gunship} from './fury.js?v=p52';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p52';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p53';
+import {ground,craterMat} from './land.js?v=p53';
+import {town,cells,fallen,holed} from './town.js?v=p53';
+import {NAT,flag} from './nations.js?v=p53';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p53';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p53';
+import {clumps} from './models.js?v=p53';
+import {STR} from './sim.js?v=p53';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p53';
+import {Post} from './post.js?v=p53';
+import {extend} from './moves.js?v=p53';
+import * as HV from './hoodview.js?v=p53';
+import {person} from './folk.js?v=p53';
+import {Impacts} from './impacts.js?v=p53';
+import {Drones,Feed} from './fpv.js?v=p53';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p53';
+import {Life} from './life.js?v=p53';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p53';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p53';
+import {VEH} from './sim.js?v=p53';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p53';
+import {Fury,City,gunship} from './fury.js?v=p53';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p53';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -70,21 +70,22 @@ export class View{
  /* trenches: walls and floor under a hole cut in the ground */
  trenches(first){const w=this.w,d=this.sdf.image.data;for(let i=0;i<d.length;i++)d[i]=Math.min(255,w.td[i]/4*255);this.sdf.needsUpdate=true;
   if(this.tr){this.s.remove(this.tr);this.tr.geometry.dispose();this.s.remove(this.tf);this.tf.geometry.dispose()}
-  const p=[],n=[],u=[],q=[],fp=[],fn=[],fu=[];const X=1/4;
+  const p=[],n=[],u=[],q=[],fp=[],fn=[],fu=[],tl=[];const X=1/4,TV=WV&&!this.hood;
   for(const [a,b,c,e] of w.segs){const L=hyp(c-a,e-b)||1,dx=(c-a)/L,dz=(e-b)/L,o=[];const ang=Math.atan2(dz,dx);
    for(let k=0;k<=6;k++){const t=ang+PI/2-k/6*PI+PI;o.push([a+Math.cos(t-0)*HW,b+Math.sin(t)*HW])}
    for(let k=0;k<=6;k++){const t=ang-PI/2+k/6*PI;o.push([c+Math.cos(t)*HW,e+Math.sin(t)*HW])}
    const ring=[];for(let k=0;k<=6;k++){const t=ang+PI/2+k/6*PI;ring.push([a+Math.cos(t)*HW,b+Math.sin(t)*HW])}for(let k=0;k<=6;k++){const t=ang-PI/2+k/6*PI;ring.push([c+Math.cos(t)*HW,e+Math.sin(t)*HW])}ring.push(ring[0]);
-   let l=0;for(let i=1;i<ring.length;i++){const A=ring[i-1],B=ring[i],s=hyp(B[0]-A[0],B[1]-A[1]);if(s<.01)continue;const N=Math.ceil(s/1.9);for(let k=0;k<N;k++){const f=k/N,g=(k+1)/N,x0=A[0]+(B[0]-A[0])*f,z0=A[1]+(B[1]-A[1])*f,x1=A[0]+(B[0]-A[0])*g,z1=A[1]+(B[1]-A[1])*g,nx=(B[1]-A[1])/s,nz=-(B[0]-A[0])/s;const u0=(1+.02+.96*((l+s*f)%1.9)/1.9)*X,u1=Math.min((1.98)*X,u0+s/N/1.9*.96*X);const v0=(1-.02)*X*1,v1=.02*X;p.push(x0,.03,z0,x1,.03,z1,x0,-DEEP,z0,x1,.03,z1,x1,-DEEP,z1,x0,-DEEP,z0);u.push(u0,v0,u1,v0,u0,v1,u1,v0,u1,v1,u0,v1);for(let j=0;j<6;j++)n.push(-nx*-1,0,-nz*-1)}l+=s}
+   let l=0;for(let i=1;i<ring.length;i++){const A=ring[i-1],B=ring[i],s=hyp(B[0]-A[0],B[1]-A[1]);if(s<.01)continue;const N=Math.ceil(s/1.9);for(let k=0;k<N;k++){const f=k/N,g=(k+1)/N,x0=A[0]+(B[0]-A[0])*f,z0=A[1]+(B[1]-A[1])*f,x1=A[0]+(B[0]-A[0])*g,z1=A[1]+(B[1]-A[1])*g,nx=(B[1]-A[1])/s,nz=-(B[0]-A[0])/s;const u0=(1+.02+.96*((l+s*f)%1.9)/1.9)*X,u1=Math.min((1.98)*X,u0+s/N/1.9*.96*X);const v0=(1-.02)*X*1,v1=.02*X;p.push(x0,.03,z0,x1,.03,z1,x0,-DEEP,z0,x1,.03,z1,x1,-DEEP,z1,x0,-DEEP,z0);u.push(u0,v0,u1,v0,u0,v1,u1,v0,u1,v1,u0,v1);for(let j=0;j<6;j++)n.push(-nx*-1,0,-nz*-1);if(TV){const L0=l+s*f,L1=l+s*g;tl.push(L0,L1,L0,L1,L1,L0)}}l+=s}
    const ox=-dz*(HW+.05),oz=dx*(HW+.05),x0=a-dx*HW,z0=b-dz*HW,x1=c+dx*HW,z1=e+dz*HW;for(const [x,z] of [[x0+ox,z0+oz],[x1+ox,z1+oz],[x0-ox,z0-oz],[x1+ox,z1+oz],[x1-ox,z1-oz],[x0-ox,z0-oz]]){fp.push(x,-DEEP+.02,z);fn.push(0,1,0);fu.push(x/5,z/5)}}
   const mk=(p,n,u)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));return g};
   this.mTW??=patch(new T.MeshStandardMaterial({map:this.A.walls,roughness:.95,side:T.DoubleSide,color:0xe6d8c4}),'twall',s=>{Object.assign(s.uniforms,this.u);s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying vec3 vW;'),'#include <begin_vertex>','#include <begin_vertex>\nvW=position;');s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D sdf;uniform vec2 wh;'),'#include <map_fragment>',`if(texture2D(sdf,vW.xz/wh).r*4.<${(HW-.2).toFixed(2)})discard;\n#include <map_fragment>\ndiffuseColor.rgb*=.34+.66*smoothstep(-${DEEP}, .05,vW.y);`)});
   this.mTF??=new T.MeshStandardMaterial({map:this.A.earth||this.A.mud,normalMap:this.A.earthN||this.A.mudN,roughness:1,color:w.desert?0x8d8378:0xd8c8b4,side:T.DoubleSide});
-  this.tr=new T.Mesh(mk(p,n,u),this.mTW);this.tf=new T.Mesh(mk(fp,fn,fu),this.mTF);this.tr.receiveShadow=this.tf.receiveShadow=true;this.tr.frustumCulled=this.tf.frustumCulled=false;this.s.add(this.tr,this.tf);
+  if(TV&&!this.trv){this.trv=1;this.mTW=trWall(this);this.mTF=trFloor(this)}
+  this.tr=new T.Mesh(mk(p,n,u),this.mTW);if(TV)this.tr.geometry.setAttribute('tl',new T.Float32BufferAttribute(tl,1));this.tf=new T.Mesh(mk(fp,fn,fu),this.mTF);this.tr.receiveShadow=this.tf.receiveShadow=true;this.tr.frustumCulled=this.tf.frustumCulled=false;this.s.add(this.tr,this.tf);
   // posts, rails, duckboards and a few sandbags along the lip
   if(first){const post0=new T.CylinderGeometry(.045,.055,1.95,5),wood=this.mPlain(0x77684f);this.posts=new Pool(post0,wood,2600,{cast:true});this.rail=new Pool(new T.BoxGeometry(1,.07,.07),wood,1600,{cast:true});this.duck=new Pool(new T.BoxGeometry(1.35,.05,.62),this.mPlain(0x5e4f3b),900);this.s.add(this.posts.m,this.rail.m,this.duck.m);this.bagm=made(new T.MeshStandardMaterial({color:w.desert?0x9a8055:0x6f6650,roughness:1}),3,{s:1.9,a:.9,b:1.1,f:.5});this.bagG=sack(this.q>1);this.bags=new Pool(this.bagG,this.bagm,2400,{cast:true});this.s.add(this.bags.m);this.ts=0}
   const T0=(x,z)=>w.td[clamp(x*2|0,0,W*2-1)+clamp(z*2|0,0,H*2-1)*W*2];
-  for(;this.ts<w.segs.length;this.ts++){const [a,b,c,e]=w.segs[this.ts],r=rng(this.ts*97+5),L=hyp(c-a,e-b)||1,dx=(c-a)/L,dz=(e-b)/L,ry=-Math.atan2(dz,dx);for(const s of [-1,1]){const ox=-dz*s*(HW-.07),oz=dx*s*(HW-.07);let open=null;for(let t=.3;t<=L;t+=1.25){const x=a+dx*t+ox,z=b+dz*t+oz;const ok=T0(x,z)>.62;if(ok){this.posts.add(x,-.72+r()*.12,z,r()*6,1,1,1,(r()-.5)*.1,(r()-.5)*.1);if(open!==null&&r()<.86)this.rail.add((x+open[0])/2,.02+r()*.1,(z+open[1])/2,ry,1.3,1,1);open=[x,z];if(r()<.3){const k=1+(r()*3|0);for(let i=0;i<k;i++)this.bags.add(x+ox*.42+dx*i*.6,.11,z+oz*.42+dz*i*.6,ry+(r()-.5)*.3,1)}}else open=null}}
+  for(;this.ts<w.segs.length;this.ts++){const [a,b,c,e]=w.segs[this.ts],r=rng(this.ts*97+5),r2=rng(this.ts*131+9),TV=WV&&!this.hood,L=hyp(c-a,e-b)||1,dx=(c-a)/L,dz=(e-b)/L,ry=-Math.atan2(dz,dx);for(const s of [-1,1]){const ox=-dz*s*(HW-.07),oz=dx*s*(HW-.07);let open=null;for(let t=.3;t<=L;t+=1.25){const x=a+dx*t+ox,z=b+dz*t+oz;const ok=T0(x,z)>.62;if(ok){this.posts.add(x,-.72+r()*.12,z,r()*6,1,1,1,(r()-.5)*.1,(r()-.5)*.1);if(open!==null&&r()<.86)this.rail.add((x+open[0])/2,.02+r()*.1,(z+open[1])/2,ry,1.3,1,1);open=[x,z];if(r()<.3){const k=1+(r()*3|0);for(let i=0;i<k;i++)this.bags.add(x+ox*.42+dx*i*.6,.11,z+oz*.42+dz*i*.6,ry+(r()-.5)*.3,1)}else if(TV&&r2()<.3){const k=1+(r2()*2|0);for(let i=0;i<k;i++)this.bags.add(x+ox*.42+dx*i*.6,.11,z+oz*.42+dz*i*.6,ry+(r2()-.5)*.3,1)}}else open=null}}
    for(let t=.6;t<L;t+=.8)if(r()<.75)this.duck.add(a+dx*t,-DEEP+.07,b+dz*t,ry+PI/2+(r()-.5)*.12,1)}}
  town(){const w=this.w;town(this);if(this.hood)HV.scene(this);
   // fences and power poles
@@ -345,3 +346,34 @@ export class View{
   try{this.r.shadowMap.needsUpdate=true;if(!this.post||!this.post.render(this.s,this.cam,0))this.r.render(this.s,this.cam)}catch(e){console.warn('warm',e)}
   for(const p of up)p.visible=false;for(const [o,v,c,n] of h){o.visible=v;o.frustumCulled=c;if(o.isInstancedMesh)o.count=n}}
  dispose(){this.dead=true;this.s.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==this.mWall)for(const m of [].concat(o.material))m.dispose()});this.post?.dispose();this.r.dispose();this.r.forceContextLoss?.()}}
+
+/* ---- ?warVisuals=1, WAR only: trench walls of dug earth with board revetment, and a damp floor ---- */
+const BUMP=`vec3 bmp(vec3 nrm,float h,float k){vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);vec3 r1=cross(b,nrm),r2=cross(nrm,a);float d=dot(a,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*nrm-g*k);}`;
+function trWall(v){const D=v.w.desert,S=v.snow,E=v.A.earth||v.A.mud;
+ return patch(new T.MeshStandardMaterial({map:E,roughness:.97,side:T.DoubleSide}),'twallw'+D+S,s=>{Object.assign(s.uniforms,v.u);
+  s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute float tl;varying vec3 vW;varying float vL;'),'#include <begin_vertex>','#include <begin_vertex>\nvW=position;vL=tl;');
+  let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nvarying vec3 vW;varying float vL;uniform sampler2D sdf;uniform vec2 wh;float hgt,wetT;'+NOISE+BUMP);
+  f=rep(f,'#include <map_fragment>',`if(texture2D(sdf,vW.xz/wh).r*4.<${(HW-.2).toFixed(2)})discard;
+   float y=vW.y,al=vL;vec2 q=vec2(al,y);
+   // dug earth in layers, two sizes so it never repeats
+   vec3 e1=texture2D(map,q*.45).rgb,e2=texture2D(map,q*.17+.31).rgb;vec3 ea=mix(e1,e2,.45);float band=vn(vec2(al*.05,y*3.1+7.));ea*=mix(vec3(.92,.86,.80),vec3(1.08,1.04,.98),band)*${D?'vec3(1.45,1.2,.92)':S?'vec3(1.05,1.05,1.08)':'vec3(.95,.86,.74)'};
+   hgt=dot(ea,vec3(.33))*.9+vn(q*3.3)*.35;
+   // boards held by the posts on some stretches: grain, gaps, worn edges
+   float bay=floor(al/3.75);float on=step(.32,vn(vec2(bay*1.7,3.)))*step(y,-.12)*step(-${DEEP}+.04,y);
+   if(on>0.){float by=(y+${DEEP})/.22;float bi=floor(by),bf=fract(by);float tone=.75+.5*vn(vec2(bi*3.1,bay*5.7));vec3 wd=${D?'vec3(.40,.31,.21)':'vec3(.22,.155,.10)'}*tone*(.82+.3*vn(vec2(al*1.4,bi*9.+y*30.)));float gap=mix(smoothstep(.0,.07,bf)*smoothstep(1.,.93,bf),.85,smoothstep(.25,.6,fwidth(by)));float worn=smoothstep(.75,.95,abs(bf-.5)*2.)*.25;wd=mix(wd*.35,wd*(1.+worn),gap);
+    float miss=step(.86,vn(vec2(bi*7.3+bay*2.,1.)));ea=mix(wd,ea*.8,miss);hgt=mix(gap*.6+vn(vec2(al*1.4,y*30.))*.15,hgt,miss);}
+   // darker in the deep corners, damp at the bottom, light at the lip
+   float d0=y+${DEEP};float ao=mix(.38,1.,smoothstep(.0,.9,d0))*mix(.85,1.,smoothstep(-.4,.0,y));wetT=smoothstep(.32,.0,d0+(vn(q*2.)-.5)*.2);ea*=ao*mix(1.,.62,wetT);
+   diffuseColor.rgb*=ea;`);
+  f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.32,wetT);');
+  f=rep(f,'#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=bmp(normal,hgt,.9);');s.fragmentShader=f})}
+function trFloor(v){const D=v.w.desert,S=v.snow,storm=v.light==='storm';
+ return patch(new T.MeshStandardMaterial({map:v.A.earth||v.A.mud,normalMap:v.A.earthN||v.A.mudN,roughness:1,color:D?0x8d8378:0xd8c8b4,side:T.DoubleSide}),'tfloorw'+D+S+storm,s=>{Object.assign(s.uniforms,v.u);
+  s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying vec3 vW;'),'#include <begin_vertex>','#include <begin_vertex>\nvW=position;');
+  let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nvarying vec3 vW;uniform sampler2D sdf;uniform vec2 wh;float wetF;'+NOISE);
+  f=rep(f,'#include <map_fragment>',`#include <map_fragment>
+   // trodden mud, darker where it meets the walls, water standing in the low spots
+   {float td=texture2D(sdf,vW.xz/wh).r*4.;float edge=smoothstep(${(HW-.45).toFixed(2)},${HW.toFixed(2)},td);diffuseColor.rgb*=mix(1.,.5,edge)*${D?'1.':S?'.9':'.78'};
+    float pd=smoothstep(${storm?'.42,.56':'.60,.70'},vn(vW.xz*1.3+3.)*.7+vn(vW.xz*4.)*.3+edge*.15);wetF=${D?'pd*.3':'pd'};diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.45,wetF*.85);}`);
+  f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.08,wetF);');
+  f=rep(f,'#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),wetF*.9));');s.fragmentShader=f})}

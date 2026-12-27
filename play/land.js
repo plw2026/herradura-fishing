@@ -1,7 +1,7 @@
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
-import {T,patch,rep,NOISE,FRAME,Pool,WV} from './kit.js?v=p52';
-import {Mesh3} from './models.js?v=p52';
-import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p52';
+import {T,patch,rep,NOISE,FRAME,Pool,WV} from './kit.js?v=p53';
+import {Mesh3} from './models.js?v=p53';
+import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p53';
 const PI=Math.PI,HW=.95;export const E=110;
 /* ripe, cut, sown, bare: what grows on each kind of field in each season */
 const CROP={summer:['vec3(.92,1.02,.80)','vec3(.24,.185,.135)','vec3(.56,.42,.19)','vec3(.36,.43,.13)','vec3(.26,.40,.12)'],autumn:['vec3(1.12,.94,.70)','vec3(.225,.175,.135)','vec3(.56,.44,.25)','vec3(.25,.19,.12)','vec3(.27,.33,.13)'],winter:['vec3(1.)','vec3(.20,.165,.135)','vec3(.55,.47,.34)','vec3(.30,.24,.18)','vec3(.36,.42,.28)'],desert:['vec3(1.)','vec3(.62,.46,.29)','vec3(.72,.60,.36)','vec3(.6,.5,.3)','vec3(.52,.50,.26)']};
@@ -89,8 +89,8 @@ function nvGround(D,snow,ST,hi){const SK=snow?'.35':'1.',G=D?'vec3(.40,.32,.22)'
     vec2 pi=floor(vW/4.5);vec2 po=hh2(pi+600.);if(po.x>.88){vec2 cc=(pi+.25+hh2(pi+700.)*.5)*4.5;vec2 dd=vW-cc;float rr=.3+po.y*.45;float d=length(dd)/rr+(n4-.5)*.4;float hole=smoothstep(1.,.78,d)*ak;col=mix(col,gv*.5,hole);col*=1.-.35*smoothstep(1.25,1.,d)*(1.-hole)*ak;nvT+=normalize(dd+1e-4)*smoothstep(1.15,.85,d)*smoothstep(.6,.9,d)*.7*ak;nvW=max(nvW,hole);}
    }else if(!${snow?'true':'false'}||mk>.5){
     // stones lying on the earth, each with a dark line where it sits
-    vec2 sp1=vW*1.5;vec2 sh=hh2(floor(sp1)+900.);if(sh.x>mix(.93,.82,mk)){vec2 sf=fract(sp1)-.5-(hh2(floor(sp1)+950.)-.5)*.36;float r=.09+sh.y*.13;vec2 rr=sf/r;float d=length(rr*vec2(1.,1.35))+(vn(vW*9.)-.5)*.25;float sk=smoothstep(1.,.82,d)*(1.-far)*(1.-ak);
-     col*=1.-.42*smoothstep(1.45,1.,d)*(1.-sk)*(1.-far);col=mix(col,mix(${G}*.75,${G}*1.2,sh.y)*(.7+.35*vn(vW*21.))*clamp(.95-dot(rr,vec2(.45,.45))*.4,.6,1.2),sk);nvT+=rr*.85*sk;}
+    vec2 sp1=vW*1.5;vec2 sh=hh2(floor(sp1)+900.);if(sh.x>mix(.975,.84,mk)){vec2 sf=fract(sp1)-.5-(hh2(floor(sp1)+950.)-.5)*.36;float r=.09+sh.y*.13;vec2 rr=sf/r;float d=length(rr*vec2(1.,1.35))+(vn(vW*9.)-.5)*.25;float sk=smoothstep(1.,.82,d)*(1.-far)*(1.-ak);
+     col*=1.-.42*smoothstep(1.45,1.,d)*(1.-sk)*(1.-far);col=mix(col,mix(${G}*.75,${G}*1.2,sh.y)*(.7+.35*vn(vW*21.))*mix(.6,1.,mk)*clamp(.95-dot(rr,vec2(.45,.45))*.4,.6,1.2),sk);nvT+=rr*.85*sk;}
    }
    // tracks: tread bars across the ruts, mud pushed up at their sides, water at the bottom
    if(inside&&sp.b>.03){vec2 e=vec2(.3)/wh;float bx=texture2D(splat,wu+vec2(e.x,0.)).b-texture2D(splat,wu-vec2(e.x,0.)).b,bz=texture2D(splat,wu+vec2(0.,e.y)).b-texture2D(splat,wu-vec2(0.,e.y)).b;vec2 gr=vec2(bx,bz)*6.;float gl=length(gr);vec2 al=gl>.02?vec2(-gr.y,gr.x)/gl:vec2(1.,0.);
