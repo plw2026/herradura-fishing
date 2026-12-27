@@ -1,6 +1,6 @@
 // ?warVisuals=1, WAR only: drones that look like the real ones, the front of your own drone in the goggles, the lens and the screen of real FPV goggles. Looks only: no rules, damage, scoring or online messages change here.
 import * as T from '../vendor/three.module.js';
-import {Mesh3,rbox} from './models.js?v=p79';
+import {Mesh3,rbox} from './models.js?v=p80';
 const PI=Math.PI;
 const cv=(n,f)=>{const c=document.createElement('canvas');c.width=c.height=n;f(c.getContext('2d'),n);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
 /* twill carbon: small woven squares, the dull shine of a real frame */
