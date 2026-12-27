@@ -14,70 +14,481 @@ const KIND = { wall: ['Steep drop', 'Caída fuerte'], canyon: ['Underwater canyo
 const SAY = {
   wall: ['The bottom falls from about 100 m to 500 m in a few kilometres. Small fish gather at the edge and big fish come to hunt.', 'El fondo cae de unos 100 m a 500 m en pocos kilómetros. En el borde se junta la carnada y los peces grandes llegan a cazar.'],
   canyon: ['Deep cuts in the edge of the shelf. The current brings food up through them.', 'Zanjas hondas en el borde de la plataforma. La corriente sube comida por ellas.'],
-  rise: ['The sonar shows the bottom rising here. It could be rock. Check it with your own sonar.', 'El sonar muestra que el fondo sube aquí. Puede ser piedra. Confírmelo con su sonar.'],
+  rise: ['The map shows a rise. Check the bottom type with your sounder.', 'El mapa muestra una elevación. Confirme el tipo de fondo con su sonda.'],
   mount: ['Rises about {r} m above the deep bottom. Too deep to touch with a hook, but tuna and marlin pass over this kind of place.', 'Sube unos {r} m sobre el fondo. Muy hondo para llegar con el anzuelo, pero por encima de lugares así pasan atunes y marlines.']
 };
 const say = p => tr(...SAY[p.k]).replace('{r}', p.rise || '');
 const NAMES = { rock: ['Rock', 'Piedra'], bare_rock: ['Rock above water', 'Piedra que sobresale'], stone: ['Rock', 'Piedra'], reef: ['Reef', 'Arrecife'], shoal: ['Shoal, shallow', 'Bajo, poca agua'], wreck: ['Wreck', 'Barco hundido'], obstruction: ['Obstruction', 'Obstáculo'], islet: ['Islet', 'Islote'] };
 const icK = k => k === 'reef' || k === 'shoal' ? 'reef' : k === 'islet' ? 'islet' : k === 'wreck' || k === 'obstruction' ? 'wreck' : 'rock';
 const mid = f => f.lat != null ? [f.lat, f.lon] : [f.g.reduce((a, p) => a + p[0], 0) / f.g.length, f.g.reduce((a, p) => a + p[1], 0) / f.g.length];
-/* charted rocks, joined when they are part of the same group */
-function charted() {
-  const H = A().HOME, L0 = A().LS.get('ff.osmrocks', []).filter(f => NAMES[f.k]).map(f => { const [lat, lon] = mid(f); return { k: f.k, n: f.name || '', lat, lon, c: 1 }; }).filter(f => { const q = KWSea.at(f.lat, f.lon); return !q || q.shore > -180; }).sort((a, b) => (b.n ? 1 : 0) - (a.n ? 1 : 0)), out = [];
-  for (const f of L0) { const o = out.find(q => hav(q.lat, q.lon, f.lat, f.lon) < .75); if (o) { o.c++; if (!o.n && f.n) o.n = f.n; if (f.k === 'reef' || f.k === 'shoal') o.k = f.k; } else out.push(f); }
-  return out.map(f => ({ ...f, km: hav(H.lat, H.lon, f.lat, f.lon), dir: brg(H.lat, H.lon, f.lat, f.lon) })).sort((a, b) => a.km - b.km);
-}
-const nearPlace = f => { let b = null, d = 14; for (const [n, la, lo] of A().PLACES) { const k = hav(la, lo, f.lat, f.lon); if (k < d) { d = k; b = n; } } return b ? tr('near ', 'cerca de ') + b.replace(' ≈', '') : ''; };
-const nameOf = f => f.n || tr(...NAMES[f.k]) + (nearPlace(f) ? ' ' + nearPlace(f) : '');
-
 /* ---------- a sheet that slides up ---------- */
 function sheet(html, cls) { let s = $('seaSheet'); if (!s) { s = document.createElement('div'); s.id = 'seaSheet'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); document.body.appendChild(s); s.addEventListener('click', e => { if (e.target === s || e.target.closest('.seaX')) close(); }); addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); } s.className = cls || ''; s.innerHTML = '<div class="seaBox"><button class="seaX" aria-label="' + tr('Close', 'Cerrar') + '">' + ic('close') + '</button>' + html + '</div>'; s.hidden = false; requestAnimationFrame(() => s.classList.add('on')); return s; }
 function close() { const s = $('seaSheet'); if (s) { s.classList.remove('on'); s.hidden = true; } }
 
-/* ---------- rocks and reefs ---------- */
-function rocks() {
-  const C = charted(), H = A().HOME, S = KWSea.places.map(p => ({ ...p, km: hav(H.lat, H.lon, p.lat, p.lon), dir: brg(H.lat, H.lon, p.lat, p.lon) })).sort((a, b) => a.km - b.km);
-  const row = (i, icon, n, sub, f, cls) => '<button class="seaRow ' + cls + '" data-i="' + i + '"><i>' + ic(icon) + '</i><span><b>' + esc(n) + '</b><small>' + sub + '</small></span><em>' + km(f.km) + '<small>' + tr('to the ', 'al ') + dirW(f.dir) + '</small></em></button>';
-  const list = (n, all) => C.slice(0, all ? 80 : n).map((f, i) => row('c' + i, icK(f.k), nameOf(f), (f.n ? tr(...NAMES[f.k]) : f.c > 1 ? tr('Group', 'Grupo') : tr('On the chart', 'En la carta')) + (f.c > 1 ? ' · ' + tr(f.c + ' together', f.c + ' juntas') : ''), f, 'chart')).join('');
-  const s = sheet('<h3>' + tr('Rocks, reefs and big shapes', 'Piedras, arrecifes y formas grandes') + '</h3><p class="seaLead">' + tr('Tap one and the map takes you there. Distances are from the marina.', 'Toque una y el mapa lo lleva. Las distancias son desde la marina.') + '</p>'
-    + '<h4>' + tr('On the chart', 'Marcadas en la carta') + '</h4><div id="seaC">' + (list(6) || '<p class="seaLead">' + tr('None saved yet.', 'Todavía no hay guardadas.') + '</p>') + '</div>' + (C.length > 6 ? '<button class="seaMore" id="seaAll">' + tr('Show all ', 'Ver todas, ') + Math.min(80, C.length) + '</button>' : '')
-    + '<h4>' + tr('Big shapes seen by ship sonar', 'Formas grandes vistas con sonar de barco') + '</h4>' + S.map((p, i) => row('s' + i, p.k, tr(p.en, p.es), tr(...KIND[p.k]) + ' · ' + (p.to ? tr('from ' + p.d + ' to ', 'de ' + p.d + ' a ') + p.to : tr('about ', 'unos ') + p.d) + ' m', p, p.k)).join('')
-    + '<div class="seaNote"><b>' + tr('Reefs close to Herradura', 'Arrecifes cerca de Herradura') + '</b><p>' + tr('Nobody has published a detailed sonar map of the reefs in the bay. The app shows the rocks that are on the chart. When your boat sonar finds one, tap the map there and save it: it stays on your phone.', 'Nadie ha publicado un mapa detallado con sonar de los arrecifes de la bahía. La aplicación muestra las piedras que están en la carta. Cuando su sonar encuentre una, toque el mapa en ese lugar y guárdela: queda en su teléfono.') + '</p></div>');
-  const go = b => { const t = b.dataset.i, f = t[0] === 'c' ? C[+t.slice(1)] : S[+t.slice(1)]; close(); fly(f.lat, f.lon, t[0] === 'c' ? (f.k === 'reef' ? 12 : 14) : f.k === 'mount' ? 10.5 : 11.5); showPoint(f.lat, f.lon, t[0] === 'c' ? { n: nameOf(f), kind: tr(...NAMES[f.k]), t: tr('It is on the chart. Come close slowly and look for it with your sonar.', 'Está en la carta. Acérquese despacio y búsquela con su sonar.') } : placeInfo(f)); };
-  s.onclick = e => { const b = e.target.closest('.seaRow'); if (b) go(b); else if (e.target.closest('#seaAll')) { $('seaC').innerHTML = list(0, 1); e.target.closest('#seaAll').remove(); } };
-}
-const placeInfo = p => ({ n: tr(p.en, p.es), kind: tr(...KIND[p.k]), t: say(p) });
-const fly = (lat, lon, z) => { const m = A().map; m.flyTo ? m.flyTo([lat, lon], z, { duration: 1.1 }) : m.setView([lat, lon], z); };
-
-/* ---------- what is here ---------- */
-const FLOORS = d => { const f = Math.round(d / 3); return d < 7 ? '' : f <= 60 ? tr('Like a building of ' + f + ' floors', 'Como un edificio de ' + f + ' pisos') : tr(Math.max(1, Math.round(d / 100)) + ' football fields, one after another', 'Unas ' + Math.max(1, Math.round(d / 100)) + ' canchas de fútbol, una tras otra'); };
-function bottom(lat, lon, q) {
-  if (q.known < .5) return ['', tr('No sonar has measured this spot in the public data. The number is calculated from the depths around it.', 'Ningún sonar público ha medido este punto. El número se calcula con las profundidades de alrededor.')];
-  const s = KWSea.slope(lat, lon); if (s == null) return ['', '']; return s < 1.2 ? ['', tr('Almost flat bottom.', 'Fondo casi plano.')] : s < 4 ? ['', tr('The bottom goes down little by little.', 'El fondo baja poco a poco.')] : s < 9 ? ['wall', tr('Steep slope. A good place to look for fish.', 'Bajada fuerte. Buen lugar para buscar peces.')] : ['wall', tr('Very steep, like a wall. Fish gather at edges like this.', 'Muy empinado, como una pared. En bordes así se juntan los peces.')];
-}
-function point(lat, lon, spot, d, saved) {
-  const H = A().HOME, box = $('info'), wet = d && !d.land && d.elev < 0, deep = wet ? Math.max(1, Math.round(-d.elev)) : 0, dist = hav(H.lat, H.lon, lat, lon), g = brg(H.lat, H.lon, lat, lon), fix = A().fix;
-  const near = wet ? charted().map(f => ({ f, k: hav(lat, lon, f.lat, f.lon) })).sort((a, b) => a.k - b.k)[0] : null, bt = wet && d.known != null ? bottom(lat, lon, d) : null;
-  const head = '<div class="mpHead"><div><b>' + (spot ? esc(spot.n) : tr('This spot', 'Este punto')) + '</b>' + (spot && (spot.sp || spot.kind) ? '<span>' + esc(spot.sp || spot.kind) + '</span>' : '') + '</div><button id="iClose" aria-label="' + tr('Close', 'Cerrar') + '">' + ic('close') + '</button></div>';
-  const depth = !d ? '<p class="mute">' + tr('The map does not reach this far.', 'El mapa no llega hasta aquí.') + '</p>' : wet ? '<div class="seaDeep"><b>' + deep + '<small> m</small></b><div><strong>' + tr('of water', 'de agua') + '</strong>' + (FLOORS(deep) ? '<span>' + FLOORS(deep) + '</span>' : '') + (d.known != null ? '<em class="' + (d.known > .5 ? 'ok' : '') + '">' + (d.known > .5 ? tr('Measured by sonar', 'Medido con sonar') : tr('Estimated, check with sonar', 'Calculado, confirme con sonar')) + '</em>' : '') + '</div></div>' : spot && spot.home ? '' : '<p>' + (d.unknown || d.elev <= 1 ? tr('This is land.', 'Aquí es tierra.') : tr('Land, about ' + Math.round(d.elev) + ' m high.', 'Tierra, a unos ' + Math.round(d.elev) + ' m de altura.')) + '</p>';
-  const fish = wet && window.KWFish ? KWFish.at(deep, near ? near.k : 99) : [];
-  box.innerHTML = head + depth + (wet ? '<div id="depthTransect"></div>' : '')
-    + (bt && bt[1] ? '<p class="mpT">' + bt[1] + '</p>' : '') + (spot && spot.t ? '<p class="mpT">' + esc(spot.t) + '</p>' : '') + (spot && spot.note ? '<p class="mpT">' + esc(spot.note) + '</p>' : '')
-    + (near && near.k < 4 && near.k > .12 ? '<button class="seaNear" id="iNear"><i>' + ic(icK(near.f.k)) + '</i><span>' + tr('Closest on the chart: ', 'Lo más cerca en la carta: ') + '<b>' + esc(nameOf(near.f)) + '</b> · ' + km(near.k) + '</span></button>' : '')
-    + (fish.length ? '<div class="seaFish"><em>' + tr('Fish that like this depth, this month', 'Peces de esta profundidad, este mes') + '</em>' + fish.map(f => '<button data-fish="' + f.id + '">' + f.pic + '<span>' + f.n + '</span></button>').join('') + '</div>' : '')
-    + '<ul class="mpGo">' + (dist > .15 ? go(tr('From the marina', 'Desde la marina'), dist, g) : '') + (fix ? go(tr('From you', 'Desde usted'), hav(fix.lat, fix.lon, lat, lon), brg(fix.lat, fix.lon, lat, lon)) : '') + '</ul>'
-    + '<div class="seaBtns"><button class="primary" id="iSave">' + ic('star') + (wet ? tr('Save', 'Guardar') : tr('Save this spot', 'Guardar este punto')) + '</button>' + (wet && window.KWDive?.ok() ? '<button id="iDive">' + ic('cube') + tr('See in 3D', 'Ver en 3D') + '</button>' : '') + '</div><p class="seaLL">' + fmtLL(lat, lon) + '</p>';
-  box.querySelectorAll('[data-fish]').forEach(b => b.onclick = () => KWFish.open(b.dataset.fish)); if ($('iNear')) $('iNear').onclick = () => { fly(near.f.lat, near.f.lon, 14); showPoint(near.f.lat, near.f.lon, { n: nameOf(near.f), kind: tr(...NAMES[near.f.k]) }); }; if ($('iDive')) $('iDive').onclick = () => KWDive.open(lat, lon);
-  if (wet) profile(lat, lon); $('iClose').onclick = () => box.classList.remove('show'); $('iSave').onclick = saved;
-}
 const go = (label, dist, deg) => '<li><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(' + Math.round(deg) + 'deg)"><path d="M12 3l6.500 17-6.500-4-6.500 4z" fill="currentColor"/></svg><span><small>' + label + '</small><b>' + km(dist) + '</b> <em>' + tr('to the ', 'al ') + dirW(deg) + ' · ' + Math.round(deg) + '°</em></span></li>';
-/* a cut through the sea, west to east */
-function profile(lat, lon) {
-  const el = $('depthTransect'); if (!el) return; const N = 72, half = 3, W = 320, Hh = 96, v = []; for (let i = 0; i <= N; i++) { const o = (i / N * 2 - 1) * half, q = KWSea.at(lat, lon + o / (111.32 * Math.cos(lat * Math.PI / 180))); v.push(q ? q.d : null); }
-  const L = v.filter(x => x > 0); if (L.length < 3) { el.remove(); return; } const mx = Math.max(12, ...L) * 1.12, X = i => i / N * W, Y = d => 16 + (d || 0) / mx * (Hh - 24); let p = 'M0 ' + Y(v[0]).toFixed(1); for (let i = 1; i <= N; i++) p += 'L' + X(i).toFixed(1) + ' ' + (v[i] ? Y(v[i]) : 9).toFixed(1); const c = v[N / 2] || 0;
-  el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + tr('Shape of the bottom', 'Forma del fondo') + '"><defs><linearGradient id="spW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe0e6"/><stop offset=".45" stop-color="#1a86b8"/><stop offset="1" stop-color="#0b2f63"/></linearGradient><linearGradient id="spS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9cf95"/><stop offset=".35" stop-color="#9a7b4c"/><stop offset="1" stop-color="#4b3a26"/></linearGradient></defs><rect y="13" width="' + W + '" height="' + Hh + '" fill="url(#spW)"/><path class="spWv" d="M-40 14q10-5 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0V22H-40z" fill="#c9fbff" opacity=".5"/><path d="' + p + 'V' + Hh + 'H0Z" fill="url(#spS)"/><line x1="160" x2="160" y1="12" y2="' + Y(c).toFixed(1) + '" stroke="#fff" stroke-width="1.500" stroke-dasharray="3 3"/><circle cx="160" cy="' + Y(c).toFixed(1) + '" r="4.500" fill="#f4c95d" stroke="#241804" stroke-width="1.500"/><path d="M149 9h22l-4 5h-14z" fill="#fff"/></svg><p>' + tr('Shape of the bottom, 3 km to each side: from ', 'Forma del fondo, 3 km a cada lado: de ') + Math.round(Math.min(...L)) + tr(' to ', ' a ') + Math.round(Math.max(...L)) + ' m</p>';
+// Positions describe named coastal areas, not coral coordinates or habitat boundaries.
+// MarViva, Atlas Marino-Costero del Golfo de Nicoya (fig. 57), reproduced in
+// the INCOP habitat assessment, fig. 3. Rounded reference centres for label placement.
+const atlasURL = 'https://www.incop.go.cr/wp-content/uploads/general/ModPtoCaldera/DocumentosReferencia/21-Evaluacion%20Habitat%20Critico.pdf#page=5';
+const sites = [
+ ['Playa Balsitas',9.57,-85.13],['Isla Cabo Blanco',9.54,-85.11],['Playa Cabo Blanco',9.56,-85.10],
+ ['Tambor · Punta Coco',9.73,-84.98],['Piedra Colorada',9.74,-84.94],['Punta Georgia',9.76,-84.93],
+ ['Talolinga · Tortuga',9.77,-84.89],['Alcatraz · Tortuga',9.78,-84.90],['Curú',9.79,-84.92],
+ ['Quesera',9.80,-84.90],['Negritos',9.82,-84.84],['Cedros',9.85,-84.86],
+ ['Punta Leona',9.70,-84.67],['Punta Conejo · Herradura',9.65,-84.68],['Punta Guapinol · Jacó',9.59,-84.63],
+ ['Punta Judas · Punta Mala',9.52,-84.52]
+].map(([n,lat,lon])=>({n,k:'area',lat,lon,area:true}));
+const tags = {spot:['My spot','Mi punto'],small:['Small rock','Piedra pequeña'],rock:['Rock','Piedra'],marl:['Marl / hard bottom','Marga / fondo duro'],reef:['Reef','Arrecife'],coral:['Coral','Coral'],drop:['Drop-off','Caída'],wreck:['Wreck','Naufragio'],bait:['Baitfish','Carnada'],catch:['Catch','Captura']};
+Object.assign(NAMES,{coral:tags.coral,area:['Coral area ≈','Zona de coral ≈'],bare_rock:['Exposed rock','Roca expuesta']});
+const cleanKind = k => Object.hasOwn(tags,k) ? k : 'spot';
+const tagName = k => tr(...tags[cleanKind(k)]);
+const depthVal = (d,ft) => !Number.isFinite(d)||d<=0 ? '—' : (d*(ft?1/.3048:1)<1?'<1':Math.round(d*(ft?1/.3048:1)))+(ft?' ft':' m');
+const feet = () => A().LS.get('ff.depthUnit','m')==='ft', dual = d => depthVal(d,feet())+' · '+depthVal(d,!feet());
+const wetDepth = f => KWSea.at(f.lat,f.lon)?.d || null;
+const valid = f => f && Number.isFinite(f.lat) && Number.isFinite(f.lon) && Math.abs(f.lat)<=90 && Math.abs(f.lon)<=180;
+const validSound = n => Number.isFinite(n) && n>0 && n<=11000;
+const myMarks = () => A().LS.get('ff.spots.v1',[]).filter(valid).map(f=>({...f,k:cleanKind(f.kind),mine:true}));
+const category = f => f.area || f.k==='coral' || f.k==='reef' ? 'coral' : ['small','marl','rock','bare_rock','stone'].includes(f.k)? 'rock' : f.mine?'mine': f.k==='islet'?'islet':f.k==='shoal'?'shoal':'shape';
+const symbol = f => f.mine ? (category(f)==='rock'?'rock':category(f)==='coral'?'reef':'star') : f.area || f.k==='coral'?'reef':KIND[f.k]?f.k:icK(f.k);
+let rawChart=[];
+const originalName = f => f.n || f.name || '';
+function charted(){
+  return rawChart.filter(f => Object.hasOwn(NAMES,f.k));
 }
-
+const nearPlace = f => { let b = null, d = 14; for (const [n, la, lo] of A().PLACES) { const k = hav(la, lo, f.lat, f.lon); if (k < d) { d = k; b = n; } } return b ? tr('near ', 'cerca de ') + b.replace(' ≈', '') : ''; };
+const featureType = f => f.mine ? tagName(f.k) : KIND[f.k] ? tr(...KIND[f.k]) : tr(...(NAMES[f.k] || ['Sea mark','Señal marítima']));
+const nameOf = f => originalName(f) || [featureType(f),nearPlace(f)].filter(Boolean).join(' ');
+const placeInfo = p => ({ n: tr(p.en, p.es), kind: tr(...KIND[p.k]), t: say(p), tag: 'drop' });
+const dataInfo = f => f.mine ? {...f,kind:tagName(f.k),tag:f.k} :
+  KIND[f.k] ? placeInfo(f) : {n:nameOf(f),kind:featureType(f),tag:f.k==='stone'||f.k==='bare_rock'?'rock':cleanKind(f.k),
+   t:tr('OpenStreetMap feature. Check its position and depth with your sounder.','Referencia de OpenStreetMap. Confirme la posición y profundidad con su sonda.')};
+const compareTo = (p,list) => list.map(f=>({...f,km:hav(p.lat,p.lon,f.lat,f.lon),dir:brg(p.lat,p.lon,f.lat,f.lon)})).sort((a,b)=>a.km-b.km);
+const isRock = f=>['rock','bare_rock','stone','small','marl','reef','shoal','wreck','obstruction','coral'].includes(f.k);
+function nearest(p){return compareTo(p,[...charted(),...myMarks()].filter(isRock))[0];}
+function marks(){return [...(A().opts.rocks?[...charted(),...sites]:[]),...myMarks()];}
+function center(){
+ const c=A().map.getCenter(),fix=A().fix;
+ return A().following && A().tracking ? (fix&&{...fix,boat:true}) : {lat:c.lat,lon:c.lng};
+}
+function dot(f,layer){
+ const side = f.mine?31:f.area?32:25, cls = f.mine?'mine':category(f), name=nameOf(f);
+ const icon=L.divIcon({className:'fhDot '+cls+(f.area?' area':''),iconSize:[side,side],iconAnchor:[side/2,side/2],html:ic(symbol(f))});
+ const m=L.marker([f.lat,f.lon],{icon,keyboard:true,alt:name,riseOnHover:true,zIndexOffset:f.mine?750:f.area?130:40});
+ m.bindTooltip(esc((f.area?'≈ ':'')+name),{className:'tip',direction:'top',offset:[0,-side/2]});
+ m.on('click',()=>f.area?areaInfo(f):showPoint(f.lat,f.lon,dataInfo(f)));layer.addLayer(m);
+}
+// Polygons retain their outlines at every zoom. Show individual targets as the
+// user zooms in. The searchable list always includes every individual record.
+let chartDots,chartGroup;
+function redrawDots(){
+ if (!chartDots) return;
+ chartDots.clearLayers();
+ const map=A().map,z=map.getZoom(),b=map.getBounds().pad(.26);
+ for(const f of [...charted(),...sites]){
+   if(!b.contains([f.lat,f.lon]))continue;
+   if(f.area?z<=13:!f.g||z>=13||(z>=10&&f.k!=='islet'&&f.k!=='bare_rock'))dot(f,chartDots);
+ }
+}
+function drawChart(layer){
+ const list=A().LS.get('ff.osmrocks',[]);
+ rawChart=list.map(f=>{
+   if(!f)return null;
+   if(!valid(f) && !f.g?.length)return null;
+   const [lat,lon]=mid(f);return {...f,n:f.name||'',lat,lon};
+ }).filter(valid);
+ chartGroup=layer;chartDots=L.layerGroup().addTo(layer);
+ for(const f of rawChart){
+   if(f.g?.length>2){
+     const reef=['reef','coral','shoal'].includes(f.k);
+     const poly=L.polygon(f.g,{color:reef?'#ff875b':'#fff1c9',weight:reef?2.6:1.6,fillColor:reef?'#ff956f':'#604531',fillOpacity:f.k==='islet'?.06:.37,bubblingMouseEvents:false});
+     poly.on('click',e=>showPoint(e.latlng.lat,e.latlng.lng,dataInfo(f)));layer.addLayer(poly);
+   }else if(!Object.hasOwn(NAMES,f.k)){
+     const m=L.circleMarker([f.lat,f.lon],{radius:5,color:'#082339',weight:2,fillColor:'#f8cb5a',fillOpacity:1,bubblingMouseEvents:false});
+     m.on('click',()=>showPoint(f.lat,f.lon,{n:f.name||featureType(f)}));layer.addLayer(m);
+   }
+ }
+ redrawDots();
+}
+function drawMine(layer){for (const f of myMarks())dot(f,layer);}
+function dismiss(noPan=false){
+ showPoint.n=(showPoint.n||0)+1;
+ $('info').classList.remove('show');$('v-map').classList.remove('fhInspect');$('legend').classList.remove('open');
+ $('legend').setAttribute('aria-expanded','false');if(pointer){
+   const pos=pointer.getLatLng();pointer.remove();pointer=null;
+   if(noPan!==true){
+     if(A().tracking&&A().following)A().recenter();
+     else A().map.panTo(pos,{animate:false});
+   }
+ }
+ update();
+}
+function locate(f){
+ close();dismiss();A().pause();
+ if(f.area){areaInfo(f);return;}
+ if(!KWSea.at(f.lat,f.lon) && KWSea.ok){toast(tr('Outside this map. Your saved mark is still in Spots.','Fuera del mapa. Su marca sigue en Puntos.'));return;}
+ const m=A().map;
+ const shape=!!KIND[f.k];
+ m.setView([f.lat,f.lon],shape?12:15,{animate:false});
+ const info=f.id&&!f.mine&&!shape?dataInfo({...f,k:cleanKind(f.kind),mine:true}):f.mine||shape||f.k?dataInfo(f):f;
+ showPoint(f.lat,f.lon,info);
+}
+function areaInfo(f){
+ close();dismiss();A().pause();
+ const m=A().map;m.setView([f.lat,f.lon],12,{animate:false});
+ const s=sheet('<h3>'+esc(f.n)+'</h3><p class="fhKicker">'+tr('Coral reported in this area','Coral reportado en esta zona')+'</p><p>'+tr('This is a named stretch of coast. The symbol is a regional reference. It does not pinpoint individual coral heads or show reef boundaries.','Es un sector de la costa. El símbolo solo ubica la zona general. No identifica cada coral ni los límites del arrecife.')+'</p><p>'+tr('Protect the reef. Keep anchors off coral and check local protected areas.','Cuide el arrecife. Evite anclar sobre coral y revise las áreas protegidas.')+'</p><p class="seaLead"><a href="'+atlasURL+'" target="_blank" rel="noopener">MarViva · Atlas del Golfo de Nicoya ↗</a> · '+tr('INCOP, figure 3','INCOP, figura 3')+'</p><button class="fhWide" id="fhViewArea">'+tr('Explore this area','Explorar la zona')+'</button>');
+ s.onclick=null;$('fhViewArea').onclick=close;
+}
+function rocks(){
+ const p=center() || A().map.getCenter(),origin=p.lon==null?{lat:p.lat,lon:p.lng}:p;
+ const C=charted(),mine=myMarks(),items=compareTo(origin,[...mine,...C,...sites,...KWSea.places.map(f=>({...f,n:tr(f.en,f.es)}))]);
+ let selected='all';
+ const filters=[['all','All','Todo'],['rock','Rocks','Piedras'],['coral','Reefs & coral','Arrecifes y coral'],['mine','Mine','Mis puntos'],['slope','Drops & shoals','Caídas y bajos'],['islet','Islets','Islotes']];
+ const s=sheet('<h3>'+tr('Rocks & reefs','Piedras y arrecifes')+'</h3><p class="seaLead">'+tr('Closest first','Más cerca primero')+' · '+(origin.boat?tr('from your GPS','desde su GPS'):tr('from map center','desde el centro del mapa'))+'</p><div class="fhFilters">'+filters.map(([k,en,es])=>'<button data-filter="'+k+'" aria-pressed="'+(k===selected)+'">'+tr(en,es)+'</button>').join('')+'</div>'+
+  '<input id="fhSearch" type="search" placeholder="'+tr('Find a place or saved mark','Buscar una zona o marca')+'" aria-label="'+tr('Search','Buscar')+'"><div class="fhCount"><b id="fhTotal"></b><button id="fhFit">'+tr('Show on map','Ver en mapa')+'</button></div><p id="fhNote"></p><div id="fhRows"></div>','fhSearchSheet');
+ const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ let visible;
+ function paintRows(){
+   const term=norm($('fhSearch').value.trim());
+   visible=items.filter(f=>{
+    if(selected==='mine'?!f.mine:selected==='slope'?!['shape','shoal'].includes(category(f))&&f.k!=='drop':selected!=='all'&&selected!==category(f))return false;
+    return !term || norm([nameOf(f),featureType(f),f.note,f.sp,nearPlace(f)].join(' ')).includes(term);
+   });
+   $('fhTotal').textContent=visible.length+tr(' results',' resultados');$('fhFit').disabled=!visible.length;
+   $('fhNote').textContent=tr('≈ Coral areas are approximate. Bare rock can be above water.','≈ Zonas de coral aproximadas. Una roca expuesta puede estar fuera del agua.');
+   $('fhRows').innerHTML=visible.map((f,i)=>{
+      const d=f.area?null:wetDepth(f),sd=validSound(f.soundM)?f.soundM:0;
+      const details=[f.area?tr('Reported area','Zona reportada'):f.mine?tr('My mark','Mi marca'):KIND[f.k]?tr('Relief','Relieve'):'OSM',featureType(f),sd?(f.source==='GPX'?'GPX ':'Sonar ')+depthVal(sd,feet()):d?'≈'+depthVal(d,feet()):''].filter(Boolean).join(' · ');
+      return '<button class="seaRow" data-i="'+i+'"><i class="fhDot '+(f.mine?'mine':category(f))+'">'+ic(symbol(f))+'</i><span><b>'+esc(nameOf(f))+'</b><small>'+esc(details)+'</small></span><em>'+(f.area?'≈'+Math.round(f.km)+' km':km(f.km))+'<small>'+shortDir(f.dir)+'</small></em></button>';
+   }).join('')||'<p>'+tr('No matches. Save a rock at your GPS position or choose another filter.','Sin resultados. Guarde una piedra con su GPS o pruebe otro filtro.')+'</p>';
+ }
+ $('fhSearch').oninput=paintRows;
+ s.onclick=e=>{
+   const b=e.target.closest('[data-i]'),t=e.target.closest('[data-filter]');
+   if(b)locate(visible[+b.dataset.i]);
+   if(t){selected=t.dataset.filter;s.querySelectorAll('[data-filter]').forEach(v=>v.setAttribute('aria-pressed',v===t));paintRows();}
+   if(e.target.closest('#fhFit')&&visible.length){
+     close();dismiss();A().pause();const m=A().map;
+     if(!A().opts.rocks){A().opts.rocks=true;A().LS.set('ff.layers',A().opts);chartGroup.addTo(m);}
+     m.fitBounds(visible.map(f=>[f.lat,f.lon]),{paddingTopLeft:[46,58],paddingBottomRight:[60,160],maxZoom:visible.some(f=>f.area)?12:15,animate:false});
+     focusResults(visible);
+   }
+ };
+ paintRows();
+}
+let highlights;
+function focusResults(list){
+ const m=A().map;highlights?.remove();highlights=L.layerGroup().addTo(m);
+ // Small overview marks preserve the individual positions even when icons touch.
+ for(const f of list)L.circleMarker([f.lat,f.lon],{radius:f.area?7:4,weight:1.75,color:'#062638',fillColor:f.area?'#ff8e7c':f.mine?'#53ffcf':'#ffda79',fillOpacity:.95,bubblingMouseEvents:false}).on('click',()=>locate(f)).addTo(highlights);
+ $('fhClear').hidden=false;
+}
+function clearResults(){highlights?.remove();highlights=null;if($('fhClear'))$('fhClear').hidden=true;}
+function spotFields(s){
+ const ft=feet(),v=validSound(s.soundM)?+(s.soundM/(ft?.3048:1)).toFixed(2):'';
+ return '<div class="fhForm"><label>'+tr('What did you find?','¿Qué encontró?')+'<select id="fhKind">'+Object.keys(tags).map(k=>'<option value="'+k+'" '+(k===cleanKind(s.kind)?'selected':'')+'>'+tagName(k)+'</option>').join('')+'</select></label>'+
+ '<label>'+(s.source==='GPX'&&validSound(s.soundM)?tr('Depth from GPX','Profundidad del GPX'):tr('Your sonar reading (optional)','Lectura de su sonar (opcional)'))+'<span><input type="text" inputmode="decimal" id="fhSound" placeholder="—" value="'+v+'"><select id="fhUnit" aria-label="'+tr('Unit','Unidad')+'"><option>m</option><option '+(ft?'selected':'')+'>ft</option></select></span></label></div>';
+}
+function readFields(s){
+ const text=$('fhSound').value.trim().replace(',','.'),v=Number(text)*($('fhUnit').value==='ft'?.3048:1);
+ if(text&&(!/^\d+(\.\d+)?$/.test(text)||!validSound(v))){toast(tr('Enter a positive sonar depth or leave it blank.','Indique una profundidad positiva o deje el campo vacío.'));$('fhSound').focus();return null;}
+ const same=text===$('fhSound').defaultValue && $('fhUnit').value===(feet()?'ft':'m');
+ return {kind:cleanKind($('fhKind').value),soundM:text?(same&&validSound(s.soundM)?s.soundM:v):null,source:same&&s.source==='GPX'?'GPX':''};
+}
+// Local GPX import. A waypoint elevation (ele) is never a water depth.
+// Garmin's GpxExtensions v3 Depth is explicitly in metres.
+function readGPX(xml){
+ if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('xml');
+ const doc=new DOMParser().parseFromString(xml,'application/xml');
+ if(doc.documentElement.localName!=='gpx'||doc.getElementsByTagName('parsererror').length)throw Error('xml');
+ const time=Date.now(),key=f=>JSON.stringify([f.lat,f.lon,f.n]),seen=new Set(myMarks().map(key)),pending=[];
+ let duplicate=0,invalid=0,outside=0;
+ for(const el of doc.documentElement.children){
+   if(el.localName!=='wpt')continue;
+   const la=el.getAttribute('lat')?.trim(),lo=el.getAttribute('lon')?.trim();
+   const p={lat:Number(la),lon:Number(lo)};
+   if(!la||!lo||!valid(p)){invalid++;continue;}
+   const q=KWSea.at(p.lat,p.lon);if(!q){outside++;continue;}
+   const field=k=>Array.from(el.children).find(x=>x.localName===k)?.textContent.trim()||'';
+   p.n=(field('name')||'GPX '+fmtLL(p.lat,p.lon)).slice(0,128);
+   if(seen.has(key(p))){duplicate++;continue;}
+   seen.add(key(p));
+   const sym=field('sym'),v=(p.n+' '+sym).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+   const kinds=[['small',/\b(small rock|piedra pequena|piedrita|roca pequena)s?\b/],['marl',/\b(marl|marga|hard bottom|fondo duro)\b/],['coral',/\b(coral|corales)\b/],['reef',/\b(arrecife|reef)s?\b/],['rock',/\b(rock|piedra|roca)s?\b/],['wreck',/\b(wreck|naufragio)\b/]];
+   const k=kinds.find(([,re])=>re.test(v))?.[0]||'spot';
+   const dep=Number(el.getElementsByTagNameNS('http://www.garmin.com/xmlschemas/GpxExtensions/v3','Depth')[0]?.textContent);
+   const note=Array.from(new Set([field('desc'),field('cmt'),sym].filter(Boolean))).join(' · ').slice(0,480);
+   pending.push({...p,id:'g'+time+'-'+pending.length,note,sp:'',source:'GPX',kind:k,depth:q.d||null,soundM:validSound(dep)?dep:null,at:time});
+ }
+ return {pending,duplicate,invalid,outside};
+}
+function importGPX(){
+ const s=sheet('<h3>'+tr('Import waypoints','Importar puntos')+'</h3><p>'+tr('Choose a Garmin GPX file. This reads saved waypoints on your phone. It skips tracks and routes. No file is uploaded.','Elija un archivo GPX de Garmin. Se leen los puntos guardados en su teléfono y se omiten recorridos y rutas. El archivo se queda en este dispositivo.')+'</p>'+
+  '<input type="file" accept=".gpx,.xml,application/gpx+xml" hidden id="fhFile"><button class="fhWide" id="fhChoose">'+tr('Choose GPX file','Elegir archivo GPX')+'</button><div id="fhPreview" aria-live="polite"></div>');
+ s.onclick=null;
+ const file=$('fhFile'),preview=$('fhPreview');
+ $('fhChoose').onclick=()=>{file.value='';file.click();};
+ file.onchange=async()=>{
+   const f=file.files[0];if(!f)return;
+   preview.textContent=tr('Reading…','Leyendo…');
+   if(f.size>12*1024*1024){preview.textContent=tr('Choose a GPX file under 12 MB.','Elija un GPX de menos de 12 MB.');return;}
+   try{
+     await KWSea.load();
+     const {pending,duplicate,invalid,outside}=readGPX(await f.text());
+     if(!preview.isConnected||s.hidden||file.files[0]!==f)return;
+     preview.innerHTML='<p class="fhEx"><b>'+pending.length+tr(' new waypoints',' puntos nuevos')+'</b><br>'+duplicate+tr(' duplicates',' repetidos')+' · '+outside+tr(' outside map',' fuera del mapa')+' · '+invalid+tr(' invalid',' inválidos')+'</p>'+
+       (pending.length?'<p class="seaLead">'+tr('Types are suggested from waypoint names and symbols. Edit them in Spots. Only an explicit Garmin depth is listed as a GPX depth.','El nombre y el símbolo sugieren el tipo. Puede cambiarlo en Puntos. Solo se indica una profundidad GPX si Garmin la registró.')+'</p>'+
+       pending.slice(0,4).map(p=>'<p class="fhGPXsample"><b>'+esc(p.n)+'</b> · '+tagName(p.kind)+(p.soundM?' · GPX '+dual(p.soundM):'')+'</p>').join('')+'<button class="fhWide" id="fhMerge">'+tr('Add ','Agregar ')+pending.length+tr(' to my spots',' a mis puntos')+'</button>':'');
+     if(pending.length)$('fhMerge').onclick=()=>{
+       const all=A().LS.get('ff.spots.v1',[]),seen=new Set(all.map(p=>JSON.stringify([p.lat,p.lon,p.n])));
+       const fresh=pending.filter(p=>!seen.has(JSON.stringify([p.lat,p.lon,p.n])));
+       if(A().save([...fresh,...all])){close();toast(fresh.length+tr(' waypoints added on this phone.',' puntos agregados en este teléfono.'));}
+     };
+   }catch{preview.textContent=KWSea.ok?tr('Could not read this file. Choose a valid GPX export.','No se pudo leer. Elija un archivo GPX válido.'):tr('Open the map with signal first.','Primero abra el mapa con señal.');}
+ };
+}
+// Fixed sea cells only. No track, waypoint or GPS coordinate goes to the forecast provider.
+const stations = [[9.63,-84.70],[9.71,-84.71],[9.56,-84.68],[9.64,-84.79],[9.51,-84.79],[9.43,-84.76],
+ [9.58,-84.88],[9.73,-84.87],[9.63,-84.99],[9.51,-85.10],[9.40,-84.95],[9.32,-84.62],[9.48,-84.53],
+ [9.35,-84.38],[9.35,-84.18],[9.82,-84.77],[9.30,-84.96],[9.43,-84.64]];
+const hour=3600000, nowHour=()=>Math.floor(Date.now()/hour)*3600;
+let regional=[],request=null,attempt=0;
+function toKnots(n,u){
+ const factors={'km/h':1/1.852,'kmh':1/1.852,'m/s':3600/1852,kn:1,kt:1,knots:1,mph:1609.344/1852};
+ return Number.isFinite(n)&&n>=0&&Object.hasOwn(factors,u)?n*factors[u]:null;
+}
+const shortDir=d=>tr(['N','NE','E','SE','S','SW','W','NW'],['N','NE','E','SE','S','SO','O','NO'])[Math.round(d/45)%8];
+const speedText=f=>f.v>0&&f.v<.05?'<0.1 kn':f.v.toFixed(1)+' kn';
+const arrow=d=>'<svg class="fhArrow" viewBox="0 0 32 32" aria-hidden="true" style="transform:rotate('+d+'deg)"><path d="M16 2L28 28L16 22L4 28Z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></svg>';
+function flowAt(p,offset=0){
+ if(!p || !wetDepth(p))return null;
+ const sec=nowHour()+offset*3600, feeds=[...regional,...[0,1,2].map(i=>A().weather?.['sea'+i])];
+ let best=null;
+ for(const f of feeds){
+   if(!valid(f)||!Number.isFinite(f.at)||f.at>Date.now()+60000||Date.now()-f.at>48*hour)continue;
+   const h=f.h,i=h?.time?.indexOf(sec);if(!(i>=0))continue;
+   const d=h.ocean_current_direction?.[i],v=toKnots(h.ocean_current_velocity?.[i],f.u?.ocean_current_velocity);
+   if(v==null || v>25 || (v>0&&(!Number.isFinite(d)||d<0||d>360)))continue;
+   const distance=hav(p.lat,p.lon,f.lat,f.lon);
+   if(distance>20)continue;
+   const rank=distance+(Date.now()-f.at>6*hour?20:0);
+   if(best&&rank>=best.rank)continue;
+   const temp=h.sea_surface_temperature?.[i];
+   best={sec,d:v>0?d%360:null,v,rank,distance,at:f.at,old:Date.now()-f.at>6*hour,
+     temp:Number.isFinite(temp)&&temp>-3&&temp<45&&f.u?.sea_surface_temperature==='°C'?temp:null};
+ }
+ return best;
+}
+async function refreshFlow(force=false){
+ if(request)return request;
+ if(OFF())return;
+ const now=Date.now(),recent=regional.length&&regional.every(f=>now-f.at<3*hour&&f.h?.time?.includes(nowHour()));
+ if(!force&&(recent||now-attempt<15*60000))return;
+ if(force&&now-attempt<15000)return;
+ attempt=now;
+ const params=new URLSearchParams({latitude:stations.map(p=>p[0]).join(','),longitude:stations.map(p=>p[1]).join(','),
+   hourly:'ocean_current_velocity,ocean_current_direction,sea_surface_temperature',forecast_days:5,timeformat:'unixtime',timezone:'GMT',cell_selection:'sea'});
+ request=(async()=>{
+   try{
+     const r=await fetchT('https://marine-api.open-meteo.com/v1/marine?'+params,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'},15500);
+     if(!r.ok)throw Error('forecast');
+     const data=await r.json();if(!Array.isArray(data)||data.length!==stations.length)throw Error('incomplete');
+     const rows=data.map((f,id)=>({id,lat:f.latitude,lon:f.longitude,h:f.hourly,u:f.hourly_units,at:Date.now()}));
+     const keep=new Map(regional.filter(f=>now-f.at<48*hour).map(f=>[f.id,f]));
+     for(const f of rows){
+       const i=f.h?.time?.indexOf(nowHour());
+       if(valid(f)&&i>=0&&toKnots(f.h.ocean_current_velocity?.[i],f.u?.ocean_current_velocity)!=null&&Number.isFinite(f.h.ocean_current_direction?.[i]))keep.set(f.id,f);
+     }
+     regional=Array.from(keep.values());A().LS.set('ff.fishing.flow1',regional);
+   }catch{ /* Use the last valid hours and the Mar screen's existing forecast. */ }
+ })();
+ update();await request;request=null;update();
+}
+const flowArrow=f=>f?.d!=null?arrow(f.d):'';
+const flowLabel=f=>!f?tr('No forecast','Sin pronóstico'):speedText(f)+(f.d!=null?' '+shortDir(f.d):'');
+function flowSheet(p){
+ let offset=0;
+ const s=sheet('<h3>'+tr('Surface current','Corriente superficial')+'</h3><p class="seaLead">'+(p.boat?tr('GPS at selection','GPS al seleccionar'):tr('Selected location','Lugar elegido'))+' · '+tr('Regional model','Modelo regional')+'</p><div id="fhCarousel"></div><div id="fhRead"></div><div class="fhEx"><b>'+tr('How to read the water','Cómo leer el agua')+'</b><p>'+tr('The green arrow follows surface water. Your boat can move differently. One knot moves water about 310 m in ten minutes. Wind also pushes your boat. The current near the bottom may run differently.','La flecha verde sigue el agua en la superficie. A un nudo recorre unos 310 m en diez minutos. El viento también empuja el bote. En el fondo la corriente puede ir en otra dirección.')+'</p></div>'+
+  '<div class="fhEx"><b>'+tr('Where to look for fish','Dónde buscar peces')+'</b><p id="fhTip"></p></div><p class="seaLead" id="fhForecastTime"></p>'+
+  '<p class="seaLead"><a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo ↗</a> · Copernicus Marine / Météo-France · CC BY 4.0 · '+tr('~8 km grid. Local bays and tides can differ. For planning only.','Malla de ~8 km. En las bahías las condiciones pueden variar. Solo para planificar.')+'</p><div class="fhActions"><button id="fhReload"></button><button id="fhForecast">'+tr('Waves & wind','Olas y viento')+'</button></div>','fhCurrent');
+ const panel=$('fhRead');
+ function render(){
+   if(!$('fhRead')||s.hidden||!s.contains(panel))return;
+   const f=flowAt(p,offset);
+   $('fhCarousel').innerHTML=[0,3,6,12].map(h=>{
+     const item=flowAt(p,h);
+     return '<button data-hr="'+h+'" aria-pressed="'+(offset===h)+'"><b>'+(h?'+'+h+' h':tr('Now','Ahora'))+'</b><span>'+flowArrow(item)+(item?.d!=null?shortDir(item.d):'—')+'</span><small>'+(item?speedText(item):'—')+'</small></button>';
+   }).join('');
+   const ahead=f?.d!=null, to=ahead?dirW(f.d):'',from=ahead?dirW((f.d+180)%360):'';
+   $('fhRead').innerHTML=f?'<div class="fhVector">'+flowArrow(f)+'<div><b>'+speedText(f)+'</b> '+(ahead?tr('toward ','hacia ')+to+' · '+Math.round(f.d)%360+'°':'')+'<small>'+tr('In 10 min','En 10 min')+' ≈ '+Math.round(f.v*1852/6)+' m'+(f.temp!=null?' · '+f.temp.toFixed(1)+' °C':'')+'</small></div></div>':
+     '<p class="fhEx">'+(request?tr('Checking the model…','Buscando el pronóstico…'):!wetDepth(p)?tr('Select water inside the depth map.','Elija un punto en el agua dentro del mapa.'):tr('No usable local forecast for this hour. Try again with signal.','No hay un pronóstico cercano para esta hora. Vuelva a intentar con señal.'))+'</p>';
+   $('fhTip').textContent=ahead&&f.v>=.1?
+    tr('Water comes from the '+from+'. Check the '+from+' face of a ledge for bait, then the sheltered '+to+' side for waiting fish. Confirm with your sounder.',
+       'El agua llega del '+from+'. Busque carnada en el lado '+from+' de la piedra y peces al resguardo en el lado '+to+'. Confirme con la sonda.'):
+    tr('Check both sides of a drop and look for bait above the bottom. Use your sounder to check for fish.','Revise ambos lados de una caída y busque carnada por encima del fondo. Confirme si hay peces con la sonda.');
+   const stamp=t=>new Intl.DateTimeFormat(tr('en-US','es-CR'),{timeZone:'America/Costa_Rica',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(t));
+   $('fhForecastTime').textContent=f?((f.old?tr('Older forecast','Pronóstico anterior'):OFF()?tr('Saved forecast','Pronóstico guardado'):tr('Forecast','Pronóstico'))+' · '+stamp(f.sec*1000)+' CR · '+tr('model point ','punto del modelo a ')+km(f.distance)+' · '+tr('retrieved ','consultado ')+stamp(f.at)):'';
+   $('fhReload').disabled=!!request||OFF();$('fhReload').textContent=OFF()?tr('Offline','Sin señal'):request?tr('Updating…','Consultando…'):tr('Refresh','Actualizar');
+ }
+ s.onclick=e=>{const b=e.target.closest('[data-hr]');if(b){offset=+b.dataset.hr;render();}};
+ $('fhReload').onclick=()=>{const task=refreshFlow(true);render();task.then(render);};
+ $('fhForecast').onclick=()=>{close();dismiss();A().go('water');};
+ render();if(request)request.then(render);
+}
+let pointer=null, mounted=false, repaint=0;
+function enter(){
+ if(!mounted)return;
+ KWSea.load().then(update).catch(update);
+ redrawDots();update();refreshFlow();
+}
+function inspectBoat(){const f=A().fix;if(f)showPoint(f.lat,f.lon,{n:tr('Boat position at tap','Posición del bote al tocar'),boat:true});}
+function diveHere(){const c=center();if(!c||!wetDepth(c))return toast(tr('Select a mapped point in the water.','Elija un punto del mar con profundidad.'));KWDive.open(c.lat,c.lon);}
+function mount(){
+ if(mounted)return;
+ const cache=A().LS.get('ff.fishing.flow1',[]);regional=Array.isArray(cache)?cache.filter(valid):[];
+ const v=$('v-map');
+ v.insertAdjacentHTML('beforeend','<div id="fhReticle" aria-hidden="true"></div><div id="fhWaterDir" aria-hidden="true" hidden><svg viewBox="0 0 28 38"><path d="M14 2 26 18 18 15 18 34 10 34 10 15 2 18Z"/></svg></div><button id="fhStatus" hidden></button><button id="fhClear" hidden></button>'+
+  '<div id="fhDock"><div class="fhReadouts"><button id="fhDepth"></button><button id="fhFlow"></button></div><div id="fhAct"><button id="fhMark"></button></div></div>');
+ $('fhAct').prepend($('b-find'));$('fhAct').appendChild($('legend'));
+ $('fhDepth').onclick=()=>{const c=center();if(!c)return;if(c.boat)inspectBoat();else showPoint(c.lat,c.lon);};
+ $('fhFlow').onclick=()=>{const c=center();if(c)flowSheet(c);};
+ $('fhMark').onclick=()=>{const c=center();if(c)A().spot({lat:c.lat,lon:c.lon,depth:wetDepth(c)});};
+ $('fhClear').onclick=clearResults;
+ $('fhStatus').onclick=()=>{if(A().following&&A().fix)inspectBoat();else $('b-gps').click();};
+ A().map.on('move',()=>{if(!repaint)repaint=requestAnimationFrame(()=>{repaint=0;update();});});
+ A().map.on('moveend resize',()=>{redrawDots();update();});
+ A().map.on('layerremove',e=>{if(e.layer===chartGroup)clearResults();});
+ $('legend').onclick=()=>{
+   const s=sheet('<h3>'+tr('Read the map','Leer el mapa')+'</h3><p class="seaLead">'+tr('Choose your main depth unit. Both stay visible.','Elija la unidad principal. Siempre verá las dos.')+'</p><div class="fhActions"><button data-unit="m" aria-pressed="'+!feet()+'">'+tr('Meters','Metros')+'</button><button data-unit="ft" aria-pressed="'+feet()+'">'+tr('Feet','Pies')+'</button></div><div class="fhRamp"></div><div class="fhScale">'+[0,20,100,500,2000].map(d=>'<span>'+(d?depthVal(d,feet()):'0')+'</span>').join('')+'</div>'+
+     '<div class="fhEx">'+tr('The green arrow shows surface current, not boat direction. Lighter water is shallower. Closely spaced lines mean the bottom drops faster. The gold contour marks 200 m / 656 ft.','La flecha verde indica la corriente superficial. El color más claro indica menos profundidad. Líneas juntas indican que el fondo cae más rápido. La línea dorada marca 200 m / 656 ft.')+'</div>'+
+     [['mine','star','Your saved marks','Sus marcas guardadas'],['rock','rock','Mapped rock','Piedra en el mapa'],['coral','reef','Reef or shoal','Arrecife o bajo'],['area','reef','Reported coral area, approximate','Zona de coral reportada, aproximada'],['shape','canyon','Canyon or change in depth','Cañón o cambio de profundidad']].map(([k,i,en,es])=>'<div class="fhKey"><i class="fhDot '+k+'">'+ic(i)+'</i>'+tr(en,es)+'</div>').join('')+
+     '<p class="seaLead">'+tr('Gold fish pins are general fishing areas. Depths use the GMRT / GEBCO grid, about 180 m between samples here. Gaps are estimated. Check depth on your sonar. Use official charts for navigation.','Los peces dorados marcan zonas generales de pesca. El mapa GMRT / GEBCO usa muestras separadas unos 180 m y estima los vacíos. Confirme la profundidad con el sonar. Navegue con cartas oficiales.')+'</p>');
+   s.onclick=e=>{const b=e.target.closest('[data-unit]');if(b){A().LS.set('ff.depthUnit',b.dataset.unit);A().map.fire('fhunits');update();close();}};
+ };
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&v.classList.contains('show'))enter();});
+ addEventListener('online',()=>{if(v.classList.contains('show'))enter();});
+ addEventListener('offline',update);
+ setInterval(()=>{if(!document.hidden&&v.classList.contains('show')){update();refreshFlow();}},60000);
+ new MutationObserver(()=>{dismiss();close();localize();redrawDots();}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ mounted=true;localize();update();
+}
+function localize(){
+ $('fhClear').textContent=tr('Clear selection ×','Quitar selección ×');
+ $('b-find').querySelector('span').textContent=tr('Rocks & reefs','Piedras y arrecifes');
+ $('legend').setAttribute('aria-label',tr('Map key and depth units','Leyenda y unidades'));
+ $('legend').innerHTML='<i></i><b>'+tr('Units','Unidades')+'</b>';
+}
+function update(){
+ if(!mounted)return;
+ const p=center(),q=p&&KWSea.at(p.lat,p.lon),fix=A().fix,follow=A().tracking&&A().following, gps=$('b-gps'),f=flowAt(p);
+ const assign=(id,s)=>{const el=$(id);if(el._content!==s){el._content=s;el.innerHTML=s;}};
+ const gpsName=follow?tr('Stop GPS','Apagar'):A().tracking?tr('Recenter','Volver'):tr('My GPS','Mi GPS');
+ if(gps.querySelector('span').textContent!==gpsName)gps.querySelector('span').textContent=gpsName;
+ if(gps.getAttribute('aria-label')!==gpsName)gps.setAttribute('aria-label',gpsName);
+ gps.setAttribute('aria-pressed',String(follow));gps.classList.toggle('on',follow);
+ $('fhStatus').hidden=!A().tracking;$('v-map').classList.toggle('fhTracking',A().tracking);
+ $('fhReticle').hidden=follow||!!pointer;
+ const dir=$('fhWaterDir');
+ dir.hidden=!f||f.d==null||f.v<.05||!!pointer;
+ if(!dir.hidden){
+   const at=A().map.latLngToContainerPoint([p.lat,p.lon]);
+   dir.style.left=at.x+'px';dir.style.top=at.y+'px';dir.style.transform='rotate('+f.d+'deg)';
+ }
+ if(A().tracking)assign('fhStatus',!follow?tr('Back to boat','Volver al bote'):!fix?tr('Finding GPS…','Buscando GPS…'):!KWSea.at(fix.lat,fix.lon)?tr('Outside map','Fuera del mapa'):
+   ('GPS ±'+Math.round(fix.accuracy)+' m'+(Number.isFinite(fix.speed)&&fix.speed>=0?' · '+(fix.speed*1.94384).toFixed(1)+' kn':'')));
+ const where=follow?tr('At my GPS','En mi GPS'):tr('Map center','Centro del mapa');
+ const absent=!p?tr('Waiting for GPS','Buscando GPS'):!KWSea.ok?tr('No depth yet','Sin datos'):!q?tr('Outside map','Sin mapa'):tr('Land / shore','Tierra / costa');
+ const meta=q?.d?(q.shore<180?tr('Coast · check sonar','Costa · revise sonar'):tr('Map estimate','Estimación del mapa')):tr('No depth','Sin profundidad');
+ assign('fhDepth','<small>'+where+' ›</small>'+(q?.d?'<strong>≈'+depthVal(q.d,feet())+' <em>'+depthVal(q.d,!feet())+'</em></strong>':'<strong class="fhAbsent">'+absent+'</strong>')+'<span>'+meta+'</span>');
+ assign('fhFlow','<small>'+tr('Current','Corriente')+' ›</small><strong class="'+(f?'':'fhAbsent')+'">'+flowArrow(f)+(f?flowLabel(f):request?tr('Checking…','Consultando…'):tr('No forecast','Sin pronóstico'))+'</strong><span>'+(f?(f.old?tr('Older forecast','Pronóstico anterior'):OFF()?tr('Saved model','Modelo guardado'):tr('Surface model','Modelo superficial')):tr('How it works','Cómo funciona'))+'</span>');
+ assign('fhMark',ic('star')+'<span>'+(follow?tr('Mark GPS','Marcar GPS'):tr('Save here','Guardar aquí'))+'</span>');
+ $('fhMark').disabled=$('fhDepth').disabled=$('fhFlow').disabled=!p;
+ $('fhMark').disabled=!p||!q;
+ $('fhDepth').classList.toggle('fhLarge',q?.d>=(feet()?304.8:1000));
+ $('b-3d').disabled=!q?.d;
+}
+// Compare mapped depths 500 m either side of the selected position. The
+// result describes relief only. Never infer rock composition from a slope.
+function crossSection(p,angle){
+ const out=[];
+ for(let i=-5;i<=5;i++){
+   const [la,lo]=dest(p.lat,p.lon,i*.1,angle);
+   out.push(KWSea.at(la,lo)?.d||null);
+ }
+ return out;
+}
+function steepest(p){
+ let best=-1,angle=90;
+ for(let a=0;a<180;a+=22.5){
+   const x=crossSection(p,a);
+   if(!x[0]||!x[10]||x.some(v=>!v))continue;
+   const range=Math.max(...x)-Math.min(...x);
+   if(range>best){best=range;angle=a;}
+ }
+ return angle;
+}
+function transect(p,angle){
+ const values=crossSection(p,angle),samples=values.filter(x=>x!=null),max=Math.max(...samples),min=Math.min(...samples);
+ if(samples.length<3)return '<p>'+tr('Too few water samples to draw a profile.','Faltan datos de agua para mostrar el perfil.')+'</p>';
+ const base=Math.max(0,min-Math.max(3,(max-min)*.28)),bottom=max+Math.max(3,(max-min)*.18);
+ const X=i=>14+30*i,Y=v=>24+(v-base)/(bottom-base)*66;
+ let line='',dots='';
+ for(let i=0;i<11;i++){
+   const v=values[i]; if(!v) continue;
+   const x=X(i),y=Y(v);
+   if(values[i-1])line+='<path d="M'+(x-30)+' '+Y(values[i-1])+' L'+x+' '+y+' V99 H'+(x-30)+'Z" fill="url(#fhSand)"/><path d="M'+(x-30)+' '+Y(values[i-1])+' L'+x+' '+y+'" stroke="#ffde85" stroke-width="2.5"/>';
+   if(i===5)dots+='<path d="M164 7V'+(y-24)+'" stroke="#fff" stroke-dasharray="3 3"/>';
+   if(i%5===0)dots+='<circle cx="'+x+'" cy="'+y+'" r="'+(i===5?4.5:3)+'" fill="#ffda70"/><text x="'+x+'" y="'+(y-8)+'" text-anchor="'+(i===0?'start':i===10?'end':'middle')+'">'+depthVal(v,feet())+'</text>';
+ }
+ const en=tr('Left to right','De izquierda a derecha'),desc=shortDir((angle+180)%360)+' → '+shortDir(angle);
+ const copy=values.every(Boolean)?tr('Across 1 km','En 1 km')+' · '+tr('depth changes by ','el fondo cambia ')+depthVal(Math.max(.001,max-min),feet()):tr('Blank areas have no mapped water depth.','Los espacios en blanco no tienen profundidad disponible.');
+ return '<svg viewBox="0 0 328 121" role="img" aria-label="'+en+' '+desc+'"><defs><linearGradient id="fhSea" x2="0" y2="1"><stop stop-color="#0f667f"/><stop offset="1" stop-color="#07253d"/></linearGradient><linearGradient id="fhSand" x2="0" y2="1"><stop stop-color="#cc9c4a"/><stop offset="1" stop-color="#73563e"/></linearGradient></defs><rect width="328" height="99" rx="10" fill="url(#fhSea)"/>'+line+dots+'<text x="5" y="115">500 m '+shortDir((angle+180)%360)+'</text><text x="164" y="115" text-anchor="middle">'+tr('Point','Punto')+'</text><text x="323" y="115" text-anchor="end">500 m '+shortDir(angle)+'</text></svg><p>'+copy+' · '+tr('relief enlarged','relieve ampliado')+'</p>';
+}
+function point(lat,lon,spot,d,saved){
+ const p={lat,lon,boat:!!spot?.boat}, H=A().HOME, m=A().map, box=$('info'), q=KWSea.at(lat,lon);
+ const wet=d&&!d.land&&d.elev<0, depth=wet?-d.elev:null, current=flowAt(p), fix=A().fix;
+ const near=wet&&nearest(p), angle=wet&&q?.d?steepest(p):90;
+ if(!spot?.boat)A().pause();
+ if(pointer)pointer.remove();
+ pointer=L.circleMarker([lat,lon],{radius:13,weight:3,color:'#fff7dc',fillOpacity:.08,interactive:false}).addTo(m);
+ $('v-map').classList.add('fhInspect');box.classList.add('show');box.scrollTop=0;update();
+ const cover=wet&&q?.d?(q.known>=.5?tr('Survey grid','Mapa con sondeos'):tr('Interpolated','Interpolada')):tr('Map','Mapa');
+ const f=wet&&window.KWFish?KWFish.at(depth,near?.km??99):[];
+ const drop=wet?KWSea.slope(lat,lon):null;
+ const terrain=drop==null?tr('Incomplete coverage','Cobertura parcial'):drop<1.2?tr('Gentle relief','Relieve suave'):drop<4?tr('Sloping bottom','Fondo inclinado'):tr('Steep drop','Caída fuerte');
+ const advice=spot?.ap===0&&spot?.sp==='Protected area'?tr('Protected area. Check restrictions.','Área protegida. Revise las restricciones.'):
+    near&&near.km<1?tr('Look for bait along the edge and just above the structure.','Busque carnada a los lados y justo encima de la estructura.'):
+    drop!=null&&drop>=1.2?tr('Check the shallow lip and the base of the drop for bait.','Revise el borde alto y el pie de la caída en busca de carnada.'):
+    tr('Look for bait or an isolated bump on your sonar. Small rocks can be missing here.','Busque carnada o una elevación aislada en el sonar. El mapa puede omitir piedras pequeñas.');
+ box.innerHTML='<div class="mpHead"><div><b>'+esc(spot?.n||tr('Selected point','Punto elegido'))+'</b><span>'+esc(spot?.kind||spot?.sp||fmtLL(lat,lon))+'</span></div><button id="iClose" aria-label="'+tr('Close','Cerrar')+'">'+ic('close')+'</button></div>'+
+  (wet?'<div class="fhPointDepth"><b>≈'+depthVal(depth,feet())+'</b><span>'+depthVal(depth,!feet())+'<small>'+tr('Map estimate','Estimación del mapa')+'</small></span></div>':'<p>'+(!d?tr('Outside the depth map.','Fuera del mapa de profundidad.'):tr('Land or shore on this map. No water depth here.','Tierra o costa en este mapa. Sin profundidad disponible.'))+'</p>')+
+  (validSound(spot?.soundM)?'<div class="fhRecorded">'+(spot.source==='GPX'?tr('Depth from GPX','Profundidad del GPX'):tr('Saved sonar reading','Lectura guardada del sonar'))+' · '+dual(spot.soundM)+'</div>':'')+
+  (wet?'<div class="fhMeta">'+terrain+' · '+cover+(q?.shore<180?tr(' · near shore',' · cerca de costa'):'')+'</div>':'')+
+  (q?.d?'<div class="fhProfileHead"><b>'+tr('Bottom profile','Perfil del fondo')+'</b><button id="fhAngle"></button></div><div id="depthTransect"></div>':'')+
+  (wet?'<button id="fhPointFlow">'+flowArrow(current)+'<span>'+tr('Surface current','Corriente superficial')+'<b>'+flowLabel(current)+(current?.old?tr(' · older',' · anterior'):'')+'</b></span><em>'+tr('Explain ›','Explicar ›')+'</em></button>':'')+
+  (near&&near.km<8&&near.km>.02?'<button class="seaNear" id="iNear"><i>'+ic(symbol(near))+'</i><span>'+tr('Nearest structure','Estructura cercana')+' · '+km(near.km)+' '+shortDir(near.dir)+'<br><b>'+esc(nameOf(near))+'</b></span></button>':'')+
+  (wet?'<p class="fhAdvice">'+advice+'</p>':'')+
+  (f.length?'<div class="seaFish"><em>'+tr('Possible species by depth and season','Especies posibles por profundidad y época')+'</em>'+f.map(x=>'<button data-fish="'+x.id+'">'+x.pic+'<span>'+x.n+'</span></button>').join('')+'</div>':'')+
+  [spot?.t,spot?.note,spot?.sp&&spot?.kind?spot.sp:null].filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('')+
+  '<ul class="mpGo">'+go(tr('From marina','Desde marina'),hav(H.lat,H.lon,lat,lon),brg(H.lat,H.lon,lat,lon))+(fix&&!p.boat&&hav(fix.lat,fix.lon,lat,lon)>.005?go(tr('From boat','Desde bote'),hav(fix.lat,fix.lon,lat,lon),brg(fix.lat,fix.lon,lat,lon)):'')+'</ul>'+
+  '<p class="seaLL">'+fmtLL(lat,lon)+'</p><p class="fhWarn">'+tr('Map samples ~180 m apart. No live sonar or tide correction. Confirm depths on board. Use official charts.','Muestras del mapa cada ~180 m. Sin sonar en vivo ni ajuste por marea. Confirme con la sonda y use cartas oficiales.')+'</p>'+
+  '<div class="seaBtns"><button class="primary" id="iSave">'+ic('star')+(spot?.id?tr('Edit','Editar'):tr('Save','Guardar'))+'</button>'+(q?.d&&KWDive.ok()?'<button id="iDive">'+ic('cube')+tr('Bottom in 3D','Fondo en 3D')+'</button>':'')+'</div>';
+ if($('fhAngle')){
+   const angles=[[angle,tr('Relief','Relieve')],[90,tr('W–E','O–E')],[180,'N–S']];
+   if(current?.d!=null)angles.splice(1,0,[current.d,tr('Current','Corriente')]);
+   let idx=0;
+   const draw=()=>{$('fhAngle').textContent=angles[idx][1]+' ↻';$('depthTransect').innerHTML=transect(p,angles[idx][0]);};
+   $('fhAngle').onclick=()=>{idx=(idx+1)%angles.length;draw();};draw();
+ }
+ if($('iDive'))$('iDive').onclick=()=>KWDive.open(lat,lon);
+ if($('iNear'))$('iNear').onclick=()=>locate(near);
+ if($('fhPointFlow'))$('fhPointFlow').onclick=()=>flowSheet(p);
+ box.querySelectorAll('[data-fish]').forEach(b=>b.onclick=()=>KWFish.open(b.dataset.fish));
+ $('iSave').onclick=saved;$('iClose').onclick=dismiss;
+ if(innerWidth<760){
+   const c=m.latLngToContainerPoint([lat,lon]),free=m.getSize().y-box.offsetHeight-25;
+   m.panBy([c.x-m.getSize().x/2,c.y-Math.max(55,free*.59)],{animate:false});
+ }
+}
 /* ---------- maps for days with no signal ---------- */
 const AREAS = [
   { id: 'herradura', en: 'Herradura and Jacó', es: 'Herradura y Jacó', b: [9.52, 9.72, -84.78, -84.55], z: 14 }, { id: 'gulf', en: 'Gulf of Nicoya and Tortuga', es: 'Golfo de Nicoya y Tortuga', b: [9.68, 10.02, -85.02, -84.6], z: 14 },
@@ -113,6 +524,6 @@ async function get(id) {
   toast(full ? tr('The phone is full. Free some space and try again.', 'El teléfono está lleno. Libere espacio e intente de nuevo.') : D.stop ? tr('Stopped. What was saved stays.', 'Detenido. Lo guardado se queda.') : done ? tr('Saved. It works with no signal now.', 'Guardado. Ya funciona sin señal.') : tr('Some photos did not arrive. Tap Save to finish.', 'Faltaron algunas fotos. Toque Guardar para terminar.')); paint(); window.checkSaved?.();
 }
 async function drop(id) { const a = areaOf(id); if (!a || !confirm(tr('Delete these photos from the phone?', '¿Borrar estas fotos del teléfono?'))) return; const c = await openCache(), have = await savedSet(), keep = new Set([...AREAS, ...myAreas()].filter(x => x.id !== id).flatMap(x => { const u = tilesOf(x); return u.every(q => have.has(q)) ? u : []; })); for (const u of tilesOf(a)) if (!keep.has(u)) await c.delete(u); A().LS.set('ff.areas', myAreas().filter(x => x.id !== id)); paint(); window.checkSaved?.(); }
-window.KWDive = { ok: () => KWSea.supported(), open: (lat, lon) => import('./dive-3d.mjs?v=1').then(m => m.open(lat, lon)).catch(e => { console.error(e); toast(tr('The 3D view could not start.', 'La vista 3D no pudo abrir.')); }) };
-window.SeaUI = { rocks, offline, point, close, ic, charted, placeInfo, KIND, tilesOf, AREAS };
+window.KWDive = { ok: () => KWSea.supported(), open: (lat, lon) => import('./dive-3d.mjs?v=2').then(m => m.open(lat, lon)).catch(e => { console.error(e); toast(tr('The 3D view could not start.', 'La vista 3D no pudo abrir.')); }) };
+window.SeaUI = { importGPX, mount, update, enter, inspectBoat, diveHere, dismiss, locate, drawChart, drawMine, spotFields, readFields, tagName, cleanKind, dual, feet, depthVal, flowAt, marks, nameOf, category, rocks, offline, point, close, ic, charted, placeInfo, KIND, tilesOf, AREAS };
 })();

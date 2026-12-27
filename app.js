@@ -365,13 +365,17 @@ function paintMissing(cv) {
 }
 
 /* ---------- map ---------- */
-window.KWMap = { get map() { return map; }, get fix() { return lastFix && Date.now() - lastFix.t < 9e5 ? lastFix : null; }, HOME, PLACES, LS, SAT, opts };
+window.KWMap = { get map() { return map; }, get fix() { return lastFix && Date.now() - lastFix.t < 45000 ? lastFix : null; },
+  get tracking() { return gpsWatch !== null; }, get following() { return follow; },
+  recenter:()=>{ if(follow && KWMap.fix)centerBoat(lastFix); }, get weather() { return oceanData; }, get loading() { return !!fetchingWater; },
+  refresh: () => waterUpdate(true), pause: () => { follow = false; SeaUI.update(); },
+  go: selectView, spot: spotDialog, save: items => setSpots(items), stop: stopGPS, known: KNOWN, HOME, PLACES, LS, SAT, opts };
 Object.assign(window, { openCache, OFF, fmtLL, showPoint, checkSaved, sunAlt, moonAlt });
 let map, depthLayer, satLayer, satHDLayer, bmLayer, seaLayer, seaNo, rocksLayer, seamLayer, ringLayer, knownLayer, mineLayer, foundLayer, gpsMark, gpsAcc, gpsWatch = null, follow = false, lastFix = null;
 const SEA_CREDIT = 'Sea floor: <a href="https://www.gmrt.org" target="_blank" rel="noopener">GMRT</a> (Ryan et al. 2009, CC BY 4.0), <a href="https://www.gebco.net" target="_blank" rel="noopener">GEBCO</a> · Coast: GSHHG · Not for navigation';
 function initMap() {
   const b = L.latLngBounds([BOX.s, BOX.w], [BOX.n, BOX.e]);
-  map = L.map('map', { zoomControl: false, minZoom: 8, maxZoom: 18, maxBounds: b.pad(0.15), preferCanvas: true, attributionControl: true }).setView([HOME.lat - 0.02, HOME.lon - 0.12], 10);
+  map = L.map('map', { zoomControl: false, minZoom: 8, maxZoom: 18, maxBounds: b.pad(0.15), preferCanvas: true, attributionControl: true }).setView([9.635, -84.690], 12);
   map.attributionControl.setPrefix(false);
   const Depth = L.GridLayer.extend({
     createTile(c, done) {
@@ -405,7 +409,8 @@ function initMap() {
   map.createPane('seam'); map.getPane('seam').style.zIndex = 260;
   seamLayer = new Seam('', { pane: 'seam', maxZoom: 18, maxNativeZoom: 15, minZoom: 9, attribution: 'Sea marks © OpenSeaMap' });
   if (opts.seamarks) seamLayer.addTo(map);
-  if (seaOK()) { seaLayer = new KWSea.Layer({ lines: opts.contours, steep: opts.steep, measured: opts.measured, attribution: SEA_CREDIT }); seaNo = new KWSea.Numbers(); }
+  if (seaOK()) { seaLayer = new KWSea.Layer({ lines: opts.contours, steep: opts.steep, measured: opts.measured, attribution: SEA_CREDIT }); }
+  seaNo = new KWSea.Numbers();
   // on the sea map the land turns into a photo when you come close, if there is a photo for it
   for (const l of [satLayer, satHDLayer]) { l.ph = [0, 0]; l.on('tileload', () => { l.ph[0]++; seaPhoto(); }); l.on('loading', () => { l.ph = [0, 0]; }); l.on('tileerror', () => { l.ph[1]++; seaPhoto(); }); }
   map.on('zoomend', () => { if (opts.base === 'sea') seaClose(); });
@@ -420,21 +425,20 @@ function initMap() {
   knownLayer = L.layerGroup().addTo(map); mineLayer = L.layerGroup().addTo(map); foundLayer = L.layerGroup().addTo(map);
   drawKnown(); drawMine(); drawFound();
   map.on('click', e => showPoint(e.latlng.lat, e.latlng.lng));
-  map.on('dragstart', () => { if (follow) { follow = false; $('b-gps').classList.toggle('on', !!gpsWatch); } });
+  map.on('dragstart', () => { follow = false; SeaUI.dismiss(true); });
   L.marker([HOME.lat, HOME.lon], { icon: pinIcon('home'), zIndexOffset: 400, alt: 'Marina' }).on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(HOME.lat, HOME.lon, { n: HOME.name }); }).addTo(map);
   mapExtras();
   $('zin').onclick = () => map.zoomIn(); $('zout').onclick = () => map.zoomOut();
-  $('b-home').onclick = () => map.setView([HOME.lat, HOME.lon], 15);
-  $('b-gps').onclick = toggleGPS; $('b-layers').onclick = layersDialog; $('b-find').onclick = SeaUI.rocks; $('b-off').onclick = SeaUI.offline; $('b-3d').onclick = () => { const c = map.getCenter(); KWDive.open(c.lat, c.lng); }; $('b-3d').hidden = !window.KWDive?.ok();
+  $('b-home').onclick = () => { follow = false; SeaUI.dismiss(); map.setView([HOME.lat, HOME.lon], 15); };
+  $('b-gps').onclick = toggleGPS; $('b-layers').onclick = layersDialog; $('b-find').onclick = SeaUI.rocks; $('b-off').onclick = SeaUI.offline; $('b-3d').onclick = SeaUI.diveHere; $('b-3d').hidden = !window.KWDive?.ok();
   seaLegend();
+  SeaUI.mount();
 }
 new MutationObserver(() => renderSpots()).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 function mapExtras() {
   // one short credit line that opens in full with a tap
   const at = map.attributionControl.getContainer(); at.setAttribute('role', 'button'); at.tabIndex = 0; at.onclick = e => { if (e.target.tagName !== 'A') at.classList.toggle('open'); };
-  $('legend').onclick = () => { const o = $('legend').classList.toggle('open'); $('legend').setAttribute('aria-expanded', o); };
-  const pin = (k, t) => '<span>' + pinIcon(k).options.html + t + '</span>', draw = () => {
-    $('mapKey').innerHTML = pin('known', tr('Good fishing area', 'Buena zona de pesca')) + pin('mine', tr('My saved spots', 'Mis puntos guardados')) + '<span><i class="mpF rock">' + SeaUI.ic('rock') + '</i>' + tr('Rock on the chart', 'Piedra en la carta') + '</span><span><i class="mpF sea-canyon">' + SeaUI.ic('canyon') + '</i>' + tr('Drop, canyon or mountain', 'Caída, cañón o montaña') + '</span><span><i class="mpLine"></i>' + tr('Gold line: 200 m, where the deep starts', 'Línea dorada: 200 m, donde empieza lo hondo') + '</span>';
+  const draw = () => {
     const p = crParts(Date.now()), a = analyzeDay(crMidnight(p.y, p.m, p.d)), t = Date.now(), cur = a.best.find(w => t >= w.a && t < w.b), nb = a.best.find(w => w.a > t), b = $('mapNow'); b.hidden = false; b.classList.toggle('go', !!cur);
     b.innerHTML = '<i></i><span>' + (cur ? tr('Good now, until ', 'Buena ahora, hasta ') + fmtTime(cur.b).replace(' ', '\u00a0') : nb ? tr('Best at ', 'Mejor hora: ') + fmtTime(nb.a).replace(' ', '\u00a0') : tr('See best times', 'Ver mejores horas')) + '</span>'; };
   draw(); $('mapNow').onclick = () => selectView('fish'); setInterval(() => { if (!document.hidden && $('v-map').classList.contains('show')) draw(); }, 60e3); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
@@ -447,6 +451,10 @@ function seaClose() {
 }
 function setBase(b) {
   opts.base = b;
+  KWSea.load().then(()=>{
+    if(opts.contours && !map.hasLayer(seaNo))seaNo.addTo(map);
+    if(!opts.contours)map.removeLayer(seaNo);
+  }).catch(()=>{});
   if (b === 'sea') {
     if (seaOK()) {
       map.removeLayer(depthLayer); map.removeLayer(bmLayer);
@@ -455,7 +463,7 @@ function setBase(b) {
     } else { map.removeLayer(satLayer); map.removeLayer(satHDLayer); bmLayer.addTo(map); depthLayer.addTo(map); depthLayer.redraw(); }
     seaLegend(); return;
   }
-  if (seaLayer) { map.removeLayer(seaLayer); map.removeLayer(seaNo); } bmLayer.addTo(map);
+  if (seaLayer) map.removeLayer(seaLayer); bmLayer.addTo(map);
   if (!map.hasLayer(depthLayer)) depthLayer.addTo(map);
   if (b === 'sat' || (b==='sathd' && OFF())) { satLayer.addTo(map); if (!OFF()) satHDLayer.addTo(map); else map.removeLayer(satHDLayer); }
   else { map.removeLayer(satLayer); satHDLayer.addTo(map); if (!navigator.onLine) toast(tr('Sharp satellite needs internet. Offline, use Satellite instead.', 'El satélite nítido necesita internet. Sin señal, use Satélite.')); }
@@ -463,7 +471,6 @@ function setBase(b) {
 }
 // the colours of the legend are the colours of the water on screen
 function seaLegend() { if (!$('ramp')) return; $('ramp').innerHTML = opts.base === 'sea' && seaOK() ? '<i style="flex:1;width:auto;background:linear-gradient(90deg,#ccf7e6,#6be6db 14%,#26bdcc 27%,#0f8fbd 42%,#0b69a6 56%,#094787 70%,#083069 82%,#071d4a)"></i>' : [0, 5, 10, 20, 35, 50, 75, 100, 150, 200, 500, 1000].map(v => { const c = ramp(WATER, v); return `<i style="background:rgb(${c.map(Math.round)})"></i>`; }).join(''); }
-const ROCK_ICON = L.divIcon({ className: 'rkPin', iconSize: [26, 22], iconAnchor: [13, 13], html: '<svg width="26" height="22" viewBox="0 0 26 22"><ellipse cx="13" cy="17" rx="12" ry="4" fill="#fff" opacity=".55"/><path d="M3 17l2.500-8L11 4l6.500 1.500L23 12l.5 5c-6 2.500-14 2.500-20.500 0z" fill="#5a5048"/><path d="M5.500 9L11 4l1.500 6-4 7-5.500 0z" fill="#8b7d6d"/><path d="M11 4l6.500 1.500-1 5-4-.5z" fill="#b7a791"/></svg>' });
 const ROCK_NAMES = { buoy_lateral:'Lateral buoy', buoy_cardinal:'Cardinal buoy', buoy_special_purpose:'Special buoy', light_major:'Light', light_minor:'Light', beacon_lateral:'Lateral beacon', beacon_cardinal:'Cardinal beacon', rock: 'Rock', bare_rock: 'Bare rock', stone: 'Rock', reef: 'Reef', shoal: 'Shoal', wreck: 'Wreck', obstruction: 'Obstruction', islet: 'Islet', cliff: 'Cliff' };
 // Regional snapshot © OpenStreetMap contributors, ODbL 1.0.
 // https://www.openstreetmap.org/copyright — source Overpass, 2026-12-21T18:47:51Z.
@@ -748,23 +755,11 @@ function reefFallback(){
 }
 function drawRocks() {
   if (!rocksLayer) return; rocksLayer.clearLayers();
-  for (const f of LS.get('ff.osmrocks', [])) {
-    const name = (f.name ? f.name + ' · ' : '') + (ROCK_NAMES[f.k] || 'Rock');
-    const info = { n: name, t: 'Mapped in OpenStreetMap or OpenSeaMap. Check the position yourself.' };
-    if (f.g && f.g.length > 2) {
-      const poly = L.polygon(f.g, f.k === 'islet' ? { color: '#fff6dc', weight: 1.4, opacity: .8, fillOpacity: 0 } : /reef|shoal/.test(f.k) ? { color: '#ffb38a', weight: 2, dashArray: '2 6', lineCap: 'round', fillColor: '#ff8a5c', fillOpacity: .3 } : { color: '#fff6dc', weight: 1.2, fillColor: '#6b5d50', fillOpacity: .85 });
-      poly.on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(ev.latlng.lat, ev.latlng.lng, info); });
-      rocksLayer.addLayer(poly);
-    } else {
-      const m = /^(buoy|light|beacon)/.test(f.k)?L.circleMarker([f.lat,f.lon],{radius:5,color:'#082339',weight:2,fillColor:'#f8cb5a',fillOpacity:.95}):L.marker([f.lat, f.lon], { icon: ROCK_ICON }); m.bindTooltip(esc(name), { className: 'tip', direction: 'top', offset: [0, -8] });
-      m.on('click', ev => { L.DomEvent.stopPropagation(ev); showPoint(f.lat, f.lon, info); });
-      rocksLayer.addLayer(m);
-    }
-  }
+  SeaUI.drawChart(rocksLayer);
 }
 async function fetchRocks() {
   const bb = `${BOX.s},${BOX.w},${BOX.n},${BOX.e}`;
-  const q = `[out:json][timeout:24];(node["natural"~"^(rock|bare_rock|stone|reef|shoal)$"](${bb});way["natural"~"^(reef|shoal|bare_rock|rock)$"](${bb});node["seamark:type"~"^(rock|wreck|obstruction|buoy_lateral|buoy_cardinal|buoy_special_purpose|light_major|light_minor|beacon_lateral|beacon_cardinal)$"](${bb});node["place"="islet"](${bb});way["place"="islet"](${bb}););out body geom;`;
+  const q = `[out:json][timeout:24];(node["natural"~"^(rock|bare_rock|stone|reef|shoal|coral)$"](${bb});way["natural"~"^(reef|shoal|bare_rock|rock|stone|coral)$"](${bb});node["seamark:type"~"^(rock|reef|shoal|wreck|obstruction|buoy_lateral|buoy_cardinal|buoy_special_purpose|light_major|light_minor|beacon_lateral|beacon_cardinal)$"](${bb});node["reef"="coral"](${bb});way["reef"="coral"](${bb});node["place"="islet"](${bb});way["place"="islet"](${bb}););out body geom;`;
   let j=null;
   for(const endpoint of [OVERPASS,'https://overpass.private.coffee/api/interpreter']){
     if(OFF()||stopSync)break;
@@ -780,7 +775,7 @@ async function fetchRocks() {
   if(!Number.isFinite(Date.parse(stamp)) || stamp<reefDate || stamp<LS.get('ff.reef.date',''))throw Error('older map');
   const out=[];
   for (const el of j.elements || []) {
-    const t = el.tags || {}; const k = t.place === 'islet' ? 'islet' : t['seamark:type'] || t.natural || 'rock';
+    const t = el.tags || {}; const k = t.reef === 'coral' ? 'coral' : t.place === 'islet' ? 'islet' : t['seamark:type'] || t.natural || 'rock';
     const name = typeof t.name === 'string' ? t.name.slice(0, 60) : '';
     if (el.type === 'node' && typeof el.lat === 'number') out.push({ k, name, lat: +el.lat.toFixed(6), lon: +el.lon.toFixed(6) });
     else if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length) {
@@ -804,7 +799,7 @@ function spotMarker(s, kind, layer, label) {
   layer.addLayer(m);
 }
 function drawKnown() { knownLayer.clearLayers(); KNOWN.filter(s => s.lat != null).forEach(s => spotMarker(s, 'known', knownLayer)); }
-function drawMine() { mineLayer.clearLayers(); getSpots().forEach(s => spotMarker(s, 'mine', mineLayer)); }
+function drawMine() { mineLayer.clearLayers(); SeaUI.drawMine(mineLayer); }
 // big shapes that ship sonar has measured (sea-map.js)
 function drawFound() {
   foundLayer.clearLayers(); if (!window.KWSea) return;
@@ -816,42 +811,92 @@ function drawFound() {
   }
 }
 async function showPoint(lat, lon, spot) {
-  const box = $('info'), n = showPoint.n = (showPoint.n || 0) + 1; box.classList.add('show');
-  const d = await depthAt(lat, lon).catch(() => null); if (n !== showPoint.n) return;
-  SeaUI.point(lat, lon, spot, d, () => spotDialog({ lat, lon, depth: d && !d.land && d.elev < 0 ? Math.round(-d.elev) : null }));
-  // keep the chosen point visible above the card
-  requestAnimationFrame(() => { const c = map.latLngToContainerPoint([lat, lon]), free = map.getSize().y - box.offsetHeight - 40; if (innerWidth < 760 && !map._flyToFrame && (c.y > free - 10 || c.y < 90)) map.panBy([0, c.y - Math.max(110, free * .62)]); });
+  if(!KWSea.at(lat,lon) && KWSea.ok) { toast(tr("Outside the depth map.","Fuera del mapa de profundidad.")); return; }
+  const n = showPoint.n = (showPoint.n || 0) + 1;
+  const d = await depthAt(lat, lon).catch(() => null);
+  if (n !== showPoint.n) return;
+  const savedSpot = spot?.id && getSpots().find(s => s.id === spot.id);
+  SeaUI.point(lat, lon, spot, d, () => spotDialog(savedSpot || {
+    lat, lon, n: spot?.n || '', kind: spot?.tag || '', depth: d && !d.land && d.elev < 0 ? -d.elev : null
+  }));
 }
 
-/* ---------- GPS ---------- */
+/* GPS is a position only. Age is based on the fix, not the callback. */
+let gpsGeneration = 0;
+function stopGPS() {
+  gpsGeneration++;
+  if (gpsWatch !== null) navigator.geolocation.clearWatch(gpsWatch);
+  gpsWatch = null; follow = false; lastFix = null;
+  gpsMark?.remove(); gpsAcc?.remove(); gpsMark = gpsAcc = null;
+  SeaUI.update();
+}
 function toggleGPS() {
-  if (gpsWatch !== null) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; follow = false; $('b-gps').classList.remove('on'); $('gpsbox').style.display = 'none'; return; }
-  if (!('geolocation' in navigator)) { toast('This browser has no GPS access.'); return; }
-  follow = true; $('b-gps').classList.add('on');
-  $('gpsbox').style.display = 'block'; $('gpsbox').textContent = 'Finding GPS…';
-  gpsWatch = navigator.geolocation.watchPosition(onFix, err => {
-    $('gpsbox').textContent = err.code === 1 ? 'Location is not allowed. Allow it in Settings > Privacy > Location.' : 'No GPS fix yet…';
-  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  SeaUI.dismiss();
+  if (gpsWatch !== null) {
+    if (follow) return stopGPS();
+    follow = true;
+    if (KWMap.fix) centerBoat(lastFix);
+    SeaUI.update();
+    return;
+  }
+  if (!navigator.geolocation) return toast(tr('GPS is unavailable.','GPS no disponible.'));
+  follow = true;
+  const generation = ++gpsGeneration;
+  let refreshing=false,lastAttempt=0;
+  const options={enableHighAccuracy:true,maximumAge:5000,timeout:30000};
+  const accept=p=>{
+    if (generation !== gpsGeneration || Date.now()-p.timestamp >= 45000 || p.timestamp<(lastFix?.t||0)) return;
+    const { latitude:lat, longitude:lon, accuracy, speed, heading } = p.coords;
+    lastFix = { lat, lon, accuracy, speed, heading, t:p.timestamp };
+    if (!gpsMark) {
+      gpsMark = L.circleMarker([lat,lon],{radius:8,color:'#fff',weight:3,fillColor:'#087bfd',fillOpacity:1}).addTo(map);
+      gpsMark.on('click', e=>{ L.DomEvent.stopPropagation(e); if(KWMap.fix) SeaUI.inspectBoat(); });
+      gpsAcc = L.circle([lat,lon],{radius:accuracy,color:'#2f8cff',weight:1,fillOpacity:.12,interactive:false}).addTo(map);
+    }
+    gpsMark.setLatLng([lat,lon]); gpsAcc.setLatLng([lat,lon]).setRadius(accuracy);
+    if(follow && !document.getElementById("info").classList.contains("show")) centerBoat(lastFix);
+    SeaUI.update();
+  };
+  const lost=err=>{
+    if(generation!==gpsGeneration)return;
+    if(err.code===1){
+      stopGPS();
+      return toast(tr('Allow location for this site, then tap My GPS.','Permita la ubicación de este sitio y toque Mi GPS.'));
+    }
+    lastFix=null;
+    gpsMark?.remove();gpsAcc?.remove();gpsMark=gpsAcc=null;
+    SeaUI.update();
+  };
+  const renew=()=>{
+    if(generation!==gpsGeneration)return;
+    if(!document.hidden && !refreshing && Date.now()-(lastFix?.t||lastAttempt)>30000){
+      lastAttempt=Date.now();refreshing=true;
+      navigator.geolocation.getCurrentPosition(p=>{refreshing=false;accept(p);},e=>{refreshing=false;if(!KWMap.fix||e.code===1)lost(e);},options);
+    }
+    setTimeout(renew,5000);
+  };
+  lastAttempt=Date.now();
+  gpsWatch=navigator.geolocation.watchPosition(accept,lost,options);
+  renew();SeaUI.update();
 }
-async function onFix(p) {
-  const { latitude: lat, longitude: lon, accuracy, speed, heading } = p.coords; lastFix = { lat, lon, t: p.timestamp };
-  if (!gpsMark) { gpsMark = L.circleMarker([lat, lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#2f8cff', fillOpacity: 1 }).addTo(map); gpsAcc = L.circle([lat, lon], { radius: accuracy, color: '#2f8cff', weight: 1, fillOpacity: .12, interactive: false }).addTo(map); }
-  gpsMark.setLatLng([lat, lon]); gpsAcc.setLatLng([lat, lon]).setRadius(accuracy);
-  if (follow) map.setView([lat, lon], Math.max(map.getZoom(), 12));
-  const d = await depthAt(lat, lon);
-  const km = hav(HOME.lat, HOME.lon, lat, lon), back = brg(lat, lon, HOME.lat, HOME.lon);
-  const kn = speed != null && speed >= 0 ? (speed * 1.94384).toFixed(1) + ' kn' : '';
-  $('gpsbox').innerHTML = `<b>${d && !d.land && d.elev < 0 ? Math.round(-d.elev) + ' m' : d ? tr('On land', 'En tierra') : tr('No map here', 'Sin mapa aquí')}</b>${d && !d.land && d.elev < 0 ? `<small>${d.known > .5 ? tr('under you, measured by sonar', 'bajo usted, medido con sonar') : tr('under you, estimated', 'bajo usted, calculado')}</small>` : ''}<span>${kn ? kn.replace('kn', tr('knots', 'nudos')) + ' · ' : ''}${tr('Marina', 'Marina')} ${fmtDist(km)}, ${Math.round(back)}°</span><small>${tr('GPS within ', 'GPS con margen de ')}${Math.round(accuracy)} m</small>`;
+function centerBoat(f) {
+  if(KWSea.at(f.lat,f.lon)) map.setView([f.lat,f.lon],Math.max(map.getZoom(),13),{animate:false});
 }
+setInterval(()=>{
+  if(gpsWatch !== null && lastFix && gpsMark && !KWMap.fix){
+    gpsMark?.remove(); gpsAcc?.remove(); gpsMark = gpsAcc = null;
+    SeaUI.update();
+  }
+},3000);
 
 /* ---------- layers dialog ---------- */
 function layersDialog() {
   const sea = opts.base === 'sea' && seaOK();
-  const items = [['contours', tr('Depth lines and numbers', 'Líneas y números de profundidad')], sea ? ['steep', tr('Paint steep bottom in coral', 'Pintar las caídas en color coral')] : ['structure', tr('Steep drop-offs in pink', 'Caídas fuertes en rosado')], ...(sea ? [['measured', tr('Show what sonar has measured', 'Ver qué partes midió el sonar')]] : []), ['rocks', tr('Rocks, reefs and islets', 'Piedras, arrecifes e islotes')], ['seamarks', tr('Buoys and sea marks', 'Boyas y señales de mar')], ['rings', tr('Distance rings 25, 50, 100 km', 'Círculos de 25, 50 y 100 km')]];
+  const items = [['contours', tr('Depth lines and numbers', 'Líneas y números de profundidad')], sea ? ['steep', tr('Highlight steep drops', 'Resaltar caídas fuertes')] : ['structure', tr('Steep drop-offs in pink', 'Caídas fuertes en rosado')], ...(sea ? [['measured', tr('Show survey coverage', 'Ver cobertura de sondeos')]] : []), ['rocks', tr('Rocks, reefs and coral areas', 'Piedras, arrecifes y zonas de coral')], ['seamarks', tr('Buoys and sea marks', 'Boyas y señales de mar')], ['rings', tr('Distance rings 25, 50, 100 km', 'Círculos de 25, 50 y 100 km')]];
   const bases = [['sea', tr('Living sea', 'Mar vivo'), tr('The bottom and the water. Works with no signal.', 'El fondo y el agua. Funciona sin señal.')], ['sat', tr('Satellite and depths', 'Satélite y profundidad'), tr('Photo with depth colors.', 'Foto con colores de profundidad.')], ['sathd', tr('Sharp satellite', 'Satélite nítido'), tr('Needs internet. Docks and boats up close.', 'Necesita internet. Muelles y botes de cerca.')]];
   dialog(`<h3 style="margin-top:0">${tr('Map view', 'Vista del mapa')}</h3><div class="mpBases">${bases.map(([k, t, d]) => `<label class="${k}"><input type="radio" name="base" value="${k}" ${opts.base === k ? 'checked' : ''}><i aria-hidden="true"></i><b>${t}</b><small>${d}</small></label>`).join('')}</div>
     ${sea ? '' : `<label class="mpRange" for="alphaR"><span>${tr('Water color strength over satellite', 'Fuerza del color del agua sobre la foto')}</span><input type="range" id="alphaR" min="0" max="90" value="${Math.round(opts.alpha * 100)}"></label>`}
-    <div class="mpSw" style="margin-top:14px">${items.map(([k, t]) => `<label><span>${t}</span><input type="checkbox" role="switch" data-k="${k}" ${opts[k] ? 'checked' : ''}><i aria-hidden="true"></i></label>`).join('')}</div><p class="small mute" id="seaKey" ${opts.measured && sea ? '' : 'hidden'}>${tr('Clear color: a ship measured it with sonar. Grey stripes: calculated from the depths around it, so rocks and reefs there do not show.', 'Color claro: un barco lo midió con sonar. Rayas grises: calculado con las profundidades de alrededor, por eso ahí no se ven piedras ni arrecifes.')}</p><button class="primary" id="dDone" style="width:100%;margin-top:14px">${tr('Done', 'Listo')}</button>`);
+    <div class="mpSw" style="margin-top:14px">${items.map(([k, t]) => `<label><span>${t}</span><input type="checkbox" role="switch" data-k="${k}" ${opts[k] ? 'checked' : ''}><i aria-hidden="true"></i></label>`).join('')}</div><p class="small mute" id="seaKey" ${opts.measured && sea ? '' : 'hidden'}>${tr('Clear areas include survey data. Stripes show estimated areas. Small rocks can be missing in both.', 'Las zonas sin rayas incluyen datos de sondeos. Las rayas indican zonas estimadas. Pueden faltar piedras pequeñas en ambas.')}</p><button class="primary" id="dDone" style="width:100%;margin-top:14px">${tr('Done', 'Listo')}</button>`);
   $('dlgBox').querySelectorAll('input[name=base]').forEach(i => i.onchange = () => { setBase(i.value); LS.set('ff.layers', opts); layersDialog(); });
   if ($('alphaR')) $('alphaR').onchange = () => { opts.alpha = $('alphaR').value / 100; LS.set('ff.layers', opts); depthLayer.redraw(); };
   $('dlgBox').querySelectorAll('input[data-k]').forEach(i => i.onchange = () => {
@@ -860,7 +905,7 @@ function layersDialog() {
     else if (k === 'rings') i.checked ? ringLayer.addTo(map) : map.removeLayer(ringLayer);
     else if (k === 'rocks') i.checked ? rocksLayer.addTo(map) : map.removeLayer(rocksLayer);
     else if (sea) { seaLayer.set({ lines: opts.contours, steep: opts.steep, measured: opts.measured }); if (k === 'contours') i.checked ? seaNo.addTo(map) : map.removeLayer(seaNo); if (k === 'measured') $('seaKey').hidden = !i.checked; }
-    else depthLayer.redraw();
+    else { depthLayer.redraw(); if(k==='contours')i.checked?seaNo.addTo(map):map.removeLayer(seaNo); }
   });
   $('dDone').onclick = closeDialog;
 }
@@ -875,51 +920,59 @@ function toast(msg) {
 
 /* ---------- spots ---------- */
 const getSpots = () => LS.get('ff.spots.v1', []);
-const setSpots = s => { LS.set('ff.spots.v1', s); drawMine(); renderSpots(); };
+const setSpots = s => {
+  try { localStorage.setItem('ff.spots.v1',JSON.stringify(s)); }
+  catch { toast(tr('Storage full. Spot not saved.','Sin espacio. No se guardó el punto.')); return false; }
+  drawMine(); renderSpots(); SeaUI.update(); return true;
+};
 function spotDialog(s) {
   const edit = !!s.id;
   dialog(`<h3 style="margin-top:0">${edit ? 'Edit spot' : 'Save spot'}</h3>
-    <div class="small mute">${fmtLL(s.lat, s.lon)}${s.depth != null ? ` · mapped depth ${s.depth} m` : ''}</div>
+    <div class="small mute">${fmtLL(s.lat, s.lon)}${s.depth != null ? ` · ${tr("Map estimate","Estimación del mapa")} ≈${SeaUI.dual(s.depth)}` : ''}</div>
+    ${SeaUI.spotFields(s)}
     <input id="spName" placeholder="Name, for example Rock north of Tortuga" value="${esc(s.n || '')}">
     <input id="spFish" placeholder="Fish caught or seen" value="${esc(s.sp || '')}">
     <textarea id="spNote" rows="2" placeholder="Notes: bait, tide, real depth on sonar">${esc(s.note || '')}</textarea>
     <div class="row"><button class="primary" id="spOk">Save</button><button id="spCancel">Cancel</button>${edit ? '<button id="spDel" style="margin-left:auto;color:#ff8aa8">Delete</button>' : ''}</div>`);
   $('spCancel').onclick = closeDialog;
   $('spOk').onclick = () => {
-    const all = getSpots(); const rec = { id: s.id || 's' + Date.now(), n: $('spName').value.trim() || 'My spot', sp: $('spFish').value.trim(), note: $('spNote').value.trim(), lat: s.lat, lon: s.lon, depth: s.depth ?? null, at: s.at || Date.now() };
+    const fields = SeaUI.readFields(s); if (!fields) return;
+    const all = getSpots(); const rec = { ...s, ...fields, id: s.id || 's' + Date.now(), n: $('spName').value.trim() || SeaUI.tagName(fields.kind), sp: $('spFish').value.trim(), note: $('spNote').value.trim(), lat: s.lat, lon: s.lon, depth: s.depth ?? null, at: s.at || Date.now() };
     const i = all.findIndex(x => x.id === rec.id); if (i >= 0) all[i] = rec; else all.push(rec);
-    setSpots(all); closeDialog(); toast('Spot saved on this phone.');
+    if(setSpots(all)) { closeDialog(); SeaUI.dismiss(); toast(tr('Spot saved on this phone.','Punto guardado en este teléfono.')); }
   };
-  if (edit) $('spDel').onclick = () => { setSpots(getSpots().filter(x => x.id !== s.id)); closeDialog(); };
+  if (edit) $('spDel').onclick = () => { if(setSpots(getSpots().filter(x => x.id !== s.id))){closeDialog();SeaUI.dismiss();} };
 }
 function rowFor(s, extra, kind = 'known') {
   const km = s.lat != null ? hav(HOME.lat, HOME.lon, s.lat, s.lon) : null;
-  return `<li><i class="spPin mpPin ${kind}" aria-hidden="true">${pinIcon(kind).options.html}</i><div class="t"><b>${esc(s.n)}</b>${s.sp ? `<span class="spFish">${esc(s.sp)}</span>` : ''}${km != null ? `<div class="spTags"><span>${fmtDist(km)}</span>${s.depth != null ? `<span>${s.depth} m ${tr('deep', 'de fondo')}</span>` : ''}${s.ap ? `<span>${tr('approximate', 'aproximado')}</span>` : ''}</div>` : ''}${s.t ? `<div class="small mute">${esc(s.t)}</div>` : ''}${s.note ? `<div class="small mute">${esc(s.note)}</div>` : ''}${extra ? `<div class="spBtns">${extra}</div>` : ''}</div></li>`;
+  return `<li><i class="spPin mpPin ${kind}" aria-hidden="true">${pinIcon(kind).options.html}</i><div class="t"><b>${esc(s.n)}</b>${s.sp ? `<span class="spFish">${esc(s.sp)}</span>` : ''}${km != null ? `<div class="spTags"><span>${fmtDist(km)}</span>${s.depth != null ? `<span>≈${SeaUI.dual(s.depth)}</span>` : ''}${s.kind ? `<span>${esc(SeaUI.tagName(s.kind))}</span>` : ''}${s.soundM>0 ? `<span>${s.source==='GPX'?'GPX':'Sonar'} · ${SeaUI.dual(s.soundM)}</span>` : ''}${s.ap ? `<span>${tr('approximate', 'aproximado')}</span>` : ''}</div>` : ''}${s.t ? `<div class="small mute">${esc(s.t)}</div>` : ''}${s.note ? `<div class="small mute">${esc(s.note)}</div>` : ''}${extra ? `<div class="spBtns">${extra}</div>` : ''}</div></li>`;
 }
 function goTo(lat, lon) { selectView('map'); setTimeout(() => { map.invalidateSize(); map.setView([lat, lon], 13); showPoint(lat, lon); }, 50); }
 async function renderSpots() {
   const mine = getSpots();
+  $('fhGPX').textContent=tr('Import Garmin GPX','Importar GPX de Garmin');
   $('mySpots').innerHTML = mine.length ? mine.map((s, i) => rowFor(s, `<button data-go="${i}">${tr('See on the map', 'Ver en el mapa')}</button><button data-ed="${i}">Edit</button>`, 'mine')).join('') : '<li class="mute">No saved spots yet. Tap the map, or use "Save my position" at sea.</li>';
-  $('mySpots').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const s = mine[b.dataset.go]; goTo(s.lat, s.lon); });
+  $('mySpots').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const s = mine[b.dataset.go]; selectView('map'); setTimeout(() => SeaUI.locate(s),70); });
   $('mySpots').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => spotDialog(mine[b.dataset.ed]));
   const known = await Promise.all(KNOWN.map(async s => { if (s.lat == null) return s; const d = await depthAt(s.lat, s.lon).catch(() => null); return { ...s, depth: d && !d.land && d.elev < 0 ? Math.round(-d.elev) : null }; }));
   $('knownSpots').innerHTML = known.map((s, i) => rowFor(s, s.lat != null ? `<button data-k="${i}">${tr('See on the map', 'Ver en el mapa')}</button>` : '')).join('');
-  $('knownSpots').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const s = KNOWN[b.dataset.k]; goTo(s.lat, s.lon); });
+  $('knownSpots').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const s = KNOWN[b.dataset.k]; selectView('map'); setTimeout(() => SeaUI.locate(s),70); });
   const found = KWSea.places.map(f => ({ ...f, km: hav(HOME.lat, HOME.lon, f.lat, f.lon) })).sort((a, b) => a.km - b.km);
   $('foundSpots').innerHTML = found.map((f, i) => `<li><i class="mpF sea-${f.k}" aria-hidden="true">${SeaUI.ic(f.k)}</i><div class="t"><b>${esc(tr(f.en, f.es))}</b><div class="small mute">${tr(...SeaUI.KIND[f.k])} · ${f.to ? tr('from ', 'de ') + f.d + tr(' to ', ' a ') + f.to : tr('about ', 'unos ') + f.d} m · ${fmtDist(f.km)}</div></div><button data-f="${i}">${tr('Map', 'Mapa')}</button></li>`).join('');
   $('foundSpots').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const f = found[b.dataset.f]; selectView('map'); setTimeout(() => { map.invalidateSize(); map.setView([f.lat, f.lon], 11); showPoint(f.lat, f.lon, SeaUI.placeInfo(f)); }, 50); });
 }
 $('addHere').onclick = () => {
-  if (lastFix && Date.now() - lastFix.t < 60e3) { depthAt(lastFix.lat, lastFix.lon).then(d => spotDialog({ lat: lastFix.lat, lon: lastFix.lon, depth: d && d.elev < 0 ? Math.round(-d.elev) : null })); return; }
+  if (KWMap.fix) { const {lat, lon} = KWMap.fix; depthAt(lat,lon).then(d => spotDialog({ lat, lon, depth: d && d.elev < 0 ? Math.round(-d.elev) : null })); return; }
   if (!('geolocation' in navigator)) { toast('No GPS access here.'); return; }
   toast('Getting your position…');
-  navigator.geolocation.getCurrentPosition(async p => { const { latitude: lat, longitude: lon } = p.coords; lastFix = { lat, lon, t: Date.now() }; const d = await depthAt(lat, lon); spotDialog({ lat, lon, depth: d && d.elev < 0 ? Math.round(-d.elev) : null }); }, e => toast(e.code === 1 ? 'Location is not allowed. Allow it in Settings > Privacy > Location.' : 'No GPS fix. Try again under open sky.'), { enableHighAccuracy: true, timeout: 30000 });
+  navigator.geolocation.getCurrentPosition(async p => { const { latitude: lat, longitude: lon } = p.coords; const d = await depthAt(lat, lon); spotDialog({ lat, lon, depth: d && d.elev < 0 ? Math.round(-d.elev) : null }); }, e => toast(e.code === 1 ? 'Location is not allowed. Allow it in Settings > Privacy > Location.' : 'No GPS fix. Try again under open sky.'), { enableHighAccuracy: true, timeout: 30000 });
 };
+$('fhGPX').onclick=SeaUI.importGPX;
 $('spBackup').onclick = () => {
   dialog(`<h3 style="margin-top:0">Backup your spots</h3><p class="small mute">Copy this text and keep it in Notes. To restore, paste it here and tap Restore.</p><textarea id="bkTxt" rows="6">${esc(JSON.stringify(getSpots()))}</textarea><div class="row"><button class="primary" id="bkCopy">Copy</button><button id="bkLoad">Restore</button><button id="bkClose">Close</button></div>`);
   $('bkClose').onclick = closeDialog;
   $('bkCopy').onclick = () => { const t = $('bkTxt'); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => toast('Copied.')).catch(() => { t.select(); toast('Select all and copy.'); }); };
-  $('bkLoad').onclick = () => { try { const a = JSON.parse($('bkTxt').value); if (!Array.isArray(a)) throw 0; const ok = a.filter(s => s && typeof s.lat === 'number' && typeof s.lon === 'number').map(s => ({ id: String(s.id || 's' + Math.random()), n: String(s.n || 'Spot'), sp: String(s.sp || ''), note: String(s.note || ''), lat: s.lat, lon: s.lon, depth: typeof s.depth === 'number' ? s.depth : null, at: s.at || Date.now() })); const cur = getSpots(); ok.forEach(s => { if (!cur.some(c => c.id === s.id)) cur.push(s); }); setSpots(cur); closeDialog(); toast(`Restored ${ok.length} spots.`); } catch (e) { toast('That text is not a spots backup.'); } };
+  $('bkLoad').onclick = () => { try { const a = JSON.parse($('bkTxt').value); if (!Array.isArray(a)) throw 0; const ok = a.filter(s => s && Number.isFinite(s.lat) && Number.isFinite(s.lon) && Math.abs(s.lat)<=90 && Math.abs(s.lon)<=180).map(s => ({ id: String(s.id || 's' + Math.random()), n: String(s.n || 'Spot'), sp: String(s.sp || ''), note: String(s.note || ''), lat: s.lat, lon: s.lon, depth: typeof s.depth === 'number' ? s.depth : null, kind: SeaUI.cleanKind(s.kind), source:s.source==='GPX'?'GPX':'', soundM: Number.isFinite(s.soundM) && s.soundM>0 ? s.soundM : null, at: s.at || Date.now() })); const cur = getSpots(); ok.forEach(s => { if (!cur.some(c => c.id === s.id)) cur.push(s); }); if(!setSpots(cur)) return; closeDialog(); toast(`Restored ${ok.length} spots.`); } catch (e) { toast('That text is not a spots backup.'); } };
 };
 
 /* ---------- fishing view ---------- */
@@ -1848,7 +1901,7 @@ function selectView(v) {
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('show', s.id === 'v-' + v));
   updateMini();
   document.querySelectorAll('#mainNav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
-  if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 30);
+  if (v === 'map' && map) setTimeout(() => {map.invalidateSize(); SeaUI.enter();}, 30);
   if (v === 'fish') renderFish();
   if (v === 'spots') renderSpots();
   if (v === 'water') {waterView.scrollTop=0;renderWater();waterUpdate();}
@@ -2271,7 +2324,7 @@ function waterUpdate(force=false){
     waterProblems=rs.flatMap((r,i)=>r.status==='rejected'?[i?'weather':'ocean']:[]);
     try{localStorage.setItem('ff.sea.2',JSON.stringify(oceanData));}catch{waterProblems.push('storage');}
     return !waterProblems.length;
-  }).finally(()=>{fetchingWater=null;renderWater();});
+  }).finally(()=>{fetchingWater=null;renderWater();SeaUI.update();});
   renderWater();return fetchingWater;
 }
 function seaAt(feed,sec){
@@ -2331,7 +2384,7 @@ function renderWater(){
     '<p class="small mute"><a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo</a> · Météo-France / Copernicus Marine · ECMWF · DWD · NOAA · CC BY 4.0</p>';
   $('zoneBar').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{waterZone=+btn.dataset.zone;renderWater();});
   $('seaHour').onchange=e=>{horizon=+e.target.value;renderWater();};
-  $('showBed').onclick=()=>{selectView('map');setBase('sea');LS.set('ff.layers',opts);map.setView([zone[2],zone[3]],10);};
+  $('showBed').onclick=()=>{follow=false;SeaUI.dismiss();selectView('map');setBase('sea');LS.set('ff.layers',opts);map.setView([zone[2],zone[3]],10);};
   renderBedStatus();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&waterView.classList.contains('show')){renderWater();waterUpdate();}});
