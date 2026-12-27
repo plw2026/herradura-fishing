@@ -1,13 +1,13 @@
 // The war levels and the last stand. Text in both languages; the rules live next to the words.
-import {roadAt,isCut,send} from './supply.js?v=p71';
-import {dig,holes,nest,reb} from './tunnel.js?v=p71';
-import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p71';
-import {freeNear,apply} from './world.js?v=p71';
-import {raise,fits,has} from './base.js?v=p71';
-import {HOOD,FREE,CITY,LAST} from './hood.js?v=p71';
-import {TURF} from './turf.js?v=p71';
-import {banner} from './msnui.js?v=p71';
-import {me,rank} from './career.js?v=p71';
+import {roadAt,isCut,send} from './supply.js?v=p72';
+import {dig,holes,nest,reb} from './tunnel.js?v=p72';
+import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=p72';
+import {freeNear,apply} from './world.js?v=p72';
+import {raise,fits,has} from './base.js?v=p72';
+import {HOOD,FREE,CITY,LAST} from './hood.js?v=p72';
+import {TURF} from './turf.js?v=p72';
+import {banner} from './msnui.js?v=p72';
+import {me,rank} from './career.js?v=p72';
 export const foe=(g,k,x,z,n)=>{const q=addSquad(g,1,k,x,z,n);orderSq(g,q,x,z,'hold',true);q.fixed=1;return q},own=(g,k,x,z,n)=>addSquad(g,0,k,x,z,n);
 const P=(g,i)=>g.w.points[i],alive=(g,s)=>g.men.filter(m=>m.s===s&&(m.st==='ok'||m.st==='under')).length;
 export const wave=(g,list,to,fx=W-5,z0=14,z1=90)=>{for(const k of list){const z=z0+Math.random()*(z1-z0);if(k==='ifv'||k==='tank'){const v=addVeh(g,1,k,fx-1,z);command(g,1,{k:'go',ids:[v.id],x:to.x+7,z:to.z+(Math.random()-.5)*12})}else{const q=addSquad(g,1,k,fx,z);orderSq(g,q,to.x+Math.random()*6-3,to.z+(Math.random()-.5)*14,'move',true)}}};
@@ -184,7 +184,7 @@ const stand={id:20,light:'dusk',par:{},biome:'winter',t:['Last stand','Última d
  goals:[{t:['Hold sector B','Defiende el sector B'],at:g=>P(g,1),ok:()=>false,bad:g=>g.msn.since&&g.msn.t-g.msn.since>20,wave:1}],
  tick(g){const m=g.msn,L=['rifle','rifle','mg','at','sniper','rifle','ifv','tank'];if(g.pts[1].own===1&&!m.since){m.since=m.t;g.ev.push({k:'radio',who:'Kovalenko',txt:['They took the sector! Twenty seconds to take it back!','¡Tomaron el sector! ¡Veinte segundos para recuperarlo!']})}else if(g.pts[1].own!==1)m.since=0;if(m.t>m.next&&(g.men.filter(k=>k.s===1&&k.st==='ok').length<8||m.t>m.next+38)){m.n++;g.waves=m.n;const n=Math.min(9,2+Math.floor(m.n*.75)+(g.level-1)),l=[];for(let i=0;i<n;i++)l.push(L[Math.min(L.length-1,(Math.random()*Math.min(L.length,2+m.n*.8))|0)]);wave(g,l,P(g,1));if(m.n>2&&m.n%2===0){g.cash[1]=300;g.cd[1]={};command(g,1,{k:'sup',u:['arty','drone','heli','grad'][(m.n/2|0)%4],x:P(g,1).x-3+Math.random()*6,z:P(g,1).z-4+Math.random()*8})}g.cash[1]=0;g.cash[0]=Math.min(400,g.cash[0]+26+m.n*3);m.next=m.t+30;g.ev.push({k:'wave',n:m.n})}},
  tip:['Spend between waves. Trenches and machine guns last the longest.','Gasta entre oleadas. Las trincheras y las ametralladoras son lo que más dura.'],say:[[1,'Kovalenko',['Build. You have half a minute before the first ones arrive.','Construye. Tienes medio minuto antes de que lleguen los primeros.']]]};
-export {HOOD,FREE,CITY,LAST} from './hood.js?v=p71';
+export {HOOD,FREE,CITY,LAST} from './hood.js?v=p72';
 export const mission=id=>id===20?stand:id===46?FREE:id===47?CITY:id===48?LAST:id>=50&&id<60?TURF.find(m=>m.id===id):id>=40&&id<60?HOOD.find(m=>m.id===id):missions.find(m=>m.id===id);
 /* medals: the first for winning, the second for bringing them home, the third for speed or for never giving ground */
 export function medals(g){const M=mission(g.msn.id),p=M.par||{};return[true,g.lost[0]<=(p.m??0),p.f?g.msn.t<=p.f:!g.msn.lost]}
@@ -196,6 +196,7 @@ export function begin(g,id,turf){const M=mission(id);g.turf=turf||null;g.msn={id
 /* the orders card, and a word from HQ when supplies sit unused */
 function words(g,m,M){if(g.coop||g.mode==='online')return;if(!m.bn){m.bn=1;const n=levelNo(m.id),G=M.goals[0];banner(n?['Level '+n,'Nivel '+n]:['Mission','Misión'],M.t,G&&[(M.goals.length>1?'First: ':'Goal: ')+G.t[0],(M.goals.length>1?'Primero: ':'Objetivo: ')+G.t[1]]);if(m.rb)g.ev.push({k:'radio',who:'HQ',txt:['Your rank brings '+m.rb+' extra supplies.','Tu rango trae '+m.rb+' suministros extra.']})}
  if((m.bi|0)!==m.i&&M.goals[m.i]){m.bi=m.i;banner(['New orders · '+(m.i+1)+' of '+M.goals.length,'Nuevas órdenes · '+(m.i+1)+' de '+M.goals.length],M.goals[m.i].t)}
+ if(g.men.some(e=>e.s===1&&e.st==='ok'&&e.seen>0)||m.t<8)m.qt=m.t;else if(m.t-(m.qt||0)>28&&!m.qh&&g.men.some(e=>e.s===0&&e.st==='ok')){m.qh=1;g.ev.push({k:'radio',who:'HQ',txt:['Quiet stretch. Tap 1× at the top right to move faster.','Tramo tranquilo. Toca 1× arriba a la derecha para ir más rápido.']})}
  const c=g.cash[0];if(c<(m.pc??c)-8)m.ls=m.t;m.pc=c;if(c>=260&&m.t-(m.ls||0)>70&&m.t-(m.nd??-999)>150&&(m.nn|0)<2&&!g.hood){m.nd=m.t;m.nn=(m.nn|0)+1;g.ev.push({k:'radio',who:'HQ',txt:['You have '+Math.round(c)+' supplies waiting. Tap Reinforce for more men, or Support for a strike.','Tienes '+Math.round(c)+' suministros esperando. Toca Refuerzos para más hombres, o Apoyo para un ataque.']})}}
 export function tick(g,dt){const m=g.msn;if(!m)return;const M=mission(m.id);m.t+=dt;words(g,m,M);while(m.s<M.say.length&&M.say[m.s][0]<=m.t){g.ev.push({k:'radio',who:M.say[m.s][1],txt:M.say[m.s][2]});m.s++}
  M.tick?.(g);const G=M.goals[m.i];if(M.war){const a=g.pts.filter(p=>p.own===0).length,b=g.pts.filter(p=>p.own===1).length;drain(g,a,b,dt)}
