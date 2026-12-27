@@ -70,16 +70,17 @@ function cover(c,img,x,y,w,h,u,v){
  const z=Math.max(w/img.width,h/img.height),sw=w/z,sh=h/z;
  c.drawImage(img,(img.width-sw)*u,(img.height-sh)*v,sw,sh,x,y,w,h)
 }
-export function homeModel({tr,es,player,rank,saved,mission,number,savedTitle,embed,wide,sound}){
+export function homeModel({tr,es,player,rank,saved,mission,number,savedTitle,embed,wide,sound,build}){
  const order=mission?tr('MISSION ','MISIÓN ')+String(number).padStart(2,'0')+'   /   '+mission.toUpperCase():tr('CAMPAIGN COMPLETE','CAMPAÑA COMPLETA');
  return {
    name:player||tr('Set callsign','Elige tu apodo'),rank,profile:player?'career':'name',
    tools:[...(embed?[['leave',tr('Exit','Salir')]]:[]),['lang',es?'EN':'ES'],[sound?'sound':'mute',sound?tr('Mute','Silenciar'):tr('Enable sound','Activar sonido')],...(wide?[['full',tr('Full screen','Pantalla completa')]]:[]),['settings',tr('Graphics','Gráficos')]],
    caption:saved?savedTitle?tr('SAVED   /   ','GUARDADA   /   ')+savedTitle.toUpperCase():tr('SAVED BATTLE','BATALLA GUARDADA'):order,
-   primary:saved?tr('CONTINUE','CONTINUAR'):mission?tr('START CAMPAIGN','INICIAR CAMPAÑA'):tr('CHOOSE MISSION','ELEGIR MISIÓN'),
+   primary:saved?savedTitle?tr('CONTINUE CAMPAIGN','CONTINUAR CAMPAÑA'):tr('CONTINUE BATTLE','CONTINUAR BATALLA'):mission?tr('START CAMPAIGN','INICIAR CAMPAÑA'):tr('CHOOSE MISSION','ELEGIR MISIÓN'),
    action:saved||mission?'bigplay':'story',
    mission:saved&&mission?order:null, net:tr('MULTIPLAYER','MULTIJUGADOR'),ways:tr('GAME MODES','MODOS DE JUEGO'),
-   army:tr('MY ARMY','MI EJÉRCITO'),guide:tr('HOW TO PLAY','CÓMO JUGAR'),
+   army:tr('MY ARMY','MI EJÉRCITO'),guide:tr('HOW TO PLAY','CÓMO JUGAR'),setup:tr('SETTINGS','AJUSTES'),
+   foot:build?'World War III  ·  '+tr('Preview build ','Versión de prueba ')+build:'',
    sky:tr('DRONE WARS','GUERRA DE DRONES'),hint:tr('Solo or with a friend','Solo o con un amigo'),
    lang:es?'English':'Español',label:tr('World War III main menu','Menú principal de World War III')
  }
@@ -93,9 +94,9 @@ export function paintHome(c,w,h,m,art={},safe={}){
  const bottom=h-Math.max(safe.bottom||0,Math.max(9,h*(short?.025:.048)));
  const usable=w-left-right, unit=port?Math.min(1,usable/355):Math.min(1.16,h/830,usable/970);
  const skin='#0b1219cc',edge='#b4c8cf50',mid='#080e14';
- c.fillStyle=mid;c.fillRect(0,0,w,h);
- const bh=port?Math.min(h,Math.max(h*.60,w*.85)):h;
- cover(c,art.hero,0,0,w,bh,port?.89:.72,.18);
+ const bh=port?Math.min(h,Math.max(h*.60,w*.85)):h;targets.bh=bh;
+ c.clearRect(0,0,w,h);c.fillStyle=mid;
+ if(art.layer){if(bh<h)c.fillRect(0,bh-1,w,h-bh+1)}else{c.fillRect(0,0,w,h);cover(c,art.hero,0,0,w,bh,port?.89:.72,.18)}
  if(port){
    wash(c,0,0,w,bh,true,[[0,'#0003'],[.38,'#07101500'],[.64,'#080e144a'],[1,mid]]);
    wash(c,0,0,w,bh,false,[[0,'#060b1354'],[.67,'#060b1300']]);
@@ -167,13 +168,14 @@ export function paintHome(c,w,h,m,art={},safe={}){
    icon(c,'right',mx+mw-12,my+22,18,fire);
    add('nextlv',m.mission,mx,my,mw,44)
  }
- const fw=Math.min(bw*.46,175);
- for(const [i,k] of ['army','guide'].entries()){
+ const foot=[['army','army'],['guide','guide'],['ww-setup','settings','setup']],fw=Math.min(bw/foot.length,175);
+ for(const [i,[a,k,t]] of foot.entries()){
    const px=x+i*fw;
    icon(c,k,px+10,footY+22,19,pale);
-   type(c,m[k],px+28,footY+22,short?15:18,fw-34,paper);
-   add(k,m[k],px,footY,fw,44)
+   type(c,m[t||k],px+28,footY+22,short||fw<125?15:18,fw-34,paper);
+   add(a,m[t||k],px,footY,fw,44)
  }
+ if(m.foot&&h-bottom>=20)type(c,m.foot,port?w/2:x,(bottom+h)/2,11,port?usable:bw,'#93a4a8',port?'center':'left','system-ui, sans-serif');
  card(c,sx,sy,skyW,skyH,'#111a21ed','#9ab0c756',0);
  const pic=Math.min(skyW*.32,skyH*1.4);
  cover(c,art.drone,sx+1,sy+1,pic,skyH-2,.5,.45);
@@ -187,6 +189,8 @@ export function paintHome(c,w,h,m,art={},safe={}){
  return targets
 }
 
+// Moving pictures behind the menu: the key art, then shots taken from our own game. [file, focus across in portrait, focus down, focus across in landscape]
+const SLIDES=[['ww3-dawn.webp?v=1',.89,.18,.72],['hero.webp?v=1',.5,.5,.5],['way/war_conq.webp?v=4',.5,.45,.5],['way/war_tdm.webp?v=4',.55,.5,.5],['way/war_surv.webp?v=4',.5,.45,.5]];
 let unmount;
 export function unmountHome(){unmount?.();unmount=null}
 export function mountHome(host,model){
@@ -196,7 +200,17 @@ export function mountHome(host,model){
  canvas.setAttribute('aria-hidden','true');
  host.classList.add('ww3-home');
  host.setAttribute('role','navigation');host.setAttribute('aria-label',model.label);
- host._h=null;host.replaceChildren(canvas);
+ host._h=null;
+ const bg=document.createElement('div');bg.className='ww3-bg';bg.setAttribute('aria-hidden','true');art.layer=true;
+ const slides=SLIDES.map(([src,pu,v,lu],i)=>{const im=new Image();im.alt='';im.decoding='async';im._f=[pu,v,lu];im._src=src;if(!i){im.src=src;im.className='on'}bg.append(im);return im});
+ host.replaceChildren(bg,canvas);
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;let cur=0,swap=0;
+ const later=setTimeout(()=>{if(!still)for(const im of slides)if(!im.src)im.src=im._src},1800);
+ const turn=setInterval(()=>{
+   if(still||document.hidden)return;const nx=(cur+1)%slides.length,a=slides[cur],b=slides[nx];
+   if(!b.complete||!b.naturalWidth)return;
+   a.classList.replace('on','was');b.classList.add('on');cur=nx;clearTimeout(swap);swap=setTimeout(()=>a.classList.remove('was'),1800)
+ },7000);
  for(let i=0;i<5;i++){
    const dot=document.createElement('i');dot.style.setProperty('--i',i);dot.setAttribute('aria-hidden','true');host.append(dot)
  }
@@ -214,7 +228,9 @@ export function mountHome(host,model){
    if(canvas.height!==height)canvas.height=height;
    canvas.style.width=w+'px';canvas.style.height=rh+'px';
    ctx.setTransform(width/w,0,0,height/rh,0,0);
-   const list=paintHome(ctx,w,rh,model,art,safe);
+   const list=paintHome(ctx,w,rh,model,art,safe),port=w<rh*1.04;
+   bg.style.height=list.bh+'px';
+   for(const im of slides)im.style.objectPosition=im.style.transformOrigin=(im._f[port?0:2]*100)+'% '+(im._f[1]*100)+'%';
    for(const b of list){
      let e=buttons.get(b.a);
      if(!e){
@@ -230,14 +246,14 @@ export function mountHome(host,model){
  const schedule=()=>{if(!disposed&&!frame)frame=requestAnimationFrame(draw)};
  const ro=new ResizeObserver(schedule);ro.observe(host);
  document.fonts?.load('700 22px Bar').then(schedule,()=>{});
- for(const [k,url] of [['hero','ww3-dawn.webp?v=1'],['drone','way/war_sky.webp?v=4']]){
+ for(const [k,url] of [['drone','way/war_sky.webp?v=4']]){
    const img=art[k]=new Image();img.onload=schedule;img.src=url
  }
  draw();
  if(active)buttons.get(active)?.focus({preventScroll:true});
  unmount=()=>{
-   disposed=true;ro.disconnect();cancelAnimationFrame(frame);
-   for(const img of Object.values(art))img.onload=null;
+   disposed=true;ro.disconnect();cancelAnimationFrame(frame);clearTimeout(later);clearTimeout(swap);clearInterval(turn);
+   for(const img of Object.values(art))if(img instanceof Image)img.onload=null;
    host.replaceChildren();host.classList.remove('ww3-home');
    host.removeAttribute('role');host.removeAttribute('aria-label');
    canvas.width=canvas.height=0
@@ -252,4 +268,17 @@ export function graphicsMenu(tr,value,override,build){
  const current=valid(override)?override:valid(value)?value:'auto';
  return '<h2>'+tr('Graphics','Gráficos')+'</h2><small>World War III · '+tr('Build ','Versión ')+build+'</small><p>'+ (valid(override)?tr('The link sets the quality. Open it without q to choose here.','El enlace fija la calidad. Ábrelo sin q para elegir aquí.'):tr('Applies to the next battle.','Se aplica a la próxima batalla.'))+'</p><div class="ww3-options">'+
  names.map(([v,name,help])=>'<button data-a="ww-quality" data-v="'+v+'" aria-pressed="'+(current===v)+'" '+(valid(override)?'disabled':'')+'><b>'+name+'</b><small>'+help+'</small></button>').join('')+'</div><button data-a="close">'+tr('Back','Volver')+'</button>'
+}
+
+// One place for every setting the home screen offers. Each row opens or flips one thing.
+export function settingsMenu(tr,{es,sound,quality,locked,full,isFull,build}){
+ const Q={auto:tr('Automatic','Automático'),0:tr('Low','Bajo'),1:tr('Medium','Medio'),2:tr('High','Alto'),3:tr('Ultra','Ultra')};
+ const row=(a,name,value)=>'<button data-a="'+a+'"><b>'+name+'</b><small>'+value+'</small></button>';
+ return '<h2>'+tr('Settings','Ajustes')+'</h2><small>World War III · '+tr('Build ','Versión ')+build+'</small><div class="ww3-options">'+
+  row('ws-gfx',tr('Graphics quality','Calidad gráfica'),(Q[quality]||Q.auto)+(locked?tr(' · set by the link',' · fijada por el enlace'):''))+
+  row('ws-lang',tr('Language','Idioma'),es?'Español · toca para English':'English · tap for Español')+
+  row('ws-snd',tr('Sound','Sonido'),sound?tr('On','Activado'):tr('Off','Apagado'))+
+  (full?row('ws-full',tr('Full screen','Pantalla completa'),isFull?tr('On','Activada'):tr('Off','Apagada')):'')+
+  row('ws-classic',tr('Classic game','Juego clásico'),tr('Hood or War menu, with the Hood side','Menú de Hood or War, con el lado Barrio'))+
+ '</div><button data-a="close">'+tr('Back','Volver')+'</button>'
 }

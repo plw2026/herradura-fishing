@@ -256,6 +256,11 @@ body[data-page=side] .landing{width:min(560px,88vw)!important}body[data-page=sid
 /* World War III preview. All selectors are scoped to the new front screen. */
 #split.ww3-home{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;background:#080e14}
 #split.ww3-home canvas{display:block;position:absolute;top:0;left:0;pointer-events:none}
+#split.ww3-home .ww3-bg{position:absolute;top:0;left:0;width:100%;overflow:hidden;pointer-events:none;background:#080e14}
+#split.ww3-home .ww3-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease}
+#split.ww3-home .ww3-bg img.on{opacity:1}
+@media(prefers-reduced-motion:no-preference){#split.ww3-home .ww3-bg img.on,#split.ww3-home .ww3-bg img.was{animation:ww3drift 9s ease-out both}}
+@keyframes ww3drift{0%{transform:scale(1.02)}100%{transform:scale(1.1) translate(-1.2%,-.8%)}}
 #split.ww3-home button{position:absolute;margin:0;border:0;border-radius:1px;display:block;padding:0;overflow:hidden;white-space:nowrap;text-indent:-9999px;background:transparent;color:transparent;touch-action:manipulation;transition:background .15s,box-shadow .15s}
 #split.ww3-home button:focus-visible{outline:3px solid white;outline-offset:-3px}
 @media(hover:hover){#split.ww3-home button:hover{background:#ffdf9d19;box-shadow:inset 0 0 0 1px #ffcc72ad}}
