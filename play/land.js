@@ -1,8 +1,8 @@
-import {shallows,riverLight,waveHeight} from './war-scenery.js?v=p59';
+import {shallows,riverLight,waveHeight} from './war-scenery.js?v=p60';
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
-import {T,patch,rep,NOISE,FRAME,Pool,WV} from './kit.js?v=p59';
-import {Mesh3} from './models.js?v=p59';
-import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p59';
+import {T,patch,rep,NOISE,FRAME,Pool,WV} from './kit.js?v=p60';
+import {Mesh3} from './models.js?v=p60';
+import {W,H,clamp,hyp,rng,ix,segD} from './world.js?v=p60';
 const PI=Math.PI,HW=.95;export const E=110;
 /* ripe, cut, sown, bare: what grows on each kind of field in each season */
 const CROP={summer:['vec3(.92,1.02,.80)','vec3(.24,.185,.135)','vec3(.56,.42,.19)','vec3(.36,.43,.13)','vec3(.26,.40,.12)'],autumn:['vec3(1.12,.94,.70)','vec3(.225,.175,.135)','vec3(.56,.44,.25)','vec3(.25,.19,.12)','vec3(.27,.33,.13)'],winter:['vec3(1.)','vec3(.20,.165,.135)','vec3(.55,.47,.34)','vec3(.30,.24,.18)','vec3(.36,.42,.28)'],desert:['vec3(1.)','vec3(.62,.46,.29)','vec3(.72,.60,.36)','vec3(.6,.5,.3)','vec3(.52,.50,.26)']};
@@ -103,13 +103,13 @@ function nvGround(D,snow,ST,hi,AU){const SK=snow?'.35':'1.',G=D?'vec3(.40,.32,.2
    if(inside&&sp.b>.03){vec2 e=vec2(.3)/wh;float bx=texture2D(splat,wu+vec2(e.x,0.)).b-texture2D(splat,wu-vec2(e.x,0.)).b,bz=texture2D(splat,wu+vec2(0.,e.y)).b-texture2D(splat,wu-vec2(0.,e.y)).b;vec2 gr=vec2(bx,bz)*6.;float gl=length(gr);vec2 al=gl>.02?vec2(-gr.y,gr.x)/gl:vec2(1.,0.);
     float bd=smoothstep(.04,.2,sp.b)*(1.-ak);float tread=smoothstep(.15,.85,.5+.5*cos(dot(vW,al)*19.))*bd*(1.-far);col*=1.-.26*tread*(.35+.65*mk);col=mix(col,md*1.3,smoothstep(.25,.9,gl)*.42*(1.-ak)*(1.-far*.5));col*=1.-.2*bd;nvT+=-gr*.18*(1.-ak)+al*tread*.0;nvW=max(nvW,smoothstep(.12,.3,sp.b)*(1.-ak));}
    // the forest floor: dark humus, dry leaves and moss under the trees, darker where the crowns close
-   {float fo=smoothstep(.12,.62,texture2D(tdn,eu).r+(n2-.5)*.18)*(1.-ak)*${snow?'.35':'1.'};if(fo>0.){float lv=vn(vW*6.3+3.),lm=vn(vW*1.1+17.);vec3 lit=mix(${D?'vec3(.32,.24,.15)':'vec3(.075,.055,.038)'},${D?'vec3(.45,.34,.21)':AU?'vec3(.36,.19,.07)':'vec3(.24,.16,.08)'},smoothstep(.35,.75,lv));lit=mix(lit,${D?'lit':'vec3(.085,.12,.045)'},smoothstep(.62,.8,lm)*.8);col=mix(col,lit*(.85+.3*n4),fo*.88);col*=1.-.22*fo*smoothstep(.3,.9,texture2D(tdn,eu).r);rowK*=1.-fo;mudK*=1.-fo*.6;nvT+=vec2(lv-.5,vn(vW*6.3+9.)-.5)*.35*fo;}}
+   {float fo=smoothstep(.12,.62,texture2D(tdn,eu).r+(n2-.5)*.18)*(1.-ak)*${snow?'.35':'1.'};if(fo>0.){float lv=vn(mat2(.8,-.6,.6,.8)*vW*5.1+3.)*.6+vn(mat2(.28,.96,-.96,.28)*vW*12.7+11.)*.4,lm=vn(mat2(.8,-.6,.6,.8)*vW*1.1+17.);vec3 lit=mix(${D?'vec3(.32,.24,.15)':'vec3(.075,.055,.038)'},${D?'vec3(.45,.34,.21)':AU?'vec3(.36,.19,.07)':'vec3(.24,.16,.08)'},smoothstep(.3,.78,lv));lit=mix(lit,${D?'lit':'vec3(.085,.12,.045)'},smoothstep(.62,.8,lm)*.8);col=mix(col,lit*(.85+.3*n4),fo*.88);col*=1.-.22*fo*smoothstep(.3,.9,texture2D(tdn,eu).r);rowK*=1.-fo;mudK*=1.-fo*.6;nvT+=vec2(lv-.5,vn(vW*6.3+9.)-.5)*.35*fo;}}
    // wet banks near the water
    {float sw=smoothstep(8.2,5.5,rv+(n1-.5)*.8)*(1.-ak);col*=1.-.3*sw;nvR*=1.-.5*sw;wetK=max(wetK,smoothstep(.62,.72,vn(vW*.45+9.))*sw*.75);}
    // burnt patches: black, with grey ash
    float bn=smoothstep(.75,.84,vn(vW*.034+31.)*.62+vn(vW*.21+3.)*.26+sp.r*.22+(n4-.5)*.16)*(1.-ak*.85)*${SK};if(bn>0.){vec3 ch=mix(vec3(.04,.036,.032),vec3(.15,.145,.135),smoothstep(.6,.86,vn(vW*5.1+5.)))*(.85+.3*n4);col=mix(col,ch,bn*.86);rowK*=1.-bn;mudK*=1.-bn*.5;}
    ${ST?`// storm: everything wet and darker, water standing in ruts, holes and low ground
-   {float pd=smoothstep(.62,.72,vn(vW*.2+5.)*.55+vn(vW*.85)*.2+nvW*.5+mk*.12);wetK=max(wetK,pd*.92);nvR*=.5;col*=mix(.80,.66,ak);}`:''}
+   {float pd=smoothstep(.62,.72,vn(vW*.2+5.)*.55+vn(vW*.85)*.2+nvW*.5+mk*.12)*(1.-.75*smoothstep(.3,.9,mk)*(1.-nvW));wetK=max(wetK,pd*.92);col*=1.-.18*mk;nvR*=.5;col*=mix(.80,.66,ak);}`:''}
    // big slow changes of colour, so the land does not repeat from high up
    float m1=vn(vW*.011+7.),m2=vn(vW*.027+19.);col*=mix(vec3(1.),(.84+.32*m1)*mix(vec3(1.05,1.,.90),vec3(.93,.98,1.06),m2),.3+.7*far);}`}
 // craters: a scorched middle and a ring of thrown earth with clods

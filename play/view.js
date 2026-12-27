@@ -1,27 +1,27 @@
-import {paintCanopy,breeze,grain} from './war-scenery.js?v=p59';
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p59';
-import {ground,craterMat} from './land.js?v=p59';
-import {town,cells,fallen,holed} from './town.js?v=p59';
-import {NAT,flag} from './nations.js?v=p59';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p59';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p59';
-import {clumps} from './models.js?v=p59';
-import {STR} from './sim.js?v=p59';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p59';
-import {Post} from './post.js?v=p59';
-import {extend} from './moves.js?v=p59';
-import * as HV from './hoodview.js?v=p59';
-import {person} from './folk.js?v=p59';
-import {Impacts} from './impacts.js?v=p59';
-import {Drones,Feed} from './fpv.js?v=p59';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p59';
-import {Life} from './life.js?v=p59';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p59';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p59';
-import {VEH} from './sim.js?v=p59';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p59';
-import {Fury,City,gunship} from './fury.js?v=p59';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p59';
+import {paintCanopy,breeze,grain} from './war-scenery.js?v=p60';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p60';
+import {ground,craterMat} from './land.js?v=p60';
+import {town,cells,fallen,holed} from './town.js?v=p60';
+import {NAT,flag} from './nations.js?v=p60';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p60';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p60';
+import {clumps} from './models.js?v=p60';
+import {STR} from './sim.js?v=p60';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p60';
+import {Post} from './post.js?v=p60';
+import {extend} from './moves.js?v=p60';
+import * as HV from './hoodview.js?v=p60';
+import {person} from './folk.js?v=p60';
+import {Impacts} from './impacts.js?v=p60';
+import {Drones,Feed} from './fpv.js?v=p60';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p60';
+import {Life} from './life.js?v=p60';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p60';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p60';
+import {VEH} from './sim.js?v=p60';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p60';
+import {Fury,City,gunship} from './fury.js?v=p60';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p60';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -60,7 +60,7 @@ export class View{
   this.s=new T.Scene();this.s.background=new T.Color(L.bg);this.s.fog=new T.Fog(L.bg,...(L.fog||[150,330]));
   this.yaw=side?PI+.62:.62;this.pitch=0;this.zoom=this.zt=52;this.zx=W*1.3;this.f={x:g.w.hq[side].x+(side?-16:16),z:H/2};this.goal=null;this.cam=new T.PerspectiveCamera(27/DK,1,4,900);
   this.sun=new T.DirectionalLight(L.sun,L.si);this.sun.castShadow=true;const S=q>1&&WV&&!HD?4096:q>0?2048:1024;this.sun.shadow.mapSize.set(S,S);this.sun.shadow.bias=-.0007;this.sun.shadow.normalBias=LT==='dusk'?.09:.05;this.s.add(this.sun,this.sun.target);
-  /* open sky fills the shadows, so faces and helmets still read in the shade and at night */const FILL=HD?1:({day:B==='winter'?1.12:B==='desert'?1.45:1.6,dusk:1.3,night:2.1,storm:1.5})[LT]||1,GAIN=HD?1:({day:1.07,dusk:1.06,night:1.22,storm:1.12})[LT]||1;this.s.add(new T.HemisphereLight(L.sky,L.gr,L.hi*FILL*(WV&&!HD&&LT==='day'?.82:1)));if(WV&&!HD&&LT==='day'){this.sun.intensity*=1.08;this.sun.color.lerp(new T.Color(0xfff1dc),.35)}R.toneMappingExposure*=GAIN;if(this.post)this.post.end.uniforms.ex.value*=GAIN;this.gain=GAIN;this.flash=new T.PointLight(0xffa040,0,LT==='night'?52:38,1.5);this.s.add(this.flash);this.lamps=[];if(q>0&&(LT==='night'||LT==='dusk'))for(let i=0;i<2;i++){const p=new T.PointLight(0xff8a38,0,30,1.5);p.position.set(0,-50,0);this.s.add(p);this.lamps.push(p)}
+  /* open sky fills the shadows, so faces and helmets still read in the shade and at night */const FILL=HD?1:({day:B==='winter'?1.12:B==='desert'?1.45:1.6,dusk:1.3,night:2.1,storm:1.5})[LT]||1,GAIN=HD?1:({day:1.07,dusk:1.06,night:1.22,storm:1.12})[LT]||1;this.hemi=new T.HemisphereLight(L.sky,L.gr,L.hi*FILL*(WV&&!HD&&LT==='day'?.82:1));this.s.add(this.hemi);if(WV&&!HD&&LT!=='night')skyLight(this,R,LT);if(WV&&!HD&&LT==='day'){this.sun.intensity*=1.08;this.sun.color.lerp(new T.Color(0xfff1dc),.35)}R.toneMappingExposure*=GAIN;if(this.post)this.post.end.uniforms.ex.value*=GAIN;this.gain=GAIN;this.flash=new T.PointLight(0xffa040,0,LT==='night'?52:38,1.5);this.s.add(this.flash);this.lamps=[];if(q>0&&(LT==='night'||LT==='dusk'))for(let i=0;i<2;i++){const p=new T.PointLight(0xff8a38,0,30,1.5);p.position.set(0,-50,0);this.s.add(p);this.lamps.push(p)}
   this.mats();this.ground();this.trenches(true);this.town();this.woods();this.tufts();grime(...(w0=>w0.desert?[.42,.31,.19]:this.snow?[.55,.57,.62]:this.hood?[.075,.07,.062]:[.095,.070,.048])(this.w));this.close=new Close(this);this.items();this.troops();this.effects();this.life();this.vr=new Map();this.fr=new Map();this.mv=new Map();this.shakeT=0;
   for(const c of this.w.craters)this.crater(...c);for(const k of this.w.wrecks)this.wreck(k);for(const s of g.smoke)this.screen(s.x,s.z,s.t,s.r);
   this.resize();}
@@ -398,3 +398,9 @@ function under(v){const w=v.w,r=rng(w.cfg.seed+611),hi=v.q>1,N=hi?3200:1600,g=ne
  for(const t of w.trees){if(P.n>=N)break;const n=hi?3:2;for(let i=0;i<n&&P.n<N;i++){const a=r()*6.28,d=.9+r()*3.2,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;if(x<1||z<1||x>W-1||z>H-1)continue;if(w.block[ix(x,z)]||w.wet[ix(x,z)]||w.td[(x*2|0)+(z*2|0)*W*2]<1.4)continue;
   const s=.55+r()*.75;const j=P.add(x,0,z,r()*6.28,s,s*(.75+r()*.5),s);c.setHSL(0,0,.72+r()*.45);P.m.setColorAt(j,c)}}
  if(P.m.instanceColor)P.m.instanceColor.needsUpdate=true;v.s.add(P.m);v.ferns=P}
+
+/* ---- ?warVisuals=1, WAR only: light from a real photographed sky (Poly Haven, CC0, see ASSETS.md). Soft light from every side and true reflections on metal, glass and water ---- */
+function skyLight(v,R,LT){const im=new Image();im.onload=()=>{try{if(!v.s)return;const W0=im.width,H0=im.height,c=document.createElement('canvas');c.width=W0;c.height=H0;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const p=x.getImageData(0,0,W0,H0).data,d=new Uint16Array(W0*H0*4),hf=T.DataUtils.toHalfFloat;
+  for(let i=0;i<W0*H0;i++){const a=p[i*4+3],f=a?Math.pow(2,a-128)/255:0;d[i*4]=hf(p[i*4]*f);d[i*4+1]=hf(p[i*4+1]*f);d[i*4+2]=hf(p[i*4+2]*f);d[i*4+3]=hf(1)}
+  const t=new T.DataTexture(d,W0,H0,T.RGBAFormat,T.HalfFloatType);t.mapping=T.EquirectangularReflectionMapping;t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;const pm=new T.PMREMGenerator(R);v.s.environment=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();
+  v.s.environmentIntensity=({day:.5,dusk:.32,storm:.3})[LT]||.4;if(v.hemi)v.hemi.intensity*=.74}catch(e){console.warn('sky light',e)}};im.src='wenv_park.webp?v=1'}
