@@ -1,15 +1,15 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {jobTick} from './jobs.js?v=p57';
-import {vast,W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p57';
-import {NAT} from './nations.js?v=p57';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p57';
-import {think,danger} from './brain.js?v=p57';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p57';
-import {isMode,setupMode,modeTick,bigWar,SKY} from './modes.js?v=p57';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p57';
-import {howitzer,flak,bird,shield} from './arms.js?v=p57';
-import {reb,nest,under,tunnels} from './tunnel.js?v=p57';
-import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p57';
+import {jobTick} from './jobs.js?v=p58';
+import {vast,W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p58';
+import {NAT} from './nations.js?v=p58';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p58';
+import {think,danger} from './brain.js?v=p58';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p58';
+import {isMode,setupMode,modeTick,bigWar,SKY} from './modes.js?v=p58';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p58';
+import {howitzer,flak,bird,shield} from './arms.js?v=p58';
+import {reb,nest,under,tunnels} from './tunnel.js?v=p58';
+import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p58';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1,SKYR=60;
 export const SQ={

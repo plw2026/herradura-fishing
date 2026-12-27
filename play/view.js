@@ -1,27 +1,27 @@
-import {paintCanopy,breeze,grain} from './war-scenery.js?v=p57';
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p57';
-import {ground,craterMat} from './land.js?v=p57';
-import {town,cells,fallen,holed} from './town.js?v=p57';
-import {NAT,flag} from './nations.js?v=p57';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p57';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p57';
-import {clumps} from './models.js?v=p57';
-import {STR} from './sim.js?v=p57';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p57';
-import {Post} from './post.js?v=p57';
-import {extend} from './moves.js?v=p57';
-import * as HV from './hoodview.js?v=p57';
-import {person} from './folk.js?v=p57';
-import {Impacts} from './impacts.js?v=p57';
-import {Drones,Feed} from './fpv.js?v=p57';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p57';
-import {Life} from './life.js?v=p57';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p57';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p57';
-import {VEH} from './sim.js?v=p57';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p57';
-import {Fury,City,gunship} from './fury.js?v=p57';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p57';
+import {paintCanopy,breeze,grain} from './war-scenery.js?v=p58';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p58';
+import {ground,craterMat} from './land.js?v=p58';
+import {town,cells,fallen,holed} from './town.js?v=p58';
+import {NAT,flag} from './nations.js?v=p58';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p58';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p58';
+import {clumps} from './models.js?v=p58';
+import {STR} from './sim.js?v=p58';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p58';
+import {Post} from './post.js?v=p58';
+import {extend} from './moves.js?v=p58';
+import * as HV from './hoodview.js?v=p58';
+import {person} from './folk.js?v=p58';
+import {Impacts} from './impacts.js?v=p58';
+import {Drones,Feed} from './fpv.js?v=p58';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p58';
+import {Life} from './life.js?v=p58';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p58';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p58';
+import {VEH} from './sim.js?v=p58';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p58';
+import {Fury,City,gunship} from './fury.js?v=p58';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p58';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -59,7 +59,7 @@ export class View{
   const R=this.r=new T.WebGLRenderer({canvas:cv,antialias:q>0&&!film,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=LT==='night'?HD?1.38:1.25:1.02;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;this.post=film?new Post(R,LT,g.w.desert,q>1?12:q>0?7:0,WV&&g.w.cfg.biome!=='hood'):null;if(this.post?.wv)this.post.haze(new T.Color(L.bg));
   this.s=new T.Scene();this.s.background=new T.Color(L.bg);this.s.fog=new T.Fog(L.bg,...(L.fog||[150,330]));
   this.yaw=side?PI+.62:.62;this.pitch=0;this.zoom=this.zt=52;this.zx=W*1.3;this.f={x:g.w.hq[side].x+(side?-16:16),z:H/2};this.goal=null;this.cam=new T.PerspectiveCamera(27/DK,1,4,900);
-  this.sun=new T.DirectionalLight(L.sun,L.si);this.sun.castShadow=true;const S=q>0?2048:1024;this.sun.shadow.mapSize.set(S,S);this.sun.shadow.bias=-.0007;this.sun.shadow.normalBias=LT==='dusk'?.09:.05;this.s.add(this.sun,this.sun.target);
+  this.sun=new T.DirectionalLight(L.sun,L.si);this.sun.castShadow=true;const S=q>1&&WV&&!HD?4096:q>0?2048:1024;this.sun.shadow.mapSize.set(S,S);this.sun.shadow.bias=-.0007;this.sun.shadow.normalBias=LT==='dusk'?.09:.05;this.s.add(this.sun,this.sun.target);
   /* open sky fills the shadows, so faces and helmets still read in the shade and at night */const FILL=HD?1:({day:B==='winter'?1.12:B==='desert'?1.45:1.6,dusk:1.3,night:2.1,storm:1.5})[LT]||1,GAIN=HD?1:({day:1.07,dusk:1.06,night:1.22,storm:1.12})[LT]||1;this.s.add(new T.HemisphereLight(L.sky,L.gr,L.hi*FILL));R.toneMappingExposure*=GAIN;if(this.post)this.post.end.uniforms.ex.value*=GAIN;this.gain=GAIN;this.flash=new T.PointLight(0xffa040,0,LT==='night'?52:38,1.5);this.s.add(this.flash);this.lamps=[];if(q>0&&(LT==='night'||LT==='dusk'))for(let i=0;i<2;i++){const p=new T.PointLight(0xff8a38,0,30,1.5);p.position.set(0,-50,0);this.s.add(p);this.lamps.push(p)}
   this.mats();this.ground();this.trenches(true);this.town();this.woods();this.tufts();grime(...(w0=>w0.desert?[.42,.31,.19]:this.snow?[.55,.57,.62]:this.hood?[.075,.07,.062]:[.095,.070,.048])(this.w));this.close=new Close(this);this.items();this.troops();this.effects();this.life();this.vr=new Map();this.fr=new Map();this.mv=new Map();this.shakeT=0;
   for(const c of this.w.craters)this.crater(...c);for(const k of this.w.wrecks)this.wreck(k);for(const s of g.smoke)this.screen(s.x,s.z,s.t,s.r);
@@ -113,7 +113,7 @@ export class View{
  /* sunflowers standing in their rows, corn stubble, and reeds by the water */
  crops(){const w=this.w,r=rng(w.cfg.seed+37),FA=this.bio==='autumn',S=this.bio==='summer';const g=new Mesh3();if(S||FA){g.cyl(.018,.026,1.5,4,{p:[0,.75,0],role:0});for(const [y,a] of [[.5,0],[.8,2.2],[1.1,4.1]])g.add(new T.CircleGeometry(.2,5),{p:[Math.cos(a)*.16,y,Math.sin(a)*.16],r:[-1.1,a,0],role:0});g.add(new T.CircleGeometry(.20,9),{p:[.05,1.52,.1],r:[-.7,.3,0],role:1}).add(new T.CircleGeometry(.09,7),{p:[.055,1.53,.115],r:[-.7,.3,0],role:2})}
   const F=w.fields.filter(f=>f.t===3&&f.x<W&&f.z<H&&f.x+f.a>0&&f.z+f.b>0);if((S||FA)&&F.length&&this.q>0){const col=FA?['vec3(.17,.12,.07)','vec3(.20,.14,.08)','vec3(.07,.05,.035)']:['vec3(.16,.25,.07)','vec3(.85,.55,.03)','vec3(.12,.07,.03)'],m=patch(new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide}),'sun'+FA,s=>{s.vertexShader=rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vR;').replace('#include <begin_vertex>','#include <begin_vertex>\nvR=rb.x;');s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vR;'),'#include <map_fragment>',`diffuseColor.rgb=vR>1.5?${col[2]}:vR>.5?${col[1]}:${col[0]};`)});const MX=this.q>1?3600:1900,p=new Pool(g.make(),m,MX,{cast:this.q>1});let A=0;for(const f of F)A+=f.a*f.b;const sp=Math.max(1.25,Math.sqrt(A/(MX*.92)/1.25));for(const f of F){const c=Math.cos(f.an),e=Math.sin(f.an),R=hyp(f.a,f.b)/2,mx=f.x+f.a/2,mz=f.z+f.b/2;for(let i=-R;i<R;i+=1.25)for(let k=-R;k<R;k+=sp){const x=mx+k*c-i*e+(r()-.5)*.25,z=mz+k*e+i*c+(r()-.5)*.25;if(x<Math.max(1,f.x+1)||z<Math.max(1,f.z+1)||x>Math.min(W-1,f.x+f.a-1)||z>Math.min(H-1,f.z+f.b-1)||p.n>=MX-10)continue;const q=ix(x,z);if(w.block[q]||w.wet[q]||w.td[(x*2|0)+(z*2|0)*W*2]<2||w.points.some(o=>hyp(o.x-x,o.z-z)<12)||w.roads.some(t=>t.some((b,j)=>j&&segD(x,z,t[j-1][0],t[j-1][1],b[0],b[1])<3.6))||w.blds.some(b=>x>b.x-3&&x<b.x+b.a+3&&z>b.z-3&&z<b.z+b.b+3))continue;if(r()<.12)continue;p.add(x,0,z,(r()-.5)*.8,.8+r()*.35,FA?.75+r()*.3:.85+r()*.35,.8+r()*.35,FA?(r()-.5)*.4:0,(r()-.5)*.12)}}this.s.add(p.m)}
-  if(w.river){const g=new Mesh3();for(let i=0;i<11;i++){const a=i*2.4,h=1.1+r()*.8;g.add(new T.ConeGeometry(.02,h,3,1,true),{p:[Math.cos(a)*.16,h*.48,Math.sin(a)*.16],r:[Math.sin(a)*.12,0,-Math.cos(a)*.12]});if(i%3===0)g.cyl(.035,.035,.2,5,{p:[Math.cos(a)*.2,h*.95,Math.sin(a)*.2]})}const p=new Pool(g.make(),this.mPlain(this.snow?0x9a8a68:FA?0x8a7345:0x6c7a3c),700,{cast:this.q>1}),R=w.river;for(let i=1;i<R.length;i++)for(let k=0;k<13;k++){const t=r(),s=r()<.5?-1:1,[a,b]=R[i-1],[c,d]=R[i],L=hyp(c-a,d-b)||1,o=(4.5+r()*1.3)*s,x=a+(c-a)*t-(d-b)/L*o,z=b+(d-b)*t+(c-a)/L*o;if(x<1||z<1||x>W-1||z>H-1||w.wet[ix(x,z)]>1||r()<.35)continue;p.add(x,-.35,z,r()*6,.7+r()*.7)}this.s.add(p.m)}}
+  if(w.river){const g=new Mesh3();for(let i=0;i<11;i++){const a=i*2.4,h=1.1+r()*.8;g.add(new T.ConeGeometry(.02,h,3,1,true),{p:[Math.cos(a)*.16,h*.48,Math.sin(a)*.16],r:[Math.sin(a)*.12,0,-Math.cos(a)*.12]});if(i%3===0)g.cyl(.035,.035,.2,5,{p:[Math.cos(a)*.2,h*.95,Math.sin(a)*.2]})}const p=new Pool(g.make(),this.mPlain(this.snow?0x9a8a68:FA?0x8a7345:0x6c7a3c),700,{cast:this.q>1}),R=w.river;for(let i=1;i<R.length;i++)for(let k=0;k<13;k++){const t=r(),s=r()<.5?-1:1,[a,b]=R[i-1],[c,d]=R[i],L=hyp(c-a,d-b)||1,o=(4.5+r()*1.3)*s,x=a+(c-a)*t-(d-b)/L*o,z=b+(d-b)*t+(c-a)/L*o;if(x<1||z<1||x>W-1||z>H-1||w.wet[ix(x,z)]>1||r()<.35)continue;const ry=r()*6,sc=.7+r()*.7;if(WV&&!this.hood&&w.bridges.some(B=>hyp(B.x-x,B.z-z)<Math.max(B.l,B.w)+2.5))continue;p.add(x,-.35,z,ry,sc)}this.s.add(p.m)}}
  /* the big map is open: the field goes on without being drawn */
  still(dt){for(const k in this.sh)this.sh[k].l=this.sh[k].l.filter(p=>(p.t+=dt)<p.life);for(const m of this.g.men){const v=this.mv.get(m.id);if(v){v.x=m.x;v.z=m.z}}}
  setTree(t){const [p,i]=this.ti[t.i],k=t.v||0,a=t.fell;const o=p.o;o.position.set(t.x,0,t.z);o.scale.setScalar(t.s);o.quaternion.setFromAxisAngle(V(Math.cos(a),0,-Math.sin(a)),k*1.48).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),t.a));o.updateMatrix();p.m.setMatrixAt(i,o.matrix);p.m.instanceMatrix.needsUpdate=true;const c=this.ti[t.i][2];if(c){c.m.setMatrixAt(i,o.matrix);c.m.count=Math.max(c.m.count,i+1);c.m.instanceMatrix.needsUpdate=true};if(t.dead&&this.ti[t.i][2])this.ti[t.i][2].put(i,t.x,0,t.z,0,.001)}
