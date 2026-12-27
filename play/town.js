@@ -1,12 +1,12 @@
-import {weathering} from './war-scenery.js?v=p66';
+import {weathering} from './war-scenery.js?v=p67';
 // Buildings made of real parts: walls with openings, frames, glass, sills, gutters, rafters and what people keep on their roofs.
-import {made} from './near.js?v=p66';
-import {T,patch,rep,NOISE,FRAME,HOLE,Pool,WRB,WV} from './kit.js?v=p66';
-import {Mesh3,chunk} from './models.js?v=p66';
-import {LM} from './hoodview.js?v=p66';
-import {Ruins} from './ruins.js?v=p66';
-import {roofBits} from './oasisview.js?v=p66';
-import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p66';
+import {made} from './near.js?v=p67';
+import {T,patch,rep,NOISE,FRAME,HOLE,Pool,WRB,WV} from './kit.js?v=p67';
+import {Mesh3,chunk} from './models.js?v=p67';
+import {LM} from './hoodview.js?v=p67';
+import {Ruins} from './ruins.js?v=p67';
+import {roofBits} from './oasisview.js?v=p67';
+import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p67';
 const PI=Math.PI;
 /* parts carry a role: 0 wall 1 reveal 2 frame 3 glass 4 concrete 5 door 6 dark 7 metal */
 class Part extends Pool{constructor(g,m,n,o){super(g,m,n,o);this.c=new Float32Array(n*4);this.f=new Float32Array(n*3);g.setAttribute('cell',new T.InstancedBufferAttribute(this.c,4));g.setAttribute('off',new T.InstancedBufferAttribute(this.f,3))}

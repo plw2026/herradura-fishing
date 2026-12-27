@@ -1,56 +1,29 @@
-<<<<<<< Updated upstream
-import {paintCanopy,breeze,grain} from './war-scenery.js?v=p66';
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p66';
-import {ground,craterMat} from './land.js?v=p66';
-import {town,cells,fallen,holed} from './town.js?v=p66';
-import {NAT,flag} from './nations.js?v=p66';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p66';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p66';
-import {clumps} from './models.js?v=p66';
-import {STR} from './sim.js?v=p66';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p66';
-import {Post} from './post.js?v=p66';
-import {extend} from './moves.js?v=p66';
-import * as HV from './hoodview.js?v=p66';
-import {person} from './folk.js?v=p66';
-import {Impacts} from './impacts.js?v=p66';
-import {Drones,Feed} from './fpv.js?v=p66';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p66';
-import {Life} from './life.js?v=p66';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p66';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p66';
-import {VEH} from './sim.js?v=p66';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p66';
-import {Fury,City,gunship} from './fury.js?v=p66';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p66';
-import {horizon} from './horizon.js?v=p66';
-=======
-import {paintCanopy,breeze,grain} from './war-scenery.js?v=p66';
-import {realTrees} from './realtrees.js?v=p66';
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p66';
-import {ground,craterMat} from './land.js?v=p66';
-import {town,cells,fallen,holed} from './town.js?v=p66';
-import {NAT,flag} from './nations.js?v=p66';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p66';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p66';
-import {clumps} from './models.js?v=p66';
-import {STR} from './sim.js?v=p66';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p66';
-import {Post} from './post.js?v=p66';
-import {extend} from './moves.js?v=p66';
-import * as HV from './hoodview.js?v=p66';
-import {person} from './folk.js?v=p66';
-import {Impacts} from './impacts.js?v=p66';
-import {Drones,Feed} from './fpv.js?v=p66';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p66';
-import {Life} from './life.js?v=p66';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p66';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p66';
-import {VEH} from './sim.js?v=p66';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p66';
-import {Fury,City,gunship} from './fury.js?v=p66';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p66';
->>>>>>> Stashed changes
+import {paintCanopy,breeze,grain} from './war-scenery.js?v=p67';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p67';
+import {ground,craterMat} from './land.js?v=p67';
+import {town,cells,fallen,holed} from './town.js?v=p67';
+import {NAT,flag} from './nations.js?v=p67';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p67';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p67';
+import {clumps} from './models.js?v=p67';
+import {STR} from './sim.js?v=p67';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p67';
+import {Post} from './post.js?v=p67';
+import {extend} from './moves.js?v=p67';
+import * as HV from './hoodview.js?v=p67';
+import {person} from './folk.js?v=p67';
+import {Impacts} from './impacts.js?v=p67';
+import {Drones,Feed} from './fpv.js?v=p67';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p67';
+import {Life} from './life.js?v=p67';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p67';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p67';
+import {VEH} from './sim.js?v=p67';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p67';
+import {Fury,City,gunship} from './fury.js?v=p67';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p67';
+import {horizon} from './horizon.js?v=p67';
+import {realTrees} from './realtrees.js?v=p67';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -90,11 +63,7 @@ export class View{
   this.yaw=side?PI+.62:.62;this.pitch=0;this.zoom=this.zt=52;this.zx=W*1.3;this.f={x:g.w.hq[side].x+(side?-16:16),z:H/2};this.goal=null;this.cam=new T.PerspectiveCamera(27/DK,1,4,900);
   this.sun=new T.DirectionalLight(L.sun,L.si);this.sun.castShadow=true;const S=q>1&&WV&&!HD?4096:q>0?2048:1024;this.sun.shadow.mapSize.set(S,S);this.sun.shadow.bias=-.0007;this.sun.shadow.normalBias=LT==='dusk'?.09:.05;this.s.add(this.sun,this.sun.target);
   /* open sky fills the shadows, so faces and helmets still read in the shade and at night */const FILL=HD?1:({day:B==='winter'?1.12:B==='desert'?1.45:1.6,dusk:1.3,night:2.1,storm:1.5})[LT]||1,GAIN=HD?1:({day:1.07,dusk:1.06,night:1.22,storm:1.12})[LT]||1;this.hemi=new T.HemisphereLight(L.sky,L.gr,L.hi*FILL*(WV&&!HD&&LT==='day'?.82:1));this.s.add(this.hemi);if(WV&&!HD&&LT!=='night')skyLight(this,R,LT);if(WV&&!HD&&LT==='day'){this.sun.intensity*=1.08;this.sun.color.lerp(new T.Color(0xfff1dc),.35)}R.toneMappingExposure*=GAIN;if(this.post)this.post.end.uniforms.ex.value*=GAIN;this.gain=GAIN;this.flash=new T.PointLight(0xffa040,0,LT==='night'?52:38,1.5);this.s.add(this.flash);this.lamps=[];if(q>0&&(LT==='night'||LT==='dusk'))for(let i=0;i<2;i++){const p=new T.PointLight(0xff8a38,0,30,1.5);p.position.set(0,-50,0);this.s.add(p);this.lamps.push(p)}
-<<<<<<< Updated upstream
-  this.mats();this.ground();this.trenches(true);this.town();this.woods();this.hz=horizon(this);this.tufts();grime(...(w0=>w0.desert?[.42,.31,.19]:this.snow?[.55,.57,.62]:this.hood?[.075,.07,.062]:[.095,.070,.048])(this.w));this.close=new Close(this);this.items();this.troops();this.effects();this.life();this.vr=new Map();this.fr=new Map();this.mv=new Map();this.shakeT=0;
-=======
-  this.mats();this.ground();this.trenches(true);this.town();this.woods();if(WV&&!HD&&q>1)realTrees(this);this.tufts();grime(...(w0=>w0.desert?[.42,.31,.19]:this.snow?[.55,.57,.62]:this.hood?[.075,.07,.062]:[.095,.070,.048])(this.w));this.close=new Close(this);this.items();this.troops();this.effects();this.life();this.vr=new Map();this.fr=new Map();this.mv=new Map();this.shakeT=0;
->>>>>>> Stashed changes
+  this.mats();this.ground();this.trenches(true);this.town();this.woods();if(WV&&!HD&&q>1)realTrees(this);this.hz=horizon(this);this.tufts();grime(...(w0=>w0.desert?[.42,.31,.19]:this.snow?[.55,.57,.62]:this.hood?[.075,.07,.062]:[.095,.070,.048])(this.w));this.close=new Close(this);this.items();this.troops();this.effects();this.life();this.vr=new Map();this.fr=new Map();this.mv=new Map();this.shakeT=0;
   for(const c of this.w.craters)this.crater(...c);for(const k of this.w.wrecks)this.wreck(k);for(const s of g.smoke)this.screen(s.x,s.z,s.t,s.r);
   this.resize();}
  mats(){const A=this.A,d=this.w.desert;this.sdf=new T.DataTexture(new Uint8Array(W*H*4),W*2,H*2,T.RedFormat);this.sdf.magFilter=this.sdf.minFilter=T.LinearFilter;this.sdf.unpackAlignment=1;
