@@ -274,3 +274,26 @@ body[data-page=side] .landing{width:min(560px,88vw)!important}body[data-page=sid
 #panel .ww3-options button{margin:0;display:flex;justify-content:space-between;text-align:left;min-height:54px;padding:8px 14px;color:#f5f2e9}
 #panel .ww3-options button[aria-pressed=true]{background:#342b1b;border-color:#ffb549;color:#ffd781}
 #panel .ww3-options small{font:500 13px/1.3 system-ui;text-align:right;max-width:66%}
+
+/* World War III battle screen, preview only (body.ww3): orders in one panel, Retreat set apart, bigger map buttons, squads show when more are off screen */
+body.ww3 #tools{gap:2px;padding:3px;background:#0a1115e6;border:1px solid #ffffff1f;border-radius:9px;box-shadow:0 4px 18px #0006}
+body.ww3 #tools button{border-color:transparent;background:transparent;border-radius:6px}
+body.ww3 #tools button.active{background:#5d4823;border-color:var(--gold);color:var(--gold)}
+body.ww3 #tools button[data-a=base]{color:#ffb4a6;margin-top:5px;box-shadow:inset 0 0 0 1px #ff8a7444;background:#3a17126b}
+@media(hover:hover){body.ww3 #tools button:hover{background:#ffffff14}}
+body.ww3 #squads{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),#0000);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),#0000);scroll-snap-type:x proximity;padding-right:18px}
+body.ww3 #squads button{scroll-snap-align:start}
+body.ww3 #dock{gap:8px}
+body.ww3 #zooms button{min-height:36px}
+@media(max-height:480px) and (orientation:landscape){
+ body.ww3 #zooms{flex-direction:row;left:var(--left);bottom:calc(var(--bottom) + 68px + 73px + 6px);gap:4px}
+ body.ww3 #zooms button{width:36px;height:34px;font-size:20px}
+ body.ww3 #tools{top:calc(50% + 24px)}
+ body.ww3 #tools button[data-a=base]{margin-top:3px}
+}
+@media(orientation:portrait){
+ body.ww3 #tools{flex-direction:row}
+ body.ww3 #tools button[data-a=base]{margin:0 0 0 5px}
+ body.ww3 #sect button{width:30px!important}
+ body.ww3 #hud .score{max-width:68px!important}
+}

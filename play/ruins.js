@@ -1,9 +1,9 @@
 // What a house leaves behind when it falls: a heap of the stuff it was built from. Brick leaves bricks, concrete leaves slabs and bent steel, timber leaves planks.
-import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p68';
-import {holed} from './town.js?v=p68';
-import {chunk} from './models.js?v=p68';
-import {made} from './near.js?v=p68';
-import {rng,W,H,ix} from './world.js?v=p68';
+import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=p69';
+import {holed} from './town.js?v=p69';
+import {chunk} from './models.js?v=p69';
+import {made} from './near.js?v=p69';
+import {rng,W,H,ix} from './world.js?v=p69';
 const PI=Math.PI;
 /* 0 brick 1 concrete 2 timber */
 export const stuff=(v,wall)=>wall===6||!v.w.desert&&wall===7?2:v.w.desert||wall===0||wall===1||wall===12?1:0;

@@ -1,24 +1,24 @@
-import {homeModel,mountHome,unmountHome,graphicsMenu,settingsMenu} from './ww3-home.js?v=p68';
-import {fresh,step,flush,command,commander,pack,unpack,SQ,VEH,ARMS,SUP,BLD,STR,capOf,price,need,has,fits,count,center,clamp,hyp,stripes,menOf,W,H,supOf,boom} from './sim.js?v=p68';
-import {lines} from './supply.js?v=p68';
-import {NAT,other} from './nations.js?v=p68';
-import {Tactical,paper,sign,front as frontLine} from './map.js?v=p68';
-import {TAG,apply,bldAt,STRUCT as FT} from './world.js?v=p68';
-import {load,View,rebels} from './view.js?v=p68';
-import {missions,LEVELS,mission as M_,medals,aims,begin as startMission,tick as missionTick,rankBonus} from './story.js?v=p68';
-import {briefMore,overMore,unbanner} from './msnui.js?v=p68';
-import {play,unlock,music,around,loadSounds,speakLine,ready} from './audio.js?v=p68';
-import {LINES,KIND} from './words.js?v=p68';
-import {HL,HK} from './slang.js?v=p68';
-import * as CR from './career.js?v=p68';
-import * as TF from './turf.js?v=p68';
-import {WAYS,wayCfg,SKY} from './modes.js?v=p68';
-import {jobOf} from './jobs.js?v=p68';
-import {flyHand,hitAt,nextDrone,take,targets,PTS} from './pilot.js?v=p68';
-import {CREWS,crew as makeCrew,pickRival,HOOD,FREE,ME,duel} from './hood.js?v=p68';
+import {homeModel,mountHome,unmountHome,graphicsMenu,settingsMenu} from './ww3-home.js?v=p69';
+import {fresh,step,flush,command,commander,pack,unpack,SQ,VEH,ARMS,SUP,BLD,STR,capOf,price,need,has,fits,count,center,clamp,hyp,stripes,menOf,W,H,supOf,boom} from './sim.js?v=p69';
+import {lines} from './supply.js?v=p69';
+import {NAT,other} from './nations.js?v=p69';
+import {Tactical,paper,sign,front as frontLine} from './map.js?v=p69';
+import {TAG,apply,bldAt,STRUCT as FT} from './world.js?v=p69';
+import {load,View,rebels} from './view.js?v=p69';
+import {missions,LEVELS,mission as M_,medals,aims,begin as startMission,tick as missionTick,rankBonus} from './story.js?v=p69';
+import {briefMore,overMore,unbanner} from './msnui.js?v=p69';
+import {play,unlock,music,around,loadSounds,speakLine,ready} from './audio.js?v=p69';
+import {LINES,KIND} from './words.js?v=p69';
+import {HL,HK} from './slang.js?v=p69';
+import * as CR from './career.js?v=p69';
+import * as TF from './turf.js?v=p69';
+import {WAYS,wayCfg,SKY} from './modes.js?v=p69';
+import {jobOf} from './jobs.js?v=p69';
+import {flyHand,hitAt,nextDrone,take,targets,PTS} from './pilot.js?v=p69';
+import {CREWS,crew as makeCrew,pickRival,HOOD,FREE,ME,duel} from './hood.js?v=p69';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 const warFront=Q.get('warVisuals')==='1';
-if(warFront)document.title='World War III';
+if(warFront){document.title='World War III';document.body.classList.add('ww3')}
 const get=k=>{try{return localStorage.getItem('gz.'+k)}catch{return null}},put=(k,v)=>{try{v===null?localStorage.removeItem('gz.'+k):localStorage.setItem('gz.'+k,v);return true}catch{return false}};
 const embed=parent!==window&&Q.get('kw')==='1';let es=(Q.get('lang')||get('lang')||navigator.language).startsWith('es');const tr=(a,b)=>es?b:a,L2=a=>a[es?1:0];
 const I={talk:'M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5',flag:'M5 21V4M5 5q4-3 8-1t7 0v9q-3 2-7 0t-8 1',aim:'M12 3v4M12 17v4M3 12h4M17 12h4M12 6a6 6 0 1 0 .01 0M12 11.900h.01',map:'M9 4 3 6.500V20l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20',shield:'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z',swords:'M4 4l11 11M20 4 9 15M13 17l4-4M7 13l4 4M4 20l4-4M20 20l-4-4',city:'M3 21V9h6v12M9 21V4h7v17M16 21v-9h5v9M5.5 12h1M5.500 16h1M12 8h1.500M12 12h1.500M12 16h1.500M18.500 15.500h.01M2 21h20',story:'M4 4h13a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM8 9h8M8 13h6',skirmish:'M4 4l12 12M20 4 8 16M14 18l4-4M6 14l4 4M4 20l3-3M20 20l-3-3',online:'M5 9a10 10 0 0 1 14 0M8 12.5a5.500 5.500 0 0 1 8 0M12 17h.01',guide:'M3 5q4-2 9 1 5-3 9-1v14q-4-2-9 1-5-3-9-1V5zM12 6v14',play:'M7 4v16l13-8z',menu:'M4 6h16M4 12h16M4 18h16',pause:'M8 5v14m8-14v14',back:'M3 3h13v4M3 3v18h13v-4M9 12h13m-4-4 4 4-4 4',left:'M15 5l-7 7 7 7',sound:'M11 5 6 9H3v6h3l5 4zM15 9q3 3 0 6M18 6q6 6 0 12',mute:'M11 5 6 9H3v6h3l5 4zM16 9l6 6m-6 0 6-6',
@@ -46,7 +46,7 @@ const saved=()=>{try{const o=JSON.parse(get(army==='hood'?'hoodsave':'war'));ret
 const unlocked=i=>{if(i===0)return true;const s=stars(),L=LV();if(army!=='hood'&&i>=LEVELS)return !!s[31];return !!s[L[i-1].id]||!!s[L[i].id]};
 const chip=()=>{const p=CR.me(),k=CR.rank(p,army);return'<button id="who" data-a="'+(p?'career':'name')+'">'+CR.insignia(k.i,army,30)+'<span><b>'+(p?p.n:tr('Add your name','Pon tu nombre'))+'</b><small>'+L2(k.t)+'</small></span></button>'};
 /* the version of the rules two players must share; looks can change without it */
-const NETV=40,BUILD=68,NEWS=['Smarter soldiers: snipers fire from tall houses far back, change position after a few shots and keep out of close fights','Soldados más listos: los francotiradores disparan desde casas altas y lejos, cambian de posición tras unos disparos y evitan el combate de cerca'];
+const NETV=40,BUILD=69,NEWS=['Preview with ?warVisuals=1: tidier battle screen, orders in one panel, Retreat set apart, bigger map buttons on small phones','Prueba con ?warVisuals=1: pantalla de batalla mas ordenada, ordenes en un panel, Retirada aparte, botones del mapa mas grandes en telefonos pequenos'];
 const nextLevel=()=>{const l=LV(),S=stars();for(const [i,m] of l.entries())if(unlocked(i)&&!S[m.id])return[m,i+1];return null};
 const TITLE={war:['WAR','GUERRA'],hood:['HOOD','BARRIO']};
 let cameFrom='home';function front(p=page){
@@ -206,7 +206,7 @@ function home(){if(FL){FL=null;RIDE.classList.remove('fly','out')}$('flyB').hidd
 let WD=null,ask=null,call=null,again=null,foeP=null,purse=null,wnews=[],quickOn=false,LK=null,recT=0;const BADG=k=>'<b>'+k.n+'</b>, '+L2(CR.rank(k,army).t);
 const ago=t=>{const m=Math.max(0,(Date.now()-t)/6e4);return m<60?Math.max(1,Math.round(m))+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+tr(' days',' días')};
 const others=()=>WD?[...WD.here.keys()].filter(i=>i!==CR.me()?.i).length:0,crowd=()=>!WD||!WD.ok?(WD?.t0&&Date.now()-WD.t0>14000?tr('Online is not answering. Check your internet. It keeps trying by itself.','En línea no responde. Revisa tu internet. Sigue intentando solo.'):tr('Connecting…','Conectando…')):others()?others()+(others()===1?tr(' other player here right now.',' jugador más aquí ahora.'):tr(' other players here right now.',' jugadores más aquí ahora.')):tr('Nobody else is here right now. The map stays open day and night.','No hay nadie más ahora. El mapa sigue abierto día y noche.');
-async function wideOn(){if(!CR.me())return null;if(!WD){LK=await import('./wide.js?v=p68');WD=new LK.Wide(()=>CR.me(),wideSays)}WD.open();put('wideon','1');return WD}
+async function wideOn(){if(!CR.me())return null;if(!WD){LK=await import('./wide.js?v=p69');WD=new LK.Wide(()=>CR.me(),wideSays)}WD.open();put('wideon','1');return WD}
 const card=()=>army==='hood'?myCrew()||CREWS[0]:null;
 function wideSays(k,x){const mine=CR.me()?.i,open=TT?.world&&!$('turf').hidden;
  if(k==='land'&&x?.was?.o===mine&&x.r.o!==mine){const T=x.a===army&&TT?.world?TT:TF.common(x.a,LK.seedOf(x.a),{},mine,CREWS[0],army2());wnews.unshift(x.r.n+tr(' took ',' tomó ')+T.cells[x.i].n+tr(' from you',' y era tuyo'));if(!g){play('bad')}}
@@ -252,7 +252,7 @@ function defend(){const c=call;call=null;if(!c||Date.now()>c.end){shut();return}
 /* anybody who is looking right now */
 function quickPanel(){panel('<h2>'+tr('Looking for a player','Buscando un jugador')+'</h2><p>'+crowd()+'</p><p>'+tr('Leave this open and it starts by itself. Or take land on the world map while you wait.','Deja esto abierto y empieza solo. O toma tierra en el mapa del mundo mientras esperas.')+'</p>'+b2('wmap',tr('World map','Mapa del mundo'))+b2('cancel',tr('Stop looking','Dejar de buscar')))}
 function quick(q){needName(async()=>{quickOn=true;quickPanel();await wideOn();if(!quickOn)return;WD.look(army,NETV,(host,key)=>{quickOn=false;play('good');online(host,key,{quick:1,wait:35000,arena:q?.arena,cfg:host?q?.cfg?.():undefined})})})}
-async function online(host,key,o={}){busy=true;$('turf').hidden=true;cancelAnimationFrame(traf);const {connect,code,decode}=await import('./net.js?v=p68');busy=false;key=key||code();const H0=army==='hood',cfg=!host?null:o.cfg||(setup.pair==='co'&&!o.quick?{coop:1,job:setup.job,level:setup.level,def:H0||setup.job==='hold'?5:4,seed:1+(Math.random()*9e5|0),biome:H0?'hood':['summer','autumn','winter'][Math.random()*3|0],light:H0?['night','dusk','day'][Math.random()*3|0]:['day','day','dusk'][Math.random()*3|0],size:'m',rules:'war',nat:[setup.nat,setup.foe!=='auto'&&setup.foe!==setup.nat?setup.foe:other(setup.nat)],rival:H0?pickRival(myCrew()||CREWS[0]):null}:H0?{seed:1+(Math.random()*1e6|0),biome:'hood',light:o.quick?['night','dusk','day'][Math.random()*3|0]:setup.hlight,size:o.quick?'m':setup.hsize,rules:'war'}:o.quick?{seed:1+(Math.random()*1e6|0),biome:['summer','autumn','winter'][Math.random()*3|0],light:['day','day','dusk'][Math.random()*3|0],size:'m',rules:'war',nat:[setup.nat,setup.foe!=='auto'&&setup.foe!==setup.nat?setup.foe:other(setup.nat)]}:{seed:1+(Math.random()*1e6|0),biome:setup.biome,light:setup.light,size:SZ(),rules:setup.rules==='stand'?'war':setup.rules,nat:[setup.nat,enemy(setup.biome)]});let mine=null;art=null;foeP=null;again={host,key:key.replace(/r+$/,'')+'r'.repeat(((key.match(/r+$/)||[''])[0].length+1)%9),o:{...o,wait:60000,world:undefined,cfg:undefined}};
+async function online(host,key,o={}){busy=true;$('turf').hidden=true;cancelAnimationFrame(traf);const {connect,code,decode}=await import('./net.js?v=p69');busy=false;key=key||code();const H0=army==='hood',cfg=!host?null:o.cfg||(setup.pair==='co'&&!o.quick?{coop:1,job:setup.job,level:setup.level,def:H0||setup.job==='hold'?5:4,seed:1+(Math.random()*9e5|0),biome:H0?'hood':['summer','autumn','winter'][Math.random()*3|0],light:H0?['night','dusk','day'][Math.random()*3|0]:['day','day','dusk'][Math.random()*3|0],size:'m',rules:'war',nat:[setup.nat,setup.foe!=='auto'&&setup.foe!==setup.nat?setup.foe:other(setup.nat)],rival:H0?pickRival(myCrew()||CREWS[0]):null}:H0?{seed:1+(Math.random()*1e6|0),biome:'hood',light:o.quick?['night','dusk','day'][Math.random()*3|0]:setup.hlight,size:o.quick?'m':setup.hsize,rules:'war'}:o.quick?{seed:1+(Math.random()*1e6|0),biome:['summer','autumn','winter'][Math.random()*3|0],light:['day','day','dusk'][Math.random()*3|0],size:'m',rules:'war',nat:[setup.nat,setup.foe!=='auto'&&setup.foe!==setup.nat?setup.foe:other(setup.nat)]}:{seed:1+(Math.random()*1e6|0),biome:setup.biome,light:setup.light,size:SZ(),rules:setup.rules==='stand'?'war':setup.rules,nat:[setup.nat,enemy(setup.biome)]});let mine=null;art=null;foeP=null;again={host,key:key.replace(/r+$/,'')+'r'.repeat(((key.match(/r+$/)||[''])[0].length+1)%9),o:{...o,wait:60000,world:undefined,cfg:undefined}};
  const wait=n=>panel('<h2>'+(o.quick||o.world?tr('Player found','Jugador encontrado'):host?tr('Waiting for the other player','Esperando al otro jugador'):tr('Looking for the battle','Buscando la batalla'))+'</h2>'+(o.quick||o.world||/r$/.test(key)?'<p>'+tr('Getting the field ready…','Preparando el campo…')+'</p>':host?'<p>'+tr('The other player opens this same game, picks ','El otro jugador abre este mismo juego, elige ')+(H0?tr('Hood','Barrio'):tr('War','Guerra'))+tr(', Online, Play with a friend, and types this code.',', En línea, Jugar con un amigo, y escribe este código.')+'</p><div class="code">'+key+'</div><button data-a="share" data-v="'+key+'">'+ic('share')+tr('Send the code','Enviar el código')+'</button>':'<div class="code">'+key+'</div>')+(n===false?'<p>'+tr('No connection yet. Still trying.','Aún sin conexión. Seguimos intentando.')+'</p>':'')+b2('cancel',tr('Cancel','Cancelar')));wait();
  const pre=load(undefined,host?cfg.biome:H0?'hood':'summer');pre.catch(()=>{});let clips=null;const A=await pre.catch(()=>null);if(!A){panel('<h2>'+tr('Could not load','No se pudo cargar')+'</h2>'+b2('home',tr('Main menu','Menú principal')));return}clips=A.clips.clips.map(c=>c[0]);if($('modal').hidden)return;
  mine=net=connect(host,key,cfg,{status:on=>{if(net===mine&&!g)wait(on)},prepare:async c=>{foeP=c.foe;if(c.coop&&c.crews)c.crews[1]=c.rival||CREWS[3];if(c.crews){makeCrew('cr0',...c.crews[0]);const b=c.crews[1].slice();if(b[1]===c.crews[0][1])b[1]=b[1]==='#38c6ff'?'#ffd02e':'#38c6ff';makeCrew('cr1',...b)}const {foe,crews,coop,job,def,rival,...k}=c;const ok=await fight(()=>{if(coop){const id=(k.biome==='hood'?52:50)+(job==='hold'?1:0),n=fresh({...k,mode:'story',bare:true});n.coop=1;n.cap=k.biome==='hood'?26:84;n.msn={id,i:0,t:0};if(host){startMission(n,id,{coop:1,i:0,atk:job!=='hold',def,str:def+1,up:{men:0,gun:0,vest:0,med:1,car:0}});TF.pair(n,id)}return n}const n=fresh({...k,mode:'online',bare:k.biome==='hood'});if(k.biome==='hood'&&!n.md)duel(n);if(n.md?.r==='tdm'&&n.md.n===5)n.arena=1;n.wo=o.world;return n},{biome:c.biome,pl:host?0:1,side:host||coop?0:1,remote:!host,hold:true,dead:()=>net!==mine});if(ok&&net===mine){speak('HQ',tr('Waiting for the other player…','Esperando al otro jugador…'),9);mine.loaded()}},
