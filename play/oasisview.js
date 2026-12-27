@@ -1,8 +1,8 @@
 // What a desert town looks like: date palms, market stalls, dishes and tanks on the roofs. And the line where two armies meet, seen from high up.
-import {T,patch,rep,NOISE,Pool} from './kit.js?v=p69';
-import {Mesh3} from './models.js?v=p69';
-import {W,H,clamp} from './world.js?v=p69';
-import {front} from './map.js?v=p69';
+import {T,patch,rep,NOISE,Pool} from './kit.js?v=p70';
+import {Mesh3} from './models.js?v=p70';
+import {W,H,clamp} from './world.js?v=p70';
+import {front} from './map.js?v=p70';
 const PI=Math.PI,V=(x,y,z)=>new T.Vector3(x,y,z);
 export const TOP=V(.12,1,.05).normalize();
 /* one palm leaf, drawn once: a rib with many thin blades */
