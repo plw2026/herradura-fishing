@@ -1,11 +1,12 @@
+import {weathering} from './war-scenery.js?v=p56';
 // Buildings made of real parts: walls with openings, frames, glass, sills, gutters, rafters and what people keep on their roofs.
-import {made} from './near.js?v=p55';
-import {T,patch,rep,NOISE,FRAME,HOLE,Pool,WRB} from './kit.js?v=p55';
-import {Mesh3,chunk} from './models.js?v=p55';
-import {LM} from './hoodview.js?v=p55';
-import {Ruins} from './ruins.js?v=p55';
-import {roofBits} from './oasisview.js?v=p55';
-import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p55';
+import {made} from './near.js?v=p56';
+import {T,patch,rep,NOISE,FRAME,HOLE,Pool,WRB,WV} from './kit.js?v=p56';
+import {Mesh3,chunk} from './models.js?v=p56';
+import {LM} from './hoodview.js?v=p56';
+import {Ruins} from './ruins.js?v=p56';
+import {roofBits} from './oasisview.js?v=p56';
+import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p56';
 const PI=Math.PI;
 /* parts carry a role: 0 wall 1 reveal 2 frame 3 glass 4 concrete 5 door 6 dark 7 metal */
 class Part extends Pool{constructor(g,m,n,o){super(g,m,n,o);this.c=new Float32Array(n*4);this.f=new Float32Array(n*3);g.setAttribute('cell',new T.InstancedBufferAttribute(this.c,4));g.setAttribute('off',new T.InstancedBufferAttribute(this.f,3))}
@@ -21,8 +22,8 @@ function windowPart(x0,x1,y0,y1,cols,rows,sill=1){const m=hole(new Mesh3(),x0,x1
 function doorPart(){const m=hole(new Mesh3(),-.55,.55,0,2.2);m.box(1.0,2.15,.06,{p:[0,1.08,-.16],role:5}).box(.09,2.2,.1,{p:[-.52,1.1,-.12],role:2}).box(.09,2.2,.1,{p:[.52,1.1,-.12],role:2}).box(1.1,.09,.1,{p:[0,2.15,-.12],role:2}).box(.05,.12,.05,{p:[.36,1.05,-.1],role:7});m.box(1.5,.16,.8,{p:[0,.08,.4],role:4}).box(1.7,.07,.95,{p:[0,2.52,.45],r:[.14,0,0],role:7});for(const x of [-.78,.78])m.box(.05,.05,1.0,{p:[x,2.3,.38],r:[-.55,0,0],role:7});return m.make()}
 function brokenPart(skin){const s=new T.Shape();[[-1.5,0],[1.5,0],[1.5,1.7],[1.2,1.95],[1.28,2.4],[1.05,2.9],[.72,2.9],[.86,2.35],[.6,2.0],[.72,1.5],[.3,1.15],[.1,.72],[-.35,.86],[-.55,.5],[-.86,1.0],[-.8,1.6],[-1.05,1.9],[-.98,2.5],[-1.18,2.9],[-1.5,2.9]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new T.ExtrudeGeometry(s,{depth:TH,bevelEnabled:false});g.translate(0,0,-TH);const m=new Mesh3();if(skin){g.scale(1,1,.86);const k=new T.Shape();[[-1.5,0],[1.5,0],[1.5,1.42],[1.33,1.5],[1.12,1.66],[1.02,1.32],[.84,1.12],[.52,.94],[.34,.52],[.06,.40],[-.2,.56],[-.5,.2],[-.8,.48],[-1.1,.93],[-1.03,1.5],[-1.29,1.8],[-1.2,2.4],[-1.37,2.9],[-1.5,2.9]].forEach(([x,y],i)=>i?k.lineTo(x,y):k.moveTo(x,y));const q=new T.ExtrudeGeometry(k,{depth:.045,bevelEnabled:false});q.translate(0,0,-.045);g.translate(0,0,-.042);m.add(q,{role:10})}m.add(g,{role:skin?9:0});for(const [x,y,a,l] of [[.62,2.0,.5,.55],[-.86,1.35,-.7,.5],[.2,1.0,.1,.45],[-.45,.7,-.2,.4]])m.box(.022,l,.022,{p:[x,y+l*.4,-.12],r:[.2,0,a],role:7});return m.make()}
 const unit=(role=0)=>new Mesh3().box(1,1,1,{role}).make();
-function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk',NV=WRB&&!v.hood;
- return patch(new T.MeshStandardMaterial({map:v.A.walls,normalMap:v.q>0?v.A.wallsN:null,roughness:.93,side:T.DoubleSide}),'bld'+D+snow+v.q+!!v.hood+(NV?'w':''),s=>{if(v.hood){s.uniforms.lm=v.u.lm;s.uniforms.lk=v.u.lk;s.uniforms.wh=v.u.wh}s.uniforms.skyc=v.u.skyc;s.uniforms.foc=v.u.foc;
+function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk',NV=WRB&&!v.hood,detail=WV&&!v.hood;
+ return patch(new T.MeshStandardMaterial({map:v.A.walls,normalMap:v.q>0?v.A.wallsN:null,roughness:.93,side:T.DoubleSide}),'bld'+D+snow+v.q+!!v.hood+(NV?'w':'')+(detail?'patina'+v.light:''),s=>{if(v.hood){s.uniforms.lm=v.u.lm;s.uniforms.lk=v.u.lk;s.uniforms.wh=v.u.wh}s.uniforms.skyc=v.u.skyc;s.uniforms.foc=v.u.foc;
   s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;attribute vec4 cell;attribute vec3 off;varying vec4 vC;varying vec2 vB;varying float vR;varying vec3 vWp;varying float vUp;varying vec2 vL;'),'#include <begin_vertex>',`#include <begin_vertex>
    {vec3 sc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vec3 lp=position*sc+vec3(off.xy,0.);vec3 an=abs(normal);vB=an.z>.6?lp.xy/vec2(3.,${FH}):an.x>.6?lp.zy/vec2(3.,${FH}):lp.xz/3.;vL=position.xy;vC=cell;vR=rb.x;vWp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vUp=normalize(mat3(instanceMatrix)*(normal/(sc*sc))).y;}`);
   let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nvarying vec4 vC;varying vec2 vB;varying float vR;varying vec3 vWp;varying float vUp;varying vec2 vL;uniform vec3 skyc;vec2 auv,gx,gy;float glow,gls,cov;int ro;'+(v.hood?LM:'')+NOISE+FRAME+HOLE);
@@ -35,7 +36,7 @@ function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.lig
    else if(ro==3){vec2 g=vL;float cu=step(5.,mod(hh*3.7,10.));float cx=abs(g.x);vec3 in0=vec3(.020,.024,.028);if(cu>0.&&cx>.30)in0=mix(vec3(.23,.20,.16),vec3(.15,.19,.21),step(.5,fract(hh*1.3)))*(.7+.3*sin(g.x*60.));cc=in0;gls=1.;if(vC.z>0.){glow=vC.z*(cu>0.&&cx>.30?.35:1.);}if(vC.z<-.5){float sh=vn(g*5.+hh*9.);if(sh<.62){cc=vec3(.008);gls=0.;}}}
    else if(ro==4)cc=vec3(.285,.278,.26)*(.7+.6*nq);else if(ro==5)cc=tx*(hue<1.5?vec3(.9,.6,.4):hue<2.5?vec3(.45,.62,.72):hue<3.5?vec3(.42,.6,.42):vec3(.75,.7,.62))*1.3;else if(ro==6)cc=vec3(.03);else if(ro==7)cc=vec3(.105,.108,.112)*(.6+.8*nq);else if(ro==8)cc=tx*.8;
    if(ro==0&&cid>7.5&&cid<10.5&&hue>0.)cc=dot(cc,vec3(.4,.4,.2))*(hue<1.5?vec3(1.55,.62,.46):hue<2.5?vec3(.62,1.0,.74):hue<3.5?vec3(.66,.86,1.22):vec3(1.2,.95,.72))*1.25;
-   ${NV?`// a broken wall: brick under the torn plaster, grey crumbs in concrete, soot from the fire
+   ${detail?weathering(v.light==='storm',v.q>0):''}${NV?`// a broken wall: brick under the torn plaster, grey crumbs in concrete, soot from the fire
    if(ro==0&&vC.z<-2.5){float m1=vn(vWp.xz*.85+vWp.y*1.15+hh*5.),m2=vn(vWp.xz*3.1+vWp.y*2.7);bool pl=cid==2.||cid==14.||cid==${D?'7.':'3.'};bool cn=cid<1.5||cid==12.${D?'||cid==3.':''};
     if(pl){float bx=cid==3.?1.:0.;vec2 f4=fract(vB*vec2(1.,1.));vec2 a4=vec2((bx+.004+f4.x*.992)/4.,1.-(1.+.996-f4.y*.992)/4.);vec3 bk=textureGrad(map,a4,gx,gy).rgb;float k=smoothstep(.36,.5,m1*.8+m2*.2+.08);cc=mix(cc,bk*(.86+.2*nb),k);cc*=1.-.28*k*smoothstep(.55,.35,abs(m1-.5)+.3);}
     else if(cn){vec2 fg=fract(vB*1.7);vec2 ag=vec2((3.+.004+fg.x*.992)/4.,1.-(3.+.996-fg.y*.992)/4.);vec3 gv=textureGrad(map,ag,gx,gy).rgb;float k=smoothstep(.55,.68,m1*.7+m2*.3);cc=mix(cc,gv*1.15,k*.8);}
@@ -45,7 +46,7 @@ function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.lig
    if(ro!=3){float ft=smoothstep(.75,.0,vWp.y+(nq-.5)*.5)*step(abs(vUp),.5);cc=mix(cc,${D?'vec3(.62,.47,.31)':snow?'vec3(.52,.53,.55)':'vec3(.20,.16,.115)'}*(.7+.6*nq),ft*.62);}
    ${snow?`{float sn=vn(vWp.xz*.62+3.)*.46+vn(vWp.xz*1.8)*.26+vn(vWp.xz*6.5)*.17+vn(vWp.xz*17.)*.11;float st=vUp>.985?.26:.35;cov=smoothstep(st,st+.14,sn)*smoothstep(.45,.62,vUp)*step(.5,abs(vR-3.));cc*=1.-.25*(1.-cov)*smoothstep(.45,.62,vUp);cc=mix(cc,vec3(.76,.80,.88)*(.88+.14*vn(vWp.xz*7.)+.14*vn(vWp.xz*1.3+5.)),cov);}`:D?`cov=0.;cc=mix(cc,vec3(.62,.48,.31),smoothstep(.6,.9,vUp)*(.22+.42*nb));`:`cov=0.;cc*=1.-.18*smoothstep(.6,.9,vUp)*nb;`}
    diffuseColor.rgb*=cc;`);
-  f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=gls>.5?.08:ro==7?.6:roughnessFactor;');
+  f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=gls>.5?.08:ro==7?.6:roughnessFactor;'+(detail?'roughnessFactor=max(.08,roughnessFactor-wwGloss*(1.-cov));':''));
   f=rep(f,'#include <normal_fragment_maps>',v.q>0?`if(ro==0||ro==5){vec3 mn=textureGrad(normalMap,auv,gx,gy).xyz*2.-1.;mn.xy*=.95*(1.-cov);normal=normalize(tfr(-vViewPosition,normal,vB)*mn);}`:'');
   f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(v.hood?'totalEmissiveRadiance+=diffuseColor.rgb*lampAt(vWp)*2.1*exp(-max(0.,vWp.y-2.5)*.16);':'')+'totalEmissiveRadiance+=vec3(3.4,1.75,.62)*glow;if(gls>.5){vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normal,vv)),0.,1.),2.4);totalEmissiveRadiance+=skyc*(.10+.62*fr)*(1.-min(1.,glow*2.));}');s.fragmentShader=f})}
 export function town(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk';let N=0;for(const b of w.blds)N+=b.per*b.f;N=Math.max(1,N);const M=v.mB=material(v),add=p=>(v.s.add(p.m),p);
