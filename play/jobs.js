@@ -1,6 +1,7 @@
 // On the big maps every place is worth taking for a reason of its own: one builds armour, one sees everything, one shells them, one sends men.
-import {W,H,hyp,clamp,freeNear} from './world.js?v=p72';
-import {addSquad,addVeh,support,capOf,menOf} from './sim.js?v=p72';
+import {W,H,hyp,clamp,freeNear} from './world.js?v=p73';
+import {addSquad,addVeh,support,capOf,menOf} from './sim.js?v=p73';
+import {banner} from './msnui.js?v=p73';
 const R=Math.random,pick=a=>a[R()*a.length|0];
 /* name, what it gives, seconds between gifts */
 export const JOBS={
@@ -20,7 +21,7 @@ export const jobOf=(g,i)=>!g.md&&g.w.jobs?.[i]&&JOBS[g.w.jobs[i]]||null;
 function gift(g,s,k,x,z){const c=g.cash[s],d=g.cd[s][k],u=g.used[s];g.cash[s]=999;g.cd[s][k]=0;const ok=support(g,s,k,x,z);g.cash[s]=c;g.cd[s][k]=d||0;g.used[s]=u;return ok}
 const foes=(g,s,p,r)=>g.men.filter(m=>m.s!==s&&m.st==='ok'&&m.seen>0&&hyp(m.x-p.x,m.z-p.z)<r);
 export function jobTick(g,dt){const J=g.w.jobs;if(!J||g.md||g.result!==null)return;const T=g.jb||=J.map(()=>[-1,0]);
- J.forEach((k,i)=>{const o=g.pts[i],s=o.own,t=T[i],p=g.w.points[i],D=JOBS[k][2];if(t[0]!==s){t[0]=s;t[1]=D*.35}if(s<0||s>1||o.fight)return;
+ J.forEach((k,i)=>{const o=g.pts[i],s=o.own,t=T[i],p=g.w.points[i],D=JOBS[k][2];if(t[0]!==s){if(s===0&&t.ok&&g.mode!=='online'&&!g.coop)banner(['Place taken','Lugar tomado'],JOBS[k][0],["Now it gives you "+JOBS[k][1][0]+'.','Ahora te da '+JOBS[k][1][1]+'.'],3600);t.ok=1;t[0]=s;t[1]=D*.35}if(s<0||s>1||o.fight)return;
   if(k==='dep'){g.cash[s]=Math.min(400,g.cash[s]+dt*.3);return}if(k==='cash'){g.cash[s]=Math.min(400,g.cash[s]+dt*.09);return}
   if(k==='med'||k==='clin'){for(const m of g.men)if(m.s===s&&m.st==='ok'&&m.hp<100){const q=g.sq.find(q=>q.id===m.q);if(q&&q.ctc<=0)m.hp=Math.min(100,m.hp+dt*(hyp(m.x-p.x,m.z-p.z)<26?5:1.1))}return}
   t[1]+=dt;if(t[1]<D)return;const d=s?-1:1,done=()=>{t[1]=0;g.ev.push({k:'job',s,i,j:k,x:p.x,z:p.z})},wait=n=>t[1]=D-n,n=g.men.filter(m=>m.s===s&&m.st!=='dead').length;
