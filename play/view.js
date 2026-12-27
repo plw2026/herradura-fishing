@@ -1,27 +1,27 @@
-import {paintCanopy,breeze,grain} from './war-scenery.js?v=p56';
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p56';
-import {ground,craterMat} from './land.js?v=p56';
-import {town,cells,fallen,holed} from './town.js?v=p56';
-import {NAT,flag} from './nations.js?v=p56';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p56';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p56';
-import {clumps} from './models.js?v=p56';
-import {STR} from './sim.js?v=p56';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p56';
-import {Post} from './post.js?v=p56';
-import {extend} from './moves.js?v=p56';
-import * as HV from './hoodview.js?v=p56';
-import {person} from './folk.js?v=p56';
-import {Impacts} from './impacts.js?v=p56';
-import {Drones,Feed} from './fpv.js?v=p56';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p56';
-import {Life} from './life.js?v=p56';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p56';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p56';
-import {VEH} from './sim.js?v=p56';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p56';
-import {Fury,City,gunship} from './fury.js?v=p56';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p56';
+import {paintCanopy,breeze,grain} from './war-scenery.js?v=p57';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p57';
+import {ground,craterMat} from './land.js?v=p57';
+import {town,cells,fallen,holed} from './town.js?v=p57';
+import {NAT,flag} from './nations.js?v=p57';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p57';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p57';
+import {clumps} from './models.js?v=p57';
+import {STR} from './sim.js?v=p57';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p57';
+import {Post} from './post.js?v=p57';
+import {extend} from './moves.js?v=p57';
+import * as HV from './hoodview.js?v=p57';
+import {person} from './folk.js?v=p57';
+import {Impacts} from './impacts.js?v=p57';
+import {Drones,Feed} from './fpv.js?v=p57';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p57';
+import {Life} from './life.js?v=p57';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p57';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p57';
+import {VEH} from './sim.js?v=p57';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p57';
+import {Fury,City,gunship} from './fury.js?v=p57';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p57';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -56,7 +56,7 @@ export class View{
  constructor(cv,ov,g,side,art,q=1){
   this.g=g;this.w=g.w;this.side=side;this.A=art;this.cv=cv;this.ov=ov;this.o2=ov.getContext('2d');this.q=q;this.time=0;
   this.rainy=g.w.cfg.biome==='hood'&&g.w.cfg.light!=='day'&&g.w.cfg.seed%3===1;const LT=this.light=HOUR[g.w.cfg.light]?g.w.cfg.light:'day',HD=this.hood=g.w.cfg.biome==='hood',B=this.bio=HD?'summer':HOUR[LT][g.w.cfg.biome]?g.w.cfg.biome:'winter',L=this.L=HD?HV.SKY[LT]:HOUR[LT][B],SN=this.snow=B==='winter';this.nat=[g.cfg.nat?.[side]||'ua',g.cfg.nat?.[1-side]||'ru',...(HD?['cop']:[])];this.dust=g.w.desert?[1,.84,.62]:SN?[.92,.93,.97]:[.56,.47,.36];this.fg=L.fog||[150,330];this.am=new T.Vector3(...(L.am||[1,1,1]));const film=q>0&&hdrOK();
-  const R=this.r=new T.WebGLRenderer({canvas:cv,antialias:q>0&&!film,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=LT==='night'?HD?1.38:1.25:1.02;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;this.post=film?new Post(R,LT,g.w.desert,q>1?12:q>0?7:0):null;
+  const R=this.r=new T.WebGLRenderer({canvas:cv,antialias:q>0&&!film,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=LT==='night'?HD?1.38:1.25:1.02;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;this.post=film?new Post(R,LT,g.w.desert,q>1?12:q>0?7:0,WV&&g.w.cfg.biome!=='hood'):null;if(this.post?.wv)this.post.haze(new T.Color(L.bg));
   this.s=new T.Scene();this.s.background=new T.Color(L.bg);this.s.fog=new T.Fog(L.bg,...(L.fog||[150,330]));
   this.yaw=side?PI+.62:.62;this.pitch=0;this.zoom=this.zt=52;this.zx=W*1.3;this.f={x:g.w.hq[side].x+(side?-16:16),z:H/2};this.goal=null;this.cam=new T.PerspectiveCamera(27/DK,1,4,900);
   this.sun=new T.DirectionalLight(L.sun,L.si);this.sun.castShadow=true;const S=q>0?2048:1024;this.sun.shadow.mapSize.set(S,S);this.sun.shadow.bias=-.0007;this.sun.shadow.normalBias=LT==='dusk'?.09:.05;this.s.add(this.sun,this.sun.target);
@@ -109,7 +109,7 @@ export class View{
   else{x.strokeStyle='#4a3b2a';for(let i=0;i<16;i++){const a=r()*6.3,l=90+r()*110;x.lineWidth=2+r()*3;x.beginPath();x.moveTo(n/2,n/2);x.quadraticCurveTo(n/2+Math.cos(a)*l*.5+(r()-.5)*30,n/2+Math.sin(a)*l*.5+(r()-.5)*30,n/2+Math.cos(a)*l,n/2+Math.sin(a)*l);x.stroke()}
   const L=fa?['#7d5a2c','#94682c','#a87f3c','#6d4a28','#8f7a3e']:['#39462a','#475633','#57673d','#687848','#2d3820'];for(let i=0;i<(fa?1500:2500);i++){const a=r()*6.3,d=Math.sqrt(r())*n*.44*(.82+.25*Math.sin(a*5+1)),px=n/2+Math.cos(a)*d,py=n/2+Math.sin(a)*d,s=5.5+r()*6.5;x.save();x.translate(px,py);x.rotate(r()*6.3);x.fillStyle=L[Math.min(4,(i/(fa?1500:2500)*3.4+r()*1.8)|0)];x.beginPath();x.ellipse(0,0,s,s*.52,0,0,7);x.fill();x.restore()}}
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return this.tw=t}
- tufts(){if(this.hood)return;if(!this.w.desert)this.crops();const w=this.w,r=rng(w.cfg.seed+31),g=new Mesh3();for(let i=0;i<9;i++){const a=i*2.4,h=.28+r()*.3;g.add(new T.ConeGeometry(.018,h,3,1,true),{p:[Math.cos(a)*.09,h*.42,Math.sin(a)*.09],r:[Math.sin(a)*.5,0,-Math.cos(a)*.5]})}const p=new Pool(g.make(),this.mPlain(w.desert?0x8d7c45:this.snow?0x6d5a3f:this.bio==='autumn'?0x8a7440:0x7d8a42),1200,{cast:this.q>1}),k=new Pool(chunk(5),this.mPlain(w.desert?0x9b8158:0x6f6a64),360,{cast:true});for(let i=0;i<1900&&p.n<1190;i++){const x=r()*W,z=r()*H;if(w.block[ix(x,z)]||w.wet[ix(x,z)]||w.td[(x*2|0)+(z*2|0)*W*2]<1.4)continue;const s=.8+r()*1.1;p.add(x,0,z,r()*6,s);if(i%6===0)k.add(x+r(),.05,z+r(),r()*6,.2+r()*r()*.75)}this.s.add(p.m,k.m)}
+ tufts(){if(WV&&!this.hood&&this.q>0&&!this.w.desert)under(this);if(this.hood)return;if(!this.w.desert)this.crops();const w=this.w,r=rng(w.cfg.seed+31),g=new Mesh3();for(let i=0;i<9;i++){const a=i*2.4,h=.28+r()*.3;g.add(new T.ConeGeometry(.018,h,3,1,true),{p:[Math.cos(a)*.09,h*.42,Math.sin(a)*.09],r:[Math.sin(a)*.5,0,-Math.cos(a)*.5]})}const p=new Pool(g.make(),this.mPlain(w.desert?0x8d7c45:this.snow?0x6d5a3f:this.bio==='autumn'?0x8a7440:0x7d8a42),1200,{cast:this.q>1}),k=new Pool(chunk(5),this.mPlain(w.desert?0x9b8158:0x6f6a64),360,{cast:true});for(let i=0;i<1900&&p.n<1190;i++){const x=r()*W,z=r()*H;if(w.block[ix(x,z)]||w.wet[ix(x,z)]||w.td[(x*2|0)+(z*2|0)*W*2]<1.4)continue;const s=.8+r()*1.1;p.add(x,0,z,r()*6,s);if(i%6===0)k.add(x+r(),.05,z+r(),r()*6,.2+r()*r()*.75)}this.s.add(p.m,k.m)}
  /* sunflowers standing in their rows, corn stubble, and reeds by the water */
  crops(){const w=this.w,r=rng(w.cfg.seed+37),FA=this.bio==='autumn',S=this.bio==='summer';const g=new Mesh3();if(S||FA){g.cyl(.018,.026,1.5,4,{p:[0,.75,0],role:0});for(const [y,a] of [[.5,0],[.8,2.2],[1.1,4.1]])g.add(new T.CircleGeometry(.2,5),{p:[Math.cos(a)*.16,y,Math.sin(a)*.16],r:[-1.1,a,0],role:0});g.add(new T.CircleGeometry(.20,9),{p:[.05,1.52,.1],r:[-.7,.3,0],role:1}).add(new T.CircleGeometry(.09,7),{p:[.055,1.53,.115],r:[-.7,.3,0],role:2})}
   const F=w.fields.filter(f=>f.t===3&&f.x<W&&f.z<H&&f.x+f.a>0&&f.z+f.b>0);if((S||FA)&&F.length&&this.q>0){const col=FA?['vec3(.17,.12,.07)','vec3(.20,.14,.08)','vec3(.07,.05,.035)']:['vec3(.16,.25,.07)','vec3(.85,.55,.03)','vec3(.12,.07,.03)'],m=patch(new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide}),'sun'+FA,s=>{s.vertexShader=rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vR;').replace('#include <begin_vertex>','#include <begin_vertex>\nvR=rb.x;');s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vR;'),'#include <map_fragment>',`diffuseColor.rgb=vR>1.5?${col[2]}:vR>.5?${col[1]}:${col[0]};`)});const MX=this.q>1?3600:1900,p=new Pool(g.make(),m,MX,{cast:this.q>1});let A=0;for(const f of F)A+=f.a*f.b;const sp=Math.max(1.25,Math.sqrt(A/(MX*.92)/1.25));for(const f of F){const c=Math.cos(f.an),e=Math.sin(f.an),R=hyp(f.a,f.b)/2,mx=f.x+f.a/2,mz=f.z+f.b/2;for(let i=-R;i<R;i+=1.25)for(let k=-R;k<R;k+=sp){const x=mx+k*c-i*e+(r()-.5)*.25,z=mz+k*e+i*c+(r()-.5)*.25;if(x<Math.max(1,f.x+1)||z<Math.max(1,f.z+1)||x>Math.min(W-1,f.x+f.a-1)||z>Math.min(H-1,f.z+f.b-1)||p.n>=MX-10)continue;const q=ix(x,z);if(w.block[q]||w.wet[q]||w.td[(x*2|0)+(z*2|0)*W*2]<2||w.points.some(o=>hyp(o.x-x,o.z-z)<12)||w.roads.some(t=>t.some((b,j)=>j&&segD(x,z,t[j-1][0],t[j-1][1],b[0],b[1])<3.6))||w.blds.some(b=>x>b.x-3&&x<b.x+b.a+3&&z>b.z-3&&z<b.z+b.b+3))continue;if(r()<.12)continue;p.add(x,0,z,(r()-.5)*.8,.8+r()*.35,FA?.75+r()*.3:.85+r()*.35,.8+r()*.35,FA?(r()-.5)*.4:0,(r()-.5)*.12)}}this.s.add(p.m)}
@@ -340,7 +340,7 @@ export class View{
   if(g.lg){if(!this.pile){this.pile=new Pool(crates(),this.mPlain(w.desert?0x62613c:0x535c38),w.points.length*6,{cast:true});this.s.add(this.pile.m);this.pn2=w.points.map(()=>-1);w.points.forEach((p,i)=>{for(let k=0;k<6;k++)this.pile.add(p.x,-90,p.z)})}w.points.forEach((p,i)=>{const n=g.pts[i].own<0?0:Math.ceil(g.lg.st[i]/100*5.6);if(n===this.pn2[i])return;this.pn2[i]=n;for(let k=0;k<6;k++)this.pile.put(i*6+k,p.x+1.7+(k%3)*1.15,k<n?(k>2?.62:0):-90,p.z-1.5+(k>2?.1:0),k*.21,k>2?.8:1)})}
   // flags follow whoever holds the ground
   for(const f of this.flags){const p=f.m.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.2;p.setZ(i,Math.sin(time*5-x*2.4)*.13*x*.6)}p.needsUpdate=true;if(!f.fix){const o=g.pts[f.i].own,M=f.m.material,t=o<0?null:this.flT[this.nat[o===this.side?0:1]];if(M.map!==t){M.map=t;M.color.set(o<0?0xe9e5d8:0xffffff);M.needsUpdate=true}const R=this.sect[f.i].ring.material;R.color.set(o<0?0xe9e5d8:NAT[this.nat[o===this.side?0:1]].hex);R.opacity=g.pts[f.i].fight?.3+.3*Math.sin(time*6):.34}}
-  this.fury.tick(dt,time);this.nite?.tick(dt,time);this.close.step(dt);if(this.post)this.post.rad=clamp(this.zoom*.034,.75,4);CLOUD.x=time*.0052+this.w.cfg.seed%50;CLOUD.y=time*.0021;CLOUD.z=this.light==='day'?this.w.desert?.50:.36:this.light==='dusk'?.25:0;(this.zn||=new Zones(this,this.hood?[NAT[this.nat[0]].hex,NAT[this.nat[1]].hex]:this.nat.map(n=>n==='ua'?0x0a4fd8:n==='reb'?0xe08a08:0xd81e10))).tick(real);const u=this.sn.material.uniforms;u.t.value=time;u.c.value.set(this.f.x,0,this.f.z);this.sn.visible=this.zoom<(this.sn.isLineSegments?200:100);u.k.value=this.sn.isLineSegments?this.zoom/52:DK*this.pd*clamp(52/this.zoom,.7,1.6)*(this.light==='storm'?1.2:1);
+  this.fury.tick(dt,time);this.nite?.tick(dt,time);this.close.step(dt);if(this.post)this.post.rad=clamp(this.zoom*.034,.75,4)*(this.post.wv&&this.q>1?1.35:1);CLOUD.x=time*.0052+this.w.cfg.seed%50;CLOUD.y=time*.0021;CLOUD.z=this.light==='day'?this.w.desert?.50:.36:this.light==='dusk'?.25:0;(this.zn||=new Zones(this,this.hood?[NAT[this.nat[0]].hex,NAT[this.nat[1]].hex]:this.nat.map(n=>n==='ua'?0x0a4fd8:n==='reb'?0xe08a08:0xd81e10))).tick(real);const u=this.sn.material.uniforms;u.t.value=time;u.c.value.set(this.f.x,0,this.f.z);this.sn.visible=this.zoom<(this.sn.isLineSegments?200:100);u.k.value=this.sn.isLineSegments?this.zoom/52:DK*this.pd*clamp(52/this.zoom,.7,1.6)*(this.light==='storm'?1.2:1);
   const RD=this.eye?.box.big;if(RD)this.r.shadowMap.needsUpdate=true;if(RD);else if(this.post&&!this.post.render(this.s,this.cam,time)){this.post.dispose();this.post=null;this.tried=1}if(!this.post&&!RD)this.r.render(this.s,this.cam);
   if(this.eye&&(this.q>0||RD)){const f=g.fly.find(f=>f.id===this.eye.id);if(f)(this.feed||=new Feed(this)).draw(f,this.eye.box,time);else if(RD&&this.feed)this.feed.snow(this.eye.box,time)}
   // slow phones get a lighter picture instead of a slow game
@@ -383,3 +383,18 @@ function trFloor(v){const D=v.w.desert,S=v.snow,storm=v.light==='storm';
     float pd=smoothstep(${storm?'.42,.56':'.60,.70'},vn(vW.xz*1.3+3.)*.7+vn(vW.xz*4.)*.3+edge*.15);wetF=${D?'pd*.3':'pd'};diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.45,wetF*.85);}`);
   f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.08,wetF);');
   f=rep(f,'#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),wetF*.9));');s.fragmentShader=f})}
+
+/* ---- ?warVisuals=1, WAR only: ferns, bracken and low shrubs under the trees. Looks only: no cover, no paths changed ---- */
+function fernSheet(autumn,snow){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),r=rng(4417);
+ const pal=snow?['#5a4630','#6d5638','#7d6542']:autumn?['#6b4a22','#8a5a26','#a66d2c','#5d5a2a']:['#2c3f1e','#3b5427','#4d6a2f','#5f7d36'];
+ for(let f=0;f<7;f++){const bx=128+(r()-.5)*40,a0=-Math.PI/2+(f-3)*.32+(r()-.5)*.15,L=150+r()*80,bend=(r()-.5)*.9+(f-3)*.12;let px=bx,py=250,a=a0;const pts=[];for(let i=0;i<=24;i++){pts.push([px,py,a]);const st=L/24;a+=bend/24;px+=Math.cos(a)*st;py+=Math.sin(a)*st}
+  x.strokeStyle='#3a2d1c';x.lineWidth=2;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();
+  for(let i=2;i<pts.length;i++){const [qx,qy,qa]=pts[i],t=i/pts.length,len=(1-t*t)*34+6;for(const sd of [-1,1]){const la=qa+sd*(1.25-t*.3);x.fillStyle=pal[(r()*pal.length)|0];x.beginPath();x.moveTo(qx,qy);x.quadraticCurveTo(qx+Math.cos(la-sd*.3)*len*.6,qy+Math.sin(la-sd*.3)*len*.6,qx+Math.cos(la)*len,qy+Math.sin(la)*len);x.quadraticCurveTo(qx+Math.cos(la+sd*.35)*len*.5,qy+Math.sin(la+sd*.35)*len*.5,qx,qy);x.fill()}}}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+function under(v){const w=v.w,r=rng(w.cfg.seed+611),hi=v.q>1,N=hi?3200:1600,g=new Mesh3();
+ for(let k=0;k<3;k++){const p=new T.PlaneGeometry(1.25,.85);p.translate(0,.42,0);p.rotateY(k*Math.PI/3);g.add(p,{})}
+ const m=new T.MeshStandardMaterial({map:fernSheet(v.bio==='autumn',v.snow),alphaTest:.42,side:T.DoubleSide,roughness:.92});
+ const P=new Pool(g.make(),m,N,{cast:hi});const c=new T.Color();
+ for(const t of w.trees){if(P.n>=N)break;const n=hi?3:2;for(let i=0;i<n&&P.n<N;i++){const a=r()*6.28,d=.9+r()*3.2,x=t.x+Math.cos(a)*d,z=t.z+Math.sin(a)*d;if(x<1||z<1||x>W-1||z>H-1)continue;if(w.block[ix(x,z)]||w.wet[ix(x,z)]||w.td[(x*2|0)+(z*2|0)*W*2]<1.4)continue;
+  const s=.55+r()*.75;const j=P.add(x,0,z,r()*6.28,s,s*(.75+r()*.5),s);c.setHSL(0,0,.72+r()*.45);P.m.setColorAt(j,c)}}
+ if(P.m.instanceColor)P.m.instanceColor.needsUpdate=true;v.s.add(P.m);v.ferns=P}

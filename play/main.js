@@ -1,20 +1,20 @@
-import {homeModel,mountHome,unmountHome,graphicsMenu} from './ww3-home.js?v=p56';
-import {fresh,step,flush,command,commander,pack,unpack,SQ,VEH,ARMS,SUP,BLD,STR,capOf,price,need,has,fits,count,center,clamp,hyp,stripes,menOf,W,H,supOf,boom} from './sim.js?v=p56';
-import {lines} from './supply.js?v=p56';
-import {NAT,other} from './nations.js?v=p56';
-import {Tactical,paper,sign,front as frontLine} from './map.js?v=p56';
-import {TAG,apply,bldAt,STRUCT as FT} from './world.js?v=p56';
-import {load,View,rebels} from './view.js?v=p56';
-import {missions,LEVELS,mission as M_,medals,aims,begin as startMission,tick as missionTick} from './story.js?v=p56';
-import {play,unlock,music,around,loadSounds,speakLine,ready} from './audio.js?v=p56';
-import {LINES,KIND} from './words.js?v=p56';
-import {HL,HK} from './slang.js?v=p56';
-import * as CR from './career.js?v=p56';
-import * as TF from './turf.js?v=p56';
-import {WAYS,wayCfg,SKY} from './modes.js?v=p56';
-import {jobOf} from './jobs.js?v=p56';
-import {flyHand,hitAt,nextDrone,take,targets,PTS} from './pilot.js?v=p56';
-import {CREWS,crew as makeCrew,pickRival,HOOD,FREE,ME,duel} from './hood.js?v=p56';
+import {homeModel,mountHome,unmountHome,graphicsMenu} from './ww3-home.js?v=p57';
+import {fresh,step,flush,command,commander,pack,unpack,SQ,VEH,ARMS,SUP,BLD,STR,capOf,price,need,has,fits,count,center,clamp,hyp,stripes,menOf,W,H,supOf,boom} from './sim.js?v=p57';
+import {lines} from './supply.js?v=p57';
+import {NAT,other} from './nations.js?v=p57';
+import {Tactical,paper,sign,front as frontLine} from './map.js?v=p57';
+import {TAG,apply,bldAt,STRUCT as FT} from './world.js?v=p57';
+import {load,View,rebels} from './view.js?v=p57';
+import {missions,LEVELS,mission as M_,medals,aims,begin as startMission,tick as missionTick} from './story.js?v=p57';
+import {play,unlock,music,around,loadSounds,speakLine,ready} from './audio.js?v=p57';
+import {LINES,KIND} from './words.js?v=p57';
+import {HL,HK} from './slang.js?v=p57';
+import * as CR from './career.js?v=p57';
+import * as TF from './turf.js?v=p57';
+import {WAYS,wayCfg,SKY} from './modes.js?v=p57';
+import {jobOf} from './jobs.js?v=p57';
+import {flyHand,hitAt,nextDrone,take,targets,PTS} from './pilot.js?v=p57';
+import {CREWS,crew as makeCrew,pickRival,HOOD,FREE,ME,duel} from './hood.js?v=p57';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 const warFront=Q.get('warVisuals')==='1';
 if(warFront)document.title='World War III';
@@ -45,7 +45,7 @@ const saved=()=>{try{const o=JSON.parse(get(army==='hood'?'hoodsave':'war'));ret
 const unlocked=i=>{if(i===0)return true;const s=stars(),L=LV();if(army!=='hood'&&i>=LEVELS)return !!s[31];return !!s[L[i-1].id]||!!s[L[i].id]};
 const chip=()=>{const p=CR.me(),k=CR.rank(p,army);return'<button id="who" data-a="'+(p?'career':'name')+'">'+CR.insignia(k.i,army,30)+'<span><b>'+(p?p.n:tr('Add your name','Pon tu nombre'))+'</b><small>'+L2(k.t)+'</small></span></button>'};
 /* the version of the rules two players must share; looks can change without it */
-const NETV=37,BUILD=56,NEWS=['Preview the World War III menu, trees, river and buildings with ?warVisuals=1','Prueba el menú, los árboles, el río y las casas de World War III con ?warVisuals=1'];
+const NETV=37,BUILD=57,NEWS=['Preview with ?warVisuals=1: forest floor, ferns under the trees, wet river banks, more natural light and colour','Prueba con ?warVisuals=1: suelo de bosque, helechos bajo los arboles, orillas mojadas, luz y color mas naturales'];
 const nextLevel=()=>{const l=LV(),S=stars();for(const [i,m] of l.entries())if(unlocked(i)&&!S[m.id])return[m,i+1];return null};
 const TITLE={war:['WAR','GUERRA'],hood:['HOOD','BARRIO']};
 let cameFrom='home';function front(p=page){
@@ -199,7 +199,7 @@ function home(){if(FL){FL=null;RIDE.classList.remove('fly','out')}$('flyB').hidd
 let WD=null,ask=null,call=null,again=null,foeP=null,purse=null,wnews=[],quickOn=false,LK=null,recT=0;const BADG=k=>'<b>'+k.n+'</b>, '+L2(CR.rank(k,army).t);
 const ago=t=>{const m=Math.max(0,(Date.now()-t)/6e4);return m<60?Math.max(1,Math.round(m))+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+tr(' days',' días')};
 const others=()=>WD?[...WD.here.keys()].filter(i=>i!==CR.me()?.i).length:0,crowd=()=>!WD||!WD.ok?(WD?.t0&&Date.now()-WD.t0>14000?tr('Online is not answering. Check your internet. It keeps trying by itself.','En línea no responde. Revisa tu internet. Sigue intentando solo.'):tr('Connecting…','Conectando…')):others()?others()+(others()===1?tr(' other player here right now.',' jugador más aquí ahora.'):tr(' other players here right now.',' jugadores más aquí ahora.')):tr('Nobody else is here right now. The map stays open day and night.','No hay nadie más ahora. El mapa sigue abierto día y noche.');
-async function wideOn(){if(!CR.me())return null;if(!WD){LK=await import('./wide.js?v=p56');WD=new LK.Wide(()=>CR.me(),wideSays)}WD.open();put('wideon','1');return WD}
+async function wideOn(){if(!CR.me())return null;if(!WD){LK=await import('./wide.js?v=p57');WD=new LK.Wide(()=>CR.me(),wideSays)}WD.open();put('wideon','1');return WD}
 const card=()=>army==='hood'?myCrew()||CREWS[0]:null;
 function wideSays(k,x){const mine=CR.me()?.i,open=TT?.world&&!$('turf').hidden;
  if(k==='land'&&x?.was?.o===mine&&x.r.o!==mine){const T=x.a===army&&TT?.world?TT:TF.common(x.a,LK.seedOf(x.a),{},mine,CREWS[0],army2());wnews.unshift(x.r.n+tr(' took ',' tomó ')+T.cells[x.i].n+tr(' from you',' y era tuyo'));if(!g){play('bad')}}
@@ -245,7 +245,7 @@ function defend(){const c=call;call=null;if(!c||Date.now()>c.end){shut();return}
 /* anybody who is looking right now */
 function quickPanel(){panel('<h2>'+tr('Looking for a player','Buscando un jugador')+'</h2><p>'+crowd()+'</p><p>'+tr('Leave this open and it starts by itself. Or take land on the world map while you wait.','Deja esto abierto y empieza solo. O toma tierra en el mapa del mundo mientras esperas.')+'</p>'+b2('wmap',tr('World map','Mapa del mundo'))+b2('cancel',tr('Stop looking','Dejar de buscar')))}
 function quick(q){needName(async()=>{quickOn=true;quickPanel();await wideOn();if(!quickOn)return;WD.look(army,NETV,(host,key)=>{quickOn=false;play('good');online(host,key,{quick:1,wait:35000,arena:q?.arena,cfg:host?q?.cfg?.():undefined})})})}
-async function online(host,key,o={}){busy=true;$('turf').hidden=true;cancelAnimationFrame(traf);const {connect,code,decode}=await import('./net.js?v=p56');busy=false;key=key||code();const H0=army==='hood',cfg=!host?null:o.cfg||(setup.pair==='co'&&!o.quick?{coop:1,job:setup.job,level:setup.level,def:H0||setup.job==='hold'?5:4,seed:1+(Math.random()*9e5|0),biome:H0?'hood':['summer','autumn','winter'][Math.random()*3|0],light:H0?['night','dusk','day'][Math.random()*3|0]:['day','day','dusk'][Math.random()*3|0],size:'m',rules:'war',nat:[setup.nat,setup.foe!=='auto'&&setup.foe!==setup.nat?setup.foe:other(setup.nat)],rival:H0?pickRival(myCrew()||CREWS[0]):null}:H0?{seed:1+(Math.random()*1e6|0),biome:'hood',light:o.quick?['night','dusk','day'][Math.random()*3|0]:setup.hlight,size:o.quick?'m':setup.hsize,rules:'war'}:o.quick?{seed:1+(Math.random()*1e6|0),biome:['summer','autumn','winter'][Math.random()*3|0],light:['day','day','dusk'][Math.random()*3|0],size:'m',rules:'war',nat:[setup.nat,setup.foe!=='auto'&&setup.foe!==setup.nat?setup.foe:other(setup.nat)]}:{seed:1+(Math.random()*1e6|0),biome:setup.biome,light:setup.light,size:SZ(),rules:setup.rules==='stand'?'war':setup.rules,nat:[setup.nat,enemy(setup.biome)]});let mine=null;art=null;foeP=null;again={host,key:key.replace(/r+$/,'')+'r'.repeat(((key.match(/r+$/)||[''])[0].length+1)%9),o:{...o,wait:60000,world:undefined,cfg:undefined}};
+async function online(host,key,o={}){busy=true;$('turf').hidden=true;cancelAnimationFrame(traf);const {connect,code,decode}=await import('./net.js?v=p57');busy=false;key=key||code();const H0=army==='hood',cfg=!host?null:o.cfg||(setup.pair==='co'&&!o.quick?{coop:1,job:setup.job,level:setup.level,def:H0||setup.job==='hold'?5:4,seed:1+(Math.random()*9e5|0),biome:H0?'hood':['summer','autumn','winter'][Math.random()*3|0],light:H0?['night','dusk','day'][Math.random()*3|0]:['day','day','dusk'][Math.random()*3|0],size:'m',rules:'war',nat:[setup.nat,setup.foe!=='auto'&&setup.foe!==setup.nat?setup.foe:other(setup.nat)],rival:H0?pickRival(myCrew()||CREWS[0]):null}:H0?{seed:1+(Math.random()*1e6|0),biome:'hood',light:o.quick?['night','dusk','day'][Math.random()*3|0]:setup.hlight,size:o.quick?'m':setup.hsize,rules:'war'}:o.quick?{seed:1+(Math.random()*1e6|0),biome:['summer','autumn','winter'][Math.random()*3|0],light:['day','day','dusk'][Math.random()*3|0],size:'m',rules:'war',nat:[setup.nat,setup.foe!=='auto'&&setup.foe!==setup.nat?setup.foe:other(setup.nat)]}:{seed:1+(Math.random()*1e6|0),biome:setup.biome,light:setup.light,size:SZ(),rules:setup.rules==='stand'?'war':setup.rules,nat:[setup.nat,enemy(setup.biome)]});let mine=null;art=null;foeP=null;again={host,key:key.replace(/r+$/,'')+'r'.repeat(((key.match(/r+$/)||[''])[0].length+1)%9),o:{...o,wait:60000,world:undefined,cfg:undefined}};
  const wait=n=>panel('<h2>'+(o.quick||o.world?tr('Player found','Jugador encontrado'):host?tr('Waiting for the other player','Esperando al otro jugador'):tr('Looking for the battle','Buscando la batalla'))+'</h2>'+(o.quick||o.world||/r$/.test(key)?'<p>'+tr('Getting the field ready…','Preparando el campo…')+'</p>':host?'<p>'+tr('The other player opens this same game, picks ','El otro jugador abre este mismo juego, elige ')+(H0?tr('Hood','Barrio'):tr('War','Guerra'))+tr(', Online, Play with a friend, and types this code.',', En línea, Jugar con un amigo, y escribe este código.')+'</p><div class="code">'+key+'</div><button data-a="share" data-v="'+key+'">'+ic('share')+tr('Send the code','Enviar el código')+'</button>':'<div class="code">'+key+'</div>')+(n===false?'<p>'+tr('No connection yet. Still trying.','Aún sin conexión. Seguimos intentando.')+'</p>':'')+b2('cancel',tr('Cancel','Cancelar')));wait();
  const pre=load(undefined,host?cfg.biome:H0?'hood':'summer');pre.catch(()=>{});let clips=null;const A=await pre.catch(()=>null);if(!A){panel('<h2>'+tr('Could not load','No se pudo cargar')+'</h2>'+b2('home',tr('Main menu','Menú principal')));return}clips=A.clips.clips.map(c=>c[0]);if($('modal').hidden)return;
  mine=net=connect(host,key,cfg,{status:on=>{if(net===mine&&!g)wait(on)},prepare:async c=>{foeP=c.foe;if(c.coop&&c.crews)c.crews[1]=c.rival||CREWS[3];if(c.crews){makeCrew('cr0',...c.crews[0]);const b=c.crews[1].slice();if(b[1]===c.crews[0][1])b[1]=b[1]==='#38c6ff'?'#ffd02e':'#38c6ff';makeCrew('cr1',...b)}const {foe,crews,coop,job,def,rival,...k}=c;const ok=await fight(()=>{if(coop){const id=(k.biome==='hood'?52:50)+(job==='hold'?1:0),n=fresh({...k,mode:'story',bare:true});n.coop=1;n.cap=k.biome==='hood'?26:84;n.msn={id,i:0,t:0};if(host){startMission(n,id,{coop:1,i:0,atk:job!=='hold',def,str:def+1,up:{men:0,gun:0,vest:0,med:1,car:0}});TF.pair(n,id)}return n}const n=fresh({...k,mode:'online',bare:k.biome==='hood'});if(k.biome==='hood'&&!n.md)duel(n);if(n.md?.r==='tdm'&&n.md.n===5)n.arena=1;n.wo=o.world;return n},{biome:c.biome,pl:host?0:1,side:host||coop?0:1,remote:!host,hold:true,dead:()=>net!==mine});if(ok&&net===mine){speak('HQ',tr('Waiting for the other player…','Esperando al otro jugador…'),9);mine.loaded()}},
@@ -545,6 +545,11 @@ function loop(t){if(!g||!view)return;raf=requestAnimationFrame(loop);const real=
 front('home');load().catch(()=>{});if(get('wideon')&&CR.me())setTimeout(()=>wideOn().catch(()=>{}),2500);window.__front=p=>front(p);window.__sel=i=>{tsel=i;paintTurf()};window.__net=()=>({WD,TT,purse,net,g});addEventListener('pointerdown',()=>{unlock(snd,mus);if(!g)music('menu')},{once:true});
 /* ?warVisuals=1: a small frame counter, so the real number can be read on a phone */
 if(Q.get('warVisuals')==='1'){const d=document.createElement('div');d.id='fpsw';d.hidden=true;d.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;font:600 12px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:6px;pointer-events:none';document.body.appendChild(d);let n=0,t0=performance.now();const f=t=>{n++;if(t-t0>1000){d.hidden=$('battle').hidden;d.textContent=Math.round(n*1000/(t-t0))+' fps · '+(es?'visual nuevo':'new look');n=0;t0=t}requestAnimationFrame(f)};requestAnimationFrame(f)}
+/* ?shot=m1&spot=wide|forest|village|road|water: the test scenes for the first graphics milestone. Same seed and the same camera with or without the switch. Only with that address */
+if(Q.get('shot')==='m1')setTimeout(()=>{window.__go({seed:+(Q.get('seed')||11),biome:Q.get('bio')||'summer',size:'m',rules:'war',light:Q.get('light')||'day'});const iv=setInterval(()=>{if(!g||!view||!$('load').hidden)return;clearInterval(iv);const w=g.w,sp=Q.get('spot')||'wide',M={x:W/2,z:H/2};let c=M,z=75;
+ const cell=(l,wt,R)=>{const m=new Map();for(const o of l){const k=(o.x/R|0)+','+(o.z/R|0);m.set(k,(m.get(k)||0)+wt(o))}let b=null,v=-1;for(const [k,n] of m){const [i,j]=k.split(',').map(Number),x=(i+.5)*R,y=(j+.5)*R,s=n-hyp(x-M.x,y-M.z)*.08;if(s>v){v=s;b={x,z:y}}}return b||M};
+ if(sp==='forest'){c=cell(w.trees,()=>1,22);z=22}else if(sp==='village'){c=cell(w.blds.map(b=>({x:b.x+b.a/2,z:b.z+b.b/2,n:b.a*b.b})),o=>o.n,30);z=34}else if(sp==='road'){let best=1e9;for(const r of w.roads)if(r.k==='a')for(const q of r){const d=hyp(q[0]-M.x,q[1]-M.z);if(d<best){best=d;c={x:q[0],z:q[1]}}}z=24}else if(sp==='water'&&w.river){let best=1e9;for(const q of w.river){const d=hyp(q[0]-M.x,q[1]-M.z);if(d<best){best=d;c={x:q[0],z:q[1]}}}z=26}
+ z=+(Q.get('zoom')||z);const go=()=>{fol=false;sel.clear();view.goal=null;view.pitch=+(Q.get('pitch')||0);if(Q.get('yaw'))view.yaw=+Q.get('yaw');view.f={x:c.x+(+Q.get('dx')||0),z:c.z+(+Q.get('dz')||0)};view.zoom=view.zt=z;view.place()};go();let gn=0;const gi=setInterval(()=>{go();if(++gn>30)clearInterval(gi)},500);window.__shot={c,sp}},300)},1500);
 /* ?shot=trench: a test scene for the trenches. Same seed, camera over one trench near the middle of the map. Only with that address */
 if(Q.get('shot')==='trench')setTimeout(()=>{window.__go({seed:+(Q.get('seed')||11),biome:Q.get('bio')||'summer',size:'m',rules:'war',light:Q.get('light')||'day'});const iv=setInterval(()=>{if(!g||!view||!$('load').hidden)return;clearInterval(iv);const S=g.w.segs,M={x:W/2,z:H/2};let c=M,best=1e9;for(const [a,b,x,z] of S){const m={x:(a+x)/2,z:(b+z)/2},d=hyp(m.x-M.x,m.z-M.z);if(d<best){best=d;c=m}}
  const go=()=>{fol=false;sel.clear();view.goal=null;view.pitch=+(Q.get('pitch')||0);view.f={x:c.x+(+Q.get('dx')||0),z:c.z+(+Q.get('dz')||0)};view.zoom=view.zt=+(Q.get('zoom')||16);view.place()};go();let gn=0;const gi=setInterval(()=>{go();if(++gn>30)clearInterval(gi)},500);window.__shot={c,n:S.length}},300)},1500);
