@@ -1,6 +1,6 @@
 // The sergeant's head. Orders say where to go; how to get there alive is decided here, squad by squad.
-import {W,H,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=p73';
-import {orderSq,call} from './sim.js?v=p73';
+import {W,H,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=p74';
+import {orderSq,call} from './sim.js?v=p74';
 /* a map of where it hurts, 8 m squares, one for each army; roads through it cost more */
 export function danger(g,s){const D=(g.dng||=[new Float32Array(4800),new Float32Array(4800)])[s];for(let i=0;i<D.length;i++)D[i]*=.7;
  const put=(x,z,r,k)=>{for(let b=Math.max(0,(z-r)>>3);b<=Math.min((H-1)>>3,(z+r)>>3);b++)for(let a=Math.max(0,(x-r)>>3);a<=Math.min((W-1)>>3,(x+r)>>3);a++){const d=hyp(a*8+4-x,b*8+4-z);if(d<r){const i=a+b*96;D[i]=Math.min(5,D[i]+k*(1-d/r))}}};
@@ -13,6 +13,8 @@ function spot(g,q,l,x,z,best,R,ahead){const w=g.w,D=g.dng?.[q.s],a=Math.atan2(x-
 export function perch(g,q,X,Z,not){const w=g.w,s=q.s,D=g.dng?.[s],E=w.hq[1-s],dX=hyp(X-E.x,Z-E.z);let best=null,bs=-1e9;
  for(const b of w.blds){if(b.down||KINDS[b.kind].roof==='church')continue;const bx=b.x+b.a/2,bz=b.z+b.b/2,d=hyp(bx-X,bz-Z);if(d<40||d>68||hyp(bx-E.x,bz-E.z)<dX+8||not&&hyp(bx-not[0],bz-not[1])<9)continue;if(g.men.some(m=>m.b===b.i&&m.st==='ok'&&m.q!==q.id))continue;const k=Math.min(3,b.f||1)*1.3-Math.abs(d-54)*.04-(D?D[(bx>>3)+(bz>>3)*96]*1.5:0)+1.5;if(k>bs){bs=k;best=[bx,bz]}}
  const a0=Math.atan2(E.x-X,E.z-Z);for(const o of [-1.1,-.55,0,.55,1.1])for(const r of [46,56]){const px=X-Math.sin(a0+o)*r,pz=Z-Math.cos(a0+o)*r;if(px<5||pz<5||px>W-5||pz>H-5||not&&hyp(px-not[0],pz-not[1])<9)continue;const p=freeNear(w,px,pz);let c1=0;near(w,p.x,p.z,5,n=>{if(!n.by||n.by&&q.id){const dx=X-n.x,dz=Z-n.z,f=n.tag==='tr'?1:((n.ox-n.x)*dx+(n.oz-n.z)*dz)/((hyp(dx,dz)||1)*(hyp(n.ox-n.x,n.oz-n.z)||1));if(f>.3)c1+=n.q*f}});const k=Math.min(2.5,c1*.6)-(D?D[(p.x>>3)+(p.z>>3)*96]*1.5:0)-Math.abs(o)*.3+(sight(w,p.x,p.z,1.7,X,Z,1,g.smoke)?1:-2);if(k>bs){bs=k;best=[p.x,p.z]}}return best}
+/* friends close by who aren't on the move fire on (X,Z) while this squad goes */
+function coverMe(g,q,X,Z,x,z){let n=0;for(const k of g.sq)if(k!==q&&k.s===q.s&&k.kind!=='medic'&&k.kind!=='sniper'&&!(k.path.length&&!k.done)&&hyp(k.x-x,k.z-z)<45&&hyp(k.x-X,k.z-Z)<62&&n<2){k.sp={x:X,z:Z,t:g.t+14};n++;const m=g.men.find(m=>m.q===k.id&&m.st==='ok');if(m&&n===1)call(g,m,'cover')}return n}
 const occupied=(g,b,s)=>g.men.some(m=>m.b===b.i&&m.st==='ok'&&(m.s!==s||true));
 export function think(g,q,l,R){
  const w=g.w,T=g.t,s=q.s,n=l.length;let x=0,z=0,sup=0,cv=0,rk=0,tr=0;for(const m of l){x+=m.x;z+=m.z;sup+=m.sup;cv+=m.cq||0;rk+=m.rk||0;if(inTrench(w,m.x,m.z))tr++}x/=n;z/=n;sup/=n;cv/=n;
@@ -35,11 +37,12 @@ export function think(g,q,l,R){
  // a long firefight with friends holding them: go round the side
  q.ff=best&&q.ctc>0?(q.ff||0)+1.2:Math.max(0,(q.ff||0)-.6);
  if((q.kind==='rifle'||q.kind==='inf')&&!rush&&st!==1&&q.ff>6&&T>(q.fk||0)&&n>=4&&help>=2&&foes<=(n+help)*1.15&&bd>14&&bd<50&&q.b<0&&(moving||g.human[s]===0||q.goal)){q.fk=T+46;const X=fx/foes,Z=fz/foes,a0=Math.atan2(x-X,z-Z);const L=[];for(const o of [-1.35,-1.0,1.0,1.35]){const p=freeNear(w,X+Math.sin(a0+o)*19,Z+Math.cos(a0+o)*19);if(p.x<5||p.z<5||p.x>W-5||p.z>H-5||hyp(p.x-x,p.z-z)>62)continue;let c1=0;near(w,p.x,p.z,6,m=>{if(!m.by)c1+=m.q});L.push([c1*.6-hyp(p.x-x,p.z-z)*.04-(g.dng?g.dng[s][(p.x>>3)+(p.z>>3)*96]:0)*1.1,p,o])}L.sort((a,b)=>b[0]-a[0]);let c=null;for(const [,p,o] of L.slice(0,2)){const r=route(w,x,z,p.x,p.z,false,g.dng?.[s]);let len=0,q0=[x,z];for(const k of r){len+=hyp(k[0]-q0[0],k[1]-q0[1]);q0=k}if(r.length&&len<95){c=[p.x,p.z,o];break}}
-  if(c&&go(c[0],c[1],c[2]>0?'left':'right',3)){call(g,l[0],c[2]>0?'left':'right');return}}
+  if(c&&go(c[0],c[1],c[2]>0?'left':'right',3)){call(g,l[0],c[2]>0?'left':'right');coverMe(g,q,X,Z,x,z);return}}
  // finished there: carry on with the order
- if(q.goal&&!moving&&T>(q.gt||0)&&sup<.3&&(q.why!=='hide'||!tank||td>55)){const o=q.goal;q.goal=null;if(hyp(o.x-x,o.z-z)>4&&(foes<=n*1.7+help||foes===0)){if(orderSq(g,q,o.x,o.z,o.o==='rush'?'rush':'move',true)){why('on',5);return}}else q.goal=foes?o:null}
+ if(q.goal&&!moving&&T>(q.gt||0)&&sup<.3&&(q.why!=='hide'||!tank||td>55)){const o=q.goal;q.goal=null;if(hyp(o.x-x,o.z-z)>4&&(foes<=n*1.7+help||foes===0)){if(orderSq(g,q,o.x,o.z,o.o==='rush'?'rush':'move',true)){why('on',5);if(best)coverMe(g,q,best.x,best.z,x,z);return}}else q.goal=foes?o:null}
  // shot at on the way: stop at the nearest good cover, win the firefight, then carry on with the order
  if(moving&&foes&&best&&bd<48&&q.ctc>0&&(sup>.12||foes>1||g.human[s]===0)&&cv<.3&&tr<n/2&&!rush&&st!==1&&!l.some(m=>m.b>=0)&&T>(q.ch||0)&&(T-(q.hum||-99)>8||sup>.5)&&hyp(q.x-x,q.z-z)>12&&q.kind!=='sniper'&&q.kind!=='medic'&&!q.raid){q.ch=T+30;const c=spot(g,q,l,x,z,best,14,true);if(c&&go(c[0],c[1],'cover',12)){q.wt=T+14;call(g,l[0],'contact');return}}
+ if(rk>0&&tank&&td<85&&td>26&&(!moving||g.human[s]===0&&T-(q.hum||-99)>20)&&!rush&&st!==1&&T>(q.at||0)&&T-(q.hum||-99)>10&&!l.some(m=>m.b>=0)){q.at=T+26;const a=Math.atan2(x-tank.x,z-tank.z),D=g.dng?.[s];let c=null,cs=-1e9;for(const o of [-1.2,-.7,0,.7,1.2])for(const r of [32,40]){const p=freeNear(w,tank.x+Math.sin(a+o)*r,tank.z+Math.cos(a+o)*r);if(p.x<5||p.z<5||p.x>W-5||p.z>H-5||hyp(p.x-x,p.z-z)>55)continue;let c1=0;near(w,p.x,p.z,6,k=>{if(!k.by)c1+=k.q});const k=Math.min(3,c1*.6)+Math.abs(o)*.6-hyp(p.x-x,p.z-z)*.03-(D?D[(p.x>>3)+(p.z>>3)*96]*.8:0);if(k>cs){cs=k;c=p}}if(c&&hyp(c.x-x,c.z-z)>6&&go(c.x,c.z,'armour')){q.goal=null;call(g,l[0],'tank');return}}
  if(moving)return;
  // a house beats a snowdrift
  if(foes&&q.ord==='hold'&&q.b<0&&!tr&&cv<.42&&T>(q.gr||0)&&!['medic','sniper'].includes(q.kind)&&T-(q.hum||-99)>5){q.gr=T+24;let b=null,d0=14;for(const k of w.blds){if(k.down||KINDS[k.kind].roof==='church')continue;const d=hyp(k.x+k.a/2-x,k.z+k.b/2-z);if(d<d0&&!occupied(g,k,s)){d0=d;b=k}}if(b&&go(b.x+b.a/2,b.z+b.b/2,'house')){q.goal=null;call(g,l[0],'hide');return}}
