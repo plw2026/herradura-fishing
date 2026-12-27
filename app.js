@@ -440,7 +440,9 @@ function mapExtras() {
   const at = map.attributionControl.getContainer(); at.setAttribute('role', 'button'); at.tabIndex = 0; at.onclick = e => { if (e.target.tagName !== 'A') at.classList.toggle('open'); };
   const draw = () => {
     const p = crParts(Date.now()), a = analyzeDay(crMidnight(p.y, p.m, p.d)), t = Date.now(), cur = a.best.find(w => t >= w.a && t < w.b), nb = a.best.find(w => w.a > t), b = $('mapNow'); b.hidden = false; b.classList.toggle('go', !!cur);
-    b.innerHTML = '<i></i><span>' + (cur ? tr('Good now, until ', 'Buena ahora, hasta ') + fmtTime(cur.b).replace(' ', '\u00a0') : nb ? tr('Best at ', 'Mejor hora: ') + fmtTime(nb.a).replace(' ', '\u00a0') : tr('See best times', 'Ver mejores horas')) + '</span>'; };
+    const hour=cur?cur.b:nb?.a;
+    b.innerHTML=SeaUI.ic('clock')+'<span><small>'+(cur?tr('Good until','Buena hasta'):nb?tr('Next window','Mejor hora'):tr('Fishing','Pesca'))+'</small><b>'+(hour?fmtTime(hour):tr('Best times','Mejores horas'))+'</b></span>';
+  };
   draw(); $('mapNow').onclick = () => selectView('fish'); setInterval(() => { if (!document.hidden && $('v-map').classList.contains('show')) draw(); }, 60e3); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 }
 const seaPhoto = () => { if (seaLayer) seaLayer.photoOn = [satLayer, satHDLayer].some(l => map.hasLayer(l) && l.ph[0] > 1 && l.ph[0] > l.ph[1] * 2); };
@@ -950,12 +952,40 @@ function rowFor(s, extra, kind = 'known') {
 function goTo(lat, lon) { selectView('map'); setTimeout(() => { map.invalidateSize(); map.setView([lat, lon], 13); showPoint(lat, lon); }, 50); }
 async function renderSpots() {
   const mine = getSpots();
-  $('fhGPX').textContent=tr('Import Garmin GPX','Importar GPX de Garmin');
-  $('mySpots').innerHTML = mine.length ? mine.map((s, i) => rowFor(s, `<button data-go="${i}">${tr('See on the map', 'Ver en el mapa')}</button><button data-ed="${i}">Edit</button>`, 'mine')).join('') : '<li class="mute">No saved spots yet. Tap the map, or use "Save my position" at sea.</li>';
+  const icon=SeaUI.ic;
+  $('bvSpTitle').textContent=tr('My spots','Mis puntos')+(mine.length?' · '+mine.length:'');
+  $('addHere').innerHTML=icon('pin')+tr('Save GPS','Guardar GPS');
+  $('spBrowse').innerHTML=icon('crag')+tr('Rocks & reefs','Piedras y coral');
+  $('spBrowse').onclick=()=>{selectView('map');setTimeout(()=>SeaUI.rocks(),90);};
+  $('fhGPX').innerHTML=icon('folder')+tr('Import GPX','Importar GPX');
+  $('spBackup').innerHTML=icon('stack')+tr('Backup / restore','Respaldo');
+  $('bvRegion').textContent=tr('Around Herradura','Cerca de Herradura');
+  $('bvSpNote').textContent=tr('Approximate areas · Distance from marina','Zonas aproximadas · Distancia desde la marina');
+  $('bvRelief').textContent=tr('Canyons and drops','Cañones y caídas');
+  // Depth thumbnail from the same cached grid as the full map, north up.
+  function mini(s){
+    if(!KWSea.ok||s.lat==null)return icon('pin');
+    const size=24,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+    const g=canvas.getContext('2d');
+    for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+      const q=KWSea.at(s.lat+(11.5-j)*.0019,s.lon+(i-11.5)*.00194);
+      const z=q?.d?Math.min(1,Math.log2(1+q.d/5)/7):0;
+      g.fillStyle=!q?'#102c3b':!q.d?'#364d43':'hsl('+(173+46*z)+' 70% '+(78-56*z)+'%)';
+      g.fillRect(i,j,1,1);
+    }
+    return '<img alt="" src="'+canvas.toDataURL()+'">'+icon('pin');
+  }
+  function place(s,i,own){
+    const code=own?'go':'k',has=s.lat!=null,tag=own&&s.kind?SeaUI.tagName(s.kind):'';
+    const tags=[tag,has?fmtDist(hav(HOME.lat,HOME.lon,s.lat,s.lon)).split(' (')[0]:'',s.soundM>0?(s.source==='GPX'?'GPX':'Sonar')+' '+SeaUI.dual(s.soundM):s.depth>0?'≈'+SeaUI.dual(s.depth):''].filter(Boolean);
+    const body='<span class="bvMini">'+(has&&(!own||i<16)?mini(s):icon('star'))+'</span><span><b>'+esc(s.n)+'</b><small>'+esc(tags.join(' · '))+'</small>'+(s.sp&&!own?'<em>'+esc(s.sp)+'</em>':'')+'</span>';
+    return '<li>'+(has?'<button class="bvPlace" data-'+code+'="'+i+'">'+body+'<i>›</i></button>':'<div class="bvPlace">'+body+'</div><p>'+esc(s.t||'')+'</p>')+(own?'<button class="bvEdit" data-ed="'+i+'">'+tr('Edit','Editar')+'</button>':'')+'</li>';
+  }
+  $('mySpots').innerHTML=mine.length?mine.map((s,i)=>place(s,i,true)).join(''):'<li class="bvEmpty">'+icon('pin')+'<b>'+tr('Save your first spot','Marca tu primer punto')+'</b><span>'+tr('Use GPS here or tap a spot on the map.','Usa el GPS o toca un lugar en el mapa.')+'</span></li>';
   $('mySpots').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const s = mine[b.dataset.go]; selectView('map'); setTimeout(() => SeaUI.locate(s),70); });
   $('mySpots').querySelectorAll('[data-ed]').forEach(b => b.onclick = () => spotDialog(mine[b.dataset.ed]));
   const known = await Promise.all(KNOWN.map(async s => { if (s.lat == null) return s; const d = await depthAt(s.lat, s.lon).catch(() => null); return { ...s, depth: d && !d.land && d.elev < 0 ? Math.round(-d.elev) : null }; }));
-  $('knownSpots').innerHTML = known.map((s, i) => rowFor(s, s.lat != null ? `<button data-k="${i}">${tr('See on the map', 'Ver en el mapa')}</button>` : '')).join('');
+  $('knownSpots').innerHTML=known.map((s,i)=>place(s,i,false)).join('');
   $('knownSpots').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const s = KNOWN[b.dataset.k]; selectView('map'); setTimeout(() => SeaUI.locate(s),70); });
   const found = KWSea.places.map(f => ({ ...f, km: hav(HOME.lat, HOME.lon, f.lat, f.lon) })).sort((a, b) => a.km - b.km);
   $('foundSpots').innerHTML = found.map((f, i) => `<li><i class="mpF sea-${f.k}" aria-hidden="true">${SeaUI.ic(f.k)}</i><div class="t"><b>${esc(tr(f.en, f.es))}</b><div class="small mute">${tr(...SeaUI.KIND[f.k])} · ${f.to ? tr('from ', 'de ') + f.d + tr(' to ', ' a ') + f.to : tr('about ', 'unos ') + f.d} m · ${fmtDist(f.km)}</div></div><button data-f="${i}">${tr('Map', 'Mapa')}</button></li>`).join('');
@@ -1897,6 +1927,8 @@ addEventListener('online', netPill); addEventListener('offline', netPill);
 /* ---------- views ---------- */
 function selectView(v) {
   if(v!=='music'&&source==='video')pauseMix();
+  if(v!=='map'&&$('v-map').classList.contains('show')){SeaUI.dismiss();SeaUI.close();}
+  if(v==='map'&&!$('v-map').classList.contains('show'))KWMap.recenter();
 
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('show', s.id === 'v-' + v));
   updateMini();
@@ -2361,11 +2393,28 @@ function renderWater(){
     if(![a,b].some(d=>d?.h?.time?.includes(at)))continue;
     rows+='<tr><td data-label="'+t('Time','Hora')+'">'+seaStamp(at*1000)+'</td><td data-label="'+t('Wave','Ola')+'">'+val(mo('wave_height'),'m')+'</td><td data-label="'+t('Period','Período')+'">'+val(mo('wave_period'),'s')+'</td><td data-label="'+t('Wind','Viento')+'">'+wind(sk('wind_speed_10m'))+'</td><td data-label="'+t('Current','Corriente')+'">'+seaSpeed(mo('ocean_current_velocity'))+'</td><td data-label="'+t('Rain','Lluvia')+'">'+val(sk('precipitation_probability'),'%',0)+'</td></tr>';
   }
+  // The current API gives the destination. Meteorological wind bearings give the origin.
+  // Both compass arrows show the direction of travel.
+  const vector=(label,v,d,color)=>'<div class="bvDirection" style="--arrow:'+color+'"><small>'+label+'</small>'+SeaUI.compassFace(d)+'<b>'+v+'</b><span>'+(d==null?'—':t('Toward ','Hacia ')+SeaUI.shortDir(d)+' · '+Math.round(d)%360+'°')+'</span></div>';
+  const current=m('ocean_current_velocity')>0?m('ocean_current_direction'):null;
+  const wd=w('wind_direction_10m'), breeze=wd!=null&&w('wind_speed_10m')>0?(wd+180)%360:null;
+  const forecastItem=(icon,label,n)=>'<div>'+SeaUI.ic(icon)+'<span>'+label+'</span><b>'+n+'</b></div>';
+  const waveArt='<svg viewBox="0 0 180 96" aria-hidden="true"><defs><linearGradient id="bvFoam" x2=".2" y2="1"><stop stop-color="#65f6e4"/><stop offset="1" stop-color="#1479a6"/></linearGradient></defs><path fill="#229aaa" opacity=".7" d="M0 77Q19 51 60 63T123 52T180 45V96H0Z"/><path fill="url(#bvFoam)" d="M0 86C63 87 58 11 119 15Q147 17 151 38Q118 24 119 47T180 79V96H0Z"/><path d="M22 83C66 69 75 5 118 15Q144 16 151 38Q119 22 117 44C111 29 117 25 123 24Q95 20 76 47T22 83Z" fill="#c8fff7"/><g fill="none" stroke="#bbfaff" stroke-linecap="round"><path d="M48 85Q80 73 85 53T107 29M88 80Q90 73 97 72M101 58Q112 81 165 84" opacity=".7"/><path d="M146 19l6 5M132 10h3M154 44h1M112 9h1M170 67h3" stroke-width="3"/></g></svg>';
   waterView.innerHTML='<h2>'+t('Water','Mar')+'</h2><div id="zoneBar" class="seg" style="grid-template-columns:1fr 1fr 1fr">'+zoneButtons+'</div>'+
-    '<div class="card ocean-card"><div class="ocean-label">'+status+'</div><h3 style="margin:9px 0 2px">'+zoneName(waterZone)+' · '+seaStamp(sec*1000)+'</h3>'+
-    '<div class="small mute">'+zone[2].toFixed(2)+'° N, '+Math.abs(zone[3]).toFixed(2)+'° W · '+t('Costa Rica time','Hora de Costa Rica')+'</div>'+
-    '<div class="row" style="margin:12px 0"><select id="seaHour" style="width:100%" aria-label="'+t('Forecast hour','Hora del pronóstico')+'">'+[0,3,6,12,18,24,36,48,60,72].map(n=>'<option value="'+n+'" '+(horizon===n?'selected':'')+'>'+(n?'+'+n+' h · '+seaStamp((hSec()+n*3600)*1000):t('Current hour','Hora actual'))+'</option>').join('')+'</select></div>'+
-    (ready?'<div class="metrics">'+
+
+    '<div class="bvForecast"><div class="bvStamp"><b>'+seaStamp(sec*1000)+' CR</b><small>'+status+'</small></div>'+
+    '<div class="bvFast">'+[0,3,6,12].map(h=>'<button data-plus="'+h+'" aria-pressed="'+(h===horizon)+'">'+(h?'+'+h+' h':t('Now','Ahora'))+'</button>').join('')+'</div>'+
+        (w('weather_code')>=95?'<p class="warnbox">'+t('Thunderstorms forecast. Check official warnings.','Tormentas previstas. Consulte los avisos oficiales.')+'</p>':'')+
+
+    (ready?'<div class="bvWaves"><div><span>'+t('Waves','Oleaje')+'</span><b>'+val(m('wave_height'),'m')+'</b><small>'+val(m('wave_period'),'s')+' · '+dir(m('wave_direction'))+'</small></div>'+waveArt+'</div>'+
+    '<div class="bvDials">'+vector(t('Surface current','Corriente superficial'),seaSpeed(m('ocean_current_velocity')),current,'#87f8d9')+vector(t('Wind','Viento'),wind(w('wind_speed_10m')),breeze,'#ffd17e')+'</div>'+
+    '<div class="bvStrip">'+forecastItem('temp',t('Water','Agua'),val(temp,'°C'))+forecastItem('drop',t('Rain','Lluvia'),val(rain,'%',0))+forecastItem('air',t('Gusts','Ráfagas'),wind(w('wind_gusts_10m')))+'</div>':
+    '<p class="bvNo">'+t('No forecast at this hour. Try another time or reconnect.','Sin pronóstico a esta hora. Prueba otra hora o revisa tu conexión.')+'</p>')+
+    '<div class="bvActions"><button id="showBed">'+SeaUI.ic('crag')+t('Seafloor','Ver fondo')+'</button>'+
+        '<div class="row" style="margin:12px 0"><select id="seaHour" style="width:100%" aria-label="'+t('Forecast hour','Hora del pronóstico')+'">'+[0,3,6,12,18,24,36,48,60,72].map(n=>'<option value="'+n+'" '+(horizon===n?'selected':'')+'>'+(n?'+'+n+' h · '+seaStamp((hSec()+n*3600)*1000):t('Current hour','Hora actual'))+'</option>').join('')+'</select></div>'+
+
+    '</div><details class="bvMore"><summary>'+t('All readings and sources','Todos los datos y fuentes')+'</summary><p class="small mute" id="bedState"></p>'+
+        (ready?'<div class="metrics">'+
       metric(t('Water surface','Superficie del mar'),val(temp,'°C'),temp==null?'':val(temp*1.8+32,'°F'))+
       metric(t('Surface current','Corriente superficial'),seaSpeed(m('ocean_current_velocity')),dir(m('ocean_current_direction'),true))+
       wave(t('Waves','Oleaje'),'wave')+wave(t('Swell','Mar de fondo'),'swell_wave')+
@@ -2376,14 +2425,15 @@ function renderWater(){
       metric(t('Air visibility','Visibilidad aérea'),val(w('visibility')==null?null:w('visibility')/1000,'km'),t('Clouds ','Nubes ')+val(w('cloud_cover'),'%',0))+
       metric(t('Air temperature','Temperatura del aire'),val(w('temperature_2m'),'°C'))+metric(t('UV index','Índice UV'),val(w('uv_index')))+
       '</div>':'<p>'+t('No forecast for this hour. Connect and use Settings → Update.','Sin pronóstico para esta hora. Conéctese y use Ajustes → Actualizar.')+'</p>')+
-    (w('weather_code')>=95?'<p class="warnbox">'+t('Thunderstorms forecast. Check official warnings.','Tormentas previstas. Consulte los avisos oficiales.')+'</p>':'')+
-    '<p class="small mute">'+t('Last received · ','Última consulta · ')+dateLine+'</p><p class="small mute">'+t('A dash means no measurement is available. Coastal models can miss local conditions. For planning only. Use official charts and marine alerts.','Un guion indica datos no disponibles. Los modelos costeros son aproximados. Solo para planificación. Consulte cartas y avisos oficiales.')+'</p></div>'+
-    '<div class="card"><div class="ocean-label">'+t('Seafloor','Fondo marino')+'</div><p class="small">'+t('Explore mapped relief, reefs, wrecks and steep slopes. Tap the map for a bottom profile. These are survey estimates, not live sonar.','Explore el relieve, arrecifes, naufragios y pendientes. Toque el mapa para ver el perfil. Son estimaciones, no sonar en vivo.')+'</p><button id="showBed">'+t('Open seafloor map','Ver fondo marino')+'</button><p class="small mute" id="bedState"></p></div>'+
-    (rows?'<div class="card"><div class="ocean-label">'+t('Next 72 hours','Próximas 72 horas')+'</div><div class="seaFlow"><table><thead><tr>'+[t('Time','Hora'),t('Wave','Ola'),t('Period','Período'),t('Wind','Viento'),t('Current','Corriente'),t('Rain','Lluvia')].map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>':'')+
+    '<p class="small mute">'+t('Last received · ','Última consulta · ')+dateLine+'</p><p class="small mute">'+t('A dash means no measurement is available. Coastal models can miss local conditions. For planning only. Use official charts and marine alerts.','Un guion indica datos no disponibles. Los modelos costeros son aproximados. Solo para planificación. Consulte cartas y avisos oficiales.')+'</p></details>'+
+
+    '</div>'+
+    (rows?'<div class="card"><div class="ocean-label">'+t('Next 72 hours','Próximas 72 horas')+'</div><details class="bvMore"><summary>'+t('Hourly table','Tabla por hora')+'</summary><div class="seaFlow"><table><thead><tr>'+[t('Time','Hora'),t('Wave','Ola'),t('Period','Período'),t('Wind','Viento'),t('Current','Corriente'),t('Rain','Lluvia')].map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></details></div>':'')+
     '<div class="card"><div class="ocean-label">'+t('Herradura · Estimated tides','Herradura · Mareas estimadas')+'</div>'+tide+'<p class="small mute">'+t('Local tide estimate. Its reference level differs from the global sea level above.','Estimación local con referencia distinta del nivel medio global.')+'</p></div>'+
     '<p class="small mute"><a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo</a> · Météo-France / Copernicus Marine · ECMWF · DWD · NOAA · CC BY 4.0</p>';
   $('zoneBar').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{waterZone=+btn.dataset.zone;renderWater();});
   $('seaHour').onchange=e=>{horizon=+e.target.value;renderWater();};
+  waterView.querySelectorAll('[data-plus]').forEach(el=>el.onclick=()=>{horizon=+el.dataset.plus;renderWater();});
   $('showBed').onclick=()=>{follow=false;SeaUI.dismiss();selectView('map');setBase('sea');LS.set('ff.layers',opts);map.setView([zone[2],zone[3]],10);};
   renderBedStatus();
 }

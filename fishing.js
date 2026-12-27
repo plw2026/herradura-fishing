@@ -48,22 +48,25 @@ function renderFish() {
   $('dToday').hidden = isToday;
   $('fishWeek').querySelectorAll('[data-d]').forEach(b => { const on = +b.dataset.d === ffDay; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
 
-  /* the answer, first */
-  const top = a.best.slice().sort((x, y) => y.max - x.max || y.sum - x.sum)[0]; let kind = 'wait', head, sub, why = [], score, tag, extra = '';
+  const top = a.best.slice().sort((x,y)=>y.max-x.max||y.sum-x.sum)[0];
   const dark = w => { const c = (w.a + w.b) / 2; return (a.rise && c < a.rise.t - 45 * 6e4) || (a.set && c > a.set.t + 45 * 6e4); };
-  if (isToday) {
-    const s = FX.slotAt(a, t), cur = a.best.find(w => t >= w.a && t < w.b), nb = a.best.find(w => w.a > t); score = s.s; tag = tr('Right now: ', 'Ahora mismo: ') + FX.word(FX.level(s.s)).toLowerCase();
-    if (cur) { kind = 'go'; head = cur.max >= 6 ? tr('Go now, this is the best part!', '¡Vaya ahora, es lo mejor del día!') : tr('Go now, it is a good time', '¡Vaya ahora, es buen momento!'); sub = tr('Good until ', 'Bueno hasta ' + las(cur.b)) + '<b>' + hm(cur.b) + '</b> · ' + tr(FX.span(cur.b - t) + ' left', 'quedan ' + FX.span(cur.b - t)); why = cur.why; }
-    else if (nb) { head = tr('Best to go at ', 'Mejor vaya a ' + las(nb.a)) + hm(nb.a); sub = tr('Starts in ', 'Empieza en ') + '<b>' + FX.span(nb.a - t) + '</b> · ' + tr('lasts ', 'dura ') + FX.span(nb.b - nb.a); why = nb.why; }
-    else { const m = fxDay(ffDay + one), b = m.best[0]; kind = 'done'; head = tr('The best of today is over', 'Lo mejor de hoy ya pasó'); sub = b ? tr('Tomorrow, go at ', 'Mañana vaya a ' + las(b.a)) + '<b>' + hm(b.a) + '</b>' : tr('Look at tomorrow', 'Mire el día de mañana'); why = b ? b.why : []; }
-  } else { score = top ? top.max : 1; kind = a.rating >= 4 ? 'go' : 'wait'; tag = FX.dayWord(a.rating); head = top ? tr('Best at ', 'Lo mejor: ') + hm(top.a) : tr('No strong time this day', 'Sin una hora fuerte este día'); sub = top ? tr('until ', 'hasta ' + las(top.b)) + '<b>' + hm(top.b) + '</b> · ' + tr('lasts ', 'dura ') + FX.span(top.b - top.a) : tr('Fish while the tide is moving', 'Pesque mientras la marea se mueve'); why = top ? top.why : []; if (top && dark(top)) { const d = a.best.filter(w => !dark(w)).sort((x, y) => y.max - x.max)[0]; if (d) extra = tr('In daylight: ', 'De día: ') + '<b>' + hm(d.a) + '</b> ' + tr('to', 'a') + ' <b>' + hm(d.b) + '</b>'; } }
-  $('fishNow').innerHTML = '<div class="fxHero ' + kind + '"><div class="fxMeter">' + FX.gauge(score) + '<small>' + tag + '</small></div><div class="fxSay"><h2>' + head + '</h2><p>' + sub + '</p>' + (extra ? '<p class="fxDayT">' + FX.ic('sun') + '<span>' + extra + '</span></p>' : '') + '</div>' + (why.length ? '<div class="fxWhy"><em>' + tr('Why', 'Por qué') + '</em>' + FX.chips(why) + '</div>' : '') + (why.length ? '<button class="fxAsk" id="fxAsk">' + FX.ic('fish') + '<span>' + tr('Why this time, and what to fish?', '¿Por qué a esta hora y qué pesco?') + '</span>' + FX.ic('chev') + '</button>' : '') + '<button class="fxSea" id="fxSea">' + FX.ic('wave') + '<span>' + tr('Check the sea before you leave', 'Revise el mar antes de salir') + '</span>' + FX.ic('chev') + '</button></div>';
-  $('fxSea').onclick = () => selectView('water');
+  const current=isToday&&a.best.find(w=>t>=w.a&&t<w.b);
+  const later=isToday&&a.best.find(w=>w.a>t);
+  const tomorrow=isToday&&!current&&!later;
   let hw = isToday ? a.best.find(w => t >= w.a && t < w.b) || a.best.find(w => w.a > t) : top, hd = hw ? dark(hw) : false; if (!hw && isToday) { const m = fxDay(ffDay + one); hw = m.best[0]; if (hw) { const c = (hw.a + hw.b) / 2; hd = c < m.rise?.t - 45 * 6e4 || c > m.set?.t + 45 * 6e4; } }
+  const score=isToday?FX.slotAt(a,t).s:(top?.max||1);
+  const when=!hw?tr('No peak','Sin hora destacada'):!isToday?tr('Best time','Mejor hora'):current?tr('Good right now','Buen momento'):tomorrow?tr('Tomorrow','Mañana'):tr('Next good time','Siguiente hora buena');
+  $('fishNow').innerHTML='<div class="bvHours"><div class="bvGauge">'+FX.gauge(score)+'<small>'+(isToday?tr('Now · ','Ahora · '):'')+FX.word(FX.level(score))+'</small></div><div class="bvPeriod"><span>'+when+'</span><b>'+(hw?hm(hw.a)+' <i>→</i> '+hm(hw.b):'—')+'</b><small>'+(!hw?tr('Check the tides','Revisa la marea'):hd?tr('Night fishing','Pesca nocturna'):tr('Daylight','Luz de día'))+' · '+tr('Estimate','Estimado')+'</small></div>'+
+    (hw?'<button id="fxAsk">'+FX.ic('fish')+tr('Why then?','¿Por qué?')+'</button>':'')+
+    '<button id="fxSea">'+FX.ic('wave')+tr('Sea forecast','Ver el mar')+'</button></div>';
+  $('fxSea').onclick=()=>selectView('water');
+  $('bvDay').textContent=tr('All times, tides, sun and moon','Horas, mareas, sol y luna');
+  $('bvMonth').textContent=tr('Fish in season','Peces de temporada');
+  $('bvSources').textContent=tr('Estimates and sources','Estimaciones y fuentes');
   const ask = (w, dk) => KWFish.hour(w, dk, p.m, hm(w.a) + tr(' to ', ' a ') + hm(w.b)); if ($('fxAsk')) $('fxAsk').onclick = () => hw && ask(hw, hd);
   /* fish for this hour, with pictures */
   const pick = hw ? KWFish.forWindow(hw.why, hd, p.m, 5) : KWFish.forWindow(['Rising tide'], false, p.m, 5);
-  $('fishPick').innerHTML = '<h3>' + (hw ? tr('What to fish at that time', 'Qué pescar a esa hora') : tr('What to fish', 'Qué pescar')) + '</h3><p class="fxTip">' + tr('The best ones for this month. Tap one to see how.', 'Los mejores para este mes. Toque uno para ver cómo se pesca.') + '</p><div class="fgCards">' + pick.map(f => '<button data-fish="' + f.id + '" class="' + (f.sea ? 'deep' : '') + '">' + f.pic() + '<b>' + KWFish.nm(f) + '</b><small>' + KWChart.shortWhy(f, hw ? hw.why : [], hd) + '</small><em class="h' + f.hard + '">' + KWFish.HARD(f.hard) + '</em></button>').join('') + '</div>';
+  $('fishPick').innerHTML = '<h3>' + (hw ? tr('Fish to look for', 'Qué buscar') : tr('What to fish', 'Qué pescar')) + '</h3><p class="fxTip">' + tr('Tap a fish for tips', 'Toca un pez para ver cómo pescarlo') + '</p><div class="fgCards">' + pick.map(f => '<button data-fish="' + f.id + '" class="' + (f.sea ? 'deep' : '') + '">' + f.pic() + '<b>' + KWFish.nm(f) + '</b><small>' + KWChart.shortWhy(f, hw ? hw.why : [], hd) + '</small><em class="h' + f.hard + '">' + KWFish.HARD(f.hard) + '</em></button>').join('') + '</div>';
   $('fishPick').querySelectorAll('[data-fish]').forEach(b => b.onclick = () => KWFish.open(b.dataset.fish)); $('fishNew').onclick = KWFish.start;
   $('fxKey').innerHTML = KWChart.Q.map((c, n) => '<span><i style="background:' + c + '"></i>' + FX.word(n) + '</span>').join('');
   drawChart(a, isToday);
@@ -86,7 +89,7 @@ const drawChart = (a, isToday) => KWChart.day(a, isToday, FX);
 function renderWeek() {
   const t0 = FX.midnight(), i = document.documentElement.lang === 'es' ? 1 : 0, days = []; for (let n = 0; n < 14; n++) days.push(fxDay(t0 + n * 86400e3)); const best = days.slice().sort((a, b) => b.rating - a.rating || KWChart.pull(b.age) - KWChart.pull(a.age))[0], q = crParts(best.t0 + 3600e3);
   $('fishWeek').innerHTML = KWChart.week(days, ffDay, FX); $('fishWeek').querySelectorAll('[data-d]').forEach(b => { b.onclick = () => { setDay(+b.dataset.d); b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }; });
-  let n = $('fishWeekNote'); if (!n) { n = document.createElement('p'); n.id = 'fishWeekNote'; $('fishWeek').after(n); } n.innerHTML = tr('Taller bar, better day. The best one is ', 'Barra más alta, mejor día. El mejor es el ') + '<b>' + FX.DAY[q.wd][i] + ' ' + q.d + '</b>.';
+  let n = $('fishWeekNote'); if (!n) { n = document.createElement('p'); n.id = 'fishWeekNote'; $('fishWeek').after(n); } n.innerHTML = tr('Best day · ', 'Mejor día · ') + '<b>' + FX.DAY[q.wd][i] + ' ' + q.d + '</b>.';
 }
 
 function renderSeason(month) {

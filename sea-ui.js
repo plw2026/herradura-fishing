@@ -143,7 +143,7 @@ function rocks(){
  const C=charted(),mine=myMarks(),items=compareTo(origin,[...mine,...C,...sites,...KWSea.places.map(f=>({...f,n:tr(f.en,f.es)}))]);
  let selected='all';
  const filters=[['all','All','Todo'],['rock','Rocks','Piedras'],['coral','Reefs & coral','Arrecifes y coral'],['mine','Mine','Mis puntos'],['slope','Drops & shoals','Caídas y bajos'],['islet','Islets','Islotes']];
- const s=sheet('<h3>'+tr('Rocks & reefs','Piedras y arrecifes')+'</h3><p class="seaLead">'+tr('Closest first','Más cerca primero')+' · '+(origin.boat?tr('from your GPS','desde su GPS'):tr('from map center','desde el centro del mapa'))+'</p><div class="fhFilters">'+filters.map(([k,en,es])=>'<button data-filter="'+k+'" aria-pressed="'+(k===selected)+'">'+tr(en,es)+'</button>').join('')+'</div>'+
+ const s=sheet('<h3>'+tr('Rocks & reefs','Piedras y arrecifes')+'</h3><p class="seaLead">'+tr('Nearest','Más cerca')+' · '+(origin.boat?tr('from your GPS','desde su GPS'):tr('from map center','desde el centro del mapa'))+'</p><div class="fhFilters">'+filters.map(([k,en,es])=>'<button data-filter="'+k+'" aria-pressed="'+(k===selected)+'">'+ic(({all:'stack',rock:'crag',coral:'reef',mine:'star',slope:'canyon',islet:'islet'})[k])+tr(en,es)+'</button>').join('')+'</div>'+
   '<input id="fhSearch" type="search" placeholder="'+tr('Find a place or saved mark','Buscar una zona o marca')+'" aria-label="'+tr('Search','Buscar')+'"><div class="fhCount"><b id="fhTotal"></b><button id="fhFit">'+tr('Show on map','Ver en mapa')+'</button></div><p id="fhNote"></p><div id="fhRows"></div>','fhSearchSheet');
  const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  let visible;
@@ -305,11 +305,60 @@ async function refreshFlow(force=false){
 }
 const flowArrow=f=>f?.d!=null?arrow(f.d):'';
 const flowLabel=f=>!f?tr('No forecast','Sin pronóstico'):speedText(f)+(f.d!=null?' '+shortDir(f.d):'');
+// Instrument and menu icons shared between views.
+Object.assign(P,{
+ folder:'<path d="M3 7V5q0-2 2-2h5l2 3h7q2 0 2 2v11q0 2-2 2H5q-2 0-2-2ZM3 10h18"/>',
+ air:'<path d="M2 8h11a3 3 0 1 0-3-3M2 12h17a2.7 2.7 0 1 0-2.6-3.3M5 16h8a3 3 0 1 1-3 3"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+ crag:'<path d="m2 16 3-7 5-1 2-4 5 1 5 11M5 9l4 2 3 5m-2-8 5 2 2-5m-2 5-1 5M2 19q2.5-2 5 0t5 0 5 0 5 0"/>',
+ stack:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+ pin:'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><path d="M9 10h6m-3-3v6"/>',
+ more:'<g fill="currentColor" stroke="none"><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></g>',
+ sound:'<path d="M5 6l3-3 3 3M8 4v13m-3-3 3 3 3-3m3-9h6m-6 4h3m-3 4h6m-6 4h3M3 21h18"/>',
+ drop:'<path d="M12 2s-7 8-7 13a7 7 0 1 0 14 0c0-5-7-13-7-13ZM9 15a3 3 0 0 0 3 3"/>',
+ temp:'<path d="M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0ZM12 8v10m6-13h3m-3 4h2"/>',
+ lang:'<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/>',
+ tune:'<path d="M2 7h6m5 0h9M2 17h11m5 0h4"/><circle cx="10" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/>',
+ boat:'<path d="M2 12h20l-4 6H6Zm5 0 2-6h6l3 6M12 6V3M3 21h18"/>'
+});
+function mapTools(){
+ const tools=[['legend',ic('sound'),tr('Depth units','Metros y pies')],['b-home',ic('boat'),'Marina'],
+  ['b-off',$('b-off').querySelector('svg').outerHTML,tr('Offline maps','Sin señal')],['b-layers',$('b-layers').querySelector('svg').outerHTML,tr('Layers','Capas')],
+  ['langBtn',ic('lang'),tr('Español','English')],['kwGear',ic('tune'),tr('Settings','Ajustes')]];
+ const s=sheet('<h3>'+tr('Map tools','Herramientas')+'</h3><div class="bvTools">'+tools.map(([id,img,n])=>'<button data-tool="'+id+'">'+img+n+'</button>').join('')+'</div>');
+ s.onclick=e=>{const id=e.target.closest('[data-tool]')?.dataset.tool;if(id){close();$(id)?.click();}};
+}
+function compassFace(deg){
+ return '<svg class="bvDial" viewBox="0 0 94 94" aria-hidden="true"><circle cx="47" cy="47" r="44" fill="#081e30" stroke="#97d4e866"/>'+
+ Array.from({length:32},(_,i)=>i===0?'':'<path transform="rotate('+i*11.25+' 47 47)" d="M47 7v'+(i%8===0?8:3)+'" stroke="'+(i%8===0?'#e4faff':'#598397')+'" stroke-width="1.8"/>').join('')+
+ '<text x="47" y="17" fill="#e6fcff" text-anchor="middle" font-weight="800" font-size="14">N</text>'+
+ (Number.isFinite(deg)?'<g transform="rotate('+deg+' 47 47)"><path d="M47 21 62 67 47 57 32 67Z" fill="currentColor"/><path d="M47 21 47 57 32 67Z" fill="#001937" opacity=".20"/></g>':'<path d="M36 47h22" stroke="#8aabbb" stroke-width="3"/>')+'</svg>';
+}
+// Side view for teaching only, not an observation at these coordinates.
+function currentSketch(f){
+ const known=f?.d!=null&&f.v>=.1;
+ const left=tr('Bait','Carnada')+(known?' · '+shortDir((f.d+180)%360):'');
+ const right=tr('Shelter','Refugio')+(known?' · '+shortDir(f.d):'');
+ const fish=(x,y,z,c)=>'<g transform="translate('+x+' '+y+') scale('+z+')"><path fill="'+c+'" d="M-11 0Q-3-7 6-2L11-5 10 0 11 5 6 2Q-3 7-11 0M-4-3 1-6 4-3"/><circle cx="-6" cy="-.5" r=".9" fill="#202938"/></g>';
+ return '<svg class="bvCut" viewBox="0 0 340 145" role="img" aria-label="'+left+' / '+right+'"><defs>'+
+ '<linearGradient id="bvSea" x2="0" y2="1"><stop stop-color="#14718a"/><stop offset="1" stop-color="#08263b"/></linearGradient>'+
+ '<linearGradient id="bvRock" x2=".35" y2="1"><stop stop-color="#bf9456"/><stop offset="1" stop-color="#443537"/></linearGradient></defs>'+
+ '<rect width="340" height="145" fill="url(#bvSea)"/><path fill="#aef9ff" opacity=".06" d="M38 0h57l-89 145H0v-57ZM126 0h15L51 145H36ZM239 0h34l-89 145h-32Z"/>'+
+ '<g stroke="#99f9e3" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M17 51C80 51 84 43 113 38l-10-5m10 5-8 9M132 34Q167 26 201 34l-7-9m7 9-10 5M222 38Q267 51 314 48l-9-7m9 7-8 8M27 65l42-3-7-6m7 6-6 6"/><path opacity=".5" d="M216 81q19-25 44-10t-10 27l5-7m-5 7 8 3" stroke-dasharray="4 5" stroke-width="2"/></g>'+
+ '<path d="M0 122 24 118 65 121 111 112 183 110 240 125 268 124 303 116 340 117V145H0Z" fill="#86604a"/><path d="M0 129 78 126 140 131 270 130 340 122V145H0Z" fill="#473e3c"/>'+
+ '<path d="M65 127 86 109 112 101 126 70 143 59 165 53 188 61 196 88 212 93 220 111 240 123 220 131 121 136Z" fill="url(#bvRock)"/>'+
+ '<path fill="#fcd78b" opacity=".56" d="M112 101 126 70 143 59 165 53 188 61 160 60 142 73 129 75ZM68 124 86 109 112 101 102 110Z"/>'+
+ '<path fill="#352d36" opacity=".68" d="M142 73 183 68 188 61 196 88 179 102 150 109 173 93 176 77ZM184 104 212 93 220 111 240 123 216 119 214 125 193 123Z"/>'+
+ [[82,64],[93,77],[72,80],[85,90],[53,91],[37,81]].map(([x,y])=>fish(x,y,.68,'#feefaa')).join('')+fish(235,89,1.34,'#ffbc56')+fish(276,106,1.11,'#ffcf75')+
+ '<g fill="#f0ffff" font-size="14" font-weight="750"><text x="13" y="21">'+left+'</text><text text-anchor="end" x="327" y="21">'+right+'</text></g></svg>';
+}
+
 function flowSheet(p){
  let offset=0;
- const s=sheet('<h3>'+tr('Surface current','Corriente superficial')+'</h3><p class="seaLead">'+(p.boat?tr('GPS at selection','GPS al seleccionar'):tr('Selected location','Lugar elegido'))+' · '+tr('Regional model','Modelo regional')+'</p><div id="fhCarousel"></div><div id="fhRead"></div><div class="fhEx"><b>'+tr('How to read the water','Cómo leer el agua')+'</b><p>'+tr('The green arrow follows surface water. Your boat can move differently. One knot moves water about 310 m in ten minutes. Wind also pushes your boat. The current near the bottom may run differently.','La flecha verde sigue el agua en la superficie. A un nudo recorre unos 310 m en diez minutos. El viento también empuja el bote. En el fondo la corriente puede ir en otra dirección.')+'</p></div>'+
-  '<div class="fhEx"><b>'+tr('Where to look for fish','Dónde buscar peces')+'</b><p id="fhTip"></p></div><p class="seaLead" id="fhForecastTime"></p>'+
-  '<p class="seaLead"><a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo ↗</a> · Copernicus Marine / Météo-France · CC BY 4.0 · '+tr('~8 km grid. Local bays and tides can differ. For planning only.','Malla de ~8 km. En las bahías las condiciones pueden variar. Solo para planificar.')+'</p><div class="fhActions"><button id="fhReload"></button><button id="fhForecast">'+tr('Waves & wind','Olas y viento')+'</button></div>','fhCurrent');
+ const s=sheet('<h3>'+tr('Surface current','Corriente superficial')+'</h3><p class="seaLead">'+(p.boat?tr('GPS at selection','GPS al seleccionar'):tr('Selected spot','Punto elegido'))+' · '+tr('Regional forecast','Pronóstico regional')+'</p><div id="fhCarousel"></div><div id="fhRead"></div>'+
+ '<div class="bvSketch"><b>'+tr('Where to look','Dónde buscar')+'</b><small>'+tr('Example','Ejemplo')+'</small></div><div id="bvExample"></div><p class="seaLead" id="bvTip"></p>'+
+ '<details class="bvMore"><summary>'+tr('Source and accuracy','Fuente y precisión')+'</summary><p class="seaLead" id="fhForecastTime"></p>'+
+  '<p class="seaLead"><a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener">Open-Meteo ↗</a> · Copernicus Marine / Météo-France · CC BY 4.0 · '+tr('~8 km grid. Local bays and tides can differ. For planning only.','Malla de ~8 km. En las bahías las condiciones pueden variar. Solo para planificar.')+'</p></details><div class="fhActions"><button id="fhReload"></button><button id="fhForecast">'+tr('Waves & wind','Olas y viento')+'</button></div>','fhCurrent');
  const panel=$('fhRead');
  function render(){
    if(!$('fhRead')||s.hidden||!s.contains(panel))return;
@@ -318,14 +367,13 @@ function flowSheet(p){
      const item=flowAt(p,h);
      return '<button data-hr="'+h+'" aria-pressed="'+(offset===h)+'"><b>'+(h?'+'+h+' h':tr('Now','Ahora'))+'</b><span>'+flowArrow(item)+(item?.d!=null?shortDir(item.d):'—')+'</span><small>'+(item?speedText(item):'—')+'</small></button>';
    }).join('');
-   const ahead=f?.d!=null, to=ahead?dirW(f.d):'',from=ahead?dirW((f.d+180)%360):'';
-   $('fhRead').innerHTML=f?'<div class="fhVector">'+flowArrow(f)+'<div><b>'+speedText(f)+'</b> '+(ahead?tr('toward ','hacia ')+to+' · '+Math.round(f.d)%360+'°':'')+'<small>'+tr('In 10 min','En 10 min')+' ≈ '+Math.round(f.v*1852/6)+' m'+(f.temp!=null?' · '+f.temp.toFixed(1)+' °C':'')+'</small></div></div>':
-     '<p class="fhEx">'+(request?tr('Checking the model…','Buscando el pronóstico…'):!wetDepth(p)?tr('Select water inside the depth map.','Elija un punto en el agua dentro del mapa.'):tr('No usable local forecast for this hour. Try again with signal.','No hay un pronóstico cercano para esta hora. Vuelva a intentar con señal.'))+'</p>';
-   $('fhTip').textContent=ahead&&f.v>=.1?
-    tr('Water comes from the '+from+'. Check the '+from+' face of a ledge for bait, then the sheltered '+to+' side for waiting fish. Confirm with your sounder.',
-       'El agua llega del '+from+'. Busque carnada en el lado '+from+' de la piedra y peces al resguardo en el lado '+to+'. Confirme con la sonda.'):
-    tr('Check both sides of a drop and look for bait above the bottom. Use your sounder to check for fish.','Revise ambos lados de una caída y busque carnada por encima del fondo. Confirme si hay peces con la sonda.');
    const stamp=t=>new Intl.DateTimeFormat(tr('en-US','es-CR'),{timeZone:'America/Costa_Rica',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).format(new Date(t));
+   const ahead=f?.d!=null, direction=ahead?tr('Toward ','Hacia el ')+dirW(f.d):tr('Still water','Agua quieta');
+   panel.innerHTML=f?'<div class="bvVector">'+compassFace(f.d)+'<div><b>'+speedText(f).replace(' kn',tr(' knots',' nudos'))+'</b><strong>'+direction+(ahead?' · '+Math.round(f.d)%360+'°':'')+'</strong><span>'+tr('Water','Agua')+' ≈ '+Math.round(f.v*1852/6)+' m / 10 min</span></div></div>'+
+    '<p class="bvTime">'+(f.old?tr('Older · ','Anterior · '):OFF()?tr('Saved · ','Guardado · '):'')+stamp(f.sec*1000)+' CR'+(f.temp!=null?'  ·  '+f.temp.toFixed(1)+' °C':'')+'</p>':
+     '<p class="fhEx">'+(request?tr('Checking the model…','Buscando el pronóstico…'):!wetDepth(p)?tr('Select water inside the depth map.','Elija un punto en el agua dentro del mapa.'):tr('No usable local forecast for this hour. Try again with signal.','No hay un pronóstico cercano para esta hora. Vuelva a intentar con señal.'))+'</p>';
+   $('bvExample').innerHTML=currentSketch(f);
+   $('bvTip').textContent=(ahead&&f.v>=.1?tr('Check the incoming side for bait and the sheltered side for fish.','Busca carnada donde llega el agua y peces al otro lado de la piedra.'):tr('Check both sides of the rock for bait.','Busca carnada a los dos lados de la piedra.'))+' '+tr('Flow at depth may differ. Check with sonar.','Abajo puede fluir distinto. Confirma con la sonda.');
    $('fhForecastTime').textContent=f?((f.old?tr('Older forecast','Pronóstico anterior'):OFF()?tr('Saved forecast','Pronóstico guardado'):tr('Forecast','Pronóstico'))+' · '+stamp(f.sec*1000)+' CR · '+tr('model point ','punto del modelo a ')+km(f.distance)+' · '+tr('retrieved ','consultado ')+stamp(f.at)):'';
    $('fhReload').disabled=!!request||OFF();$('fhReload').textContent=OFF()?tr('Offline','Sin señal'):request?tr('Updating…','Consultando…'):tr('Refresh','Actualizar');
  }
@@ -340,7 +388,7 @@ function enter(){
  KWSea.load().then(update).catch(update);
  redrawDots();update();refreshFlow();
 }
-function inspectBoat(){const f=A().fix;if(f)showPoint(f.lat,f.lon,{n:tr('Boat position at tap','Posición del bote al tocar'),boat:true});}
+function inspectBoat(){const f=A().fix;if(f)showPoint(f.lat,f.lon,{n:tr('At your boat','En tu bote'),boat:true});}
 function diveHere(){const c=center();if(!c||!wetDepth(c))return toast(tr('Select a mapped point in the water.','Elija un punto del mar con profundidad.'));KWDive.open(c.lat,c.lon);}
 function mount(){
  if(mounted)return;
@@ -348,7 +396,10 @@ function mount(){
  const v=$('v-map');
  v.insertAdjacentHTML('beforeend','<div id="fhReticle" aria-hidden="true"></div><div id="fhWaterDir" aria-hidden="true" hidden><svg viewBox="0 0 28 38"><path d="M14 2 26 18 18 15 18 34 10 34 10 15 2 18Z"/></svg></div><button id="fhStatus" hidden></button><button id="fhClear" hidden></button>'+
   '<div id="fhDock"><div class="fhReadouts"><button id="fhDepth"></button><button id="fhFlow"></button></div><div id="fhAct"><button id="fhMark"></button></div></div>');
- $('fhAct').prepend($('b-find'));$('fhAct').appendChild($('legend'));
+ $('fhAct').prepend($('b-find'));
+ $('fhAct').insertAdjacentHTML('beforeend','<button id="fhTools"></button>');
+ $('fhTools').onclick=mapTools;
+ v.appendChild($('b-gps'));v.appendChild($('b-home'));
  $('fhDepth').onclick=()=>{const c=center();if(!c)return;if(c.boat)inspectBoat();else showPoint(c.lat,c.lon);};
  $('fhFlow').onclick=()=>{const c=center();if(c)flowSheet(c);};
  $('fhMark').onclick=()=>{const c=center();if(c)A().spot({lat:c.lat,lon:c.lon,depth:wetDepth(c)});};
@@ -373,7 +424,9 @@ function mount(){
 }
 function localize(){
  $('fhClear').textContent=tr('Clear selection ×','Quitar selección ×');
- $('b-find').querySelector('span').textContent=tr('Rocks & reefs','Piedras y arrecifes');
+ $('b-find').innerHTML=ic('crag')+'<span>'+tr('Rocks','Piedras')+'</span>';
+ $('b-find').setAttribute('aria-label',tr('Rocks and reefs','Piedras y arrecifes'));
+ $('fhTools').innerHTML=ic('more')+'<span>'+tr('More','Más')+'</span>';
  $('legend').setAttribute('aria-label',tr('Map key and depth units','Leyenda y unidades'));
  $('legend').innerHTML='<i></i><b>'+tr('Units','Unidades')+'</b>';
 }
@@ -381,7 +434,7 @@ function update(){
  if(!mounted)return;
  const p=center(),q=p&&KWSea.at(p.lat,p.lon),fix=A().fix,follow=A().tracking&&A().following, gps=$('b-gps'),f=flowAt(p);
  const assign=(id,s)=>{const el=$(id);if(el._content!==s){el._content=s;el.innerHTML=s;}};
- const gpsName=follow?tr('Stop GPS','Apagar'):A().tracking?tr('Recenter','Volver'):tr('My GPS','Mi GPS');
+ const gpsName=follow?tr('Stop GPS','Parar GPS'):A().tracking?tr('Recenter','Volver'):tr('My GPS','Mi GPS');
  if(gps.querySelector('span').textContent!==gpsName)gps.querySelector('span').textContent=gpsName;
  if(gps.getAttribute('aria-label')!==gpsName)gps.setAttribute('aria-label',gpsName);
  gps.setAttribute('aria-pressed',String(follow));gps.classList.toggle('on',follow);
@@ -395,12 +448,12 @@ function update(){
  }
  if(A().tracking)assign('fhStatus',!follow?tr('Back to boat','Volver al bote'):!fix?tr('Finding GPS…','Buscando GPS…'):!KWSea.at(fix.lat,fix.lon)?tr('Outside map','Fuera del mapa'):
    ('GPS ±'+Math.round(fix.accuracy)+' m'+(Number.isFinite(fix.speed)&&fix.speed>=0?' · '+(fix.speed*1.94384).toFixed(1)+' kn':'')));
- const where=follow?tr('At my GPS','En mi GPS'):tr('Map center','Centro del mapa');
+ const where=follow?tr('At boat','Bajo el bote'):tr('Map center','Centro del mapa');
  const absent=!p?tr('Waiting for GPS','Buscando GPS'):!KWSea.ok?tr('No depth yet','Sin datos'):!q?tr('Outside map','Sin mapa'):tr('Land / shore','Tierra / costa');
- const meta=q?.d?(q.shore<180?tr('Coast · check sonar','Costa · revise sonar'):tr('Map estimate','Estimación del mapa')):tr('No depth','Sin profundidad');
+ const meta=q?.d?(q.shore<180?tr('Coast · check sonar','Costa · revise sonar'):tr('Map estimate','Fondo estimado')):tr('No depth','Sin profundidad');
  assign('fhDepth','<small>'+where+' ›</small>'+(q?.d?'<strong>≈'+depthVal(q.d,feet())+' <em>'+depthVal(q.d,!feet())+'</em></strong>':'<strong class="fhAbsent">'+absent+'</strong>')+'<span>'+meta+'</span>');
- assign('fhFlow','<small>'+tr('Current','Corriente')+' ›</small><strong class="'+(f?'':'fhAbsent')+'">'+flowArrow(f)+(f?flowLabel(f):request?tr('Checking…','Consultando…'):tr('No forecast','Sin pronóstico'))+'</strong><span>'+(f?(f.old?tr('Older forecast','Pronóstico anterior'):OFF()?tr('Saved model','Modelo guardado'):tr('Surface model','Modelo superficial')):tr('How it works','Cómo funciona'))+'</span>');
- assign('fhMark',ic('star')+'<span>'+(follow?tr('Mark GPS','Marcar GPS'):tr('Save here','Guardar aquí'))+'</span>');
+ assign('fhFlow','<small>'+tr('Current','Corriente')+' ›</small>'+(f?compassFace(f.d):'')+'<strong class="'+(f?'':'fhAbsent')+'">'+(f?speedText(f):request?tr('Loading','Cargando'):tr('No forecast','Sin pronóstico'))+'</strong><span>'+(f?(f.d!=null?shortDir(f.d)+' · ':'')+(f.old?tr('Older','Anterior'):OFF()?tr('Cached','Guardado'):tr('Forecast','Pronóstico')):tr('How it works','Cómo funciona'))+'</span>');
+ assign('fhMark',ic('pin')+'<span>'+(follow?tr('Mark GPS','Marcar GPS'):tr('Save here','Guardar aquí'))+'</span>');
  $('fhMark').disabled=$('fhDepth').disabled=$('fhFlow').disabled=!p;
  $('fhMark').disabled=!p||!q;
  $('fhDepth').classList.toggle('fhLarge',q?.d>=(feet()?304.8:1000));
@@ -436,7 +489,7 @@ function transect(p,angle){
    const v=values[i]; if(!v) continue;
    const x=X(i),y=Y(v);
    if(values[i-1])line+='<path d="M'+(x-30)+' '+Y(values[i-1])+' L'+x+' '+y+' V99 H'+(x-30)+'Z" fill="url(#fhSand)"/><path d="M'+(x-30)+' '+Y(values[i-1])+' L'+x+' '+y+'" stroke="#ffde85" stroke-width="2.5"/>';
-   if(i===5)dots+='<path d="M164 7V'+(y-24)+'" stroke="#fff" stroke-dasharray="3 3"/>';
+   if(i===5)dots+='<path d="M164 12V'+Math.max(12,y-24)+'" stroke="#fff" stroke-dasharray="3 3"/>'+(p.boat?'<path d="M152 6H176L171 11H156ZM159 5V2H166L170 5Z" fill="#f7faff"/>':'<circle cx="164" cy="8" r="3" fill="#fff"/>');
    if(i%5===0)dots+='<circle cx="'+x+'" cy="'+y+'" r="'+(i===5?4.5:3)+'" fill="#ffda70"/><text x="'+x+'" y="'+(y-8)+'" text-anchor="'+(i===0?'start':i===10?'end':'middle')+'">'+depthVal(v,feet())+'</text>';
  }
  const en=tr('Left to right','De izquierda a derecha'),desc=shortDir((angle+180)%360)+' → '+shortDir(angle);
@@ -460,17 +513,20 @@ function point(lat,lon,spot,d,saved){
     drop!=null&&drop>=1.2?tr('Check the shallow lip and the base of the drop for bait.','Revise el borde alto y el pie de la caída en busca de carnada.'):
     tr('Look for bait or an isolated bump on your sonar. Small rocks can be missing here.','Busque carnada o una elevación aislada en el sonar. El mapa puede omitir piedras pequeñas.');
  box.innerHTML='<div class="mpHead"><div><b>'+esc(spot?.n||tr('Selected point','Punto elegido'))+'</b><span>'+esc(spot?.kind||spot?.sp||fmtLL(lat,lon))+'</span></div><button id="iClose" aria-label="'+tr('Close','Cerrar')+'">'+ic('close')+'</button></div>'+
-  (wet?'<div class="fhPointDepth"><b>≈'+depthVal(depth,feet())+'</b><span>'+depthVal(depth,!feet())+'<small>'+tr('Map estimate','Estimación del mapa')+'</small></span></div>':'<p>'+(!d?tr('Outside the depth map.','Fuera del mapa de profundidad.'):tr('Land or shore on this map. No water depth here.','Tierra o costa en este mapa. Sin profundidad disponible.'))+'</p>')+
+  '<div class="bvPoint">'+
+  (wet?'<div class="fhPointDepth"><b>≈'+depthVal(depth,feet())+'</b><span>'+depthVal(depth,!feet())+'<small>'+tr('Map estimate','Fondo estimado')+'</small></span></div>':'<p>'+(!d?tr('Outside the depth map.','Fuera del mapa de profundidad.'):tr('Land or shore on this map. No water depth here.','Tierra o costa en este mapa. Sin profundidad disponible.'))+'</p>')+
+  (wet?'<button id="fhPointFlow">'+(current?compassFace(current.d):'')+'<span>'+tr('Current','Corriente')+'<b>'+flowLabel(current)+(current?.old?tr(' · older',' · anterior'):'')+'</b></span><em>'+'›'+'</em></button>':'')+
+  '</div>'+
   (validSound(spot?.soundM)?'<div class="fhRecorded">'+(spot.source==='GPX'?tr('Depth from GPX','Profundidad del GPX'):tr('Saved sonar reading','Lectura guardada del sonar'))+' · '+dual(spot.soundM)+'</div>':'')+
   (wet?'<div class="fhMeta">'+terrain+' · '+cover+(q?.shore<180?tr(' · near shore',' · cerca de costa'):'')+'</div>':'')+
   (q?.d?'<div class="fhProfileHead"><b>'+tr('Bottom profile','Perfil del fondo')+'</b><button id="fhAngle"></button></div><div id="depthTransect"></div>':'')+
-  (wet?'<button id="fhPointFlow">'+flowArrow(current)+'<span>'+tr('Surface current','Corriente superficial')+'<b>'+flowLabel(current)+(current?.old?tr(' · older',' · anterior'):'')+'</b></span><em>'+tr('Explain ›','Explicar ›')+'</em></button>':'')+
+  (f.length?'<div class="seaFish"><em>'+tr('Possible fish at this depth','Posibles peces a esta profundidad')+'</em>'+f.map(x=>'<button data-fish="'+x.id+'">'+x.pic+'<span>'+x.n+'</span></button>').join('')+'</div>':'')+
   (near&&near.km<8&&near.km>.02?'<button class="seaNear" id="iNear"><i>'+ic(symbol(near))+'</i><span>'+tr('Nearest structure','Estructura cercana')+' · '+km(near.km)+' '+shortDir(near.dir)+'<br><b>'+esc(nameOf(near))+'</b></span></button>':'')+
   (wet?'<p class="fhAdvice">'+advice+'</p>':'')+
-  (f.length?'<div class="seaFish"><em>'+tr('Possible species by depth and season','Especies posibles por profundidad y época')+'</em>'+f.map(x=>'<button data-fish="'+x.id+'">'+x.pic+'<span>'+x.n+'</span></button>').join('')+'</div>':'')+
   [spot?.t,spot?.note,spot?.sp&&spot?.kind?spot.sp:null].filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('')+
+  '<details class="bvMore"><summary>'+tr('Position and distances','Posición y distancias')+'</summary>'+
   '<ul class="mpGo">'+go(tr('From marina','Desde marina'),hav(H.lat,H.lon,lat,lon),brg(H.lat,H.lon,lat,lon))+(fix&&!p.boat&&hav(fix.lat,fix.lon,lat,lon)>.005?go(tr('From boat','Desde bote'),hav(fix.lat,fix.lon,lat,lon),brg(fix.lat,fix.lon,lat,lon)):'')+'</ul>'+
-  '<p class="seaLL">'+fmtLL(lat,lon)+'</p><p class="fhWarn">'+tr('Map samples ~180 m apart. No live sonar or tide correction. Confirm depths on board. Use official charts.','Muestras del mapa cada ~180 m. Sin sonar en vivo ni ajuste por marea. Confirme con la sonda y use cartas oficiales.')+'</p>'+
+  '<p class="seaLL">'+fmtLL(lat,lon)+'</p></details><p class="fhWarn">'+tr('Map samples ~180 m apart. No live sonar or tide correction. Confirm depths on board. Use official charts.','Muestras del mapa cada ~180 m. Sin sonar en vivo ni ajuste por marea. Confirme con la sonda y use cartas oficiales.')+'</p>'+
   '<div class="seaBtns"><button class="primary" id="iSave">'+ic('star')+(spot?.id?tr('Edit','Editar'):tr('Save','Guardar'))+'</button>'+(q?.d&&KWDive.ok()?'<button id="iDive">'+ic('cube')+tr('Bottom in 3D','Fondo en 3D')+'</button>':'')+'</div>';
  if($('fhAngle')){
    const angles=[[angle,tr('Relief','Relieve')],[90,tr('W–E','O–E')],[180,'N–S']];
@@ -525,5 +581,5 @@ async function get(id) {
 }
 async function drop(id) { const a = areaOf(id); if (!a || !confirm(tr('Delete these photos from the phone?', '¿Borrar estas fotos del teléfono?'))) return; const c = await openCache(), have = await savedSet(), keep = new Set([...AREAS, ...myAreas()].filter(x => x.id !== id).flatMap(x => { const u = tilesOf(x); return u.every(q => have.has(q)) ? u : []; })); for (const u of tilesOf(a)) if (!keep.has(u)) await c.delete(u); A().LS.set('ff.areas', myAreas().filter(x => x.id !== id)); paint(); window.checkSaved?.(); }
 window.KWDive = { ok: () => KWSea.supported(), open: (lat, lon) => import('./dive-3d.mjs?v=2').then(m => m.open(lat, lon)).catch(e => { console.error(e); toast(tr('The 3D view could not start.', 'La vista 3D no pudo abrir.')); }) };
-window.SeaUI = { importGPX, mount, update, enter, inspectBoat, diveHere, dismiss, locate, drawChart, drawMine, spotFields, readFields, tagName, cleanKind, dual, feet, depthVal, flowAt, marks, nameOf, category, rocks, offline, point, close, ic, charted, placeInfo, KIND, tilesOf, AREAS };
+window.SeaUI = { compassFace, shortDir, importGPX, mount, update, enter, inspectBoat, diveHere, dismiss, locate, drawChart, drawMine, spotFields, readFields, tagName, cleanKind, dual, feet, depthVal, flowAt, marks, nameOf, category, rocks, offline, point, close, ic, charted, placeInfo, KIND, tilesOf, AREAS };
 })();

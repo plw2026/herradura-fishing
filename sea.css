@@ -202,3 +202,222 @@
 #fhGPX{border:1px solid #83dfdf51;background:#17374a;color:#91f1da}
 #v-spots .row:has(#fhGPX){flex-wrap:wrap}
 #seaSheet .fhGPXsample{overflow-wrap:anywhere}
+
+/* Fishing has its own bottom navigation. */
+body.kw-shell.kwFishing #app{grid-template-rows:0 0 minmax(0,1fr) auto auto!important}
+body.kw-shell.kwFishing #app>header,body.kw-shell.kwFishing #kwBar{display:none!important}
+body.kwFishing #app #kwSub{grid-row:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:center;justify-content:center;border:0;border-top:1px solid #92d7e52b;background:#071929;padding:6px max(9px,env(safe-area-inset-right),calc((100% - 680px)/2)) calc(6px + env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left),calc((100% - 680px)/2));box-shadow:0 -3px 20px #00132532;overflow:visible}
+body.kwFishing #app #kwSub button{background:none;box-shadow:none;border:0;color:#a9c4d4;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border-radius:16px;min-height:54px;min-width:0;padding:4px 0;font:630 13px/1.12 var(--display);width:100%;position:relative}
+body.kwFishing #app #kwSub button svg{height:23px;width:23px}
+body.kwFishing #app #kwSub button[aria-selected=true]{background:#113e4b;color:#83f8da}
+body.kwFishing #app #kwSub button[data-v=home]:before{content:"";position:absolute;left:-2px;height:32px;width:1px;background:#7abba645}
+body.kwFishing #app #kwMini:not([hidden]){margin:0;padding:4px 10px;border-radius:0;min-height:0}
+body.kwFishing #app #kwMini:not([hidden]) :is(.cv,.op,button){min-height:40px;max-height:40px}
+body.kwFishing #app #kwMini .cv{max-width:39px}
+body.kwFishing #v-map{--safe:max(12px,env(safe-area-inset-top));--gapL:max(12px,env(safe-area-inset-left));--gapR:max(12px,env(safe-area-inset-right))}
+body.kwFishing #v-map :is(#legend,#b-home,#b-off),body.kwFishing #v-map.fhInspect #b-gps{display:none!important}
+body.kwFishing #v-map #ctlR{top:var(--safe);right:var(--gapR);flex-direction:column}
+body.kwFishing #v-map #ctlR button{width:52px;min-height:54px}
+body.kwFishing #v-map #ctlL{top:calc(var(--safe) + 120px);left:auto;right:var(--gapR);flex-direction:column}
+body.kwFishing #v-map:has(#b-3d[hidden]) #ctlL{top:calc(var(--safe) + 65px)}
+body.kwFishing #v-map #ctlL button{width:50px;min-height:48px}
+body.kwFishing #v-map :is(#mapNow,#fhStatus,#b-gps){top:var(--safe);z-index:520;min-height:49px;border:1px solid #8fceed40;border-radius:17px;box-shadow:0 4px 15px #001b3255;position:absolute;text-align:center;gap:6px;align-items:center;justify-content:center;font:690 14px/1.05 var(--display);padding:5px 12px}
+body.kwFishing #v-map #b-gps{left:var(--gapL);display:flex;color:#021e2e!important;background:#87f2d6!important;font-size:16px}
+body.kwFishing #v-map #b-gps.on{color:#83f9d8!important;background:#0b3445!important}
+body.kwFishing #v-map #b-gps *{color:inherit;-webkit-text-fill-color:currentColor}
+body.kwFishing #v-map :is(#b-gps,#mapNow) svg{display:block;width:22px;height:22px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+body.kwFishing #v-map #mapNow,body.kwFishing #v-map #fhStatus{left:123px;right:71px;max-width:calc(100% - 194px);background:#072539f9}
+body.kwFishing #v-map #mapNow span{display:grid;gap:3px;text-align:left}
+body.kwFishing #v-map #mapNow svg{color:#8affdf}
+body.kwFishing #v-map #mapNow small{font-size:11px;color:#c7dee4}
+body.kwFishing #v-map #mapNow b{font-size:16px;color:#fff}
+body.kwFishing #v-map #fhClear{top:calc(var(--safe) + 56px)}
+body.kwFishing #v-map #fhDock{left:var(--gapL);right:var(--gapR);max-width:470px;bottom:23px;padding:6px 8px 8px;border-radius:24px}
+body.kwFishing #v-map #fhDock .fhReadouts{margin-bottom:6px}
+body.kwFishing #v-map #fhDock .fhReadouts button{min-height:78px;gap:4px;padding:6px 9px}
+body.kwFishing #v-map #fhDock .fhReadouts button small{width:100%;font:660 14px/1.15 var(--display);white-space:nowrap}
+body.kwFishing #v-map #fhDock .fhReadouts button span{font:500 13px/1.1 var(--display)}
+body.kwFishing #v-map #fhDock #fhDepth strong{font:730 clamp(23px,7.8cqw,33px)/1.02 var(--display);gap:5px}
+body.kwFishing #v-map #fhDock #fhDepth strong.fhAbsent{font-size:18px}
+body.kwFishing #v-map #fhDock #fhDepth.fhLarge strong{font-size:clamp(17px,5.9cqw,25px)}
+body.kwFishing #v-map #fhDock #fhDepth strong em{font:650 clamp(12px,3.9cqw,17px)/1 var(--display)}
+body.kwFishing #v-map #fhDock #fhFlow:has(svg){grid-template-columns:min(12cqw,52px) 1fr;align-items:center;gap:2px 6px;padding-right:0;padding-left:12px}
+body.kwFishing #v-map #fhFlow small{grid-column:1/-1}
+body.kwFishing #v-map #fhDock #fhFlow svg{grid-row:2/4;width:100%;color:#80f7d7}
+body.kwFishing #v-map #fhDock #fhFlow strong:not(.fhAbsent){font:730 clamp(20px,6.3cqw,26px)/1.07 var(--display)}
+body.kwFishing #v-map #fhAct{grid-template-columns:1fr 1.1fr .57fr;gap:6px}
+body.kwFishing #v-map #fhAct :is(#b-find,#fhMark,#fhTools){display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:none;min-height:51px;border-radius:16px;padding:5px 3px;color:#041723;background:linear-gradient(110deg,#ffe197,#ffbd64)!important}
+body.kwFishing #v-map #fhAct #fhTools{background:#123249!important;color:#f2faff;flex-direction:column;gap:1px;border:1px solid #9de3fc31}
+body.kwFishing #v-map #fhAct button:is(#b-find,#fhMark,#fhTools) svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+body.kwFishing #v-map #fhAct button:is(#b-find,#fhMark,#fhTools) span{color:inherit;font:680 15px/1.1 var(--display)}
+#seaSheet .bvTools,#seaSheet .fhFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:14px;clear:both}
+#seaSheet :is(.bvTools,.fhFilters) button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;min-height:69px;background:#15354b;border:1px solid #95ddff27;color:#daf5ff;font:650 14px/1.08 var(--display);box-shadow:none;padding:7px 3px;border-radius:16px}
+#seaSheet :is(.bvTools,.fhFilters) svg{height:25px;width:25px;stroke:#89efd5;fill:none;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round}
+#seaSheet .fhFilters button[aria-pressed=true] svg{stroke:currentColor}
+#seaSheet .bvTools button{min-height:91px}
+@container(max-width:373px){
+ body.kwFishing #v-map #b-gps{padding:5px 8px;font-size:13px;gap:4px}
+ body.kwFishing #v-map #mapNow,body.kwFishing #v-map #fhStatus{left:107px;right:67px;max-width:calc(100% - 180px);padding:5px 9px}
+ body.kwFishing #v-map #mapNow b{font-size:14px}
+ body.kwFishing #v-map #fhDock{left:6px;right:6px;padding-inline:5px}
+ body.kwFishing #v-map #fhDock .fhReadouts button{padding-inline:5px}
+ body.kwFishing #v-map #fhDock .fhReadouts button :is(span,small){font-size:11px}
+ body.kwFishing #v-map #fhDock #fhFlow:has(svg){gap:1px 3px;padding-left:5px;grid-template-columns:36px minmax(0,1fr)}
+ body.kwFishing #v-map #fhAct button:is(#b-find,#fhMark) span{font-size:13px}
+}
+@container(max-height:490px) and (min-width:550px){
+ body.kwFishing #v-map #fhDock{margin:0;left:auto;bottom:23px;width:315px}
+ body.kwFishing #v-map #ctlR{flex-direction:row-reverse}
+ body.kwFishing #v-map #ctlL,body.kwFishing #v-map:has(#b-3d[hidden]) #ctlL{top:calc(var(--safe) + 62px);left:var(--gapL);right:auto}
+ body.kwFishing #v-map #fhDock .fhReadouts button{padding-block:1px;min-height:66px}
+ body.kwFishing #v-map #fhDock #fhDepth strong{font-size:21px}
+ body.kwFishing #v-map #fhDock #fhDepth strong em{font-size:12px}
+ body.kwFishing #v-map #fhDock #fhFlow:has(svg){grid-template-columns:37px minmax(0,1fr);padding-left:6px;gap:1px 4px}
+ body.kwFishing #v-map #fhDock #fhFlow strong{font-size:21px}
+ body.kwFishing #v-map #fhDock #fhAct button{min-height:43px}
+ body.kwFishing #v-map #fhDock #fhAct button span{font-size:13px}
+ body.kwFishing #v-map #ctlR button{min-height:46px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ body.kwFishing #app #kwSub{padding-block:3px max(3px,env(safe-area-inset-bottom))}
+ body.kwFishing #app #kwSub button{min-height:42px;flex-direction:row;gap:7px}
+}
+.bvVector{display:flex;align-items:center;gap:14px;padding:11px 10px;border-radius:19px;background:linear-gradient(110deg,#134761,#103044);margin:12px 0 4px}
+#seaSheet .bvVector .bvDial{color:#81fbdc;width:26%;max-width:105px;flex:none}
+.bvVector div{display:grid;gap:5px;font-size:14px}
+.bvVector b{color:white;font:760 clamp(23px,7vw,32px)/1.06 var(--display)}
+.bvVector strong{color:#84f7d8;font:650 17px/1.12 var(--display)}
+.bvVector span,.bvTime{color:#c9e1ef}
+#seaSheet .bvTime{margin:6px 0 0;text-align:center;font-size:13px}
+.bvSketch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:17px 0 8px}
+.bvSketch b{font:720 20px/1.15 var(--display)}
+.bvSketch small{border:1px solid #ffc65866;color:#ffda93;border-radius:28px;padding:3px 10px}
+.bvCut{display:block;width:100%;border-radius:16px;overflow:hidden;font-family:var(--display)}
+#seaSheet :is(.bvCut,.bvDial) text,#v-map .bvDial text{stroke:none}
+#seaSheet #bvTip{font-size:14px;line-height:1.32;margin:7px 0 10px;color:#d6e6f2}
+#seaSheet.fhCurrent .fhActions{margin:5px 0 0}
+.bvMore{border-top:1px solid #9ddbff22}
+.bvMore>summary{font:650 15px/1.25 var(--display);color:#b3d3e5;cursor:pointer;padding:13px 2px;min-height:44px}
+body.kwFishing #v-map #info{max-height:min(80%,780px)}
+#v-map .bvPoint{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-block:5px}
+#v-map .bvPoint .fhPointDepth{margin:0;gap:7px;flex-wrap:wrap}
+#v-map .bvPoint .fhPointDepth>b{font-size:clamp(24px,8cqw,35px)}
+#v-map .bvPoint .fhPointDepth span{font-size:18px;line-height:1}
+#v-map .bvPoint .fhPointDepth small{font-size:11px;margin-top:5px}
+#v-map .bvPoint #fhPointFlow{min-width:42%;width:auto;flex:none;gap:5px;padding:6px 8px;margin:0;border:1px solid #8af2e729}
+#v-map .bvPoint #fhPointFlow .bvDial{width:39px;height:39px;color:#89f6d9;flex:none}
+#v-map .bvPoint #fhPointFlow b{font-size:15px}
+#v-map .bvPoint #fhPointFlow em{font-size:20px}
+#v-map #info .fhProfileHead{margin:4px 0 6px}
+#v-map #info .seaFish{grid-template-columns:repeat(4,minmax(0,1fr));margin:7px 0 5px;gap:5px}
+#v-map #info .seaFish button{display:block;min-height:55px;padding:4px 0 6px}
+#v-map #info .seaFish button span{font-size:12px}
+#v-map #info .seaFish em{font-size:14px;color:#dbf4ff}
+#v-map #info .fhMeta{font-size:12.5px;margin:2px 0}
+#v-map #info .seaBtns{padding-block:10px 7px}
+@container(max-width:360px){#v-map .bvPoint #fhPointFlow .bvDial{width:29px}#v-map .bvPoint .fhPointDepth small{display:block}#v-map .bvPoint #fhPointFlow b{font-size:13px}}
+/* Keep the main reading and actions in the first screen. */
+body.kwFishing #app :is(#v-spots,#v-water,#v-fish){padding-top:calc(12px + env(safe-area-inset-top))!important;padding-bottom:28px!important;scroll-padding-top:calc(10px + env(safe-area-inset-top))}
+body.kwFishing #app :is(#v-spots,#v-water)>h2{font:740 26px/1.1 var(--display);margin:3px 0 12px}
+body.kwFishing #app :is(#v-spots,#v-water,#v-fish) .bvMore>summary{font-size:17px;color:#deefff;padding-block:16px}
+body.kwFishing #app :is(.bvHours button,.bvPair button,.bvActions button,.bvStrip div,.bvEmpty,.bvMini)>svg{flex:none;display:block;width:24px;height:24px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+body.kwFishing #app :is(.bvHours,.bvPair,.bvFast,.bvActions) button{margin:0;min-width:0;min-height:46px;font:680 16px/1.12 var(--display);border-radius:15px;background:#153749;border:1px solid #9dddeb21;box-shadow:none;color:#f3faff;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 4px}
+body.kwFishing #app :is(#fxAsk,#addHere,#showBed){background:linear-gradient(122deg,#ffdf93,#ffbd68)!important;color:#051e2f}
+body.kwFishing #app #v-fish .fxTop{margin-bottom:8px}
+body.kwFishing #app #v-fish .fxDays{padding-bottom:3px;margin-bottom:2px;gap:5px}
+body.kwFishing #app #v-fish .fxDays button{width:clamp(42px,11.8vw,56px)!important;height:89px!important;min-height:0;padding:7px 2px!important;border-radius:15px;gap:3px;align-content:space-between}
+body.kwFishing #app #v-fish .fxDays button.sel{border-color:#76f7d5!important;background:#12444e!important;color:#adffed!important}
+body.kwFishing #app #v-fish .fxDays button>i{height:28px!important;max-height:28px}
+body.kwFishing #app #v-fish .fxDays button>svg{display:none}
+body.kwFishing #app #v-fish #fishWeekNote{font:540 13px/1.2 var(--display);margin:6px 0 9px;color:#a9c8db;text-align:right}
+.bvHours,.bvForecast,.bvEmpty{background:linear-gradient(130deg,#133a48,#0a2236 80%);border:1px solid #8ed8ff29;border-radius:23px}
+.bvHours{display:grid;grid-template-columns:1fr 1fr;gap:12px 7px;padding:12px;margin:0 0 12px;align-items:center}
+.bvHours .bvGauge{grid-area:1/1/2/3;width:31%;text-align:center;align-self:center}
+.bvHours .bvGauge svg{display:block;width:100%;max-height:75px}
+.bvHours .bvGauge small{display:block;color:#abebdf;margin-top:3px;font:580 12px/1.15 var(--display)}
+.bvHours .bvPeriod{grid-area:1/1/2/3;margin-left:35%;display:grid;gap:5px}
+.bvHours .bvPeriod span{font:620 16px/1.15 var(--display);color:#90ffdf}
+.bvHours .bvPeriod b{font:730 clamp(16px,5.5vw,27px)/1.1 var(--display);color:white;letter-spacing:-.035em}
+.bvHours .bvPeriod i{color:#ffd07e;font-style:normal}
+.bvHours .bvPeriod small{font:500 13px/1.2 var(--display);color:#c5deec}
+.bvHours #fxSea:only-of-type{grid-column:1/-1}
+body.kwFishing #app #fishPick{padding:12px!important;margin:0 0 9px!important}
+body.kwFishing #app #fishPick h3{margin:0 0 4px;font-size:20px}
+body.kwFishing #app #fishPick p{margin:0 0 7px;font:480 14px/1.2 var(--display)}
+body.kwFishing #app #fishPick .fgCards{display:flex;gap:7px;padding:0 0 4px;margin:0;overflow-x:auto}
+body.kwFishing #app #fishPick .fgCards button{flex:none;width:31%;min-width:88px;min-height:0!important;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:0 0 7px!important;border-radius:15px;overflow:hidden}
+body.kwFishing #app #fishPick .fgCards svg{width:100%;height:59px;object-fit:contain;margin:0}
+body.kwFishing #app #fishPick .fgCards b{font:680 14px/1.03 var(--display);margin:1px 0;padding:0 3px}
+body.kwFishing #app #fishPick .fgCards small,body.kwFishing #app #fishNew small{display:none}
+body.kwFishing #app #fishPick .fgCards em{font-size:11px;min-height:0;padding:3px 6px;margin:auto 0 0}
+body.kwFishing #app #fishNew{min-height:46px!important;padding:7px 12px!important;margin:0 0 11px;gap:9px}
+body.kwFishing #app #fishNew b{font-size:15px}
+body.kwFishing #app #fishNew svg{height:28px;width:28px}
+.bvPair,.bvDials{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.kwFishing #app .bvPair button{flex-direction:column;min-height:78px;font-size:16px}
+body.kwFishing #app .bvPair.bvFiles button{flex-direction:row;min-height:48px;font-size:14px}
+body.kwFishing #app .bvPair.bvFiles svg{width:18px;height:18px;color:#74f4d9}
+.bvList{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.bvList li{display:flex;align-items:center;gap:5px;border-radius:17px;background:#112c40;overflow:hidden;flex-wrap:wrap}
+.bvList li p{margin:0 12px 12px;color:#aec7d6;font-size:13px}
+#v-spots .bvEmpty{min-height:140px;padding:17px 9px;flex-direction:column;justify-content:center;text-align:center}
+body.kwFishing #app .bvEmpty svg{color:#87f7d5;width:38px;height:38px}
+.bvEmpty b{font:690 19px/1.1 var(--display)}
+.bvEmpty span,.bvNote{font-size:14px;color:#b4cede}
+#v-spots #bvRegion{font-size:21px;margin:20px 0 5px}
+#v-spots .bvNote{margin:0 0 12px}
+body.kwFishing #app .bvPlace{display:flex;flex:1;min-width:0;text-align:left;gap:12px;align-items:center;border:0;background:transparent;box-shadow:none;padding:9px;color:#f4f9ff;white-space:normal}
+.bvPlace .bvMini{background:#16455b;position:relative;overflow:hidden;width:66px;height:64px;border-radius:13px;flex:none;display:grid;place-items:center}
+.bvPlace img{position:absolute;width:100%;height:100%;inset:0}
+body.kwFishing #app .bvMini svg{position:relative;stroke:#071c2b;fill:#ffd27d;filter:drop-shadow(0 1px 2px #001b28aa);width:26px;height:26px}
+.bvPlace span+span{display:grid;gap:4px;overflow-wrap:anywhere}
+.bvPlace b{font:670 16px/1.08 var(--display)}
+.bvPlace small{font:580 13px/1.17 var(--display);color:#85f4dd}
+.bvPlace em{font:490 13px/1.15 var(--display);color:#c6d9e5}
+.bvPlace i{margin-left:auto;color:#8edde1;font:550 23px/1 var(--display)}
+body.kwFishing #app .bvEdit{font-size:13px;margin-right:8px;min-height:44px;padding:5px 8px}
+body.kwFishing #app #v-spots .bvList{padding:0;margin:12px 0;gap:8px}
+body.kwFishing #app #v-spots .bvList li{margin:0;padding:0;list-style:none}
+body.kwFishing #app #v-spots #mySpots .bvEmpty{padding:14px 10px;display:flex;align-items:center;gap:6px;background:linear-gradient(120deg,#12394d,#092134)}
+body.kwFishing #app #v-spots .bvPair{gap:8px}
+body.kwFishing #app #v-spots .bvNote{margin:0 0 10px;font-size:13px}
+body.kwFishing #app #fishNow{margin:0}
+body.kwFishing #app #fishNow .bvHours{margin-bottom:8px}
+body.kwFishing #app #fishPick .fgCards button{margin:0}
+body.kwFishing #app #v-water #zoneBar{margin-bottom:10px}
+.bvForecast{padding:12px;margin:0 0 10px}
+.bvStamp{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.bvStamp b{font:660 16px/1.12 var(--display)}
+.bvStamp small{color:#cde4ee;text-align:right;font:540 12px/1.05 var(--display);max-width:40%}
+.bvFast{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0 10px}
+body.kwFishing #app .bvFast button{min-height:43px;font-size:15px;background:#0b2336}
+body.kwFishing #app .bvFast button[aria-pressed=true]{background:#86f3d4;color:#061e30}
+.bvWaves{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#144967,#106780);border-radius:17px;position:relative;overflow:hidden;min-height:107px}
+.bvWaves>div{padding:11px 15px;display:grid;gap:3px;z-index:1}
+.bvWaves span,.bvDirection small{font:620 15px/1.12 var(--display);color:#d7edfb}
+.bvWaves b{font:750 34px/1 var(--display);color:white}
+.bvWaves small,.bvDirection span{font:550 13px/1.06 var(--display);color:#cae4f3}
+.bvWaves svg{position:absolute;width:54%;height:auto;right:0;bottom:0}
+.bvDials{margin:8px 0}
+.bvDirection{display:grid;justify-items:center;align-content:start;gap:4px;background:#071f33;border:1px solid #8dd9ff21;border-radius:17px;padding:10px 4px;text-align:center}
+.bvDirection .bvDial{width:clamp(70px,20vw,97px);height:auto;color:var(--arrow)}
+.bvDirection b{color:var(--arrow);font:740 24px/1 var(--display)}
+.bvStrip{display:grid;grid-template-columns:repeat(3,1fr);background:#061e30;border-radius:16px;margin-bottom:9px}
+.bvStrip>div{padding:10px 1px;display:grid;justify-items:center;text-align:center;gap:3px;grid-template-columns:auto auto;justify-content:center;align-items:center}
+body.kwFishing #app .bvStrip div>svg{width:17px;height:17px;color:#82fae0}
+.bvStrip>div+div{border-left:1px solid #81ccea24}
+.bvStrip span{font:540 13px/1.15 var(--display);color:#bad2df}
+.bvStrip b{grid-column:1/-1;font:690 18px/1.2 var(--display)}
+.bvActions{display:grid;grid-template-columns:1fr 1.2fr;gap:6px;margin:8px 0 10px}
+body.kwFishing #app .bvActions #showBed{font-size:15px}
+body.kwFishing #app .bvActions .row{margin:0!important;min-width:0}
+body.kwFishing #app .bvActions #seaHour{min-width:0;min-height:46px;margin:0;padding:6px 23px 6px 10px;font:560 14px/1.1 var(--display);text-overflow:ellipsis}
+.bvForecast .bvMore{margin-bottom:-9px}
+@media(max-width:374px){
+ .bvDirection small{font-size:13px}
+ .bvHours .bvPeriod b{font-size:16px}
+ body.kwFishing #app :is(.bvPair,.bvHours,.bvActions) button,body.kwFishing #app .bvActions #showBed{font-size:13px;gap:4px}
+ .bvStamp b{font-size:14px}
+ .bvStrip b{font-size:15px}
+ .bvStrip span{font-size:12px}
+}

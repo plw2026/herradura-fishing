@@ -6,6 +6,7 @@
   const es = () => (document.documentElement.lang || 'es').startsWith('es'), t = (e, s) => es() ? s : e, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // Draw the menu and shortcuts on the same 24 unit grid.
   const I = {
+    times:'<circle cx="12" cy="12" r="9"/><path d="M12 6.5v6l4 2"/>',
     home:'<path class="tone" d="M2 10.5 10.5 3q1.5-1.3 3 0L22 10.5M4.5 9.5v9A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-9"/><path d="M9.5 21v-6a2.5 2.5 0 0 1 5 0v6"/>',
     music:'<path class="tone" d="m8.5 9 12-3V2.5l-12 3z"/><path d="M8.5 9v8.6M20.5 6v8.6"/><g class="solid" transform="rotate(-18 12 16)"><ellipse cx="4.8" cy="16.3" rx="3.7" ry="2.85"/><ellipse cx="17.1" cy="17.1" rx="3.7" ry="2.85"/></g>',
     movies:'<path class="tone" d="M2.5 10.5h19v8.25q0 2.25-2.25 2.25H4.75Q2.5 21 2.5 18.75Z"/><path d="m2.5 10.5-.86-3.4Q1.22 5.3 3 4.95l14.8-3.07q1.88-.39 2.23 1.42l.56 2.92zM5.2 4.67l3.6 4.25m2.44-5.46 3.5 4.06"/><path class="solid" d="M10.3 13.1q0-.85.8-.4l4.22 2.42q.9.5 0 1L11.1 18.6q-.8.4-.8-.44z"/>',
@@ -23,9 +24,9 @@
     pause:'<path d="M8 5v14M16 5v14"/>',go:'<path d="M5 12h14m-6-6 6 6-6 6"/>'
   };
   const ic = n => '<svg class="kwGlyph" viewBox="0 0 24 24" aria-hidden="true">' + I[n] + '</svg>';
-  const GROUP = { home: ['home'], music: ['music', 'studio'], movies: ['movies'], tube: ['tube'], pokemon: ['pokemon'], fishing: ['fish', 'map', 'water', 'spots'], games: ['games', 'game', 'arena', 'kart', 'mx', 'soccer', 'ww3'], walkie: ['walkie'] };
+  const GROUP = { home: ['home'], music: ['music', 'studio'], movies: ['movies'], tube: ['tube'], pokemon: ['pokemon'], fishing: ['map', 'fish', 'water', 'spots'], games: ['games', 'game', 'arena', 'kart', 'mx', 'soccer', 'ww3'], walkie: ['walkie'] };
   const NAME = { home: ['Home', 'Inicio'], music: ['Music', 'Música'], fishing: ['Fishing', 'Pesca'], games: ['Games', 'Juegos'], movies: ['Movies', 'Cine'], tube: ['YouTube', 'YouTube'], pokemon: ['Pokémon', 'Pokémon'], walkie: ['Radio', 'Radio'], fish: ['Best times', 'Mejores horas'], map: ['Map', 'Mapa'], water: ['Sea', 'Mar'], spots: ['Spots', 'Puntos'], setup: ['Settings', 'Ajustes'], studio: ['Add music', 'Agregar música'] }, nm = k => NAME[k][es() ? 1 : 0];
-  let last = { fishing: 'fish', music: 'music' }, cur = '', group = 'home';
+  let last = { fishing: 'map', music: 'music' }, cur = '', group = 'home';
   const cinema = $('v-movies');
   if (cinema) {
     const setBadge = () => {
@@ -43,7 +44,7 @@
   let selectedMetric=1;
   function seaGraph(view) {
     const flow=view.querySelector('.seaFlow'),table=flow?.querySelector('table');
-    if (!table || flow.previousElementSibling?.classList.contains('forecast')) return;
+    if (!table || view.querySelector('.forecast')) return;
     const data=Array.from(table.tBodies[0]?.rows||[],r=>Array.from(r.cells,c=>c.textContent.trim()));
     if(data.length<2)return;
     const headings=Array.from(table.tHead?.rows[0]?.cells||[],c=>c.textContent);
@@ -108,7 +109,7 @@
       if(typeof k==='number'){e.preventDefault();pick(k)}
     };
     plot(series.find(s=>s.i===selectedMetric)||series[0]);
-    flow.before(div);
+    (flow.closest('details')||flow).before(div);
   }
   const water=$('v-water');
   if(water){
@@ -116,7 +117,7 @@
     seaGraph(water);
   }
   function go(v) { const b = nav.querySelector('[data-v="' + v + '"]'); if (b) b.click(); else if (typeof selectView === 'function') selectView(v); }
-  bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g; go(g === 'fishing' ? (group === 'fishing' ? 'fish' : last.fishing) : g === 'music' ? 'music' : g); };
+  bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g; go(g === 'fishing' ? 'map' : g === 'music' ? 'music' : g); };
   sub.onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
 
   const home = $('v-home'), games = $('v-games');
@@ -136,14 +137,18 @@
   function paintHome() {
     const h = +new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Costa_Rica' }) % 24, hi = h < 5 || h >= 19 ? t('Good evening', 'Buenas noches') : h < 12 ? t('Good morning', 'Buenos días') : t('Good afternoon', 'Buenas tardes'); let who = ''; try { who = KWApp.profile() || ''; } catch (_) {}
     const date = new Date().toLocaleDateString(es() ? 'es-CR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Costa_Rica' });
-    home.innerHTML = '<div class="kwWrap"><button class="hs" data-go="fish"><canvas aria-hidden="true"></canvas><span class="t"><p>' + esc(date) + '</p><h2>' + esc(hi + (who ? ', ' + who : '')) + '</h2></span><span class="b">' + fishing() + '</span></button><div class="kwCard kwSong"><button class="kwOpen" data-go="music"><img src="kw-jaguar.webp" alt="" width="84" height="84"><span><small></small><b></b><span></span></span></button>' + wave + '<button class="kwPlay" data-play></button></div><div class="kwHead kwOut"><h3>' + ic('games') + t('Games', 'Juegos') + '</h3></div><div class="kwGames">' + gameCards() + '</div>' + (window.KWPoke ? KWPoke.home() : '') + (window.KWMovies ? '<div class="kwHead kwOut"><h3>' + ic('movies') + t('Movies', 'Películas') + '</h3><button class="kwAll" data-go="movies">' + t('See all', 'Ver todas') + '</button></div>' + KWMovies.strip() : '') + '<div class="kwHead kwOut"><h3>' + ic('map') + t('Everything else', 'Todo lo demás') + '</h3></div><div class="kwTiles">' + ['map', 'water', 'spots', 'walkie', 'studio', 'setup'].map(v => '<button data-go="' + v + '">' + ic(v) + '<span>' + nm(v) + '</span></button>').join('') + '<button data-rest><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg><span>' + t('Verses', 'Versículos') + '</span></button></div></div>'; paintSong(); if (home.classList.contains('show') && !document.body.classList.contains('kw-rest')) window.KWScene?.start(home.querySelector('.hs canvas'));
+    home.innerHTML = '<div class="kwWrap"><button class="hs" data-go="map"><canvas aria-hidden="true"></canvas><span class="t"><p>' + esc(date) + '</p><h2>' + esc(hi + (who ? ', ' + who : '')) + '</h2></span><span class="b">' + fishing() + '</span></button><div class="kwCard kwSong"><button class="kwOpen" data-go="music"><img src="kw-jaguar.webp" alt="" width="84" height="84"><span><small></small><b></b><span></span></span></button>' + wave + '<button class="kwPlay" data-play></button></div><div class="kwHead kwOut"><h3>' + ic('games') + t('Games', 'Juegos') + '</h3></div><div class="kwGames">' + gameCards() + '</div>' + (window.KWPoke ? KWPoke.home() : '') + (window.KWMovies ? '<div class="kwHead kwOut"><h3>' + ic('movies') + t('Movies', 'Películas') + '</h3><button class="kwAll" data-go="movies">' + t('See all', 'Ver todas') + '</button></div>' + KWMovies.strip() : '') + '<div class="kwHead kwOut"><h3>' + ic('map') + t('Everything else', 'Todo lo demás') + '</h3></div><div class="kwTiles">' + ['map', 'water', 'spots', 'walkie', 'studio', 'setup'].map(v => '<button data-go="' + v + '">' + ic(v) + '<span>' + nm(v) + '</span></button>').join('') + '<button data-rest><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg><span>' + t('Verses', 'Versículos') + '</span></button></div></div>'; paintSong(); if (home.classList.contains('show') && !document.body.classList.contains('kw-rest')) window.KWScene?.start(home.querySelector('.hs canvas'));
   }
   function paintGames() { games.innerHTML = '<div class="kwWrap"><div class="kwHi"><p>' + t('Pick a game', 'Elige un juego') + '</p><h2>' + ic('games') + t('Games', 'Juegos') + '</h2></div><div class="kwGames big">' + gameCards() + '</div></div>'; }
   for (const v of [home, games]) v.addEventListener('click', e => { const p = e.target.closest('[data-play]'); if (p) { if (!song()) { go('music'); return; } try { KWApp.toggle(); } catch (_) { go('music'); } setTimeout(paintSong, 80); return; } const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
   function labels() { bar.querySelectorAll('button').forEach(b => b.querySelector('span').textContent = nm(b.dataset.g)); gear.setAttribute('aria-label', nm('setup')); if (cur) sync(true); paintHome(); paintGames(); }
   function sync(force) {
     const s = document.querySelector('section.view.show'), v = s ? s.id.slice(2) : ''; if (!v || (v === cur && force !== true)) return; const was = cur; cur = v; const g = Object.keys(GROUP).find(k => GROUP[k].includes(v)); group = g || ''; if (g && last[g]) last[g] = v === 'studio' ? 'music' : v; bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.g === g)); gear.classList.toggle('on', v === 'setup'); document.body.classList.toggle('kw-immersive', v === 'game' || v === 'arena' || v === 'kart' || v === 'mx' || v === 'soccer' || v === 'ww3'); document.body.dataset.view = v;
-    const tabs = g === 'fishing' ? GROUP.fishing : g === 'music' ? ['music', 'studio'] : null; sub.hidden = !tabs; if (tabs) sub.innerHTML = tabs.map(k => '<button role="tab" data-v="' + k + '" aria-selected="' + (k === v) + '">' + nm(k) + '</button>').join(''); if (v !== 'home' && was === 'home' && window.KWScene?.cur?.cv === home.querySelector('.hs canvas')) KWScene.stop();
+    const aboard = g === 'fishing';
+    document.body.classList.toggle('kwFishing',aboard);
+    sub.setAttribute('aria-label',aboard ? nm('fishing') : nm('music'));
+    const tabs = aboard ? [...GROUP.fishing,'home'] : g === 'music' ? ['music', 'studio'] : null; sub.hidden = !tabs; if (tabs) sub.innerHTML = tabs.map(k => '<button role="tab" data-v="' + k + '" aria-selected="' + (k === v) + '">' + (aboard ? ic(k==='fish'?'times':k)+'<span>'+(k==='fish'?t('Times','Horas'):nm(k))+'</span>' : nm(k)) + '</button>').join('');
+    if (v !== 'home' && was === 'home' && window.KWScene?.cur?.cv === home.querySelector('.hs canvas')) KWScene.stop();
     if (v === 'home' && was !== 'home') { paintHome(); home.scrollTop = 0; } if (v === 'map') setTimeout(() => dispatchEvent(new Event('resize')), 60);
   }
   new MutationObserver(() => sync()).observe(app.querySelector('main'), { subtree: true, attributes: true, attributeFilter: ['class'] });
