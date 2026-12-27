@@ -1,7 +1,8 @@
 // ?warVisuals=1, WAR only: real land past the edge of the map. Hills, ridges, far mountains and woods, all in 3D,
 // fading into the haze, so the world never just stops. One mesh for the land and two for the woods: cheap on phones.
-import {T,patch,rep,NOISE,WV} from './kit.js?v=p77';
-import {W,H,rng} from './world.js?v=p77';
+import {T,patch,rep,NOISE,WV} from './kit.js?v=p78';
+import {W,H,rng} from './world.js?v=p78';
+import {weather} from './weather.js?v=p78';
 const Q=new URLSearchParams(location.search);
 // how far the haze swallows the land, in metres, by hour and season
 const HAZE={day:{summer:1400,autumn:1150,winter:950,desert:1050},dusk:{summer:1150,autumn:1050,winter:850,desert:950},night:{summer:800,autumn:740,winter:700,desert:800},storm:{summer:480,autumn:450,winter:340,desert:330}};
@@ -72,10 +73,10 @@ export function horizon(v){if(!WV||v.hood)return null;if(Q.get('horizon')==='0')
  if(LT==='night'){v.sun.color.lerp(new T.Color(0xb4c8f2),.5);v.sun.intensity*=1.28;for(const o of v.s.children)if(o.isHemisphereLight)o.intensity*=.84}
  if(LT==='dusk'){v.sun.intensity*=1.06;for(const o of v.s.children)if(o.isHemisphereLight)o.intensity*=.92}
  {const k={night:.5,dusk:.88,storm:.86}[LT]||1;land.color.setScalar(k);tm.color.setScalar(k)}
- const guns=LT==='night'||LT==='dusk'||LT==='storm',fr=rng(w.cfg.seed+71);let nextF=3,fl=0,fa=0,fk=0;
+ const wx=weather(v),guns=LT==='night'||LT==='dusk'||LT==='storm',fr=rng(w.cfg.seed+71);let nextF=3,fl=0,fa=0,fk=0;
  const tick=()=>{const S=v.sun,dx=S.position.x-S.target.position.x,dz=S.position.z-S.target.position.z,L=Math.hypot(dx,dz)||1;HU.hzS.value.set(dx/L,dz/L,glK);
   if(guns){const t=v.time||0;if(t>nextF){fa=fr()*Math.PI*2;fl=t;fk=.6+fr()*.9;nextF=t+1.5+fr()*(LT==='night'?6:9)}const e=t-fl,p=e<0?0:Math.exp(-e*9)+(e>.22?.55*Math.exp(-(e-.22)*11):0);HU.hzF.value.set(Math.cos(fa),Math.sin(fa),p*fk*(LT==='night'?1.6:.8),30);if(Q.get('hflash'))HU.hzF.value.set(-.25,.97,1.2,30)}};
- return{all,ht,place:()=>{tick();tcam(v)},
+ return{all,ht,place:()=>{tick();wx?.tick();tcam(v)},
   dispose(){for(const m of all){v.s.remove(m);m.geometry.dispose()}land.dispose();tm.dispose()}}}
 // ?hcam=x,y,z,lx,ly,lz: a fixed camera for test pictures, only with that address; haze set as the game sets it for that distance
 const hc=Q.get('hcam')?.split(',').map(Number);

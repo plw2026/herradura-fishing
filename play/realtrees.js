@@ -1,6 +1,6 @@
 // ?warVisuals=1, WAR only, High setting: real trees with branches, photo bark and photo leaves, in place of the simple shapes.
 // Made from the free ez-tree generator (MIT, see ASSETS.md). Looks only: the same trees stand in the same places and still fall the same way.
-import {T,NOISE,HOLE,patch,rep} from './kit.js?v=p77';
+import {T,NOISE,HOLE,patch,rep} from './kit.js?v=p78';
 const V='?v=2';
 const KIND={0:['Oak Medium','Oak Large','Ash Medium'],1:['Pine Medium','Pine Large'],2:['Aspen Medium'],3:['Bush 1','Bush 2']};
 const geo=(bin,e,nrm,H)=>{const g=new T.BufferGeometry(),pos=new Int16Array(bin,e.p[0],e.p[1]),uv=new Int16Array(bin,e.uv[0],e.uv[1]),ix=new Uint16Array(bin,e.i[0],e.i[1]),P=new Float32Array(pos.length),U=new Float32Array(uv.length);
