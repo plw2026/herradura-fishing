@@ -13,3 +13,13 @@ Earlier textures in play/ (brick, concrete, plaster, gravel and others) came wit
 | File | Source | Author | License | Changes |
 |---|---|---|---|---|
 | wenv_park.webp | "park" HDRI in the npm package @pmndrs/assets 1.7.0 (https://www.npmjs.com/package/@pmndrs/assets), taken from Poly Haven (https://polyhaven.com/hdris) | Poly Haven artists, packaged by Poundbite (pmndrs) | CC0 1.0 | Decoded from EXR, averaged down to 256x128, stored as RGBE in a lossless webp (53 KB). Used only as sky light with ?warVisuals=1. |
+
+## Added in build 62 (Duet): real trees on the High setting
+
+| File | Source | Author | License | Changes |
+|---|---|---|---|---|
+| wtrees.bin, wtrees.json | Trees made with the ez-tree generator, npm package @dgreenheck/ez-tree 1.1.0 (https://github.com/dgreenheck/ez-tree), presets Oak Medium, Oak Large, Ash Medium, Aspen Medium, Pine Medium, Pine Large, Bush 1, Bush 2 | Daniel Greenheck | MIT | Generated offline with fewer pieces and fuller crowns, stored as small 16-bit meshes (1.6 MB) |
+| wbark_oak_c/n.webp, wbark_birch_c/n.webp, wbark_pine_c/n.webp | Bark colour and normal maps shipped in the same package | Daniel Greenheck (package) | MIT | Resized from 1024 to 512, webp |
+| wleaf_oak/ash/aspen/pine.webp | Leaf pictures shipped in the same package | Daniel Greenheck (package) | MIT | Resized from 1024 to 256, webp |
+
+MIT License notice for ez-tree: Copyright (c) 2024 Daniel Greenheck. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
