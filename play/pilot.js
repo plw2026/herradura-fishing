@@ -1,8 +1,8 @@
 // You fly it. The stick turns and climbs, the boost dives, and whatever you hit, you hit.
-import {W,H,clamp,hyp,PI,bldAt,sight,freeNear} from './world.js?v=p75';
-import {boom,addVeh,orderVeh,addSquad,orderSq,VEH} from './sim.js?v=p75';
-import {launch,JAM} from './drones.js?v=p75';
-import {raise,fits} from './base.js?v=p75';
+import {W,H,clamp,hyp,PI,bldAt,sight,freeNear} from './world.js?v=p76';
+import {boom,addVeh,orderVeh,addSquad,orderSq,VEH} from './sim.js?v=p76';
+import {launch,JAM} from './drones.js?v=p76';
+import {raise,fits} from './base.js?v=p76';
 const R=Math.random,ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const PTS={man:50,truck:250,tech:250,sup:250,ifv:400,aa:400,spg:500,tank:600,bird:600,mast:500,drone:250};
 const NAMES=()=>0;
