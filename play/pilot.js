@@ -1,8 +1,8 @@
 // You fly it. The stick turns and climbs, the boost dives, and whatever you hit, you hit.
-import {W,H,clamp,hyp,PI,bldAt,sight,freeNear} from './world.js?v=p53';
-import {boom,addVeh,orderVeh,addSquad,orderSq,VEH} from './sim.js?v=p53';
-import {launch,JAM} from './drones.js?v=p53';
-import {raise,fits} from './base.js?v=p53';
+import {W,H,clamp,hyp,PI,bldAt,sight,freeNear} from './world.js?v=p54';
+import {boom,addVeh,orderVeh,addSquad,orderSq,VEH} from './sim.js?v=p54';
+import {launch,JAM} from './drones.js?v=p54';
+import {raise,fits} from './base.js?v=p54';
 const R=Math.random,ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const PTS={man:50,truck:250,tech:250,sup:250,ifv:400,aa:400,spg:500,tank:600,bird:600,mast:500,drone:250};
 const NAMES=()=>0;
@@ -38,6 +38,9 @@ export const take=f=>{f.hand=1;f.bt=1;f.pt=-(f.p||0)*.4;f.tg=0;return f};
 /* the field of a drone war: lorries and armour on the move, men in the open, jammers near their posts */
 export function field(g){const M=g.md,s=1;M.fly=1;M.goal=8000;M.left=240;M.max=240;const T=g.site.filter(t=>t.k==='mast'&&t.s===s);for(const t of T.slice(0,2)){for(let k=0;k<60;k++){const a=k*2.4,r=9+Math.sqrt(k)*2,x=t.x-Math.cos(a)*r,z=t.z+Math.sin(a)*r;if(fits(g,s,'jam',x,z)){raise(g,s,'jam',x,z);break}}}
  for(const [i,k] of ['rifle','mg','inf','rifle','at'].entries()){const p=freeNear(g.w,W*(.55+R()*.28),H*(.14+i*.18));const q=addSquad(g,s,k,p.x,p.z);orderSq(g,q,p.x,p.z,'hold',true)}for(let i=0;i<5;i++)roll(g,i<2)}
+/* two people fly against each other online: the same field for both, with jammers by every post and some armour on each side */
+export function duelField(g){const M=g.md;M.fly=2;M.goal=8000;M.left=240;M.max=240;for(const s of [0,1]){const T=g.site.filter(t=>t.k==='mast'&&t.s===s);for(const t of T.slice(0,2)){for(let k=0;k<60;k++){const a=k*2.4,r=9+Math.sqrt(k)*2,x=t.x+(s?-1:1)*Math.cos(a)*r,z=t.z+Math.sin(a)*r;if(fits(g,s,'jam',x,z)){raise(g,s,'jam',x,z);break}}}
+ const l=[];for(const r of g.w.roads)for(const p of r)if((s?p[0]>W*.58:p[0]<W*.42)&&p[0]>8&&p[0]<W-8&&p[1]>8&&p[1]<H-8)l.push(p);for(let i=0;i<3&&l.length;i++){const p=l[R()*l.length|0],k=g.cfg.nat?.[s]==='reb'?'tech':['ifv','tank','aa'][i];addVeh(g,s,k,p[0],p[1])}}}
 const roll=(g,near)=>{const l=[];for(const r of g.w.roads)for(const p of r)if(p[0]>W*(near?.5:.6)&&p[0]<W-8&&p[1]>8&&p[1]<H-8)l.push(p);if(!l.length)return;const p=l[R()*l.length|0],k=g.cfg.nat?.[1]==='reb'?'tech':['ifv','tank','tank','spg','aa'][R()*5|0],v=addVeh(g,1,k,p[0],p[1]);v.pat=1;return v};
 export function fieldTick(g,dt){const M=g.md;M.pt=(M.pt||0)-dt;if(M.pt>0)return;M.pt=2.2;const l=g.veh.filter(v=>v.s===1&&v.pat);if(l.length<6&&R()<.5)roll(g);for(const v of l)if(!v.path.length&&R()<.6){const r=g.w.roads[R()*g.w.roads.length|0],p=r[R()*r.length|0];if(p[0]>W*.42&&p[0]<W-6&&p[1]>6&&p[1]<H-6)orderVeh(g,v,p[0],p[1])}
  const n=g.men.filter(m=>m.s===1&&m.st==='ok').length;if(n<26){const h=g.w.hq[1],q=addSquad(g,1,R()<.3?'dro':R()<.5?'rifle':'mg',h.x-8,clamp(h.z+(R()-.5)*50,8,H-8)),p=freeNear(g.w,W*(.55+R()*.28),H*(.12+R()*.76));orderSq(g,q,p.x,p.z,'move',true)}}
