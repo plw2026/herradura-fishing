@@ -1,31 +1,32 @@
-import {paintCanopy,breeze,grain} from './war-scenery.js?v=p85';
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p85';
-import {ground,craterMat} from './land.js?v=p85';
-import {Dig} from './dig.js?v=p85';
-import {town,cells,fallen,holed} from './town.js?v=p85';
-import {NAT,flag} from './nations.js?v=p85';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p85';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p85';
-import {clumps} from './models.js?v=p85';
-import {STR} from './sim.js?v=p85';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p85';
-import {Post} from './post.js?v=p85';
-import {QS} from './quality.js?v=p85';
-import {extend} from './moves.js?v=p85';
-import * as HV from './hoodview.js?v=p85';
-import {person} from './folk.js?v=p85';
-import {Impacts} from './impacts.js?v=p85';
-import {Drones,Feed} from './fpv.js?v=p85';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p85';
-import {Life} from './life.js?v=p85';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p85';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p85';
-import {VEH} from './sim.js?v=p85';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p85';
-import {Fury,City,gunship} from './fury.js?v=p85';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p85';
-import {horizon} from './horizon.js?v=p85';
-import {realTrees} from './realtrees.js?v=p85';
+import {paintCanopy,breeze,grain} from './war-scenery.js?v=p86';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p86';
+import {ground,craterMat} from './land.js?v=p86';
+import {Dig} from './dig.js?v=p86';
+import {town,cells,fallen,holed} from './town.js?v=p86';
+import {NAT,flag} from './nations.js?v=p86';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p86';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p86';
+import {clumps} from './models.js?v=p86';
+import {STR} from './sim.js?v=p86';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p86';
+import {Post} from './post.js?v=p86';
+import {QS} from './quality.js?v=p86';
+import {extend} from './moves.js?v=p86';
+import * as HV from './hoodview.js?v=p86';
+import {person} from './folk.js?v=p86';
+import {Impacts} from './impacts.js?v=p86';
+import {Drones,Feed} from './fpv.js?v=p86';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p86';
+import {Life} from './life.js?v=p86';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p86';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p86';
+import {Cull} from './cull.js?v=p86';
+import {VEH} from './sim.js?v=p86';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p86';
+import {Fury,City,gunship} from './fury.js?v=p86';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p86';
+import {horizon} from './horizon.js?v=p86';
+import {realTrees} from './realtrees.js?v=p86';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -64,7 +65,7 @@ export class View{
   this.rainy=g.w.cfg.biome==='hood'&&g.w.cfg.light!=='day'&&g.w.cfg.seed%3===1;const LT=this.light=HOUR[g.w.cfg.light]?g.w.cfg.light:'day',HD=this.hood=g.w.cfg.biome==='hood',B=this.bio=HD?'summer':HOUR[LT][g.w.cfg.biome]?g.w.cfg.biome:'winter',L=this.L=HD?HV.SKY[LT]:HOUR[LT][B],SN=this.snow=B==='winter';this.nat=[g.cfg.nat?.[side]||'ua',g.cfg.nat?.[1-side]||'ru',...(HD?['cop']:[])];this.dust=g.w.desert?[1,.84,.62]:SN?[.92,.93,.97]:[.56,.47,.36];this.fg=L.fog||[150,330];this.am=new T.Vector3(...(L.am||[1,1,1]));const film=q>0&&hdrOK();
   const R=this.r=new T.WebGLRenderer({canvas:cv,antialias:q>0&&!film,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=LT==='night'?HD?1.38:1.25:1.02;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;this.post=film?new Post(R,LT,g.w.desert,q>2?16:q>1?12:q>0?7:0,WV&&g.w.cfg.biome!=='hood'):null;if(this.post?.wv)this.post.haze(new T.Color(L.bg));
   this.s=new T.Scene();this.s.background=new T.Color(L.bg);this.s.fog=new T.Fog(L.bg,...(L.fog||[150,330]));
-  this.yaw=side?PI+.62:.62;this.pitch=0;this.zoom=this.zt=52;this.zx=W*1.3;this.f={x:g.w.hq[side].x+(side?-16:16),z:H/2};this.goal=null;this.cam=new T.PerspectiveCamera(27/DK,1,4,900);
+  this.yaw=side?PI+.62:.62;this.pitch=0;this.zoom=this.zt=52;this.zx=W>1000?480:W*1.3;if(W>1000)this.cull=new Cull(this);this.f={x:g.w.hq[side].x+(side?-16:16),z:H/2};this.goal=null;this.cam=new T.PerspectiveCamera(27/DK,1,4,900);
   this.sun=new T.DirectionalLight(L.sun,L.si);this.sun.castShadow=true;const S=q>1&&WV&&!HD?4096:q>0?2048:1024;this.sun.shadow.mapSize.set(S,S);this.sun.shadow.bias=-.0007;this.sun.shadow.normalBias=LT==='dusk'?.09:.05;this.s.add(this.sun,this.sun.target);
   /* open sky fills the shadows, so faces and helmets still read in the shade and at night */const FILL=HD?1:({day:B==='winter'?1.12:B==='desert'?1.45:1.6,dusk:1.3,night:2.1,storm:1.5})[LT]||1,GAIN=HD?1:({day:1.07,dusk:1.06,night:1.22,storm:1.12})[LT]||1;this.hemi=new T.HemisphereLight(L.sky,L.gr,L.hi*FILL*(WV&&!HD&&LT==='day'?.82:1));this.s.add(this.hemi);if(WV&&!HD&&LT!=='night')skyLight(this,R,LT);if(WV&&!HD&&LT==='day'){this.sun.intensity*=1.08;this.sun.color.lerp(new T.Color(0xfff1dc),.35)}R.toneMappingExposure*=GAIN;if(this.post)this.post.end.uniforms.ex.value*=GAIN;this.gain=GAIN;this.flash=new T.PointLight(0xffa040,0,LT==='night'?52:38,1.5);this.s.add(this.flash);this.lamps=[];if(q>0&&(LT==='night'||LT==='dusk'))for(let i=0;i<2;i++){const p=new T.PointLight(0xff8a38,0,30,1.5);p.position.set(0,-50,0);this.s.add(p);this.lamps.push(p)}
   this.mats();this.ground();this.trenches(true);this.town();this.woods();if(WV&&!HD&&q>1)realTrees(this);this.hz=horizon(this);this.tufts();grime(...(w0=>w0.desert?[.42,.31,.19]:this.snow?[.55,.57,.62]:this.hood?[.075,.07,.062]:[.095,.070,.048])(this.w));this.close=new Close(this);this.items();this.troops();this.effects();this.life();this.vr=new Map();this.fr=new Map();this.mv=new Map();this.shakeT=0;
@@ -103,7 +104,7 @@ export class View{
  fallen(i){fallen(this,i)}
  woods(){const w=this.w,detail=WV&&!this.hood&&this.q>0;const bark=[0x4a4037,0x453a30,0x8d7350,w.desert?0x847045:0x5b4d3a],leaf=[0,this.snow?0x2b3a2a:0x33472a,0x6f7f3e,0],SN=this.snow,FA=this.bio==='autumn';this.tm=[];this.ti=[];for(let k=0;k<4;k++){const l=w.trees.filter(t=>t.k===k);if(!l.length){this.tm.push(null);continue}let cr=null;if(k===2&&w.desert){cr={g:palmCrown(0),f:this.q>0?palmCrown(1):null,mat:palmMat(this),c:[],o:{cast:true}};const r=rng(w.cfg.seed+92),c=new T.Color();for(let i=0;i<l.length;i++){c.setHSL(.12+r()*.10,.12+r()*.20,.58+.3*r());cr.c.push(c.clone())}}else if((k===0||k===3)&&!w.desert){const cm=new T.MeshStandardMaterial({map:SN?this.twigs():this.leaves(FA),alphaTest:SN?.42:.5,side:T.DoubleSide,roughness:1});if(SN)holed(this,cm,'twig');else patch(cm,detail?'leafWind':'leaf',s=>{s.uniforms.foc=this.u.foc;
   if(detail)s.uniforms.time=this.u.time;
-  s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vHt,vD;varying vec3 vHw,vLp;'+(detail?'uniform float time;':'')),'#include <begin_vertex>','#include <begin_vertex>\nvD=rb.x;vHt=position.y;vLp=position;vHw=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;'+(detail?breeze:''));s.fragmentShader=rep(rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vHt,vD;varying vec3 vHw,vLp;'+NOISE+HOLE),'#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'),'#include <map_fragment>','hole(vHw);\n#include <map_fragment>\n{float hh=smoothstep('+(k?'.1,1.3':'1.7,5.4')+',vHt),rd=smoothstep('+(k?'.25,1.0':'.45,1.75')+',length(vLp.xz)+max(0.,vHt-'+(k?'.9':'4.4')+')*.55),cl=vn(vHw.xz*1.15+vHt*.9);diffuseColor.rgb*=mix(vec3(.24,.28,.21),vec3(1.32,1.28,1.10),smoothstep(.0,.9,vD))*(.80+.42*cl);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.18,1.05,.70),smoothstep(.58,.95,cl)*hh);}')});cr={g:SN?crown(k,3+k,false):clumps(k,3+k,0),f:!SN&&this.q>0?clumps(k,3+k,1):null,mat:cm,c:[],o:{cast:true,recv:SN}};const r=rng(w.cfg.seed+90+k),c=new T.Color();for(let i=0;i<l.length;i++){const e=r();if(SN)c.set(e<.62?0xffffff:e<.8?0xc9b8a2:e<.92?0xa98e72:0x8f959c);else if(FA)c.set([0xffd9a0,0xe9a65e,0xc98a52,0xb9a070,0xd4c07a][e*5|0]);else c.setHSL(.17+e*.10,.10+e*.10,.54+.2*r());cr.c.push(c.clone())}}const m=patch(new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide}),'tree'+k+w.desert+(detail?'grain':''),s=>{Object.assign(s.uniforms,{c0:{value:new T.Color(bark[k])},c1:{value:new T.Color(leaf[k])}});s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vR;varying vec3 vP,vHw;'),'#include <begin_vertex>','#include <begin_vertex>\nvR=rb.x;vP=position;vHw=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');s.uniforms.foc=this.u.foc;s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vR;varying vec3 vP,vHw;uniform vec3 c0,c1;'+NOISE+HOLE),'#include <map_fragment>',`hole(vHw);diffuseColor.rgb=vR>.5?c1*(.7+.6*vn(vP.xz*6.+vP.y*3.)):c0*(.75+.5*vn(vP.xy*9.))${k===2?'*(.62+.6*fract(vP.y*3.1+vn(vP.xz*9.)*.5))':''};${detail?grain:''}${!SN?'':`float sn=vR>.5?smoothstep(.34,.72,vn(vP.xz*2.6+vP.y*1.7)*.75+.25*vn(vP.xz*9.)):0.;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.95),sn*.9);`}`)});/* a wood is kept in squares of land, so what is out of sight costs nothing */const G=tree(k,5+k),by=new Map();l.forEach((t,i)=>{const q=(t.x/72|0)+(t.z/72|0)*16;let a=by.get(q);if(!a)by.set(q,a=[]);a.push([t,i])});let last=null;for(const a of by.values()){const p=new Pool(G,m,a.length,{cast:true}),c=cr&&new Pool(cr.g,cr.mat,a.length,cr.o);if(c&&cr.f)(this.tlod||=[]).push([c,cr.g,cr.f]);a.forEach(([t,i],j)=>{if(c)c.m.setColorAt(j,cr.c[i]);this.ti[t.i]=[p,j,c];t.v=t.fell?1:0;this.setTree(t)});for(const z of [p,c])if(z){z.m.count=a.length;z.m.computeBoundingSphere();z.m.boundingSphere.radius+=9;z.m.frustumCulled=true;this.s.add(z.m)}last=p}this.tm.push(last)}
+  s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vHt,vD;varying vec3 vHw,vLp;'+(detail?'uniform float time;':'')),'#include <begin_vertex>','#include <begin_vertex>\nvD=rb.x;vHt=position.y;vLp=position;vHw=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;'+(detail?breeze:''));s.fragmentShader=rep(rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vHt,vD;varying vec3 vHw,vLp;'+NOISE+HOLE),'#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'),'#include <map_fragment>','hole(vHw);\n#include <map_fragment>\n{float hh=smoothstep('+(k?'.1,1.3':'1.7,5.4')+',vHt),rd=smoothstep('+(k?'.25,1.0':'.45,1.75')+',length(vLp.xz)+max(0.,vHt-'+(k?'.9':'4.4')+')*.55),cl=vn(vHw.xz*1.15+vHt*.9);diffuseColor.rgb*=mix(vec3(.24,.28,.21),vec3(1.32,1.28,1.10),smoothstep(.0,.9,vD))*(.80+.42*cl);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.18,1.05,.70),smoothstep(.58,.95,cl)*hh);}')});cr={g:SN?crown(k,3+k,false):clumps(k,3+k,0),f:!SN&&this.q>0?clumps(k,3+k,1):null,mat:cm,c:[],o:{cast:true,recv:SN}};const r=rng(w.cfg.seed+90+k),c=new T.Color();for(let i=0;i<l.length;i++){const e=r();if(SN)c.set(e<.62?0xffffff:e<.8?0xc9b8a2:e<.92?0xa98e72:0x8f959c);else if(FA)c.set([0xffd9a0,0xe9a65e,0xc98a52,0xb9a070,0xd4c07a][e*5|0]);else c.setHSL(.17+e*.10,.10+e*.10,.54+.2*r());cr.c.push(c.clone())}}const m=patch(new T.MeshStandardMaterial({roughness:1,side:T.DoubleSide}),'tree'+k+w.desert+(detail?'grain':''),s=>{Object.assign(s.uniforms,{c0:{value:new T.Color(bark[k])},c1:{value:new T.Color(leaf[k])}});s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 rb;varying float vR;varying vec3 vP,vHw;'),'#include <begin_vertex>','#include <begin_vertex>\nvR=rb.x;vP=position;vHw=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;');s.uniforms.foc=this.u.foc;s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vR;varying vec3 vP,vHw;uniform vec3 c0,c1;'+NOISE+HOLE),'#include <map_fragment>',`hole(vHw);diffuseColor.rgb=vR>.5?c1*(.7+.6*vn(vP.xz*6.+vP.y*3.)):c0*(.75+.5*vn(vP.xy*9.))${k===2?'*(.62+.6*fract(vP.y*3.1+vn(vP.xz*9.)*.5))':''};${detail?grain:''}${!SN?'':`float sn=vR>.5?smoothstep(.34,.72,vn(vP.xz*2.6+vP.y*1.7)*.75+.25*vn(vP.xz*9.)):0.;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.95),sn*.9);`}`)});/* a wood is kept in squares of land, so what is out of sight costs nothing */const G=tree(k,5+k),by=new Map();l.forEach((t,i)=>{const q=(t.x/72|0)+(t.z/72|0)*64;let a=by.get(q);if(!a)by.set(q,a=[]);a.push([t,i])});let last=null;for(const a of by.values()){const p=new Pool(G,m,a.length,{cast:true}),c=cr&&new Pool(cr.g,cr.mat,a.length,cr.o);if(c&&cr.f)(this.tlod||=[]).push([c,cr.g,cr.f]);a.forEach(([t,i],j)=>{if(c)c.m.setColorAt(j,cr.c[i]);this.ti[t.i]=[p,j,c];t.v=t.fell?1:0;this.setTree(t)});for(const z of [p,c])if(z){z.m.count=a.length;z.m.computeBoundingSphere();z.m.boundingSphere.radius+=9;z.m.frustumCulled=true;this.s.add(z.m)}last=p}this.tm.push(last)}
   // a treeline outside the map so the world does not just stop
   const r=rng(w.cfg.seed+4),far=[];for(let i=0;i<(this.hood?0:w.desert?64:150)*QS.far;i++){const e=r()*4|0,x=e<2?r()*(W+90)-45:e===2?-4-r()*34:W+4+r()*34,z=e===0?-3-r()*34:e===1?H+3+r()*34:r()*H;far.push([x,z,.9+r()*.7,r()*6])}const k=w.desert?2:1,src=this.tm[k];if(src){const p=new Pool(src.m.geometry,src.m.material,Math.max(150,far.length));for(const [x,z,s,a] of far)p.add(x,0,z,a,s);this.s.add(p.m);if(w.desert){const m=w.trees.find(t=>t.k===2),q=m&&this.ti[m.i][2];if(q){const c=new Pool(q.m.geometry,q.m.material,Math.max(150,far.length));for(const [x,z,s,a] of far)c.add(x,0,z,a,s);this.s.add(c.m)}}}}
  /* a sheet of fine branches, white with frost */
@@ -348,7 +349,7 @@ export class View{
   // flags follow whoever holds the ground
   for(const f of this.flags){const p=f.m.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.2;p.setZ(i,Math.sin(time*5-x*2.4)*.13*x*.6)}p.needsUpdate=true;if(!f.fix){const o=g.pts[f.i].own,M=f.m.material,t=o<0?null:this.flT[this.nat[o===this.side?0:1]];if(M.map!==t){M.map=t;M.color.set(o<0?0xe9e5d8:0xffffff);M.needsUpdate=true}const R=this.sect[f.i].ring.material;R.color.set(o<0?0xe9e5d8:NAT[this.nat[o===this.side?0:1]].hex);R.opacity=g.pts[f.i].fight?.3+.3*Math.sin(time*6):.34}}
   this.fury.tick(dt,time);this.nite?.tick(dt,time);this.close.step(dt);if(this.post)this.post.rad=clamp(this.zoom*.034,.75,4)*(this.post.wv&&this.q>1?1.35:1);CLOUD.x=time*.0052+this.w.cfg.seed%50;CLOUD.y=time*.0021;CLOUD.z=this.light==='day'?this.w.desert?.50:.36:this.light==='dusk'?.25:0;(this.zn||=new Zones(this,this.hood?[NAT[this.nat[0]].hex,NAT[this.nat[1]].hex]:this.nat.map(n=>n==='ua'?0x0a4fd8:n==='reb'?0xe08a08:0xd81e10))).tick(real);const u=this.sn.material.uniforms;u.t.value=time;u.c.value.set(this.f.x,0,this.f.z);this.sn.visible=this.zoom<(this.sn.isLineSegments?200:100);u.k.value=this.sn.isLineSegments?this.zoom/52:DK*this.pd*clamp(52/this.zoom,.7,1.6)*(this.light==='storm'?1.2:1);
-  const RD=this.eye?.box.big;if(RD)this.r.shadowMap.needsUpdate=true;if(RD);else if(this.post&&!this.post.render(this.s,this.cam,time)){this.post.dispose();this.post=null;this.tried=1}if(!this.post&&!RD)this.r.render(this.s,this.cam);
+  this.cull?.tick();const RD=this.eye?.box.big;if(RD)this.r.shadowMap.needsUpdate=true;if(RD);else if(this.post&&!this.post.render(this.s,this.cam,time)){this.post.dispose();this.post=null;this.tried=1}if(!this.post&&!RD)this.r.render(this.s,this.cam);
   if(this.eye&&(this.q>0||RD)){const f=g.fly.find(f=>f.id===this.eye.id);if(f)(this.feed||=new Feed(this)).draw(f,this.eye.box,time);else if(RD&&this.feed)this.feed.snow(this.eye.box,time)}
   // slow phones get a lighter picture instead of a slow game
   // A phone that saves battery shows 30 pictures a second however light the picture is: that is not a slow phone. Only what is slower than that loses quality.

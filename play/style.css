@@ -297,3 +297,7 @@ body.ww3 #zooms button{min-height:36px}
  body.ww3 #sect button{width:30px!important}
  body.ww3 #hud .score{max-width:68px!important}
 }
+/* the 10x front has 18 places: narrower letters so the bar still fits */
+#sect:has(button:nth-of-type(13)) button{width:31px!important;font-size:18px}
+@media(max-width:900px){#sect:has(button:nth-of-type(13)) button{width:20px!important;font-size:15px}}
+@media(orientation:portrait){#sect:has(button:nth-of-type(13)) button{width:15px!important;font-size:13px}}

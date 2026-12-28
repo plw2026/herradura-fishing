@@ -1,12 +1,12 @@
-import {weathering} from './war-scenery.js?v=p85';
+import {weathering} from './war-scenery.js?v=p86';
 // Buildings made of real parts: walls with openings, frames, glass, sills, gutters, rafters and what people keep on their roofs.
-import {made} from './near.js?v=p85';
-import {T,patch,rep,NOISE,FRAME,HOLE,Pool,WRB,WV} from './kit.js?v=p85';
-import {Mesh3,chunk} from './models.js?v=p85';
-import {LM} from './hoodview.js?v=p85';
-import {Ruins} from './ruins.js?v=p85';
-import {roofBits} from './oasisview.js?v=p85';
-import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p85';
+import {made} from './near.js?v=p86';
+import {T,patch,rep,NOISE,FRAME,HOLE,Pool,WRB,WV} from './kit.js?v=p86';
+import {Mesh3,chunk} from './models.js?v=p86';
+import {LM} from './hoodview.js?v=p86';
+import {Ruins} from './ruins.js?v=p86';
+import {roofBits} from './oasisview.js?v=p86';
+import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=p86';
 const PI=Math.PI;
 /* parts carry a role: 0 wall 1 reveal 2 frame 3 glass 4 concrete 5 door 6 dark 7 metal */
 class Part extends Pool{constructor(g,m,n,o){super(g,m,n,o);this.c=new Float32Array(n*4);this.f=new Float32Array(n*3);g.setAttribute('cell',new T.InstancedBufferAttribute(this.c,4));g.setAttribute('off',new T.InstancedBufferAttribute(this.f,3))}
@@ -51,7 +51,7 @@ function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.lig
   f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(v.hood?'totalEmissiveRadiance+=diffuseColor.rgb*lampAt(vWp)*2.1*exp(-max(0.,vWp.y-2.5)*.16);':'')+'totalEmissiveRadiance+=vec3(3.4,1.75,.62)*glow;if(gls>.5){vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normal,vv)),0.,1.),2.4);totalEmissiveRadiance+=skyc*(.10+.62*fr)*(1.-min(1.,glow*2.));}');s.fragmentShader=f})}
 export function town(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk';let N=0;for(const b of w.blds)N+=b.per*b.f;N=Math.max(1,N);const M=v.mB=material(v),add=p=>(v.s.add(p.m),p);
  /* one set of parts for each quarter, so the quarters out of sight cost nothing */
- const Qk=b=>((b.x+b.a/2)/100|0)+((b.z+b.b/2)/88|0)*10,qn={};for(const b of w.blds){const k=Qk(b);(qn[k]||=[0,0]);qn[k][0]+=b.per*b.f;qn[k][1]++}
+ const Qk=b=>((b.x+b.a/2)/100|0)+((b.z+b.b/2)/88|0)*32,qn={};for(const b of w.blds){const k=Qk(b);(qn[k]||=[0,0]);qn[k][0]+=b.per*b.f;qn[k][1]++}
  const mkP=(N,nb)=>({win:add(new Part(windowPart(-.62,.62,.92,2.34,2,2),M,N,{cast:true})),shop:add(new Part(windowPart(-1.2,1.2,.55,2.42,3,1),M,Math.max(1,N>>1),{cast:true})),tall:add(new Part(windowPart(-1.0,1.0,.55,2.75,4,4,0),M,Math.max(1,N>>1),{cast:true})),wall:add(new Part((()=>{const m=hole(new Mesh3(),0,0,0,0);return m.make()})(),M,N,{cast:true})),door:add(new Part(doorPart(),M,nb*3+4,{cast:true})),brk:add(new Part(brokenPart(!v.hood&&!WRB),M,N,{cast:true})),
   box:add(new Part(unit(0),M,nb*34+120,{cast:true})),trim:add(new Part(unit(4),M,nb*22+90,{cast:true})),met:add(new Part(unit(7),M,nb*18+90,{cast:true})),bal:add(new Part((()=>{const m=new Mesh3();m.box(2.5,.14,1.05,{p:[0,0,.5],role:4});m.box(2.5,.85,.06,{p:[0,.5,1.0],role:0});for(const s of [-1,1])m.box(.06,.85,1.0,{p:[s*1.22,.5,.5],role:0});m.box(2.56,.06,.1,{p:[0,.95,1.0],role:4});return m.make()})(),M,Math.max(8,N>>2),{cast:true})),gab:add(new Part((()=>{const s=new T.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);s.lineTo(0,1);return new Mesh3().add(new T.ExtrudeGeometry(s,{depth:.3,bevelEnabled:false}),{role:0}).make()})(),M,nb*2+16,{cast:true}))});v.PR={};for(const k in qn)v.PR[k]=mkP(...qn[k]);v.P=b=>v.PR[Qk(b)];
  v.shut=add(new Pool(new T.BoxGeometry(.42,1.44,.06),new T.MeshStandardMaterial({roughness:.9}),1200,{cast:false}));

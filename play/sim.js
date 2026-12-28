@@ -1,15 +1,15 @@
 // The battle. Every soldier is his own person: he looks for something to hide behind, fires, reloads, ducks, and goes back for his friends.
-import {jobTick} from './jobs.js?v=p85';
-import {vast,W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p85';
-import {NAT} from './nations.js?v=p85';
-import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p85';
-import {think,danger,perch} from './brain.js?v=p85';
-import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p85';
-import {isMode,setupMode,modeTick,bigWar,SKY} from './modes.js?v=p85';
-import {launch,droneTick,pilots,piloting} from './drones.js?v=p85';
-import {howitzer,flak,bird,shield} from './arms.js?v=p85';
-import {reb,nest,under,tunnels} from './tunnel.js?v=p85';
-import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p85';
+import {jobTick} from './jobs.js?v=p86';
+import {vast,huge,W,H,build,apply,clamp,hyp,PI,ix,near,inTrench,depth,sight,walkable,route,freeNear,posts,bldAt,canDig,segD,cellFace,KINDS,STRUCT} from './world.js?v=p86';
+import {NAT} from './nations.js?v=p86';
+import {STR,fits,raise,hurtStr,spawnAt,run as baseRun,aiBuild,price,need,wait,has,face} from './base.js?v=p86';
+import {think,danger,perch} from './brain.js?v=p86';
+import {street as streetCmd,hoodTick,LOUD} from './hood.js?v=p86';
+import {isMode,setupMode,modeTick,bigWar,SKY} from './modes.js?v=p86';
+import {launch,droneTick,pilots,piloting} from './drones.js?v=p86';
+import {howitzer,flak,bird,shield} from './arms.js?v=p86';
+import {reb,nest,under,tunnels} from './tunnel.js?v=p86';
+import {uses,supply,spend,shell,taken,isCut} from './supply.js?v=p86';
 export {W,H,clamp,hyp,STR,price,need,has,fits};
 export const DT=.1,SKYR=60;
 export const SQ={
@@ -34,19 +34,21 @@ export const CAP=54,capOf=g=>g.cap||CAP;
 let R=Math.random;const pick=a=>a[(R()*a.length)|0];
 export function fresh(o={}){
  const cfg={seed:o.seed||1+(Math.random()*1e6|0),biome:o.biome||'winter',trenches:o.trenches,light:o.light||'day',rules:o.rules||'war',size:o.size||(['base','front'].includes(o.rules)?'m':'s'),river:o.river,nat:o.nat||(o.biome==='hood'?['cr0','cr1','cop']:['ua','ru']),pts:o.pts,crew:o.crew,n:o.n};if(o.jobs??(o.mode!=='story'&&!o.bare&&cfg.size!=='s'&&['war','front'].includes(cfg.rules)))cfg.jobs=1;if(cfg.biome==='hood')cfg.trenches=false;
- const g={v:9,cap:{s:54,m:62,l:72,x:88,g:100}[cfg.size],mode:o.mode||'skirmish',level:o.level??1,cfg,t:0,seq:1,men:[],sq:[],veh:[],cash:o.cash||(cfg.size==='s'?[100,100]:[150,150]),tick:[100,100],kills:[0,0],saves:[0,0],lost:[0,0],used:[0,0],cd:[{},{}],
+ const g={v:9,cap:{s:54,m:62,l:72,x:88,g:100,t:150}[cfg.size],mode:o.mode||'skirmish',level:o.level??1,cfg,t:0,seq:1,men:[],sq:[],veh:[],cash:o.cash||(cfg.size==='s'?[100,100]:[150,150]),tick:[100,100],kills:[0,0],saves:[0,0],lost:[0,0],used:[0,0],cd:[{},{}],
   pts:[],fox:[0,0],smoke:[],gren:[],strike:[],fly:[],ev:[],result:null,ai:{on:[false,o.mode!=='online'],t:3,buy:14,sup:30,plan:0},msn:o.msn||null,human:o.mode==='online'?[1,1]:[1,0],eid:0,log:[],rsv:[75,75],site:[],flag:null,truck:[14,17],pow:[0,0],intel:[0,0],vets:o.vets||null};
- g.w=build(cfg);g.pts=g.w.points.map(()=>({own:-1,by:-1,bar:0,fight:false}));
+ g.w=build(cfg);g.pts=g.w.points.map(()=>({own:-1,by:-1,bar:0,fight:false}));if(g.w.hown&&!o.bare&&!isMode(cfg.rules)){g.w.hown.forEach((s,i)=>{if(s>=0)g.pts[i].own=s});g.cash=[260,260]}
  // twenty men, four teams, each man with his own job
  const MD=isMode(cfg.rules);if(MD)o={...o,bare:true};if(cfg.biome==='hood'){g.hood=1;g.heat=0;for(const k of ['cash','tick','kills','saves','lost','used','rsv','truck','pow','intel','human'])g[k].push(k==='tick'?100:0);g.cd.push({})}
  if(!o.bare)for(let s=0;s<2;s++){const c=cfg.size==='s'?0:H/2-52,e=cfg.size==='s'?0:8,f=(k,x,z)=>addSquad(g,s,k,s?W-x-e:x+e,z+c);f('inf',24,40);f('inf',24,64);f('hvy',21,52);f('spec',16,57);if(cfg.size==='l'||vast(cfg.size))f('inf',30,82);if(vast(cfg.size)){f('hvy',30,20);f('rifle',22,96);addVeh(g,s,'tank',s?W-24-e:24+e,34+c)}addVeh(g,s,cfg.nat?.[s]==='reb'?'tech':'ifv',s?W-18-e:18+e,(s?46:60)+c);if(cfg.nat?.[s]==='reb')addVeh(g,s,'tech',s?W-24-e:24+e,(s?40:66)+c);
   if(cfg.rules==='base'){const h=g.w.hq[s],d=s?-1:1,put=(k,x,z)=>{for(let i=0;i<60;i++){const a=i*2.4,r=Math.sqrt(i)*1.9,X=h.x+d*x+Math.cos(a)*r,Z=h.z+z+Math.sin(a)*r;if(fits(g,s,k,X,Z)){raise(g,s,k,X,Z);return}}};put('hq',2,0);put('barr',4,-15);put('depot',3,14);put('bunker',19,-9);put('bunker',19,9);f('eng',26,H/2+6)}
-  if(cfg.rules==='front')for(const i of vast(cfg.size)?(s?[4,5,6]:[0,1,2]):s?[3,4]:[0,1])g.pts[i].own=s}
+  if(g.w.hown)theatreArmy(g,s);if(cfg.rules==='front'&&!g.w.hown)for(const i of vast(cfg.size)?(s?[4,5,6]:[0,1,2]):s?[3,4]:[0,1])g.pts[i].own=s}
  for(const s of [0,1])if(!o.bare&&reb(g,s)&&cfg.rules!=='base')nest(g,s);
  if(cfg.rules==='front'){g.tick=[100,100];g.rsv=[75,75]}
  if(MD)setupMode(g);else if(cfg.n&&cfg.rules==='war'&&!o.bare)bigWar(g);if(g.mode==='online')g.log=[];
  if(cfg.rules==='raid')g.flag={x:g.w.points[1].x+1.6,z:g.w.points[1].z+1.6,by:0,s:-1,cd:70};
  return g}
+/* on the theatre map each army already holds its home towns: a team and some armour wait at each */
+function theatreArmy(g,s){const P=g.w.points,d=s?-1:1,kinds=['inf','rifle','mg','at','hvy','inf'];let n=0;P.forEach((p,i)=>{if(g.w.hown[i]!==s)return;const x=clamp(p.x+d*10,8,W-8),J=g.w.jobs?.[i];addSquad(g,s,kinds[n%kinds.length],x,clamp(p.z-6,8,H-8));if(J==='bar')addSquad(g,s,kinds[(n+3)%kinds.length],x+d*4,clamp(p.z+7,8,H-8));if(J==='fac'||J==='bar')addVeh(g,s,n%2?'tank':'ifv',clamp(p.x+d*16,8,W-8),p.z);n++})}
 /* what the men shout; the drawing decides the words */
 export const yell=(g,m,w,p=1)=>{const k='y'+m.s;if(g.t<(g[k]||0)||R()>p)return;g[k]=g.t+.7;g.ev.push({k:'yell',i:m.id,s:m.s,w})};
 /* whoever stopped an enemy learns from it */
@@ -411,9 +413,9 @@ export function step(g,dt=DT,hook){
 /* holding everything breaks the other side fast, a narrow lead slowly */
 /* on a front line a sector can only fall when the one before it has */
 export const can=(g,s,i)=>!g.md&&(g.cfg.rules!=='front'||(s?i===g.pts.length-1||g.pts[i+1].own===1:i===0||g.pts[i-1].own===0));
-export function drain(g,a,b,dt){if(vast(g.cfg.size))dt*=g.cfg.size==='g'?.5:.62;const k=(g.cfg.rules==='front'?[0,.05,.07,.11,.17,.3]:g.pts.length>3?[0,.07,.12,.18,.27,.42]:[0,.1,.2,.42])[Math.min(g.pts.length>3?5:3,Math.abs(a-b))];if(a>b)g.tick[1]=Math.max(0,g.tick[1]-dt*k);if(b>a)g.tick[0]=Math.max(0,g.tick[0]-dt*k);
+export function drain(g,a,b,dt){if(vast(g.cfg.size))dt*=g.cfg.size==='t'?.34:g.cfg.size==='g'?.5:.62;const k=(g.cfg.rules==='front'?[0,.05,.07,.11,.17,.3]:g.pts.length>3?[0,.07,.12,.18,.27,.42]:[0,.1,.2,.42])[Math.min(g.pts.length>3?5:3,Math.abs(a-b))];if(a>b)g.tick[1]=Math.max(0,g.tick[1]-dt*k);if(b>a)g.tick[0]=Math.max(0,g.tick[0]-dt*k);
  // after six minutes both armies tire, so no battle drags on
- const T0=vast(g.cfg.size)?1000:g.pts.length>3?540:360;if(g.t>T0)for(let s=0;s<2;s++)g.tick[s]=Math.max(0,g.tick[s]-dt*Math.min(.22,(g.t-T0)*.0006))}
+ const T0=huge(g.cfg.size)?2200:vast(g.cfg.size)?1000:g.pts.length>3?540:360;if(g.t>T0)for(let s=0;s<2;s++)g.tick[s]=Math.max(0,g.tick[s]-dt*Math.min(.22,(g.t-T0)*.0006))}
 /* ---- save and load ---- */
 export function pack(g){const {w,ev,log,hist,dng,...o}=g;const muts=g.all||[];return JSON.parse(JSON.stringify({...o,men:g.men.map(({nd,hop,...m})=>m),muts,hp:w.blds.map(b=>Math.round(b.hp))}))}
 export function unpack(o){const {muts,hp,...g}=o;g.w=build(g.cfg);for(const m of muts)apply(g.w,m);g.w.log=[];hp.forEach((h,i)=>g.w.blds[i].hp=h);g.all=muts;g.ev=[];g.log=[];for(const q of g.sq)if(!q.path.length)assign(g,q);return g}

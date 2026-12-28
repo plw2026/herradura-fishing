@@ -1,7 +1,7 @@
 // The commander's map: the whole field on paper, with both armies, the front line and the places where it burns.
-import {TAG,W,H,KINDS,clamp,hyp} from './world.js?v=p85';
+import {TAG,W,H,KINDS,clamp,hyp} from './world.js?v=p86';
 const PI=Math.PI;
-import {STR,count} from './sim.js?v=p85';
+import {STR,count} from './sim.js?v=p86';
 const LAND={hood:['#4a4f4a','#55564f','#6d6a5c','#4d5a3c','#4d5a3c'],summer:['#7d8a52','#6b5a45','#c2a862','#8f9a3f','#6f8f45'],autumn:['#857b52','#594836','#a48f5c','#6b5638','#73804a'],winter:['#c9d0d8','#a7a49f','#bdbcb0','#b4b3aa','#b3bcb0'],desert:['#b89a69','#a08254','#b79c60','#a88f5a','#9c9660']};
 export function paper(w,k=4){const e=document.createElement('canvas');e.width=W*k;e.height=H*k;const d=e.getContext('2d');d.scale(k,k);const L=LAND[w.cfg.biome]||LAND.winter,snow=w.cfg.biome==='winter';d.fillStyle=L[0];d.fillRect(0,0,W,H);for(const [x,z,a,b] of w.yards||[]){d.fillStyle='#4f5b41';d.fillRect(x,z,a,b)}for(const f of w.fields){d.fillStyle=L[f.t]||L[0];d.globalAlpha=.75+f.s*.25;d.fillRect(f.x,f.z,f.a,f.b);if(f.t&&k>2){d.save();d.beginPath();d.rect(f.x,f.z,f.a,f.b);d.clip();d.globalAlpha=.10;d.strokeStyle='#000';d.lineWidth=.5;const c=Math.cos(f.an),s=Math.sin(f.an),R=hyp(f.a,f.b),x=f.x+f.a/2,z=f.z+f.b/2;for(let o=-R/2;o<R/2;o+=2.4){d.beginPath();d.moveTo(x-c*R-s*o,z-s*R+c*o);d.lineTo(x+c*R-s*o,z+s*R+c*o);d.stroke()}d.restore()}d.globalAlpha=.35;d.strokeStyle=snow?'#7c858c':'#3e4a26';d.lineWidth=.6;d.strokeRect(f.x,f.z,f.a,f.b);d.globalAlpha=1}
  const path=(p,c,l)=>{d.strokeStyle=c;d.lineWidth=l;d.lineCap=d.lineJoin='round';d.beginPath();p.forEach((q,i)=>i?d.lineTo(q[0],q[1]):d.moveTo(q[0],q[1]));d.stroke()};if(w.river){path(w.river,snow?'#6f8794':'#2f5560',12.4);path(w.river,snow?'#8fa9b6':'#4c7f8c',10)}
@@ -31,7 +31,7 @@ export class Tactical{
  lim(){const a=(this.r?this.h:this.w)/this.k/2,b=(this.r?this.w:this.h)/this.k/2;this.x=a*2>W?W/2:clamp(this.x,a-6,W-a+6);this.z=b*2>H?H/2:clamp(this.z,b-6,H-b+6)}
  at(x,y){if(this.r)return{x:this.x-(y-this.h/2)/this.k*this.f,z:this.z+(x-this.w/2)/this.k*this.f};return{x:this.x+(x-this.w/2)/this.k*this.f,z:this.z+(y-this.h/2)/this.k*this.f}}
  to(x,z){if(this.r)return[this.w/2+(z-this.z)*this.k*this.f,this.h/2-(x-this.x)*this.k*this.f];return[this.w/2+(x-this.x)*this.k*this.f,this.h/2+(z-this.z)*this.k*this.f]}
- draw(time){const g=this.api.g(),me=this.api.me(),C=this.api.col(),c=this.c,sel=this.api.sel(),k=this.k;if(!g)return;if(!this.pp||this.pv!==g.w.ver||this.pg!==g){this.pp=paper(g.w,W>240?5:6);this.pv=g.w.ver;this.pg=g}
+ draw(time){const g=this.api.g(),me=this.api.me(),C=this.api.col(),c=this.c,sel=this.api.sel(),k=this.k;if(!g)return;if(!this.pp||this.pv!==g.w.ver||this.pg!==g){this.pp=paper(g.w,W>240?Math.min(5,4000/W):6);this.pv=g.w.ver;this.pg=g}
   c.setTransform(this.o,0,0,this.o,0,0);c.fillStyle='#10181b';c.fillRect(0,0,this.w,this.h);c.save();c.translate(this.w/2,this.h/2);c.scale(k*this.f,k*this.f);if(this.r)c.rotate(-Math.PI/2);c.translate(-this.x,-this.z);c.imageSmoothingQuality='high';c.drawImage(this.pp,0,0,W,H);c.fillStyle='#0e161a2e';c.fillRect(0,0,W,H);
   if(time-(this.ft||0)>.6||!this.fr){this.ft=time;this.fr=front(g,me)}const F=this.fr;for(let j=0;j<F.b-1;j++)for(let i=0;i<F.a-1;i++){const v=F.f[i+j*F.a];if(Math.abs(v)<.02)continue;c.globalAlpha=clamp(Math.abs(v)*.16,.05,.17);c.fillStyle=v>0?C.me:C.foe;c.fillRect(i*F.q-F.q/2,j*F.q-F.q/2,F.q+.1,F.q+.1)}c.globalAlpha=1;for(const [o,l,d] of [[C.me,5/k,-2.2/k],[C.foe,5/k,2.2/k],['#fffbe8',1.6/k,0]]){c.strokeStyle=o;c.lineWidth=l;c.lineCap='round';c.beginPath();for(const [a,b] of F.l){c.moveTo(a[0]+d,a[1]+d);c.lineTo(b[0]+d,b[1]+d)}c.stroke()}
   c.restore();c.textAlign='center';c.textBaseline='middle';
