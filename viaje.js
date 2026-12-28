@@ -541,7 +541,10 @@ function gps(force=false){
  if(!p){t.textContent=tr('Waiting for a fresh GPS fix…','Buscando señal GPS…');return;}
  if(!within(p,92.6)){t.textContent=tr('GPS outside study area','GPS fuera de la zona');return;}
  L.circle(pos(p),{radius:Math.max(3,p.accuracy),color:'#6fc8ff',fillOpacity:.1,weight:1,interactive:false}).addTo(boat);
- L.circleMarker(pos(p),{pane:'boatPosition',radius:9,weight:3,color:'white',fillColor:'#1d93ff',fillOpacity:1,interactive:true,bubblingMouseEvents:false}).on('click',()=>doAction('here')).addTo(boat);
+ L.marker(pos(p),{pane:'boatPosition',title:tr('My position','Mi ubicación'),bubblingMouseEvents:false,icon:L.divIcon({
+   className:'tpBoatDot',iconSize:[32,32],iconAnchor:[16,16],
+   html:'<i style="display:block;width:21px;height:21px;box-sizing:border-box;border-radius:50%;margin:5.5px;background:#1d93ff;border:3px solid white;box-shadow:0 1px 7px #00192a"></i>'
+ })}).on('click',()=>doAction('here')).addTo(boat);
  const around=hazards.find(h=>h.id==='ships'?laneDistance(p)<1.25:dist(p,h)<h.r);
  const close=[...refs,...rocks,...islands,...mine().filter(f=>['small','big','rock','reef','coral','marl'].includes(f.record.kind))].find(f=>f.poly?.length>=3?edge(p,f.poly)<1:dist(p,f)<1);
  const target=around||close;
