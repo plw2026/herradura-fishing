@@ -2,8 +2,8 @@
 // water standing in them in storms, old churned ground near the front and spoil heaped along the trenches.
 // Looks only: cover, paths, rules and online play are untouched. The holes are drawn with the ground's own material,
 // so fields, roads and grass carry on into them without a seam.
-import {T,Pool} from './kit.js?v=p80';
-import {W,H,clamp,rng,hyp,ix} from './world.js?v=p80';
+import {T,Pool} from './kit.js?v=p81';
+import {W,H,clamp,rng,hyp,ix} from './world.js?v=p81';
 const HW=.95,CS=16,PI=Math.PI;
 // pieces of the ground shader (land.js uses them only with the switch on)
 export const DIGV='attribute vec4 dg;varying vec4 vDg;varying float vDh;',DIGVB='vDg=vec4(dg.xyz,dg.w-position.y);vDh=position.y;';
