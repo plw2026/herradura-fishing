@@ -857,7 +857,7 @@ function toggleGPS() {
       gpsAcc = L.circle([lat,lon],{radius:accuracy,color:'#2f8cff',weight:1,fillOpacity:.12,interactive:false}).addTo(map);
     }
     gpsMark.setLatLng([lat,lon]); gpsAcc.setLatLng([lat,lon]).setRadius(accuracy);
-    if(follow && !document.getElementById("info").classList.contains("show")) centerBoat(lastFix,firstFix);
+    if(follow && !window.KWTrips?.active() && !document.getElementById("info").classList.contains("show")) centerBoat(lastFix,firstFix);
     SeaUI.update();
   };
   const lost=err=>{
@@ -872,11 +872,14 @@ function toggleGPS() {
   };
   const renew=()=>{
     if(generation!==gpsGeneration)return;
-    if(!document.hidden && !refreshing && Date.now()-(lastFix?.t||lastAttempt)>30000){
+    // Some phones stop watch callbacks while anchored. Refresh before the
+    // boat view expires its reading, with only one outstanding request.
+    const aboard=window.KWTrips?.active()&&document.getElementById('tp')?.classList.contains('lmOn');
+    if(!document.hidden && !refreshing && Date.now()-Math.max(lastFix?.t||0,lastAttempt)>=(aboard?8000:30000)){
       lastAttempt=Date.now();refreshing=true;
-      navigator.geolocation.getCurrentPosition(p=>{refreshing=false;accept(p);},e=>{refreshing=false;if(!KWMap.fix||e.code===1)lost(e);},options);
+      navigator.geolocation.getCurrentPosition(p=>{refreshing=false;accept(p);},e=>{refreshing=false;if(!KWMap.fix||e.code===1)lost(e);},aboard?{...options,maximumAge:0,timeout:10000}:options);
     }
-    setTimeout(renew,5000);
+    setTimeout(renew,aboard?2000:5000);
   };
   lastAttempt=Date.now();
   gpsWatch=navigator.geolocation.watchPosition(accept,lost,options);

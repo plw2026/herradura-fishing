@@ -571,7 +571,7 @@ function enter(){
  KWSea.load().then(()=>{drawPeaks();update();}).catch(update);
  redrawDots();update();refreshFlow();
 }
-function inspectBoat(){const f=A().fix;if(f)showPoint(f.lat,f.lon,{n:tr('At your boat','En tu bote'),boat:true});}
+function inspectBoat(){if(window.KWTrips?.openBoat)return KWTrips.openBoat();const f=A().fix;if(f)showPoint(f.lat,f.lon,{n:tr('At your boat','En tu bote'),boat:true});}
 function diveHere(){const c=center()||mapOrigin();if(!c||!wetDepth(c))return toast(tr('Select a mapped point in the water.','Elija un punto del mar con profundidad.'));KWDive.open(c.lat,c.lon);}
 function mount(){
  if(mounted)return;
@@ -615,6 +615,7 @@ function localize(){
 }
 function update(){
  if(!mounted)return;
+ if(window.KWTrips?.active()){KWTrips.onFix();return;}
  const p=center(),q=p&&KWSea.at(p.lat,p.lon),fix=A().fix,follow=A().tracking&&A().following, gps=$('b-gps'),f=flowAt(p);
  const assign=(id,s)=>{const el=$(id);if(el._content!==s){el._content=s;el.innerHTML=s;}};
  updateNear(p,assign);
@@ -769,6 +770,19 @@ async function get(id) {
   toast(full ? tr('The phone is full. Free some space and try again.', 'El teléfono está lleno. Libere espacio e intente de nuevo.') : D.stop ? tr('Stopped. What was saved stays.', 'Detenido. Lo guardado se queda.') : done ? tr('Saved. It works with no signal now.', 'Guardado. Ya funciona sin señal.') : tr('Some photos did not arrive. Tap Save to finish.', 'Faltaron algunas fotos. Toque Guardar para terminar.')); paint(); window.checkSaved?.();
 }
 async function drop(id) { const a = areaOf(id); if (!a || !confirm(tr('Delete these photos from the phone?', '¿Borrar estas fotos del teléfono?'))) return; const c = await openCache(), have = await savedSet(), keep = new Set([...AREAS, ...myAreas()].filter(x => x.id !== id).flatMap(x => { const u = tilesOf(x); return u.every(q => have.has(q)) ? u : []; })); for (const u of tilesOf(a)) if (!keep.has(u)) await c.delete(u); A().LS.set('ff.areas', myAreas().filter(x => x.id !== id)); paint(); window.checkSaved?.(); }
-window.KWDive = { ok: () => KWSea.supported(), open: (lat, lon) => import('./dive-3d.mjs?v=4').then(m => m.open(lat, lon)).catch(e => { console.error(e); toast(tr('The 3D view could not start.', 'La vista 3D no pudo abrir.')); }) };
-window.SeaUI = { sites, atlasURL, openPeak, nearPeaks, peakAt, peakName, drawPeaks, peakList, peaks, compassFace, shortDir, importGPX, mount, update, enter, inspectBoat, diveHere, dismiss, locate, drawChart, drawMine, spotFields, readFields, tagName, cleanKind, dual, feet, depthVal, flowAt, marks, nameOf, category, rocks, offline, point, close, ic, charted, placeInfo, KIND, tilesOf, AREAS };
+window.KWDive = { ok: () => KWSea.supported(), open: async (lat,lon)=>{
+ if(window.KWDive.busy||document.getElementById('kwDive'))return;
+ const signal={};window.KWDive.busy=signal;
+ const launch=document.createElement('button');launch.id='rvLaunch';
+ launch.textContent=tr('Opening 3D…   ×','Abriendo 3D…   ×');
+ const cancel=()=>{launch.remove();if(window.KWDive.busy===signal)window.KWDive.busy=null;};
+ launch.onclick=cancel;document.body.appendChild(launch);
+ const halt=setTimeout(()=>{if(window.KWDive.busy===signal){cancel();toast(tr('3D is unavailable. Try again online.','3D no disponible. Intente con internet.'));}},15000);
+ try{
+   const [m]=await Promise.all([import('./dive-3d.mjs?v=5'),KWSea.load()]);
+   if(window.KWDive.busy===signal&&$('v-map').classList.contains('show'))return await m.open(lat,lon);
+ }catch(e){console.error(e);toast(tr('The 3D view could not start.', 'La vista 3D no pudo abrir.'));}
+ finally{clearTimeout(halt);cancel();}
+ } };
+window.SeaUI = { sites, atlasURL, openPeak, nearPeaks, peakAt, peakName, drawPeaks, peakList, peaks, compassFace, shortDir, importGPX, mount, update, enter, inspectBoat, diveHere, dismiss, locate, drawChart, drawMine, spotFields, readFields, tagName, cleanKind, dual, feet, depthVal, flowAt, refreshFlow, marks, nameOf, category, rocks, offline, point, close, ic, charted, placeInfo, KIND, tilesOf, AREAS };
 })();
