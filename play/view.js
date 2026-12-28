@@ -1,32 +1,33 @@
-import {paintCanopy,breeze,grain} from './war-scenery.js?v=p86';
-import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p86';
-import {ground,craterMat} from './land.js?v=p86';
-import {Dig} from './dig.js?v=p86';
-import {town,cells,fallen,holed} from './town.js?v=p86';
-import {NAT,flag} from './nations.js?v=p86';
-import {post,hullR,turretR,barrelR} from './posts.js?v=p86';
-import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p86';
-import {clumps} from './models.js?v=p86';
-import {STR} from './sim.js?v=p86';
-import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p86';
-import {Post} from './post.js?v=p86';
-import {QS} from './quality.js?v=p86';
-import {extend} from './moves.js?v=p86';
-import * as HV from './hoodview.js?v=p86';
-import {person} from './folk.js?v=p86';
-import {Impacts} from './impacts.js?v=p86';
-import {Drones,Feed} from './fpv.js?v=p86';
-import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p86';
-import {Life} from './life.js?v=p86';
-import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p86';
-import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p86';
-import {Cull} from './cull.js?v=p86';
-import {VEH} from './sim.js?v=p86';
-import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p86';
-import {Fury,City,gunship} from './fury.js?v=p86';
-import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p86';
-import {horizon} from './horizon.js?v=p86';
-import {realTrees} from './realtrees.js?v=p86';
+import {paintCanopy,breeze,grain} from './war-scenery.js?v=p87';
+import {T,NZ,NOISE,HOLE,Pool,patch,rep,lerpT,CLOUD,WV} from './kit.js?v=p87';
+import {ground,craterMat} from './land.js?v=p87';
+import {Dig} from './dig.js?v=p87';
+import {town,cells,fallen,holed} from './town.js?v=p87';
+import {NAT,flag} from './nations.js?v=p87';
+import {post,hullR,turretR,barrelR} from './posts.js?v=p87';
+import {turretX,barrelX,pickup,mount,heavyMG,shaft} from './heavy.js?v=p87';
+import {clumps} from './models.js?v=p87';
+import {STR} from './sim.js?v=p87';
+import {Mesh3,coarse,soldier,hull,turret,barrel,tree,bag,hedgehog,coil,chunk,drone,jet,truck,copterBody,rotor,car,crates,stones,heavyGun,crown} from './models.js?v=p87';
+import {Post} from './post.js?v=p87';
+import {QS} from './quality.js?v=p87';
+import {extend} from './moves.js?v=p87';
+import * as HV from './hoodview.js?v=p87';
+import {person} from './folk.js?v=p87';
+import {Impacts} from './impacts.js?v=p87';
+import {Drones,Feed} from './fpv.js?v=p87';
+import {Fleet,rider,roll,env as skyEnv} from './garage.js?v=p87';
+import {Life} from './life.js?v=p87';
+import {palmCrown,palmMat,stalls,SHADE,Zones} from './oasisview.js?v=p87';
+import {W,H,clamp,hyp,depth,KINDS,cellFace,rng,floorH,ix,segD,STRUCT} from './world.js?v=p87';
+import {Cull} from './cull.js?v=p87';
+import {VEH} from './sim.js?v=p87';
+import {unpackPeople,wear,KEEPWAR,KEEPHOOD,KEEPBARE,KEEPREB} from './troops.js?v=p87';
+import {Fury,City,gunship} from './fury.js?v=p87';
+import {Close,loadNear,blank,made,sack,guess,grime} from './near.js?v=p87';
+import {horizon} from './horizon.js?v=p87';
+import {realTrees} from './realtrees.js?v=p87';
+import {Debris} from './debris.js?v=p87';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HW=.95,DEEP=1.42;
 const here=f=>new URL(f,import.meta.url).href;
 const shared={};
@@ -59,11 +60,13 @@ const REST=(()=>{const r=Array.from({length:17},()=>new T.Vector3()),s=(i,x,y,z=
 const DK=1.955,lens=f=>Math.atan(Math.tan(f*PI/360)/DK)*360/PI;
 const SIDE={walk:['walk','walkB','walkL','walkR'],run:['run','runB','runL','runR'],crouchrun:['crouchrun','crwB','crwL','crwR']};
 const STEP=Object.fromEntries(Object.values(SIDE).flat().map(k=>[k,1])),LOW={kneel:1,kaim:1,kaimhold:1,crouchrun:1,reload:1,crwB:1,crwL:1,crwR:1},KICK={aim:1,aimhold:1,kaim:1,kaimhold:1,prone:1,pistol:1};
+/* ?warVisuals=1: motion blur is chosen in Settings (off unless chosen) */
+const BLUR=()=>{try{return localStorage.getItem('gz.warBlur')==='1'}catch{return false}};
 export class View{
  constructor(cv,ov,g,side,art,q=1){
   this.g=g;this.w=g.w;this.side=side;this.A=art;this.cv=cv;this.ov=ov;this.o2=ov.getContext('2d');this.q=q;this.time=0;
   this.rainy=g.w.cfg.biome==='hood'&&g.w.cfg.light!=='day'&&g.w.cfg.seed%3===1;const LT=this.light=HOUR[g.w.cfg.light]?g.w.cfg.light:'day',HD=this.hood=g.w.cfg.biome==='hood',B=this.bio=HD?'summer':HOUR[LT][g.w.cfg.biome]?g.w.cfg.biome:'winter',L=this.L=HD?HV.SKY[LT]:HOUR[LT][B],SN=this.snow=B==='winter';this.nat=[g.cfg.nat?.[side]||'ua',g.cfg.nat?.[1-side]||'ru',...(HD?['cop']:[])];this.dust=g.w.desert?[1,.84,.62]:SN?[.92,.93,.97]:[.56,.47,.36];this.fg=L.fog||[150,330];this.am=new T.Vector3(...(L.am||[1,1,1]));const film=q>0&&hdrOK();
-  const R=this.r=new T.WebGLRenderer({canvas:cv,antialias:q>0&&!film,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=LT==='night'?HD?1.38:1.25:1.02;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;this.post=film?new Post(R,LT,g.w.desert,q>2?16:q>1?12:q>0?7:0,WV&&g.w.cfg.biome!=='hood'):null;if(this.post?.wv)this.post.haze(new T.Color(L.bg));
+  const R=this.r=new T.WebGLRenderer({canvas:cv,antialias:q>0&&!film,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=LT==='night'?HD?1.38:1.25:1.02;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;this.post=film?new Post(R,LT,g.w.desert,q>2?16:q>1?12:q>0?7:0,WV&&g.w.cfg.biome!=='hood',WV&&!HD&&q>0?{mist:q>1,dof:q>1,blur:BLUR()}:{}):null;if(this.post?.wv)this.post.haze(new T.Color(L.bg));
   this.s=new T.Scene();this.s.background=new T.Color(L.bg);this.s.fog=new T.Fog(L.bg,...(L.fog||[150,330]));
   this.yaw=side?PI+.62:.62;this.pitch=0;this.zoom=this.zt=52;this.zx=W>1000?480:W*1.3;if(W>1000)this.cull=new Cull(this);this.f={x:g.w.hq[side].x+(side?-16:16),z:H/2};this.goal=null;this.cam=new T.PerspectiveCamera(27/DK,1,4,900);
   this.sun=new T.DirectionalLight(L.sun,L.si);this.sun.castShadow=true;const S=q>1&&WV&&!HD?4096:q>0?2048:1024;this.sun.shadow.mapSize.set(S,S);this.sun.shadow.bias=-.0007;this.sun.shadow.normalBias=LT==='dusk'?.09:.05;this.s.add(this.sun,this.sun.target);
@@ -238,7 +241,7 @@ export class View{
   else this.event2(e);
   if(0);
   else if(e.k==='plane'){const m=new T.Mesh(this.jg??=jet(),this.jm??=this.mPlain(0x6d747a,.5));m.castShadow=true;m.scale.setScalar(1.7);m.rotation.y=Math.atan2(e.dx,e.dz);this.s.add(m);this.jets=(this.jets||[]).concat({m,e,t:0})}
-  else if(e.k==='fall'){const b=this.w.blds[e.b];if(this.hood)this.fallen(e.b);else{/* the dust hides it first, then the walls are gone */(this.fal||=[]).push({b:e.b,t:.42});const L=Math.max(b.a,b.b);for(let i=0;i<14;i++){const a=i/14*6.283+R()*.3;this.p('smoke',b.x+b.a/2+Math.cos(a)*b.a*.42,1.2,b.z+b.b/2+Math.sin(a)*b.b*.42,L*.22,3.2+R()*1.6,{g:L*.42,vx:Math.cos(a)*(4+R()*3),vz:Math.sin(a)*(4+R()*3),vy:.7+R()*.6,a:.82,c:D?[.95,.8,.6]:this.dust,vr:(R()-.5)*.5})}for(let i=0;i<9;i++)this.p('smoke',b.x+b.a*(.15+R()*.7),b.h*(.25+R()*.6),b.z+b.b*(.15+R()*.7),L*.34,3.4+R()*1.8,{g:L*.30,vy:-.6+R()*1.4,vx:(R()-.5)*2,vz:(R()-.5)*2,a:.9,c:D?[.92,.78,.58]:[.70,.66,.61],vr:(R()-.5)*.4});this.shakeT=Math.min(1,this.shakeT+.25)}for(let i=0;i<Math.round(b.a*b.b/5);i++)this.p('smoke',b.x+R()*b.a,.5+R()*b.h*.7,b.z+R()*b.b,3,4+R()*3.5,{g:3.8,vx:(R()-.5)*2.6+.3,vz:(R()-.5)*2.6,vy:.5+R(),a:.86,c:D?[.95,.8,.6]:[.74,.7,.66],vr:(R()-.5)*.3});for(let i=0;i<40;i++)this.chip(b.x+R()*b.a,R()*b.h,b.z+R()*b.b,1+R()*4,1+R()*4,.12+R()*.3);this.shakeT=1}}
+  else if(e.k==='fall'){const b=this.w.blds[e.b];if(this.hood)this.fallen(e.b);else{if(WV)(this.dbr||=new Debris(this)).burst(b);/* the dust hides it first, then the walls are gone */(this.fal||=[]).push({b:e.b,t:.42});const L=Math.max(b.a,b.b);for(let i=0;i<14;i++){const a=i/14*6.283+R()*.3;this.p('smoke',b.x+b.a/2+Math.cos(a)*b.a*.42,1.2,b.z+b.b/2+Math.sin(a)*b.b*.42,L*.22,3.2+R()*1.6,{g:L*.42,vx:Math.cos(a)*(4+R()*3),vz:Math.sin(a)*(4+R()*3),vy:.7+R()*.6,a:.82,c:D?[.95,.8,.6]:this.dust,vr:(R()-.5)*.5})}for(let i=0;i<9;i++)this.p('smoke',b.x+b.a*(.15+R()*.7),b.h*(.25+R()*.6),b.z+b.b*(.15+R()*.7),L*.34,3.4+R()*1.8,{g:L*.30,vy:-.6+R()*1.4,vx:(R()-.5)*2,vz:(R()-.5)*2,a:.9,c:D?[.92,.78,.58]:[.70,.66,.61],vr:(R()-.5)*.4});this.shakeT=Math.min(1,this.shakeT+.25)}for(let i=0;i<Math.round(b.a*b.b/5);i++)this.p('smoke',b.x+R()*b.a,.5+R()*b.h*.7,b.z+R()*b.b,3,4+R()*3.5,{g:3.8,vx:(R()-.5)*2.6+.3,vz:(R()-.5)*2.6,vy:.5+R(),a:.86,c:D?[.95,.8,.6]:[.74,.7,.66],vr:(R()-.5)*.3});for(let i=0;i<40;i++)this.chip(b.x+R()*b.a,R()*b.h,b.z+R()*b.b,1+R()*4,1+R()*4,.12+R()*.3);this.shakeT=1}}
  lob(e){this.lobs=(this.lobs||[]).concat({e,t:0})}
  mut(m){const k=m[0];if(k==='t')this.reT=.05;else if(k==='c')this.crater(m[1],m[2],m[3],m[4]);else if(k==='b'){this.cells(m[1]);const b=this.w.blds[m[1]];for(const c of m[2].slice(0,5)){const f=cellFace(b,c%b.per),y=(c/b.per|0)*floorH+1.3;for(let i=0;i<4;i++)this.p('smoke',f.x+f.nx*.6,y,f.z+f.nz*.6,1.1,2+Math.random()*1.6,{g:1.7,vx:f.nx*2.2+(Math.random()-.5),vz:f.nz*2.2+(Math.random()-.5),vy:.2,a:.72,c:this.w.desert?[.95,.8,.6]:[.76,.73,.7]});for(let i=0;i<5;i++)this.chip(f.x,y,f.z,1.5+Math.random()*3.5,1+Math.random()*3,.1+Math.random()*.25)}}
   else if(k==='k'&&!this.w.blds[m[1]].v2){this.w.blds[m[1]].v2=1}else if(k==='p')this.props();else if(k==='x')this.unprop(m[1],true);else if(k==='h'){this.flat(m[1]);const f=this.w.fences[m[1]];for(let q=0;q<5;q++)this.chip(f[0]+(f[2]?0:1.5),.6,f[1]+(f[2]?1.5:0),1+Math.random()*2,1+Math.random()*2,.06+Math.random()*.08)}else if(k==='f'){const t=this.w.trees[m[1]];t.v=0;(this.fell||=[]).push(t)}else if(k==='w')this.wreck(this.w.wrecks.at(-1),true)}
@@ -340,7 +343,7 @@ export class View{
   this.imp.tick(dt,real);
   // tracers, chips, glows
   let tn=0;this.tl=this.tl.filter(t=>{t.t+=dt;if(t.t<0)return true;const a=t.t*t.v;if(a-t.len>t.d){if(t.hit)this.imp.land(t.hit);return false}const h=Math.min(a,t.d),b=Math.max(0,a-t.len),m=(h+b)/2/t.d,o=this.trc.o;o.position.set(t.x+(t.X-t.x)*m,t.y+(t.Y-t.y)*m,t.z+(t.Z-t.z)*m);o.lookAt(t.X,t.Y,t.Z);o.scale.set(t.w,t.w,Math.max(.1,h-b));o.updateMatrix();this.trc.m.setMatrixAt(tn++,o.matrix);if(t.smoke&&a<t.d)this.p('smoke',t.x+(t.X-t.x)*h/t.d,t.y+(t.Y-t.y)*h/t.d,t.z+(t.Z-t.z)*h/t.d,.4,1.5,{g:.7,a:.6});return true});this.trc.m.count=tn;this.trc.m.instanceMatrix.needsUpdate=true;
-  let dn=0;this.dl=this.dl.filter(d=>{d.t+=dt;if(d.t>6)return false;if(d.y>.04||d.vy>0){d.vy-=13*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.r+=dt*7;if(d.b&&d.t<1.25&&(d.e=(d.e||0)+dt)>.034){d.e=0;const k=1-d.t/1.3;this.p('smoke',d.x,d.y,d.z,.16+.2*k,1.2+k*.7,{g:.75,a:.5*k+.12,c:[.24,.22,.21],vy:.3});if(d.t<.5)this.p('fire',d.x,d.y,d.z,.55*k,.22,{f0:8,f1:20,a:.9})}if(d.y<.04){d.y=.04;if(d.vy<-3){d.vy*=-.28;d.vx*=.5;d.vz*=.5}else d.vy=0}}const s=d.t>5?d.s*(6-d.t):d.s;this.deb.put(dn++,d.x,d.y,d.z,d.r,s*1.6,s*1.6,s*1.6,d.r*1.3);return true});this.deb.m.count=dn;
+  let dn=0;this.dl=this.dl.filter(d=>{d.t+=dt;if(d.t>6)return false;if(d.y>.04||d.vy>0){d.vy-=13*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.r+=dt*7;if(d.b&&d.t<1.25&&(d.e=(d.e||0)+dt)>.034){d.e=0;const k=1-d.t/1.3;this.p('smoke',d.x,d.y,d.z,.16+.2*k,1.2+k*.7,{g:.75,a:.5*k+.12,c:[.24,.22,.21],vy:.3});if(d.t<.5)this.p('fire',d.x,d.y,d.z,.55*k,.22,{f0:8,f1:20,a:.9})}if(d.y<.04){d.y=.04;if(d.vy<-3){d.vy*=-.28;d.vx*=.5;d.vz*=.5}else d.vy=0}}const s=d.t>5?d.s*(6-d.t):d.s;this.deb.put(dn++,d.x,d.y,d.z,d.r,s*1.6,s*1.6,s*1.6,d.r*1.3);return true});this.deb.m.count=dn;this.dbr?.tick(dt);
   for(const s of this.glow)if(s.visible){s.t-=real;s.material.opacity=clamp(s.t/s.life,0,1);if(s.t<=0)s.visible=false}if(this.flash.intensity>0){this.flash.t-=real;this.flash.intensity=this.flash.t>0?this.flash.intensity*Math.exp(-real*9):0}
   if(this.fal?.length)this.fal=this.fal.filter(f=>{if((f.t-=dt)>0)return true;this.fallen(f.b);return false});for(const f of this.fires){if(!f.keep)f.t-=dt;f.s-=dt;if(f.s<0&&f.t>0){f.s=f.keep?.16:.13;const fk=f.k||1;if(!f.keep||Math.random()<.35)this.p('smoke',f.x+(Math.random()-.5)*fk,f.y+.8,f.z+(Math.random()-.5)*fk,1.0*fk,4.6*fk,{g:2.4*fk,vy:1.9,vx:.8,a:.66*Math.min(1,f.t/15),c:[.17,.165,.16],vr:.2});if(f.t>12&&!f.fl){f.fl=1;const R=Math.random,L=f.keep?9e3:f.t-9,n=f.keep||fk<.5?1:3;for(let i=0;i<n;i++){const a=R()*6.3+i*2.1,d=i?.55*fk+R()*.5:0,h=R()*32,sp=22+R()*8;this.p('flame',f.x+Math.cos(a)*d,f.y-.05,f.z+Math.sin(a)*d,(f.keep?2.5:i?3.2+R()*1.8:6.4)*(f.keep?1:fk),L*(i?.7+R()*.3:1),{r:(R()-.5)*.12,f0:h,f1:h+L*sp,c:[.16,.15,.145]})}}else if(f.t>12&&!f.keep&&Math.random()<.10&&this.zoom<70)this.spark(f.x,f.y+.6,f.z,1,2.4)}}this.fires=this.fires.filter(f=>f.t>0);
   const cp=this.cam.position,cd=V();this.cam.getWorldDirection(cd);for(const k in this.sh){const L=this.sh[k];L.l=L.l.filter(p=>{p.t+=dt;if(p.t<0)return true;if(p.t>p.life)return false;if(p.st){p.d=(p.x-cp.x)*cd.x+(p.y-cp.y)*cd.y+(p.z-cp.z)*cd.z;return true}p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const q=Math.exp(-dt*1.1);p.vx=p.vx*q+.25*(1-q);p.vz*=q;p.vy*=Math.exp(-dt*.5);p.r+=p.vr*dt;p.d=(p.x-cp.x)*cd.x+(p.y-cp.y)*cd.y+(p.z-cp.z)*cd.z;return true});L.l.sort((a,b)=>b.d-a.d);let i=0;const a=L.a.array,b=L.b.array,c=L.c.array;for(const p of L.l){if(p.t<0||i>=L.n)continue;const t=p.t/p.life,s=p.s+p.g*Math.sqrt(t);a.set([p.x,p.y,p.z,s],i*4);b.set([p.r,p.f0+(p.f1-p.f0)*t,p.a*(k==='smoke'?Math.min(1,p.t*7)*Math.min(1,(1-t)*3):p.st?Math.min(1,p.t*2)*Math.min(1,(p.life-p.t)*.4):1),p.an],i*4);c.set([p.c[0],p.c[1],p.c[2],0],i*4);i++}L.g.instanceCount=i;L.a.needsUpdate=L.b.needsUpdate=L.c.needsUpdate=true}
@@ -349,7 +352,7 @@ export class View{
   // flags follow whoever holds the ground
   for(const f of this.flags){const p=f.m.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+1.2;p.setZ(i,Math.sin(time*5-x*2.4)*.13*x*.6)}p.needsUpdate=true;if(!f.fix){const o=g.pts[f.i].own,M=f.m.material,t=o<0?null:this.flT[this.nat[o===this.side?0:1]];if(M.map!==t){M.map=t;M.color.set(o<0?0xe9e5d8:0xffffff);M.needsUpdate=true}const R=this.sect[f.i].ring.material;R.color.set(o<0?0xe9e5d8:NAT[this.nat[o===this.side?0:1]].hex);R.opacity=g.pts[f.i].fight?.3+.3*Math.sin(time*6):.34}}
   this.fury.tick(dt,time);this.nite?.tick(dt,time);this.close.step(dt);if(this.post)this.post.rad=clamp(this.zoom*.034,.75,4)*(this.post.wv&&this.q>1?1.35:1);CLOUD.x=time*.0052+this.w.cfg.seed%50;CLOUD.y=time*.0021;CLOUD.z=this.light==='day'?this.w.desert?.50:.36:this.light==='dusk'?.25:0;(this.zn||=new Zones(this,this.hood?[NAT[this.nat[0]].hex,NAT[this.nat[1]].hex]:this.nat.map(n=>n==='ua'?0x0a4fd8:n==='reb'?0xe08a08:0xd81e10))).tick(real);const u=this.sn.material.uniforms;u.t.value=time;u.c.value.set(this.f.x,0,this.f.z);this.sn.visible=this.zoom<(this.sn.isLineSegments?200:100);u.k.value=this.sn.isLineSegments?this.zoom/52:DK*this.pd*clamp(52/this.zoom,.7,1.6)*(this.light==='storm'?1.2:1);
-  this.cull?.tick();const RD=this.eye?.box.big;if(RD)this.r.shadowMap.needsUpdate=true;if(RD);else if(this.post&&!this.post.render(this.s,this.cam,time)){this.post.dispose();this.post=null;this.tried=1}if(!this.post&&!RD)this.r.render(this.s,this.cam);
+  this.cull?.tick();const RD=this.eye?.box.big;if(RD)this.r.shadowMap.needsUpdate=true;else{if(this.mirror&&this.post)this.mirror.draw(this.cam);const P=this.post;if(P?.fx){P.sun=this.sun;P.main0=this.cam;P.dof=clamp((20-this.zoom)/11,0,1)*.8;P.dfz=this.cam.position.distanceTo((this._fv||=new T.Vector3()).set(this.f.x,0,this.f.z));P.mb=this.shakeT||0}}if(RD);else if(this.post&&!this.post.render(this.s,this.cam,time)){this.post.dispose();this.post=null;this.tried=1}if(!this.post&&!RD)this.r.render(this.s,this.cam);
   if(this.eye&&(this.q>0||RD)){const f=g.fly.find(f=>f.id===this.eye.id);if(f)(this.feed||=new Feed(this)).draw(f,this.eye.box,time);else if(RD&&this.feed)this.feed.snow(this.eye.box,time)}
   // slow phones get a lighter picture instead of a slow game
   // A phone that saves battery shows 30 pictures a second however light the picture is: that is not a slow phone. Only what is slower than that loses quality.
@@ -359,7 +362,7 @@ export class View{
   const up=new Set();for(const [o] of h)for(let p=o.parent;p&&p!==this.s;p=p.parent)if(!p.visible&&!p.isLight){up.add(p);p.visible=true}
   try{this.r.shadowMap.needsUpdate=true;if(!this.post||!this.post.render(this.s,this.cam,0))this.r.render(this.s,this.cam)}catch(e){console.warn('warm',e)}
   for(const p of up)p.visible=false;for(const [o,v,c,n] of h){o.visible=v;o.frustumCulled=c;if(o.isInstancedMesh)o.count=n}}
- dispose(){this.dead=true;this.s.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==this.mWall)for(const m of [].concat(o.material))m.dispose()});this.post?.dispose();this.r.dispose();this.r.forceContextLoss?.()}}
+ dispose(){this.dead=true;this.mirror?.dispose();this.dbr?.dispose();this.s.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material&&o.material!==this.mWall)for(const m of [].concat(o.material))m.dispose()});this.post?.dispose();this.r.dispose();this.r.forceContextLoss?.()}}
 
 /* ---- ?warVisuals=1, WAR only: trench walls of dug earth with board revetment, and a damp floor ---- */
 const BUMP=`vec3 bmp(vec3 nrm,float h,float k){vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition);vec3 r1=cross(b,nrm),r2=cross(nrm,a);float d=dot(a,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*nrm-g*k);}`;

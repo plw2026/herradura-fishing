@@ -278,13 +278,14 @@ export function graphicsMenu(tr,value,override,build){
 }
 
 // One place for every setting the home screen offers. Each row opens or flips one thing.
-export function settingsMenu(tr,{es,sound,quality,locked,full,isFull,build}){
+export function settingsMenu(tr,{es,sound,quality,locked,full,isFull,build,blur}){
  const Q={auto:tr('Automatic','Automático'),0:tr('Low','Bajo'),1:tr('Medium','Medio'),2:tr('High','Alto'),3:tr('Ultra','Ultra')};
  const row=(a,name,value)=>'<button data-a="'+a+'"><b>'+name+'</b><small>'+value+'</small></button>';
  return '<h2>'+tr('Settings','Ajustes')+'</h2><small>World War III · '+tr('Build ','Versión ')+build+'</small><div class="ww3-options">'+
   row('ws-gfx',tr('Graphics quality','Calidad gráfica'),(Q[quality]||Q.auto)+(locked?tr(' · set by the link',' · fijada por el enlace'):''))+
   row('ws-lang',tr('Language','Idioma'),es?'Español · toca para English':'English · tap for Español')+
   row('ws-snd',tr('Sound','Sonido'),sound?tr('On','Activado'):tr('Off','Apagado'))+
+  (blur!==undefined?row('ws-blur',tr('Motion blur','Desenfoque de movimiento'),(blur?tr('On','Activado'):tr('Off','Apagado'))+tr(' · drone dives, blasts · next battle',' · drones y explosiones · próxima batalla')):'')+
   (full?row('ws-full',tr('Full screen','Pantalla completa'),isFull?tr('On','Activada'):tr('Off','Apagada')):'')+
   row('ws-classic',tr('Classic game','Juego clásico'),tr('Hood or War menu, with the Hood side','Menú de Hood or War, con el lado Barrio'))+
  '</div><button data-a="close">'+tr('Back','Volver')+'</button>'
