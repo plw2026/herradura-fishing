@@ -179,6 +179,7 @@ export function paintHome(c,w,h,m,art={},safe={}){
  card(c,sx,sy,skyW,skyH,'#111a21ed','#9ab0c756',0);
  const pic=Math.min(skyW*.32,skyH*1.4);
  cover(c,art.drone,sx+1,sy+1,pic,skyH-2,.5,.45);
+ targets.clip={x:sx+1,y:sy+1,w:pic,h:skyH-2};
  wash(c,sx+1,sy+1,pic,skyH-2,false,[[0,'#0c121500'],[.64,'#0d171c33'],[1,'#111a21']]);
  c.fillStyle=fire;c.fillRect(sx,sy,3,skyH);
  const dx=sx+pic+9;
@@ -215,6 +216,11 @@ export function mountHome(host,model){
    const dot=document.createElement('i');dot.style.setProperty('--i',i);dot.setAttribute('aria-hidden','true');host.append(dot)
  }
  let frame=0,disposed=false;
+ // drone camera clips recorded from the game play one after another in the drone picture
+ const reel=['d1','d2','d3','d4'],vid=document.createElement('video');let ri=Math.random()*4|0;Object.assign(vid,{muted:true,playsInline:true,preload:'metadata',tabIndex:-1});vid.setAttribute('aria-hidden','true');vid.setAttribute('playsinline','');vid.className='dclip';Object.assign(vid.style,{position:'absolute',objectFit:'cover',pointerEvents:'none',opacity:'0',transition:'opacity .5s',WebkitMaskImage:'linear-gradient(90deg,#000 62%,transparent)',maskImage:'linear-gradient(90deg,#000 62%,transparent)'});
+ const roll=()=>{vid.src='film/'+reel[ri%4]+'.mp4?v=1';ri++;vid.play().then(()=>vid.style.opacity='1',()=>{})};vid.addEventListener('ended',roll);vid.addEventListener('error',()=>{if(ri<12)roll()});
+ const dcalm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const clip=r=>{if(!r||dcalm){vid.hidden=true;return}vid.hidden=false;Object.assign(vid.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});if(!vid.isConnected){host.insertBefore(vid,canvas.nextSibling);roll()}};
  const draw=()=>{
    frame=0;
    const w=host.clientWidth,h=host.clientHeight;
@@ -242,6 +248,7 @@ export function mountHome(host,model){
      Object.assign(e.style,{left:b.x+'px',top:b.y+'px',width:b.width+'px',height:b.height+'px'})
    }
    for(const [a,b] of buttons)if(!list.some(t=>t.a===a)){b.remove();buttons.delete(a)}
+   clip(list.clip);
  };
  const schedule=()=>{if(!disposed&&!frame)frame=requestAnimationFrame(draw)};
  const ro=new ResizeObserver(schedule);ro.observe(host);
@@ -252,7 +259,7 @@ export function mountHome(host,model){
  draw();
  if(active)buttons.get(active)?.focus({preventScroll:true});
  unmount=()=>{
-   disposed=true;ro.disconnect();cancelAnimationFrame(frame);clearTimeout(later);clearTimeout(swap);clearInterval(turn);
+   disposed=true;vid.removeEventListener('ended',roll);vid.pause();vid.removeAttribute('src');vid.load();ro.disconnect();cancelAnimationFrame(frame);clearTimeout(later);clearTimeout(swap);clearInterval(turn);
    for(const img of Object.values(art))if(img instanceof Image)img.onload=null;
    host.replaceChildren();host.classList.remove('ww3-home');
    host.removeAttribute('role');host.removeAttribute('aria-label');
