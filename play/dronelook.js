@@ -1,6 +1,6 @@
 // ?warVisuals=1, WAR only: drones that look like the real ones, the front of your own drone in the goggles, the lens and the screen of real FPV goggles. Looks only: no rules, damage, scoring or online messages change here.
 import * as T from '../vendor/three.module.js';
-import {Mesh3,rbox} from './models.js?v=p81';
+import {Mesh3,rbox} from './models.js?v=p82';
 const PI=Math.PI;
 const cv=(n,f)=>{const c=document.createElement('canvas');c.width=c.height=n;f(c.getContext('2d'),n);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
 /* twill carbon: small woven squares, the dull shine of a real frame */
@@ -71,7 +71,7 @@ export class Watch{
 /* ---- the goggles ---- */
 /* what the pilot sees of his own drone: the two front props turning at the bottom corners, the arms, the warhead's nose poking out below. Built where the camera is, tilted up like a real FPV camera */
 export class Nose{
- constructor(v,look){this.v=v;const P=partsW(),o=this.o=new T.Group(),M={c:new Mesh3(),w:new Mesh3(),r:new Mesh3(),k:new Mesh3(),t:new Mesh3()};
+ constructor(v,look){this.v=v;const P=partsW(),O=this.O=new T.Group(),o=this.o0=new T.Group(),M={c:new Mesh3(),w:new Mesh3(),r:new Mesh3(),k:new Mesh3(),t:new Mesh3()};
   // the front arms run down and out from under the lens to the two front motors
   for(const s of [-1,1]){const A=new T.Vector3(s*.035,-.12,-.03),Bv=new T.Vector3(s*.215,-.15,-.175),d=Bv.clone().sub(A),L=d.length(),m=A.clone().add(Bv).multiplyScalar(.5);const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),d.normalize()),e=new T.Euler().setFromQuaternion(q);M.c.add(new T.BoxGeometry(.02,.006,L),{p:[m.x,m.y,m.z],r:[e.x,e.y,e.z]});
    M.k.cyl(.021,.023,.009,14,{p:[s*.215,-.155,-.172],r:[.42,0,0]});M.r.cyl(.025,.025,.021,16,{p:[s*.215,-.140,-.168],r:[.42,0,0]});M.r.cyl(.004,.004,.02,6,{p:[s*.215,-.125,-.162],r:[.42,0,0]});
@@ -82,8 +82,8 @@ export class Nose{
   for(const [k,m] of Object.entries(M))if(m.p.length)o.add(new T.Mesh(m.make(),look.m(k)));
   const pm=new T.MeshBasicMaterial({map:P.blurN||=blur(3,3.6),transparent:true,depthWrite:false,side:T.DoubleSide,color:v.light==='night'?0x5a5a5a:0xffffff}),pg=new T.PlaneGeometry(2,2).rotateX(-PI/2);this.p=[];
   for(const s of [-1,1]){const h=new T.Group();h.position.set(s*.215,-.12,-.16);h.rotation.x=.42;const e=new T.Mesh(pg,pm);e.scale.setScalar(.095);h.add(e);o.add(h);this.p.push(e)}
-  o.visible=false;o.traverse(e=>{e.castShadow=false;e.receiveShadow=false;e.frustumCulled=false});v.s.add(o)}
- on(c,time){this.o.visible=true;this.o.position.copy(c.position);this.o.quaternion.copy(c.quaternion);this.o.updateMatrixWorld(true);for(const [i,p] of this.p.entries())p.rotation.y=(i%2?1:-1)*time*47+i;this.n0=c.near;c.near=.02;c.updateProjectionMatrix()}
+  O.add(o);this.o=O;O.visible=false;O.traverse(e=>{e.castShadow=false;e.receiveShadow=false;e.frustumCulled=false});v.s.add(O)}
+ on(c,time){const tall=c.aspect<1;this.o0.scale.x=tall?.58:1;this.o0.position.y=tall?-.06:0;this.o.visible=true;this.o.position.copy(c.position);this.o.quaternion.copy(c.quaternion);this.o.updateMatrixWorld(true);for(const [i,p] of this.p.entries())p.rotation.y=(i%2?1:-1)*time*47+i;this.n0=c.near;c.near=.02;c.updateProjectionMatrix()}
  off(c){this.o.visible=false;if(this.n0){c.near=this.n0;c.updateProjectionMatrix();this.n0=0}}
  dispose(){this.v.s.remove(this.o)}}
 /* the lens of a wide FPV camera and the picture of digital goggles: corners bent, colour fringes at the edge, darker corners, fine grain, a jump when the link breaks up */
