@@ -160,6 +160,7 @@ const atBoat=(lat,lon)=>{
 };
 function updateDive(b,lat,lon){
   const p=ui.peakAt(lat,lon),q=S.at(lat,lon),f=ui.flowAt({lat,lon});
+  b.querySelector('.tpShip').textContent=window.KWTrips?.caution({lat,lon})||'';
   b.querySelector('.dvTop small').textContent=p?ui.peakName(p)+tr(' · Depth at top',' · Hasta la cima'):
     atBoat(lat,lon)?tr('At GPS · map estimate','En GPS · mapa estimado'):tr('Selected depth · map','Profundidad elegida · mapa');
   b.querySelector('.dvTop b').textContent='≈'+ui.dual(q.d);
@@ -177,7 +178,7 @@ function updateDive(b,lat,lon){
   go.innerHTML='<b>'+tr('Next rise','Siguiente')+' ›</b><span>'+next.km.toFixed(1)+' km '+ui.shortDir(next.dir)+' · '+units(next.top)+'</span>';
   fit.onclick=()=>{
     close();
-    if(p)ui.openPeak(p);else ui.peakList(here);
+    if(p&&window.KWTrips)window.KWTrips.from3D(p);else if(p)ui.openPeak(p);else ui.peakList(here);
   };
   go.onclick=()=>{
     V.lat=next.lat;V.lon=next.lon;V.dive(false);V.yaw=.32;
@@ -189,7 +190,7 @@ export async function open(lat, lon) {
   const q=S.at(lat,lon); if(!q?.d)throw Error('Missing water depth');
   const labels=SPAN.map((s,i)=>'<button data-span="'+i+'">'+s[2]+'</button>').join('');
   b.innerHTML = '<canvas></canvas><div class="dvLabels"></div><div class="dvTop"><div><small>'+tr('Selected depth · map','Profundidad elegida · mapa')+'</small><b>≈'+esc(ui.dual(q.d))+'</b><div class="dvScale"></div>'+
-  '<span class="dvFlow"></span><div class="dvKey"></div></div><button class="dvN" aria-label="'+tr('North up','Ver al norte')+'"><i>↑</i>N</button><button class="dvX" aria-label="'+tr('Close', 'Cerrar')+'">'+IC.x+'</button></div>'+
+  '<span class="dvFlow"></span><div class="dvKey"></div><div class="tpShip"></div></div><button class="dvN" aria-label="'+tr('North up','Ver al norte')+'"><i>↑</i>N</button><button class="dvX" aria-label="'+tr('Close', 'Cerrar')+'">'+IC.x+'</button></div>'+
   '<div class="dvBot"><p class="dvTip">'+tr('Drag to turn. Pinch to zoom.','Arrastre para girar. Pellizque para acercar.')+'</p><div class="dvRises"><button class="dvSpot"></button><button class="dvNext"></button></div><div class="dvRow"><div class="dvSpan">'+labels+'</div></div><div class="dvRow"><button class="dvReal"></button><button class="dvWater">'+tr('Show water','Ver agua')+'</button><button class="dvDive"></button></div><p class="dvEx"></p></div>';
   document.body.appendChild(b);
   try{

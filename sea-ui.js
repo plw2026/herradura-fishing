@@ -178,9 +178,10 @@ function peakList(origin){
    (mine?'':'<div class="pkCaution">'+tr('GMRT estimates. Confirm rock or coral with your sonar.','Estimados GMRT. Confirme roca o coral con su sonda.')+'</div>')+
    list.slice(0,amount).map((f,i)=>{
      const d=mine?validSound(f.soundM)?f.soundM:wetDepth(f):f.top;
+     const attention=window.KWTrips?.caution(f);
      const value=mine?(validSound(f.soundM)?tr('Recorded ','Guardado '):tr('Map ≈','Mapa ≈')):tr('Top ≈','Cima ≈');
      return '<div class="pkRow"><button class="pkOpen" data-pmap="'+i+'">'+(mine?ic('star'):pkProfile(f))+
-     '<span><strong>'+(f.km<.01?tr('Here','Aquí'):km(f.km)+' '+shortDir(f.dir))+' <small>· '+esc(mine?nameOf(f):peakName(f))+'</small></strong><b>'+value+pkVal(d)+(mine?'':' <em>↑ '+pkVal(f.rise)+'</em>')+'</b><small>'+esc(mine?tagName(f.k):pkRef(f))+'</small></span></button>'+
+     '<span><strong>'+(f.km<.01?tr('Here','Aquí'):km(f.km)+' '+shortDir(f.dir))+' <small>· '+esc(mine?nameOf(f):peakName(f))+'</small></strong><b>'+value+pkVal(d)+(mine?'':' <em>↑ '+pkVal(f.rise)+'</em>')+'</b><small>'+esc(attention|| (mine?tagName(f.k):pkRef(f)))+'</small></span></button>'+
      (KWDive.ok()&&wetDepth(f)?'<button class="pkSee" aria-label="3D '+esc(mine?nameOf(f):peakName(f))+'" data-p3="'+i+'">'+ic('cube')+'3D</button>':'')+'</div>';
    }).join('')+(!list.length?'<p>'+tr('No saved rocks yet. Tap Save here and pick the type of structure.','Aún no hay piedras guardadas. Toque Guardar aquí y elija el tipo de fondo.')+'</p>':'')+
    (list.length>amount?'<button class="pkExtra" data-pk="more">'+tr('Show more','Ver más')+' ('+(list.length-amount)+')</button>':'')+
@@ -688,7 +689,8 @@ function point(lat,lon,spot,d,saved){
  pointer=L.circleMarker([lat,lon],{radius:13,weight:3,color:'#fff7dc',fillOpacity:.08,interactive:false}).addTo(m);
  $('v-map').classList.add('fhInspect');box.classList.add('show');box.scrollTop=0;update();
  const cover=wet&&q?.d?(q.known>=.5?tr('Survey grid','Mapa con sondeos'):tr('Interpolated','Interpolada')):tr('Map','Mapa');
- const f=wet&&window.KWFish?KWFish.at(depth,near?.km??99):[];
+ const caution=window.KWTrips?.caution(p);
+ const f=wet&&!caution&&window.KWFish?KWFish.at(depth,near?.km??99):[];
  const drop=wet?KWSea.slope(lat,lon):null;
  const terrain=drop==null?tr('Incomplete coverage','Cobertura parcial'):drop<1.2?tr('Gentle relief','Relieve suave'):drop<4?tr('Sloping bottom','Fondo inclinado'):tr('Steep drop','Caída fuerte');
  const advice=spot?.ap===0&&spot?.sp==='Protected area'?tr('Protected area. Check restrictions.','Área protegida. Revise las restricciones.'):
@@ -697,6 +699,7 @@ function point(lat,lon,spot,d,saved){
     drop!=null&&drop>=1.2?tr('Check the shallow lip and the base of the drop for bait.','Revise el borde alto y el pie de la caída en busca de carnada.'):
     tr('Look for bait or an isolated bump on your sonar. Small rocks can be missing here.','Busque carnada o una elevación aislada en el sonar. El mapa puede omitir piedras pequeñas.');
  box.innerHTML='<div class="mpHead"><div><b>'+esc(spot?.n||tr('Selected point','Punto elegido'))+'</b><span>'+esc(spot?.kind||spot?.sp||fmtLL(lat,lon))+'</span></div><button id="iClose" aria-label="'+tr('Close','Cerrar')+'">'+ic('close')+'</button></div>'+
+  (caution?'<p class="tpCaution">'+esc(caution)+'</p>':'')+
   '<div class="bvPoint">'+
   (wet?'<div class="fhPointDepth"><b>≈'+depthVal(depth,feet())+'</b><span>'+depthVal(depth,!feet())+'<small>'+tr('Map estimate','Fondo estimado')+'</small></span></div>':'<p>'+(!d?tr('Outside the depth map.','Fuera del mapa de profundidad.'):tr('Land or shore on this map. No water depth here.','Tierra o costa en este mapa. Sin profundidad disponible.'))+'</p>')+
   (wet?'<button id="fhPointFlow">'+(current?compassFace(current.d):'')+'<span>'+tr('Current','Corriente')+'<b>'+flowLabel(current)+(current?.old?tr(' · older',' · anterior'):'')+'</b></span><em>'+'›'+'</em></button>':'')+
@@ -708,7 +711,7 @@ function point(lat,lon,spot,d,saved){
   (f.length?'<div class="seaFish"><em>'+tr('Possible fish at this depth','Posibles peces a esta profundidad')+'</em>'+f.map(x=>'<button data-fish="'+x.id+'">'+x.pic+'<span>'+x.n+'</span></button>').join('')+'</div>':'')+
   (near&&near.km<8&&near.km>.02?'<button class="seaNear" id="iNear"><i>'+ic(symbol(near))+'</i><span>'+tr('Nearest structure','Estructura cercana')+' · '+km(near.km)+' '+shortDir(near.dir)+'<br><b>'+esc(nameOf(near))+'</b></span></button>':'')+
   bayNote(p)+
-  (wet?'<p class="fhAdvice">'+advice+'</p>':'')+
+  (wet&&!caution?'<p class="fhAdvice">'+advice+'</p>':'')+
   [spot?.t,spot?.note,spot?.sp&&spot?.kind?spot.sp:null].filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('')+
   '<details class="bvMore"><summary>'+tr('Position and distances','Posición y distancias')+'</summary>'+
   '<ul class="mpGo">'+go(tr('From marina','Desde marina'),hav(H.lat,H.lon,lat,lon),brg(H.lat,H.lon,lat,lon))+(fix&&!p.boat&&hav(fix.lat,fix.lon,lat,lon)>.005?go(tr('From boat','Desde bote'),hav(fix.lat,fix.lon,lat,lon),brg(fix.lat,fix.lon,lat,lon)):'')+'</ul>'+
@@ -766,6 +769,6 @@ async function get(id) {
   toast(full ? tr('The phone is full. Free some space and try again.', 'El teléfono está lleno. Libere espacio e intente de nuevo.') : D.stop ? tr('Stopped. What was saved stays.', 'Detenido. Lo guardado se queda.') : done ? tr('Saved. It works with no signal now.', 'Guardado. Ya funciona sin señal.') : tr('Some photos did not arrive. Tap Save to finish.', 'Faltaron algunas fotos. Toque Guardar para terminar.')); paint(); window.checkSaved?.();
 }
 async function drop(id) { const a = areaOf(id); if (!a || !confirm(tr('Delete these photos from the phone?', '¿Borrar estas fotos del teléfono?'))) return; const c = await openCache(), have = await savedSet(), keep = new Set([...AREAS, ...myAreas()].filter(x => x.id !== id).flatMap(x => { const u = tilesOf(x); return u.every(q => have.has(q)) ? u : []; })); for (const u of tilesOf(a)) if (!keep.has(u)) await c.delete(u); A().LS.set('ff.areas', myAreas().filter(x => x.id !== id)); paint(); window.checkSaved?.(); }
-window.KWDive = { ok: () => KWSea.supported(), open: (lat, lon) => import('./dive-3d.mjs?v=3').then(m => m.open(lat, lon)).catch(e => { console.error(e); toast(tr('The 3D view could not start.', 'La vista 3D no pudo abrir.')); }) };
-window.SeaUI = { openPeak, nearPeaks, peakAt, peakName, drawPeaks, peakList, peaks, compassFace, shortDir, importGPX, mount, update, enter, inspectBoat, diveHere, dismiss, locate, drawChart, drawMine, spotFields, readFields, tagName, cleanKind, dual, feet, depthVal, flowAt, marks, nameOf, category, rocks, offline, point, close, ic, charted, placeInfo, KIND, tilesOf, AREAS };
+window.KWDive = { ok: () => KWSea.supported(), open: (lat, lon) => import('./dive-3d.mjs?v=4').then(m => m.open(lat, lon)).catch(e => { console.error(e); toast(tr('The 3D view could not start.', 'La vista 3D no pudo abrir.')); }) };
+window.SeaUI = { sites, atlasURL, openPeak, nearPeaks, peakAt, peakName, drawPeaks, peakList, peaks, compassFace, shortDir, importGPX, mount, update, enter, inspectBoat, diveHere, dismiss, locate, drawChart, drawMine, spotFields, readFields, tagName, cleanKind, dual, feet, depthVal, flowAt, marks, nameOf, category, rocks, offline, point, close, ic, charted, placeInfo, KIND, tilesOf, AREAS };
 })();
