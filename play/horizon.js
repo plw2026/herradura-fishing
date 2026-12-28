@@ -1,8 +1,8 @@
 // ?warVisuals=1, WAR only: real land past the edge of the map. Hills, ridges, far mountains and woods, all in 3D,
 // fading into the haze, so the world never just stops. One mesh for the land and two for the woods: cheap on phones.
-import {T,patch,rep,NOISE,WV} from './kit.js?v=p88';
-import {W,H,rng} from './world.js?v=p88';
-import {weather} from './weather.js?v=p88';
+import {T,patch,rep,NOISE,WV} from './kit.js?v=p89';
+import {W,H,rng} from './world.js?v=p89';
+import {weather} from './weather.js?v=p89';
 const Q=new URLSearchParams(location.search);
 // how far the haze swallows the land, in metres, by hour and season
 const HAZE={day:{summer:1400,autumn:1150,winter:950,desert:1050},dusk:{summer:1150,autumn:1050,winter:850,desert:950},night:{summer:800,autumn:740,winter:700,desert:800},storm:{summer:480,autumn:450,winter:340,desert:330}};

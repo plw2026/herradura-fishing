@@ -1,6 +1,6 @@
 // ?warVisuals=1, WAR, High only: the river shows what stands over it. The land is drawn a second time, upside down from under the water, at half size,
 // and the water picks its reflection from that picture, shaken by its own ripples. Below High the river keeps its cheap sky reflection.
-import {T} from './kit.js?v=p88';
+import {T} from './kit.js?v=p89';
 const N=new T.Vector3(0,1,0),P=new T.Vector3(),C=new T.Vector3(),V=new T.Vector3(),L=new T.Vector3(),U=new T.Vector3(),R=new T.Matrix4(),plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4();
 export class Mirror{
  constructor(v,y){this.v=v;this.y=y;this.cam=new T.PerspectiveCamera();this.rt=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true});

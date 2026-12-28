@@ -1,7 +1,7 @@
 // On the theatre map most of the country is out of sight at any moment. The scenery is already cut into many small crowds
 // (a street of houses, a stand of trees); here each crowd that stays put gets a sphere around it, so the camera skips the crowds
 // it cannot see and everything past the far edge of the view. Crowds that keep moving (men, smoke, sparks) are left alone.
-import {T} from './kit.js?v=p88';
+import {T} from './kit.js?v=p89';
 export class Cull{
  constructor(v){this.v=v;this.seen=new Map();this.next=0;this.ms=0;this.t0=performance.now()}
  /* a sphere around every placed item of the crowd, whatever is drawn at the moment */

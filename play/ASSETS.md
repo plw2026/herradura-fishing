@@ -27,3 +27,9 @@ MIT License notice for ez-tree: Copyright (c) 2024 Daniel Greenheck. Permission 
 ## Drones (Duet)
 
 No outside files. The kamikaze racing drone, the hunter, the six-motor bomber, the recon plane, the front of your own drone in the goggles, the propeller blur, the carbon weave and the goggles screen are all made in code in dronelook.js. Used only with ?warVisuals=1.
+
+## Photo brick on village walls (Duet)
+
+| File | Source | Author | License | Changes |
+|---|---|---|---|---|
+| walls2w.webp, walls2w_n.webp | The game's own wall sheet walls2 with one square replaced: "Large Red Bricks" from Poly Haven (https://polyhaven.com/a/large_red_bricks), as packed in the npm package fitout-assets 1.2.0 (https://www.npmjs.com/package/fitout-assets) | Rob Tuytel (Poly Haven) | CC0 1.0 | Colour, normal and shading maps taken out of the package's 512 px plane; shading baked into the colour, brightness matched to the old square. Used only with ?warVisuals=1 (add &pw=0 to compare with the old wall). |

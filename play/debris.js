@@ -1,8 +1,8 @@
 // ?warVisuals=1, WAR only: when a house comes down, pieces of what it was built from fly out of it: brick lumps, concrete slabs with steel, planks and roof sheets.
 // They tumble, bounce, roll to a stop beside the heap and sink into it a few seconds later. Looks only: nothing here touches the battle.
-import {T} from './kit.js?v=p88';
-import {chunk} from './models.js?v=p88';
-import {stuff} from './ruins.js?v=p88';
+import {T} from './kit.js?v=p89';
+import {chunk} from './models.js?v=p89';
+import {stuff} from './ruins.js?v=p89';
 const COL=[[[.5,.24,.16],[.6,.33,.23],[.48,.42,.37]],[[.58,.57,.53],[.48,.47,.44],[.66,.64,.6]],[[.44,.33,.22],[.36,.27,.18],[.55,.53,.5]]];
 export class Debris{
  constructor(v){this.v=v;const m=()=>new T.MeshStandardMaterial({roughness:.93,metalness:0});const mk=(g,n)=>{const p=new T.InstancedMesh(g,m(),n);p.count=0;p.frustumCulled=false;p.castShadow=true;p.receiveShadow=true;p.setColorAt(0,new T.Color());v.s.add(p);return p};
