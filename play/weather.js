@@ -1,7 +1,7 @@
 // ?warVisuals=1, WAR only: weather the land can feel. For now lightning in a storm: a bolt far out over the hills,
 // the sky and the whole field lit for a blink, two or three flickers. One small line and two lights changed, so it costs nothing on a phone.
-import {T,patch,rep,WV} from './kit.js?v=p84';
-import {W,H,rng} from './world.js?v=p84';
+import {T,patch,rep,WV} from './kit.js?v=p85';
+import {W,H,rng} from './world.js?v=p85';
 const Q=new URLSearchParams(location.search);
 // a far line is squeezed toward the camera like the far land, so it never needs a longer camera
 const FAR=`#include <project_vertex>
