@@ -1,7 +1,7 @@
 // The battlefield: made from a seed, changed only through apply(), so a save or a rival's phone can rebuild it exactly.
-import {street} from './street.js?v=p87';
-import {quarters,WALLS} from './oasis.js?v=p87';
-import {hugePoints,hugeRoads,hugeRiverPath,roadField,hugeLand,hugeWoods} from './theatre.js?v=p87';
+import {street} from './street.js?v=p88';
+import {quarters,WALLS} from './oasis.js?v=p88';
+import {hugePoints,hugeRoads,hugeRiverPath,roadField,hugeLand,hugeWoods} from './theatre.js?v=p88';
 export let W=160,H=104,N=W*H;
 export const SIZES={s:[160,104],m:[256,164],l:[340,212],x:[480,304],g:[640,400],t:[2024,1264]},HOODS={s:[160,104],m:[224,144],l:[331,227],x:[441,275],g:[552,359]},NMAX=640*400,vast=k=>k==='x'||k==='g'||k==='t',huge=k=>k==='t';
 /* the danger map is cut in 8 m squares, DG of them in a row */

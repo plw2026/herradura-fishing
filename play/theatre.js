@@ -1,6 +1,6 @@
 // The theatre: a war ten times the size of the giant map. A city split by a river, towns, plants and farms, woods and long trench lines,
 // eighteen places worth fighting for. Both halves are the same turned round, so neither side starts with the better ground.
-import {W,H,PI,hyp,clamp,segD,ix,spline} from './world.js?v=p87';
+import {W,H,PI,hyp,clamp,segD,ix,spline} from './world.js?v=p88';
 /* x, z as parts of the map, what stands there, what it gives; the east half is the west turned round */
 const HALF=[['W1',.085,.28,'farm','dep'],['W2',.085,.72,'hamlet','med'],['W3',.215,.13,'station','rad'],['W4',.225,.50,'town','fac'],['W5',.215,.87,'plant','bar'],['W6',.355,.31,'suburb','gun'],['W7',.365,.69,'estate','air'],['C1',.46,.10,'plant','rad'],['C2',.465,.385,'city','fac']];
 export const TOWN={};
