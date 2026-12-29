@@ -38,6 +38,17 @@ export function bot(g,p){
  const len=Math.max(1.1,Math.hypot(dx,dz)),k=hard?.88:support?.66:.56;
  return {x:dx/len*k,z:dz/len*k,boost:!!(hard&&p.charge>=1&&ahead>1.3&&d<4.7&&Math.abs(dz)<1.7&&g.kicktime>1.65)};
 }
+// Aim help for people: steering toward the ball bends the line a little so the rider arrives behind it, facing the other goal.
+export function steerHelp(g,p,x,z){
+ const v=Math.hypot(x,z);if(v<.3)return [x,z];
+ const b=g.ball,s=dir(p.i),dx=b.x-p.x,dz=b.z-p.z,d=Math.hypot(dx,dz)||1;
+ if(d>7||(x*dx+z*dz)/(v*d)<.55||dx*s<-.4)return [x,z];
+ const gx=X*s-b.x,gz=clamp(b.z*.21,-1.7,1.7)-b.z,gl=Math.hypot(gx,gz)||1;
+ const tx=b.x-gx/gl*(B+1.05)-p.x,tz=b.z-gz/gl*(B+1.05)-p.z,tl=Math.hypot(tx,tz)||1;
+ const w=.55*clamp((d-1.4)/2.2,0,1)*clamp((7-d)/2.5,0,1);
+ const nx=mix(x/v,tx/tl,w),nz=mix(z/v,tz/tl,w),nl=Math.hypot(nx,nz)||1;
+ return [nx/nl*v,nz/nl*v];
+}
 function move(g,p,cmd,dt,emit){
  if(p.auto){
   p.brain-=dt;
@@ -46,6 +57,7 @@ function move(g,p,cmd,dt,emit){
  }
  let {x=0,z=0,boost=false}=cmd||{};
  const mag=Math.max(1,Math.hypot(x,z));x/=mag;z/=mag;
+ if(!p.auto&&!p.boost)[x,z]=steerHelp(g,p,x,z);
  p.charge=Math.min(1,p.charge+dt/2.65);
  p.hit=Math.max(0,p.hit-dt);p.impact=Math.max(0,p.impact-dt*4.8);
  p.boost=Math.max(0,p.boost-dt);

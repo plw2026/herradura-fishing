@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import {motocross} from '../mx-model.mjs?v=2';
-import {X,Z,G,H,B,clamp,names} from './match.mjs?v=2';
+import {X,Z,G,H,B,clamp,names} from './match.mjs?v=3';
 const V=(...args)=>new T.Vector3(...args),PI=Math.PI;
 const colors=['#17c9ff','#ff5932'],paint=['#087aff','#ff3118'];
 const smooth=t=>t*t*(3-2*t);
@@ -342,6 +342,16 @@ export function arena(renderer,g,reduce){
   scene.add(label);label.scale.set(2.58,.645,1);label.renderOrder=7;
   return {m,drop,ring,arrow,label,flame,path:trail(scene,colors[i],11)};
  });
+ // Aim guide: for each person, a ground arrow from the ball shows where a hit from this angle will go.
+ const guideTex=canvas(64,256,c=>{
+  c.fillStyle='#fff';
+  for(let k=0;k<4;k++){const y=24+k*56,a=1-k*.2;c.globalAlpha=a;c.beginPath();c.moveTo(32,y);c.lineTo(58,y+34);c.lineTo(46,y+34);c.lineTo(32,y+16);c.lineTo(18,y+34);c.lineTo(6,y+34);c.closePath();c.fill()}
+ });
+ const guides=g.riders.map(p=>{
+  if(p.auto)return null;
+  const m=put(scene,new T.PlaneGeometry(1.05,4.4).rotateX(-PI/2),simple(0xdcff4c,{map:guideTex,transparent:true,depthWrite:false,opacity:0,toneMapped:false}));
+  m.renderOrder=3;m.visible=false;return {m,team:p.team};
+ });
  const aim=V(),pos=V(),centre=V(),behind=V();
  let prev=0;
  function render(snapshot,time,dt,state){
@@ -408,6 +418,18 @@ export function arena(renderer,g,reduce){
    t.label.position.set(px,3.25+(j===1&&Math.hypot(px-snapshot.r[0][0],pz-snapshot.r[0][1])<2.45?1.55:0),pz);
    t.flame.position.set(px-sx*1.2,.72,pz-sz*1.2);t.flame.scale.setScalar(2.67);t.flame.material.opacity=power?.91:0;
    t.path(px-sx*.96,.37,pz-sz*.96,reduce||!power?0:.46);
+  }
+  for(const [j,q] of guides.entries()){
+   if(!q)continue;
+   const [px,pz,face]=snapshot.r[j],s=q.team?-1:1,dx=x-px,dz=z-pz,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;
+   const facing=Math.sin(face)*ux+Math.cos(face)*uz;
+   let k=state.phase==='live'&&!state.replay&&y<2.4&&ux*s>.1?clamp((6.2-d)/2.6,0,1)*clamp((facing-.35)/.35,0,1):0;
+   q.m.material.opacity+= (k*.85-q.m.material.opacity)*Math.min(1,dt*12);
+   q.m.visible=q.m.material.opacity>.02;
+   if(!q.m.visible)continue;
+   const tx=X*s-x,tz=clamp(z*.21,-1.7,1.7)-z,tl=Math.hypot(tx,tz)||1;
+   let ax=ux+(tx/tl-ux)*.78,az=uz+(tz/tl-uz)*.78;const al=Math.hypot(ax,az)||1;ax/=al;az/=al;
+   q.m.position.set(x+ax*(B+2.35),.05,z+az*(B+2.35));q.m.rotation.y=Math.atan2(-ax,-az);
   }
   if(prev!==state.seq&&state.phase==='goal')dust.burst(x,z,team,true);
   prev=state.seq;dust.tick(dt);

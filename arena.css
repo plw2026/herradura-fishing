@@ -129,3 +129,18 @@ body.arena-open #mini-player,body.arena-open .mini-player{display:none!important
 #v-arena .em-gun img{background:radial-gradient(ellipse at 55% 35%,#b1c2cf,#637589 62%,#3d5168);filter:contrast(1.05)}
 #v-arena .em-gun.on img{background:radial-gradient(ellipse at 50% 45%,#fde4a5,#deb05a)}
 #v-arena [data-belt] img{filter:drop-shadow(0 1px 2px #ddefff99)}
+/* Aim marker and touch controls sized for phones held upright or sideways (Dec 29). */
+#em-lock{position:absolute;left:0;top:0;--s:60px;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);border-radius:50%;border:2px dashed rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none;transition:border-color .12s,box-shadow .12s}
+#em-lock.on{border:3px solid #ff6b5e;box-shadow:0 0 14px rgba(255,107,94,.7),inset 0 0 10px rgba(255,107,94,.35)}
+#v-arena .em-pad .reload{right:118px;bottom:150px;width:54px;height:54px}
+#v-arena .em-pad .reload .em-i{width:26px;height:26px}
+@media(pointer:coarse) and (max-width:950px){
+ .em-pad{transform:scale(1.1);transform-origin:100% 100%}
+ #em-stick{width:150px;height:150px}#em-knob{left:41px;top:41px;width:68px;height:68px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ .em-pad{transform:scale(1.08);height:212px}
+ #em-stick{width:140px;height:140px}#em-knob{left:37px;top:37px;width:66px;height:66px}
+ #em-move{top:22%;width:46%}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:380px){.em-pad{transform:scale(1)}#v-arena .em-pad .reload{bottom:144px}}

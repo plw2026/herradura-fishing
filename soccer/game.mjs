@@ -1,7 +1,7 @@
 import * as T from '../vendor/three.module.js';
-import {names,clamp,createGame,advance,frame,blendFrame,DT} from './match.mjs?v=2';
-import {arena} from './stadium.mjs?v=2';
-import {connect,code} from './online.mjs?v=2';
+import {names,clamp,createGame,advance,frame,blendFrame,DT} from './match.mjs?v=3';
+import {arena} from './stadium.mjs?v=3';
+import {connect,code} from './online.mjs?v=3';
 import {enable,quiet,sound,drive} from './audio.mjs?v=1';
 
 const root=document.getElementById('v-soccer'),$=s=>root.querySelector(s);
@@ -31,7 +31,7 @@ let config={ids:[0,1],mode:'solo',squad:false,hard:false},pick=0,phase='off',mut
 let raf,token=0,t0,acc,now=0,oldDigit=9,history=[],film=[],lastFilm=0,remote={},lastMsg=0,remoteAt=0,from,to,roundWins=[0,0],quality=1,perfTime=0,frames=0;
 const held=new Set(),contacts=new Map();
 const sticks=[{x:0,z:0},{x:0,z:0}],burst=[false,false];
-let padEls=[],queued=[false,false],remoteBoost=false;
+let padEls=[],queued=[false,false],remoteBoost=false,padH=0;
 try{muted=localStorage.getItem('kw.soccer.quiet')==='1'}catch{}
 function clear(){
  held.clear();contacts.clear();burst.fill(false);queued=[false,false];
@@ -83,9 +83,9 @@ function brief(){
  const hints=shared?'P1 · WASD + '+t('Space','Espacio')+' &nbsp; / &nbsp; P2 · '+arrows+' + Enter':arrows+' / WASD + '+t('Space','Espacio');
  modal('brief','<small>'+(config.squad?'2 vs 2':'1 vs 1')+' &nbsp; / &nbsp; 90 s</small>'+pairing()+'<h2>'+t('First to 3','Primero a 3')+'</h2>'+
  helpRow('move',shared?t('Each rider gets a stick','Una palanca por piloto'):t('You ride as ','Tu piloto es ')+names[config.ids[user]],
- t('Steer into the ball. Score in the opposite color goal.','Maneja hacia el balón. Anota en la portería del otro color.'))+
+ t('Steer into the ball. Score in the opposite color goal. The yellow arrow shows where your hit will go.','Maneja hacia el balón. Anota en la portería del otro color. La flecha amarilla muestra a dónde irá tu tiro.'))+
  helpRow('bolt','Turbo',t('Tap to dash. With no steering, turbo aims at the ball.','Toca para acelerar. Sin girar, el turbo apunta al balón.'))+
- '<div class="msKeys">'+(touch?t('Drag the round pads to steer.','Mueve los círculos para girar.'):hints)+'</div>'+
+ '<div class="msKeys">'+(touch?t('Left thumb steers, right thumb turbo. Works standing up or sideways.','Pulgar izquierdo gira, pulgar derecho turbo. Funciona de pie o de lado.'):hints)+'</div>'+
  '<div class="msButtons">'+back()+b('ready',t('Kick off','¡Vamos!')+icon('play'),'msPrimary')+'</div>');
 }
 function phones(){
@@ -121,14 +121,14 @@ function network(host,key){
   }
  });
 }
-import {receive as receiveSnapshot} from './online.mjs?v=2';
+import {receive as receiveSnapshot} from './online.mjs?v=3';
 function resize(){
  const w=root.clientWidth,h=root.clientHeight;
  if(!renderer||!w||!h)return;
  renderer.setPixelRatio(Math.min(1.7,devicePixelRatio||1,Math.sqrt(2050000/(w*h)))*quality);
  renderer.setSize(w,h,false);
 }
-new ResizeObserver(()=>{resize();clear()}).observe(root);
+new ResizeObserver(()=>{resize();clear();padH=0}).observe(root);
 async function prepare(){
  stop();const ticket=token;
  waiting(t('Lighting the stadium…','Encendiendo el estadio…'));
@@ -162,7 +162,7 @@ function begin(){
  '<div class="msTools">'+audioBtn()+imgButton(connection?'leave':'pause',connection?t('Exit','Salir'):t('Pause','Pausa'),connection?'exit':'pause')+'</div>'+
  '<div class="msMessage"></div><div class="msStatusBar"></div><div class="msPads">'+(shared?pad(0)+pad(1):pad(seat))+'</div></div>');
  hud={clock:$('.msClock'),message:$('.msMessage'),banner:$('.msStatusBar'),nums:root.querySelectorAll('.msScore strong')};
- padEls=[];
+ padEls=[];padH=0;
  for(const node of root.querySelectorAll('[data-pad]')){
   const j=Number(node.dataset.pad);
   padEls[j]={base:node.querySelector('.msStick'),nub:node.querySelector('i'),shot:node.querySelector('.msShot'),label:node.querySelector('.msShot span')};
@@ -214,7 +214,8 @@ function updateHUD(){
 function drawScene(f,dt){
  const w=root.clientWidth,h=root.clientHeight;
  if(!w||!h)return;
- const top=h<500?53:80,bottom=Math.min(125,h*.19),margin=top+bottom;
+ if(!padH)padH=root.querySelector('.msPads')?.offsetHeight||0;
+ const top=h<500?53:80,bottom=Math.max(Math.min(125,h*.19),Math.min(h*.24,padH*.8)),margin=top+bottom;
  const replay=match.phase==='goal'&&match.delay<2.27&&film.length>2&&!reduce;
  const progress=clamp(1-match.delay/2.27,0,1);
  if(replay){
