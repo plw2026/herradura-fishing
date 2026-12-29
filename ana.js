@@ -6,10 +6,11 @@
   const main = document.querySelector('main'); if (!main) return;
   let sec = document.getElementById('v-ana');
   if (!sec) { sec = document.createElement('section'); sec.className = 'view'; sec.id = 'v-ana'; main.appendChild(sec); }
-  if (!document.getElementById('anaStyle')) { const l = document.createElement('link'); l.id = 'anaStyle'; l.rel = 'stylesheet'; l.href = 'ana.css?v=2'; document.head.appendChild(l); }
+  if (!document.getElementById('anaStyle')) { const l = document.createElement('link'); l.id = 'anaStyle'; l.rel = 'stylesheet'; l.href = 'ana.css?v=3'; document.head.appendChild(l); }
 
   const PIN_HASH = 'f845d649a0821253b3fd490bcdc4e0825bc02a949000be499ccca5c150439787', SALT = 'kw-ana:', KEY = 'kw.ana.v1';
   const es = () => (document.documentElement.lang || 'es').startsWith('es'), t = (e, s) => es() ? s : e;
+  const cap = x => { x = String(x); return x.charAt(0).toUpperCase() + x.slice(1); };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const pad2 = n => String(n).padStart(2, '0');
@@ -26,6 +27,29 @@
   const WD = () => es() ? ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const COLORS = ['#ff8fb1', '#6ec8ff', '#ffc95c', '#8fe3a8', '#c79bff', '#ff9f6e'];
   const BILLS = { school: ['School', 'Escuela'], light: ['Electricity', 'Luz'], water: ['Water', 'Agua'], internet: ['Internet', 'Internet'], phone: ['Phone', 'Teléfono'], rent: ['Rent', 'Alquiler'], other: ['Other', 'Otro'] };
+  const P = {
+    star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
+    school: 'M5 9.5h14v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM8.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5M9 14h6',
+    light: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z',
+    water: 'M12 3.5s-6 6.6-6 10.6a6 6 0 0 0 12 0c0-4-6-10.6-6-10.6z',
+    internet: 'M2.5 9a14 14 0 0 1 19 0M5.5 12.3a9.5 9.5 0 0 1 13 0M8.6 15.6a5 5 0 0 1 6.8 0M12 19.5h.01',
+    phone: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2',
+    rent: 'M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5',
+    other: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+    note: 'M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4',
+    cake: 'M4 20.5h16M5.5 20.5v-7h13v7M5.5 15.5c2 1.5 3.5 1.5 5 0s3.5-1.5 5 0 2.3 1.2 3 .5M12 13.5V9.5M12 7.5c-1-1-1-2.3 0-3.5 1 1.2 1 2.5 0 3.5z',
+    flower: 'M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM12 9.5C10 6.5 10.5 3.5 12 3s2 3.5 0 6.5zM14.4 11.2c1.6-3.2 4.5-4 5.3-2.8s-2 3.9-5.3 2.8zM13.5 14.2c3.5.3 5.5 2.6 4.7 3.8s-4 .2-4.7-3.8zM10.5 14.2c-.7 4-3.9 5-4.7 3.8s1.2-3.5 4.7-3.8zM9.6 11.2C6.3 12.3 3.5 9.6 4.3 8.4s3.7-.4 5.3 2.8z',
+    today: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+    week: 'M4 6h16v14H4zM4 10h16M8.5 3.5v4M15.5 3.5v4',
+    kids: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16.5 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM2.5 20c.4-3.6 2.6-5.5 5.5-5.5s5.1 1.9 5.5 5.5M14.5 15.2c2.8-.4 5.4 1 6 4.8',
+    bills: 'M3 7h18v11H3zM3 11h18M7 15h3',
+    notes: 'M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4',
+    more: 'M5 12h.01M12 12h.01M19 12h.01',
+    lock: 'M6.5 10.5h11v10h-11zM9 10.5V7.5a3 3 0 0 1 6 0v3'
+  };
+  P.cycle = P.flower;
+  const svg = (k, c = '') => '<svg class="anaSvg ' + c + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (P[k] || P.other) + '"/></svg>';
+  const bsvg = k => svg(P[k] ? k : 'other');
   const BICON = { school: '🎒', light: '💡', water: '💧', internet: '📶', phone: '📱', rent: '🏠', other: '🧾' };
   const SYM = [['cramps', 'Cramps', 'Cólicos'], ['head', 'Headache', 'Dolor de cabeza'], ['tired', 'Tired', 'Cansancio'], ['mood', 'Low mood', 'Ánimo bajo'], ['crave', 'Cravings', 'Antojos'], ['bloat', 'Bloating', 'Hinchazón'], ['skin', 'Skin', 'Granitos'], ['back', 'Back pain', 'Dolor de espalda']];
   const FLOW = [['light', 'Light', 'Leve'], ['medium', 'Medium', 'Normal'], ['heavy', 'Heavy', 'Abundante']];
@@ -34,6 +58,8 @@
   const blank = () => ({ kids: [], acts: [], bills: [], cycle: { starts: [], period: 5, fixed: 0, log: {} }, notes: [], opt: { badge: false, discreet: true, pin: '' } });
   let D = blank();
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') D = Object.assign(blank(), s, { cycle: Object.assign(blank().cycle, s.cycle || {}), opt: Object.assign(blank().opt, s.opt || {}) }); } catch (_) {}
+  try { if (localStorage.getItem(KEY) === null) D.kids = [['Amanda', '#ff8fb1', 9], ['Enzo', '#6ec8ff', 6], ['Camila', '#ffc95c', 3]].map(([name, color, age]) => ({ id: uid(), name, color, age, bday: '' })); } catch (_) {}
+  const ageOf = k => { if (k.bday) { const b = parse(k.bday), n = today(); let a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || n.getMonth() === b.getMonth() && n.getDate() < b.getDate()) a--; return a >= 0 ? a : ''; } return k.age ?? ''; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (_) { toast(t('This phone has no room to save', 'El teléfono no tiene espacio para guardar')); } badge(); };
   try { navigator.storage?.persist?.().catch(() => {}); } catch (_) {}
   const kid = id => D.kids.find(k => k.id === id);
@@ -111,8 +137,8 @@
   let open = false, entry = '', wrong = 0, waitUntil = 0;
   const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
   function lockScreen(msg = '') {
-    sec.innerHTML = '<div class="anaLock"><div class="anaFlower" aria-hidden="true">✿</div><h2>Ana</h2><p>' + esc(msg || t('Enter your PIN', 'Ingresa tu PIN')) + '</p><div class="anaDots">' + [0, 1, 2, 3].map(i => '<i class="' + (i < entry.length ? 'on' : '') + '"></i>').join('') + '</div><div class="anaKeys">' +
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => k === '' ? '<span></span>' : '<button data-k="' + k + '" aria-label="' + (k === '⌫' ? t('Delete', 'Borrar') : k) + '">' + k + '</button>').join('') + '</div><button class="anaGhost" data-a="leave">' + t('Back to Kike World', 'Volver a Kike World') + '</button></div>';
+    sec.innerHTML = '<div class="anaLock"><div class="anaLockCard"><div class="anaFlower">' + svg('flower') + '</div><h2 class="anaTitle">Ana</h2><p>' + esc(msg || t('Enter your PIN', 'Ingresa tu PIN')) + '</p><div class="anaDots">' + [0, 1, 2, 3].map(i => '<i class="' + (i < entry.length ? 'on' : '') + '"></i>').join('') + '</div><div class="anaKeys">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => k === '' ? '<span></span>' : '<button data-k="' + k + '" aria-label="' + (k === '⌫' ? t('Delete', 'Borrar') : k) + '">' + k + '</button>').join('') + '</div></div><button class="anaGhost" data-a="leave">' + t('Back to Kike World', 'Volver a Kike World') + '</button></div>';
   }
   async function key(k) {
     if (Date.now() < waitUntil) return lockScreen(t('Wait a moment and try again', 'Espera un momento y vuelve a intentar'));
@@ -134,7 +160,7 @@
   let tab = 'today', weekStart = null;
   const TABS = () => [['today', t('Today', 'Hoy')], ['week', t('Week', 'Semana')], ['kids', t('Kids', 'Niños')], ['bills', t('Payments', 'Pagos')], ['cycle', t('Cycle', 'Ciclo')], ['notes', t('Notes', 'Notas')], ['more', t('More', 'Más')]];
   const kidTag = id => { const k = kid(id); return k ? '<span class="anaKid" style="--c:' + esc(k.color) + '">' + esc(k.name) + '</span>' : ''; };
-  const icon = x => x.type === 'act' ? '⭐' : x.type === 'bill' ? (BICON[x.ref.type] || '🧾') : x.type === 'note' ? '📝' : x.type === 'bday' ? '🎂' : '🌸';
+  const icon = x => x.type === 'act' ? svg('star') : x.type === 'bill' ? bsvg(x.ref.type) : x.type === 'note' ? svg('note') : x.type === 'bday' ? svg('cake') : svg('flower');
   function row(x) {
     const amount = x.type === 'bill' ? money(x.ref.amount, x.ref.cur) : '';
     const sub = [x.time ? fmtTime(x.time) + (x.ref?.end ? '–' + fmtTime(x.ref.end) : '') : '', x.ref?.place || '', amount, x.extra || ''].filter(Boolean).join(' · ');
@@ -143,25 +169,28 @@
       (x.type === 'bill' ? '<button class="anaCheck' + (x.paid ? ' ok' : '') + '" data-a="pay" data-id="' + esc(x.ref.id) + '" data-d="' + ymd(x.date) + '" aria-label="' + (x.paid ? t('Paid', 'Pagado') : t('Mark as paid', 'Marcar pagado')) + '">' + (x.paid ? '✓' : '') + '</button>' : '') + '</div>';
   }
   const dayList = (d, empty) => { const l = itemsOn(d); return l.length ? l.map(row).join('') : '<p class="anaEmpty">' + empty + '</p>'; };
-  function head(title, sub) { sub = String(sub); sub = sub.charAt(0).toUpperCase() + sub.slice(1); return '<div class="anaHead"><div><small>' + esc(sub) + '</small><h2>' + esc(title) + '</h2></div><button class="anaLockBtn" data-a="lock" aria-label="' + t('Lock', 'Bloquear') + '">🔒</button></div>'; }
+  function head(title, sub) { sub = cap(sub); return '<div class="anaHead"><div><small>' + esc(sub) + '</small><h2 class="anaTitle">' + esc(title) + '</h2></div><button class="anaLockBtn" data-a="lock" aria-label="' + t('Lock', 'Bloquear') + '">' + svg('lock') + '</button></div>'; }
   function render() {
     if (!open) return lockScreen();
     const y = sec.querySelector('.anaBody')?.scrollTop || 0, same = sec.dataset.tab === tab;
     let body = '';
     try { body = ({ today: vToday, week: vWeek, kids: vKids, bills: vBills, cycle: vCycle, notes: vNotes, more: vMore })[tab](); } catch (e) { console.error('Ana', e); body = '<p class="anaEmpty">' + t('Something went wrong on this screen.', 'Algo falló en esta pantalla.') + '</p>'; }
-    sec.innerHTML = '<div class="anaApp"><nav class="anaTabs" role="tablist">' + TABS().map(([k, l]) => '<button role="tab" data-a="tab" data-t="' + k + '" aria-selected="' + (k === tab) + '">' + l + '</button>').join('') + '</nav><div class="anaBody">' + body + '</div></div><div class="anaToast" role="status"></div>';
+    sec.innerHTML = '<div class="anaApp"><nav class="anaTabs" role="tablist">' + TABS().map(([k, l]) => '<button role="tab" data-a="tab" data-t="' + k + '" aria-selected="' + (k === tab) + '">' + svg(k) + '<span>' + l + '</span></button>').join('') + '</nav><div class="anaBody">' + body + '</div></div><div class="anaToast" role="status"></div>';
     sec.dataset.tab = tab; if (same) sec.querySelector('.anaBody').scrollTop = y;
   }
   function vToday() {
     const now = today(), c = cycleInfo(), att = attention();
     const hi = new Date().getHours(), greet = hi < 12 ? t('Good morning', 'Buenos días') : hi < 19 ? t('Good afternoon', 'Buenas tardes') : t('Good evening', 'Buenas noches');
-    let h = head(greet + ', Ana', fmtDay(now, { weekday: 'long', day: 'numeric', month: 'long' }));
-    if (!D.kids.length && !D.bills.length && !D.acts.length) h += '<div class="anaCard anaStart"><b>' + t('Let’s set things up', 'Vamos a prepararlo') + '</b><p>' + t('Add your kids, then their activities and the bills you pay each month. Everything stays only on this phone.', 'Agrega a tus hijos, luego sus actividades y los pagos de cada mes. Todo se queda solo en este teléfono.') + '</p><div class="anaBtns"><button class="anaPri" data-new="kid">' + t('Add a kid', 'Agregar hijo/a') + '</button><button data-new="bill">' + t('Add a payment', 'Agregar pago') + '</button></div></div>';
-    if (att.length) h += '<div class="anaCard anaWarn"><h3>' + t('Payments coming up', 'Pagos pendientes') + '</h3>' + att.map(a => '<div class="anaRow bill" data-edit="bill" data-id="' + esc(a.b.id) + '"><span class="anaIc">' + (BICON[a.b.type] || '🧾') + '</span><span class="anaTx"><b>' + esc(a.b.name || t(...BILLS[a.b.type] || BILLS.other)) + '</b><small>' + kidTag(a.b.kid) + esc((a.late ? t('Was due ', 'Venció el ') : a.left === 0 ? t('Due today · ', 'Vence hoy · ') : a.left === 1 ? t('Due tomorrow · ', 'Vence mañana · ') : t('Due ', 'Vence el ')) + (a.left > 1 || a.late ? fmtDay(a.d) : '') + (money(a.b.amount, a.b.cur) ? ' · ' + money(a.b.amount, a.b.cur) : '')) + '</small></span><button class="anaCheck" data-a="pay" data-id="' + esc(a.b.id) + '" data-d="' + ymd(a.d) + '" aria-label="' + t('Mark as paid', 'Marcar pagado') + '"></button></div>').join('') + '</div>';
+    const tdy = itemsOn(now).filter(x => x.type === 'act' || x.type === 'note').length, nx = c.last ? days(now, c.next) : null;
+    let h = '<div class="anaHero"><div class="anaHeroTop"><div><small>' + esc(cap(fmtDay(now, { weekday: 'long', day: 'numeric', month: 'long' }))) + '</small><h2 class="anaTitle">' + esc(greet) + ', Ana</h2></div><button class="anaLockBtn" data-a="lock" aria-label="' + t('Lock', 'Bloquear') + '">' + svg('lock') + '</button></div>' +
+      '<div class="anaStats"><button data-a="tab" data-t="week"><b>' + tdy + '</b><small>' + t('today', 'hoy') + '</small></button><button data-a="tab" data-t="bills"><b>' + att.length + '</b><small>' + t('to pay', 'por pagar') + '</small></button><button data-a="tab" data-t="cycle"><b>' + (nx === null ? '—' : nx >= 0 ? nx : '+' + -nx) + '</b><small>' + (nx === null ? t('cycle', 'ciclo') : nx >= 0 ? t('days to period', 'días al periodo') : t('days late', 'días de atraso')) + '</small></button></div>' +
+      (D.kids.length ? '<div class="anaKidsRow">' + D.kids.map(k => '<button data-a="tab" data-t="kids" class="anaMini" style="--c:' + esc(k.color) + '"><span class="anaAvatar">' + esc((k.name || '?').slice(0, 1).toUpperCase()) + '</span><span>' + esc(k.name) + '</span></button>').join('') + '</div>' : '') + '</div>';
+    if (!D.bills.length && !D.acts.length) h += '<div class="anaCard anaStart"><b>' + t('Let’s set things up', 'Vamos a prepararlo') + '</b><p>' + t('Add the kids’ activities and the bills you pay each month: school, electricity, water, internet. Everything stays only on this phone.', 'Agrega las actividades de los niños y los pagos de cada mes: escuela, luz, agua, internet. Todo se queda solo en este teléfono.') + '</p><div class="anaBtns"><button class="anaPri" data-new="act">' + t('Add an activity', 'Agregar actividad') + '</button><button data-new="bill">' + t('Add a payment', 'Agregar pago') + '</button></div></div>';
+    if (att.length) h += '<div class="anaCard anaWarn"><h3>' + t('Payments coming up', 'Pagos pendientes') + '</h3>' + att.map(a => '<div class="anaRow bill" data-edit="bill" data-id="' + esc(a.b.id) + '"><span class="anaIc">' + bsvg(a.b.type) + '</span><span class="anaTx"><b>' + esc(a.b.name || t(...BILLS[a.b.type] || BILLS.other)) + '</b><small>' + kidTag(a.b.kid) + esc((a.late ? t('Was due ', 'Venció el ') : a.left === 0 ? t('Due today · ', 'Vence hoy · ') : a.left === 1 ? t('Due tomorrow · ', 'Vence mañana · ') : t('Due ', 'Vence el ')) + (a.left > 1 || a.late ? fmtDay(a.d) : '') + (money(a.b.amount, a.b.cur) ? ' · ' + money(a.b.amount, a.b.cur) : '')) + '</small></span><button class="anaCheck" data-a="pay" data-id="' + esc(a.b.id) + '" data-d="' + ymd(a.d) + '" aria-label="' + t('Mark as paid', 'Marcar pagado') + '"></button></div>').join('') + '</div>';
     h += '<div class="anaCard"><h3>' + t('Today', 'Hoy') + '</h3>' + dayList(now, t('Nothing planned today.', 'Nada planeado para hoy.')) + '</div>';
     h += '<div class="anaCard"><h3>' + t('Tomorrow', 'Mañana') + ' · ' + esc(fmtDay(add(now, 1), { weekday: 'long' })) + '</h3>' + dayList(add(now, 1), t('Nothing planned tomorrow.', 'Nada planeado para mañana.')) + '</div>';
     if (c.last) { const n = days(now, c.next), p = phase(c); h += '<button class="anaCard anaCycleMini" data-a="tab" data-t="cycle"><span class="anaRing" style="--p:' + Math.min(1, c.dayOf / c.len) + '"><strong class="anaNum">' + c.dayOf + '</strong></span><span><small>' + t('Cycle day', 'Día del ciclo') + ' · ' + esc(PH()[p] || '') + '</small><b>' + (n > 1 ? t('Next period in about ' + n + ' days', 'Próximo periodo en unos ' + n + ' días') : n === 1 ? t('Period may start tomorrow', 'El periodo podría empezar mañana') : n === 0 ? t('Period may start today', 'El periodo podría empezar hoy') : t('Period is late by ' + -n + ' days', 'El periodo lleva ' + -n + ' días de atraso')) + '</b></span></button>'; }
-    h += '<div class="anaQuick"><button data-new="act">⭐ ' + t('Activity', 'Actividad') + '</button><button data-new="bill">🧾 ' + t('Payment', 'Pago') + '</button><button data-new="note">📝 ' + t('Reminder', 'Recordatorio') + '</button></div>';
+    h += '<div class="anaQuick"><button data-new="act">' + svg('star') + t('Activity', 'Actividad') + '</button><button data-new="bill">' + svg('bills') + t('Payment', 'Pago') + '</button><button data-new="note">' + svg('note') + t('Reminder', 'Recordatorio') + '</button></div>';
     return h;
   }
   function vWeek() {
@@ -176,11 +205,11 @@
     let h = head(t('Kids', 'Niños'), t('Activities and birthdays', 'Actividades y cumpleaños'));
     if (!D.kids.length) h += '<p class="anaEmpty">' + t('No kids yet. Add each one with a color so you can tell their activities apart.', 'Todavía no hay niños. Agrega a cada uno con un color para distinguir sus actividades.') + '</p>';
     for (const k of D.kids) {
-      const acts = D.acts.filter(a => a.kid === k.id), bills = D.bills.filter(b => b.kid === k.id);
+      const acts = D.acts.filter(a => a.kid === k.id), bills = D.bills.filter(b => b.kid === k.id), age = ageOf(k);
       let bd = ''; if (k.bday) { const b = parse(k.bday), now = today(); let n = new Date(now.getFullYear(), b.getMonth(), b.getDate()); if (n < now) n = new Date(now.getFullYear() + 1, b.getMonth(), b.getDate()); const left = days(now, n); bd = left === 0 ? t('Birthday today! 🎉', '¡Cumple hoy! 🎉') : t('Birthday in ' + left + ' days', 'Cumple en ' + left + ' días'); }
-      h += '<div class="anaCard anaKidCard" style="--c:' + esc(k.color) + '"><div class="anaKidHead" data-edit="kid" data-id="' + esc(k.id) + '"><span class="anaAvatar">' + esc((k.name || '?').slice(0, 1).toUpperCase()) + '</span><span><b>' + esc(k.name) + '</b>' + (bd ? '<small>' + bd + '</small>' : '') + '</span><span class="anaEdit">' + t('Edit', 'Editar') + '</span></div>' +
-        (acts.length ? acts.map(a => '<div class="anaRow act" data-edit="act" data-id="' + esc(a.id) + '"><span class="anaIc">⭐</span><span class="anaTx"><b>' + esc(a.title) + '</b><small>' + esc(when(a)) + '</small></span></div>').join('') : '<p class="anaEmpty">' + t('No activities yet.', 'Sin actividades todavía.') + '</p>') +
-        (bills.length ? bills.map(b => '<div class="anaRow bill" data-edit="bill" data-id="' + esc(b.id) + '"><span class="anaIc">' + (BICON[b.type] || '🧾') + '</span><span class="anaTx"><b>' + esc(b.name || t(...BILLS[b.type])) + '</b><small>' + esc(billWhen(b)) + '</small></span></div>').join('') : '') +
+      h += '<div class="anaCard anaKidCard" style="--c:' + esc(k.color) + '"><div class="anaKidHead" data-edit="kid" data-id="' + esc(k.id) + '"><span class="anaAvatar">' + esc((k.name || '?').slice(0, 1).toUpperCase()) + '</span><span><b>' + esc(k.name) + '</b><small>' + [age !== '' ? age + t(' years old', ' años') : '', bd].filter(Boolean).join(' · ') + '</small></span><span class="anaEdit">' + t('Edit', 'Editar') + '</span></div>' +
+        (acts.length ? acts.map(a => '<div class="anaRow act" data-edit="act" data-id="' + esc(a.id) + '"><span class="anaIc">' + svg('star') + '</span><span class="anaTx"><b>' + esc(a.title) + '</b><small>' + esc(when(a)) + '</small></span></div>').join('') : '<p class="anaEmpty">' + t('No activities yet.', 'Sin actividades todavía.') + '</p>') +
+        (bills.length ? bills.map(b => '<div class="anaRow bill" data-edit="bill" data-id="' + esc(b.id) + '"><span class="anaIc">' + bsvg(b.type) + '</span><span class="anaTx"><b>' + esc(b.name || t(...BILLS[b.type])) + '</b><small>' + esc(billWhen(b)) + '</small></span></div>').join('') : '') +
         '<button class="anaAdd" data-new="act" data-kid="' + esc(k.id) + '">+ ' + t('Activity for ', 'Actividad para ') + esc(k.name) + '</button></div>';
     }
     h += '<div class="anaQuick"><button data-new="kid">+ ' + t('Add a kid', 'Agregar hijo/a') + '</button><button data-new="act">+ ' + t('Activity', 'Actividad') + '</button></div>';
@@ -195,7 +224,7 @@
     const sum = (list, paid) => { const tot = {}; for (const x of list) if (isPaid(x.b, x.d) === paid && x.b.amount !== '' && !isNaN(+x.b.amount)) tot[x.b.cur || '₡'] = (tot[x.b.cur || '₡'] || 0) + +x.b.amount; return Object.entries(tot).map(([c, a]) => money(a, c)).join(' + ') || money(0, '₡'); };
     if (month.length) h += '<div class="anaTotals"><div><small>' + t('Still to pay', 'Falta pagar') + '</small><b>' + sum(month, false) + '</b></div><div><small>' + t('Paid this month', 'Pagado este mes') + '</small><b>' + sum(month, true) + '</b></div></div>';
     h += '<div class="anaCard"><h3>' + t('This month', 'Este mes') + '</h3>' + (month.length ? month.map(({ b, d }) => row({ type: 'bill', ref: b, title: b.name || t(...BILLS[b.type] || BILLS.other), kid: b.kid, paid: isPaid(b, d), date: d, time: '', extra: fmtDay(d, { day: 'numeric', month: 'short' }) })).join('') : '<p class="anaEmpty">' + t('No payments this month yet.', 'Todavía no hay pagos este mes.') + '</p>') + '</div>';
-    if (D.bills.length) h += '<div class="anaCard"><h3>' + t('All payments', 'Todos los pagos') + '</h3>' + D.bills.map(b => '<div class="anaRow bill" data-edit="bill" data-id="' + esc(b.id) + '"><span class="anaIc">' + (BICON[b.type] || '🧾') + '</span><span class="anaTx"><b>' + esc(b.name || t(...BILLS[b.type] || BILLS.other)) + '</b><small>' + kidTag(b.kid) + esc(billWhen(b)) + '</small></span>' + (b.freq === 'once' ? '' : '<span class="anaHist">' + [5, 4, 3, 2, 1, 0].map(i => { const m = new Date(now.getFullYear(), now.getMonth() - i, 1), k = monthKey(m); return '<i class="' + ((b.paid || {})[k] ? 'on' : '') + '" title="' + esc(fmtDay(m, { month: 'short' })) + '"></i>'; }).join('') + '</span>') + '</div>').join('') + '<p class="anaHint">' + t('The dots show the last 6 months. Filled means paid.', 'Los puntos son los últimos 6 meses. Lleno es pagado.') + '</p></div>';
+    if (D.bills.length) h += '<div class="anaCard"><h3>' + t('All payments', 'Todos los pagos') + '</h3>' + D.bills.map(b => '<div class="anaRow bill" data-edit="bill" data-id="' + esc(b.id) + '"><span class="anaIc">' + bsvg(b.type) + '</span><span class="anaTx"><b>' + esc(b.name || t(...BILLS[b.type] || BILLS.other)) + '</b><small>' + kidTag(b.kid) + esc(billWhen(b)) + '</small></span>' + (b.freq === 'once' ? '' : '<span class="anaHist">' + [5, 4, 3, 2, 1, 0].map(i => { const m = new Date(now.getFullYear(), now.getMonth() - i, 1), k = monthKey(m); return '<i class="' + ((b.paid || {})[k] ? 'on' : '') + '" title="' + esc(fmtDay(m, { month: 'short' })) + '"></i>'; }).join('') + '</span>') + '</div>').join('') + '<p class="anaHint">' + t('The dots show the last 6 months. Filled means paid.', 'Los puntos son los últimos 6 meses. Lleno es pagado.') + '</p></div>';
     h += '<div class="anaQuick"><button data-new="bill">+ ' + t('Add a payment', 'Agregar pago') + '</button></div>';
     return h;
   }
@@ -221,7 +250,7 @@
     h += '<div class="anaBtns"><button class="anaPri" data-a="start" data-d="' + k + '">' + t('My period started today', 'Hoy empezó mi periodo') + '</button><button data-a="startOther">' + t('Another day', 'Otro día') + '</button></div>';
     h += '<div class="anaCard"><h3>' + t('How I feel today', 'Cómo me siento hoy') + '</h3><div class="anaChips">' + FLOW.map(([v, e, s]) => '<button data-a="flow" data-v="' + v + '" aria-pressed="' + (log.flow === v) + '">' + t(e, s) + '</button>').join('') + '</div><div class="anaChips">' + SYM.map(([v, e, s]) => '<button data-a="sym" data-v="' + v + '" aria-pressed="' + (log.sym || []).includes(v) + '">' + t(e, s) + '</button>').join('') + '</div><textarea data-a="clog" rows="2" placeholder="' + t('Note for today (optional)', 'Nota de hoy (opcional)') + '">' + esc(log.note || '') + '</textarea></div>';
     const past = c.starts.slice(-8).reverse();
-    if (past.length) h += '<div class="anaCard"><h3>' + t('Past periods', 'Periodos anteriores') + '</h3>' + past.map((s, i) => { const prev = c.starts[c.starts.indexOf(s) - 1]; return '<div class="anaRow"><span class="anaIc">🌸</span><span class="anaTx"><b>' + esc(fmtDay(parse(s), { day: 'numeric', month: 'long', year: 'numeric' })) + '</b>' + (prev ? '<small>' + t('Cycle of ', 'Ciclo de ') + days(parse(prev), parse(s)) + t(' days', ' días') + '</small>' : '') + '</span><button class="anaX" data-a="unstart" data-d="' + s + '" aria-label="' + t('Remove', 'Quitar') + '">×</button></div>'; }).join('') + '</div>';
+    if (past.length) h += '<div class="anaCard"><h3>' + t('Past periods', 'Periodos anteriores') + '</h3>' + past.map((s, i) => { const prev = c.starts[c.starts.indexOf(s) - 1]; return '<div class="anaRow"><span class="anaIc">' + svg('flower') + '</span><span class="anaTx"><b>' + esc(fmtDay(parse(s), { day: 'numeric', month: 'long', year: 'numeric' })) + '</b>' + (prev ? '<small>' + t('Cycle of ', 'Ciclo de ') + days(parse(prev), parse(s)) + t(' days', ' días') + '</small>' : '') + '</span><button class="anaX" data-a="unstart" data-d="' + s + '" aria-label="' + t('Remove', 'Quitar') + '">×</button></div>'; }).join('') + '</div>';
     h += '<div class="anaCard"><h3>' + t('Settings', 'Ajustes') + '</h3><label class="anaField">' + t('Period usually lasts (days)', 'El periodo suele durar (días)') + '<input type="number" min="2" max="10" inputmode="numeric" data-a="per" value="' + esc(c.per) + '"></label><label class="anaField">' + t('Cycle length (leave empty to use your average)', 'Duración del ciclo (vacío para usar tu promedio)') + '<input type="number" min="18" max="45" inputmode="numeric" data-a="fixed" value="' + esc(D.cycle.fixed || '') + '" placeholder="' + c.len + '"></label></div>';
     h += '<p class="anaHint">' + t('Dates are estimates from your own entries, not medical advice. Very painful, very heavy or missed periods are worth checking with a doctor.', 'Las fechas son cálculos con tus propios datos, no consejo médico. Periodos muy dolorosos, muy abundantes o que no llegan vale la pena revisarlos con un doctor.') + '</p>';
     return h;
@@ -237,10 +266,10 @@
   function vMore() {
     const canBadge = 'setAppBadge' in navigator;
     let h = head(t('More', 'Más'), t('Reminders, backup and privacy', 'Recordatorios, respaldo y privacidad'));
-    h += '<div class="anaCard"><h3>📅 ' + t('Reminders on your iPhone', 'Recordatorios en tu iPhone') + '</h3><p>' + t('A web app on iPhone can’t send alerts on its own while it is closed. To get real alerts, add everything to the phone’s Calendar: payments warn you the days you chose before, activities 30 minutes before.', 'Una app web en iPhone no puede mandar avisos sola mientras está cerrada. Para recibir avisos de verdad, agrega todo al Calendario del teléfono: los pagos avisan los días que elegiste antes y las actividades 30 minutos antes.') + '</p><button class="anaPri wide" data-a="ics">' + t('Add everything to Calendar', 'Agregar todo al Calendario') + '</button><p class="anaHint">' + t('If you change something later, add it again. Calendar may show the old ones too; you can delete them there.', 'Si cambias algo después, agrégalo otra vez. El Calendario puede mostrar también los anteriores; los puedes borrar ahí.') + '</p><label class="anaSwitch"><input type="checkbox" data-a="discreet"' + (D.opt.discreet ? ' checked' : '') + '><span>' + t('Write cycle dates in Calendar as a flower only (🌸)', 'Escribir las fechas del ciclo en el Calendario solo con una flor (🌸)') + '</span></label>' +
+    h += '<div class="anaCard"><h3>' + svg('week') + t('Reminders on your iPhone', 'Recordatorios en tu iPhone') + '</h3><p>' + t('A web app on iPhone can’t send alerts on its own while it is closed. To get real alerts, add everything to the phone’s Calendar: payments warn you the days you chose before, activities 30 minutes before.', 'Una app web en iPhone no puede mandar avisos sola mientras está cerrada. Para recibir avisos de verdad, agrega todo al Calendario del teléfono: los pagos avisan los días que elegiste antes y las actividades 30 minutos antes.') + '</p><button class="anaPri wide" data-a="ics">' + t('Add everything to Calendar', 'Agregar todo al Calendario') + '</button><p class="anaHint">' + t('If you change something later, add it again. Calendar may show the old ones too; you can delete them there.', 'Si cambias algo después, agrégalo otra vez. El Calendario puede mostrar también los anteriores; los puedes borrar ahí.') + '</p><label class="anaSwitch"><input type="checkbox" data-a="discreet"' + (D.opt.discreet ? ' checked' : '') + '><span>' + t('Write cycle dates in Calendar as a flower only (🌸)', 'Escribir las fechas del ciclo en el Calendario solo con una flor (🌸)') + '</span></label>' +
       (canBadge ? '<label class="anaSwitch"><input type="checkbox" data-a="badge"' + (D.opt.badge ? ' checked' : '') + '><span>' + t('Show a number on the app icon for payments due and today’s activities', 'Mostrar un número en el ícono de la app con pagos por vencer y actividades de hoy') + '</span></label>' : '') + '</div>';
-    h += '<div class="anaCard"><h3>🔒 ' + t('Privacy', 'Privacidad') + '</h3><p>' + t('Everything you write here is saved only on this phone. It is not uploaded and does not pass to other phones. The PIN keeps casual eyes out, but it is not strong protection: anyone who has this phone unlocked and knows the PIN can see it.', 'Todo lo que escribes aquí se guarda solo en este teléfono. No se sube a internet y no pasa a otros teléfonos. El PIN evita que otros miren por casualidad, pero no es una protección fuerte: quien tenga este teléfono desbloqueado y sepa el PIN lo puede ver.') + '</p><button data-a="pin">' + t('Change my PIN', 'Cambiar mi PIN') + '</button></div>';
-    h += '<div class="anaCard"><h3>💾 ' + t('Backup', 'Respaldo') + '</h3><p>' + t('Save a copy as a file to keep it safe or move it to a new phone. Keep the file private.', 'Guarda una copia como archivo para tenerla segura o pasarla a un teléfono nuevo. Guarda el archivo en privado.') + '</p><div class="anaBtns"><button data-a="export">' + t('Save a copy', 'Guardar copia') + '</button><label class="anaFile">' + t('Restore from a copy', 'Restaurar copia') + '<input type="file" accept=".json,application/json" data-a="import"></label></div></div>';
+    h += '<div class="anaCard"><h3>' + svg('lock') + t('Privacy', 'Privacidad') + '</h3><p>' + t('Everything you write here is saved only on this phone. It is not uploaded and does not pass to other phones. The PIN keeps casual eyes out, but it is not strong protection: anyone who has this phone unlocked and knows the PIN can see it.', 'Todo lo que escribes aquí se guarda solo en este teléfono. No se sube a internet y no pasa a otros teléfonos. El PIN evita que otros miren por casualidad, pero no es una protección fuerte: quien tenga este teléfono desbloqueado y sepa el PIN lo puede ver.') + '</p><button data-a="pin">' + t('Change my PIN', 'Cambiar mi PIN') + '</button></div>';
+    h += '<div class="anaCard"><h3>' + svg('notes') + t('Backup', 'Respaldo') + '</h3><p>' + t('Save a copy as a file to keep it safe or move it to a new phone. Keep the file private.', 'Guarda una copia como archivo para tenerla segura o pasarla a un teléfono nuevo. Guarda el archivo en privado.') + '</p><div class="anaBtns"><button data-a="export">' + t('Save a copy', 'Guardar copia') + '</button><label class="anaFile">' + t('Restore from a copy', 'Restaurar copia') + '<input type="file" accept=".json,application/json" data-a="import"></label></div></div>';
     h += '<button class="anaGhost danger" data-a="wipe">' + t('Delete all of Ana’s data on this phone', 'Borrar todos los datos de Ana en este teléfono') + '</button>';
     return h;
   }
@@ -267,8 +296,8 @@
     openSheet(isNew ? t('Add a kid', 'Agregar hijo/a') : k.name,
       field(t('Name', 'Nombre'), inp('name', k.name, 'text', 'required maxlength="30" autocomplete="off"')) +
       '<div class="anaField">' + t('Color', 'Color') + '<div class="anaColors">' + COLORS.map(c => '<label><input type="radio" name="color" value="' + c + '"' + (c === k.color ? ' checked' : '') + '><i style="--c:' + c + '"></i></label>').join('') + '</div></div>' +
-      field(t('Birthday (optional, for a reminder)', 'Cumpleaños (opcional, para recordarlo)'), inp('bday', k.bday, 'date')),
-      v => { if (!v.name.trim()) { toast(t('Write a name', 'Escribe un nombre')); return false; } Object.assign(k, { name: v.name.trim(), color: v.color || k.color, bday: v.bday || '' }); if (isNew) D.kids.push(k); },
+      '<div class="anaTwo">' + field(t('Age', 'Edad'), inp('age', k.age ?? '', 'number', 'inputmode="numeric" min="0" max="25"')) + field(t('Birthday (optional)', 'Cumpleaños (opcional)'), inp('bday', k.bday, 'date')) + '</div><p class="anaHint">' + t('With the birthday, the age updates by itself and you get a reminder a week before.', 'Con el cumpleaños, la edad se actualiza sola y te avisa una semana antes.') + '</p>',
+      v => { if (!v.name.trim()) { toast(t('Write a name', 'Escribe un nombre')); return false; } Object.assign(k, { name: v.name.trim(), color: v.color || k.color, bday: v.bday || '', age: v.age === '' ? '' : Math.max(0, Math.round(+v.age)) }); if (isNew) D.kids.push(k); },
       isNew ? null : () => { D.kids = D.kids.filter(x => x.id !== k.id); D.acts.forEach(a => { if (a.kid === k.id) a.kid = ''; }); D.bills.forEach(b => { if (b.kid === k.id) b.kid = ''; }); });
   }
   function editAct(id, kidId) {
@@ -285,7 +314,7 @@
       field(t('Notes (what to bring, who picks up)', 'Notas (qué llevar, quién recoge)'), '<textarea name="notes" rows="2" maxlength="300">' + esc(a.notes) + '</textarea>'),
       v => { if (!v.title.trim()) { toast(t('Write what it is', 'Escribe qué es')); return false; } if (v.kind === 'weekly' && !v._days.length) { toast(t('Pick at least one day', 'Elige al menos un día')); return false; } if (v.kind === 'once' && !v.date) { toast(t('Pick the date', 'Elige la fecha')); return false; }
         Object.assign(a, { title: v.title.trim(), kid: v.kid, kind: v.kind, days: v._days, date: v.date, time: v.time, end: v.end, place: v.place.trim(), until: v.until, notes: v.notes.trim() }); if (isNew) { a.from = ymd(today()); D.acts.push(a); } },
-      isNew ? null : () => { D.acts = D.acts.filter(x => x.id !== a.id); }, isNew ? '' : '<button type="button" data-s="ics1">📅</button>');
+      isNew ? null : () => { D.acts = D.acts.filter(x => x.id !== a.id); }, isNew ? '' : '<button type="button" data-s="ics1">' + t('Add to Calendar', 'Al Calendario') + '</button>');
     const sync = () => { const once = f.kind.value === 'once'; f.querySelectorAll('.anaWeekly').forEach(e => e.hidden = once); f.querySelectorAll('.anaOnce').forEach(e => e.hidden = !once); };
     f.addEventListener('change', sync); sync();
     f.addEventListener('ana-ics', () => download(ics([evAct(a)]), 'ana-' + slug(a.title) + '.ics'));
@@ -293,7 +322,7 @@
   function editBill(id) {
     const b = D.bills.find(x => x.id === id) || { id: uid(), type: 'school', name: '', kid: '', amount: '', cur: '₡', freq: 'monthly', day: 1, date: ymd(today()), remind: 3, notes: '', paid: {} }, isNew = !D.bills.find(x => x.id === id);
     const f = openSheet(isNew ? t('New payment', 'Nuevo pago') : (b.name || t(...BILLS[b.type])),
-      field(t('Type', 'Tipo'), '<select name="type">' + Object.entries(BILLS).map(([k, [e, s]]) => '<option value="' + k + '"' + (k === b.type ? ' selected' : '') + '>' + BICON[k] + ' ' + t(e, s) + '</option>').join('') + '</select>') +
+      field(t('Type', 'Tipo'), '<select name="type">' + Object.entries(BILLS).map(([k, [e, s]]) => '<option value="' + k + '"' + (k === b.type ? ' selected' : '') + '>' + t(e, s) + '</option>').join('') + '</select>') +
       field(t('Name (optional)', 'Nombre (opcional)'), inp('name', b.name, 'text', 'maxlength="50" placeholder="' + t('School monthly fee, ICE, AyA…', 'Mensualidad escuela, ICE, AyA…') + '"')) +
       '<div class="anaKidField">' + field(t('For which kid', 'Para cuál hijo/a'), kidSelect(b.kid)) + '</div>' +
       '<div class="anaTwo">' + field(t('Amount', 'Monto'), inp('amount', b.amount, 'number', 'inputmode="decimal" min="0" step="any"')) + field(t('Currency', 'Moneda'), '<select name="cur"><option' + (b.cur !== '$' ? ' selected' : '') + '>₡</option><option' + (b.cur === '$' ? ' selected' : '') + '>$</option></select>') + '</div>' +
@@ -304,7 +333,7 @@
       field(t('Notes (account number stays out of here)', 'Notas (sin números de cuenta)'), '<textarea name="notes" rows="2" maxlength="300">' + esc(b.notes) + '</textarea>'),
       v => { const day = Math.round(+v.day); if (v.freq !== 'once' && !(day >= 1 && day <= 31)) { toast(t('Day must be 1 to 31', 'El día debe ser de 1 a 31')); return false; } if (v.freq === 'once' && !v.date) { toast(t('Pick the date', 'Elige la fecha')); return false; }
         Object.assign(b, { type: v.type, name: v.name.trim(), kid: v.type === 'school' || v.kid ? v.kid : '', amount: v.amount === '' ? '' : Math.max(0, +v.amount), cur: v.cur, freq: v.freq, day: day || 1, date: v.date, remind: Math.min(30, Math.max(0, Math.round(+v.remind || 0))), notes: v.notes.trim() }); if (isNew) { if (b.freq !== 'once') { const n = today(); b.start = ymd(new Date(n.getFullYear(), n.getMonth(), 1)); } D.bills.push(b); } },
-      isNew ? null : () => { D.bills = D.bills.filter(x => x.id !== b.id); }, isNew ? '' : '<button type="button" data-s="ics1">📅</button>');
+      isNew ? null : () => { D.bills = D.bills.filter(x => x.id !== b.id); }, isNew ? '' : '<button type="button" data-s="ics1">' + t('Add to Calendar', 'Al Calendario') + '</button>');
     const sync = () => { const once = f.freq.value === 'once'; f.querySelector('.anaMonthly').hidden = once; f.querySelector('.anaOnce').hidden = !once; };
     f.addEventListener('change', sync); sync();
     f.addEventListener('ana-ics', () => download(ics([evBill(b)]), 'ana-' + slug(b.name || b.type) + '.ics'));
@@ -419,5 +448,6 @@
   addEventListener('keydown', e => { if (!open && sec.classList.contains('show') && !e.target.closest?.('input,textarea')) { if (/^[0-9]$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('⌫'); } });
   new MutationObserver(() => { if (sec.classList.contains('show')) open ? (closeSheet(), render()) : lockScreen(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   badge();
-  window.KWAna = { open: () => window.KWShell?.go('ana'), calendarText: () => ics(allEvents()) };
+  window.KWAna = { home: () => '<button class="anaHome" data-go="ana"><span class="anaHomeArt">' + svg('flower') + '</span><span class="anaHomeTx"><small>' + t('Private · PIN', 'Privado · PIN') + '</small><b>Ana</b><span>' + t('Week, kids’ activities, payments and cycle', 'Semana, actividades de los niños, pagos y ciclo') + '</span></span><i>' + svg('lock') + '</i></button>',
+     open: () => window.KWShell?.go('ana'), calendarText: () => ics(allEvents()) };
 })();
