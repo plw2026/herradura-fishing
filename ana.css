@@ -30,7 +30,7 @@
 #v-ana .anaTabs button[aria-selected=true]{background:var(--a1);color:#2a0f24;border-color:transparent}
 #v-ana .anaBody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px max(14px,env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));max-width:760px;width:100%;margin:0 auto}
 #v-ana .anaHead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
-#v-ana .anaHead small{color:var(--mute);font-size:13px;text-transform:capitalize}
+#v-ana .anaHead small{color:var(--mute);font-size:13px}
 #v-ana .anaHead h2{margin:2px 0 0;font:900 clamp(28px,8vw,38px)/1.05 system-ui;letter-spacing:-.03em}
 #v-ana .anaLockBtn{min-width:44px;padding:0;border-radius:50%;font-size:18px}
 #v-ana .anaCard{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--edge);border-radius:20px;padding:14px;margin:0 0 12px;box-shadow:0 10px 30px #0006}
@@ -56,7 +56,7 @@
 #v-ana .anaRow.cycle .anaIc{background:#ff8fb12e}
 #v-ana .anaKid{display:inline-block;background:var(--c);color:#1c0f1c;font-weight:800;font-size:11px;border-radius:8px;padding:1px 7px;margin-right:6px;vertical-align:1px}
 #v-ana .anaCheck{flex:none;width:38px;min-height:38px;height:38px;padding:0;border-radius:12px;border:2px solid #ffffff55;background:none;font-size:20px;color:#1d0f1a}
-#v-ana .anaCheck.on{background:#8fe3a8;border-color:#8fe3a8}
+#v-ana .anaCheck.ok{background:#8fe3a8;border-color:#8fe3a8}
 #v-ana .anaX{flex:none;width:38px;min-height:38px;padding:0;border-radius:50%;font-size:20px;background:none}
 #v-ana .anaHist{display:flex;gap:3px;flex:none}
 #v-ana .anaHist i{width:9px;height:9px;border-radius:50%;border:1.5px solid #8fe3a8}
@@ -88,10 +88,10 @@
 
 /* cycle */
 #v-ana .anaRing{--p:0;flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,#1d1424 78%,transparent 80%),conic-gradient(var(--a1) calc(var(--p)*360deg),#ffffff1c 0)}
-#v-ana .anaRing b{font-size:18px;line-height:1}
+#v-ana .anaRing .anaNum{display:block;margin:0;font:800 19px/1 Gabarito,system-ui,sans-serif;color:#fff;-webkit-text-fill-color:#fff;position:relative;z-index:1}
 #v-ana .anaRing.big{width:96px;height:96px}
-#v-ana .anaRing.big b{font-size:32px}
-#v-ana .anaRing small{font-size:12px;color:var(--mute)}
+#v-ana .anaRing.big .anaNum{font-size:34px}
+#v-ana .anaRing em{display:block;font-style:normal;font-size:12px;color:var(--mute);position:relative;z-index:1}
 #v-ana .anaCycleMini,#v-ana .anaCycle{display:flex;align-items:center;gap:14px}
 #v-ana .anaCycleMini small,#v-ana .anaCycle small{display:block;color:var(--mute);font-size:13px}
 #v-ana .anaCycleMini b,#v-ana .anaCycle b{display:block;font-size:17px;margin:3px 0}
