@@ -259,6 +259,7 @@
 
   /* ---------- the summary, on screen and out loud ---------- */
   const dot = s => /[.!?]$/.test(s) ? s : s + '.';
+  function lst(a, last) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + last + a[a.length - 1]; }
   function summary() {
     const now = today(), clock = hhmm(), hr = new Date().getHours(), lines = [], say = [];
     const hello = hr < 12 ? t('Good morning, my love.', 'Buenos días, mi amor.') : hr < 19 ? t('Good afternoon, my love.', 'Buenas tardes, mi amor.') : t('Good evening, my love.', 'Buenas noches, mi amor.');
@@ -271,7 +272,7 @@
     if (tm.length) { const s = dot(t('Tomorrow: ', 'Mañana: ') + tm.map(who).join('; ')); lines.push(['week', s]); say.push(s); }
     for (const k of D.kids) { const p = (k.pick || {})[now.getDay()]; if (p && (p.drop || p.pick) && now.getDay() >= 1 && now.getDay() <= 5) { const s = k.name + ': ' + [p.drop ? t('drop-off ', 'lo lleva ') + p.drop : '', p.pick ? t('pick-up ', 'lo recoge ') + p.pick : ''].filter(Boolean).join(', ') + '.'; lines.push(['route', s]); say.push(s); } }
     const free = D.kids.filter(k => !kidState(k).next).map(k => k.name);
-    if (free.length) { const s = (es() ? (free.length > 1 ? free.join(' y ') + ' no tienen actividades programadas.' : free[0] + ' no tiene actividades programadas.') : free.join(' and ') + (free.length > 1 ? ' have' : ' has') + ' no activities planned.'); lines.push(['dot', s]); say.push(s); }
+    if (free.length) { const s = (es() ? (free.length > 1 ? lst(free,' y ') + ' no tienen actividades programadas.' : free[0] + ' no tiene actividades programadas.') : lst(free,' and ') + (free.length > 1 ? ' have' : ' has') + ' no activities planned.'); lines.push(['dot', s]); say.push(s); }
     const att = attention();
     if (att.length) { const late = att.filter(a => a.late).length, s = t(att.length + (att.length > 1 ? ' payments' : ' payment') + ' to make', 'Tienes ' + att.length + (att.length > 1 ? ' pagos pendientes' : ' pago pendiente')) + (late ? t(', ' + late + ' late', ', ' + late + (late > 1 ? ' atrasados' : ' atrasado')) : '') + ': ' + [...new Set(att.map(a => billName(a.b)))].slice(0, 4).join(', ') + '.'; lines.push(['bills', s]); say.push(s); }
     const al = alerts().filter(a => a.n <= 7);
