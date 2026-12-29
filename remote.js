@@ -179,7 +179,7 @@
   const main = document.querySelector('main'); if (!main) return;
   let sec = document.getElementById('v-tv');
   if (!sec) { sec = document.createElement('section'); sec.className = 'view'; sec.id = 'v-tv'; main.appendChild(sec); }
-  if (!document.getElementById('tvStyle')) { const l = document.createElement('link'); l.id = 'tvStyle'; l.rel = 'stylesheet'; l.href = 'remote.css?v=2'; document.head.appendChild(l); }
+  if (!document.getElementById('tvStyle')) { const l = document.createElement('link'); l.id = 'tvStyle'; l.rel = 'stylesheet'; l.href = 'remote.css?v=3'; document.head.appendChild(l); }
 
   const es = () => (document.documentElement.lang || 'es').startsWith('es'), t = (e, s) => es() ? s : e;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -316,7 +316,7 @@
     const bg = sec.querySelector('.tvSheetBg'), sh = sec.querySelector('.tvSheet'); if (!sh) return;
     let h = '<div class="tvGrab"></div><button class="tvX" data-a="close" aria-label="' + t('Close', 'Cerrar') + '">' + ic('close') + '</button>';
     if (kind === 'tvs') {
-      h += '<h3>' + t('Your TVs', 'Tus TVs') + '</h3><div class="tvList">' + S.tvs.map(x => '<button data-a="use" data-id="' + x.id + '" class="' + (x.id === (curTv() || {}).id ? 'on' : '') + '">' + ic(x.brand === 'st' ? 'cloud' : 'wifi') + '<span><b>' + esc(x.name) + '</b><small>' + esc(BRAND[x.brand][es() ? 1 : 0]) + (x.ip ? ' · ' + esc(x.ip) : '') + '</small></span>' + (x.id === (curTv() || {}).id ? ic('check', 'tvTick') : '') + '</button>').join('') + '</div><h4>' + t('Add another', 'Agregar otra') + '</h4>' + brandTiles();
+      h += '<h3>' + t('Your TVs', 'Tus TVs') + '</h3><div class="tvList">' + S.tvs.map(x => '<button data-a="use" data-id="' + x.id + '" class="' + (x.id === (curTv() || {}).id ? 'tvCur' : '') + '">' + ic(x.brand === 'st' ? 'cloud' : 'wifi') + '<span><b>' + esc(x.name) + '</b><small>' + esc(BRAND[x.brand][es() ? 1 : 0]) + (x.ip ? ' · ' + esc(x.ip) : '') + '</small></span>' + (x.id === (curTv() || {}).id ? ic('check', 'tvTick') : '') + '</button>').join('') + '</div><h4>' + t('Add another', 'Agregar otra') + '</h4>' + brandTiles();
     } else if (kind === 'add' || kind === 'edit') {
       const tv = kind === 'edit' ? curTv() : { brand: data, name: '', ip: '' };
       const b = tv.brand;
