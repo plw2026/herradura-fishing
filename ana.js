@@ -100,7 +100,8 @@
   }
   let D = load(null);
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && typeof s === 'object') D = load(s); } catch (_) {}
-  try { if (localStorage.getItem(KEY) === null) D.kids = [['Amanda', '#ff8fb1', 9], ['Enzo', '#6ec8ff', 6], ['Camila', '#ffc95c', 3]].map(([name, color, age]) => fixKid({ id: uid(), name, color, age, bday: '' })); } catch (_) {}
+  function seedKids() { D.kids = [['Amanda', '#ff8fb1', 9], ['Enzo', '#6ec8ff', 6], ['Camila', '#ffc95c', 3]].map(([name, color, age]) => fixKid({ id: uid(), name, color, age, bday: '' })); }
+  try { if (localStorage.getItem(KEY) === null) seedKids(); } catch (_) {}
   const ageOf = k => { if (k.bday) { const b = parse(k.bday), n = today(); let a = n.getFullYear() - b.getFullYear(); if (n.getMonth() < b.getMonth() || n.getMonth() === b.getMonth() && n.getDate() < b.getDate()) a--; return a >= 0 ? a : ''; } return k.age ?? ''; };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (_) { toast(t('This phone has no room to save', 'El teléfono no tiene espacio para guardar')); } badge(); };
   try { navigator.storage?.persist?.().catch(() => {}); } catch (_) {}
@@ -981,7 +982,7 @@
     if (act === 'ics') { const ev = allEvents(); if (!ev.length) { toast(t('Add activities or payments first', 'Primero agrega actividades o pagos')); return; } download(ics(ev), 'ana-recordatorios.ics'); toast(t('Open the file and tap Add All', 'Abre el archivo y toca Agregar todo')); return; }
     if (act === 'pin') { changePin(); return; }
     if (act === 'export') { exportAll().catch(() => toast(t('The copy could not be made', 'No se pudo hacer la copia'))); return; }
-    if (act === 'wipe') { if (!confirm(t('Delete everything in Ana on this phone? This can’t be undone unless you saved a copy.', '¿Borrar todo lo de Ana en este teléfono? No se puede deshacer si no guardaste una copia.'))) return; D = load(null); save(); try { localStorage.removeItem(KEY); } catch (_) {} photoClear(); urls.clear(); tab = 'today'; lock(); return; }
+    if (act === 'wipe') { if (!confirm(t('Delete everything in Ana on this phone? This can’t be undone unless you saved a copy.', '¿Borrar todo lo de Ana en este teléfono? No se puede deshacer si no guardaste una copia.'))) return; D = load(null); try { localStorage.removeItem(KEY); } catch (_) {} seedKids(); photoClear(); urls.clear(); tab = 'today'; lock(); return; }
     const ed = e.target.closest('[data-edit]');
     if (ed && !e.target.closest('button:not([data-edit])')) { const w = ed.dataset.edit, id = ed.dataset.id; if (w === 'kid') editKid(id); else if (w === 'act') editAct(id); else if (w === 'bill') editBill(id); else if (w === 'note') editNote(id); }
   });
