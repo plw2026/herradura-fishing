@@ -6,7 +6,7 @@
   const main = document.querySelector('main'); if (!main) return;
   let sec = document.getElementById('v-ana');
   if (!sec) { sec = document.createElement('section'); sec.className = 'view'; sec.id = 'v-ana'; main.appendChild(sec); }
-  if (!document.getElementById('anaStyle')) { const l = document.createElement('link'); l.id = 'anaStyle'; l.rel = 'stylesheet'; l.href = 'ana.css?v=3'; document.head.appendChild(l); }
+  if (!document.getElementById('anaStyle')) { const l = document.createElement('link'); l.id = 'anaStyle'; l.rel = 'stylesheet'; l.href = 'ana.css?v=4'; document.head.appendChild(l); }
 
   const PIN_HASH = 'f845d649a0821253b3fd490bcdc4e0825bc02a949000be499ccca5c150439787', SALT = 'kw-ana:', KEY = 'kw.ana.v1';
   const es = () => (document.documentElement.lang || 'es').startsWith('es'), t = (e, s) => es() ? s : e;

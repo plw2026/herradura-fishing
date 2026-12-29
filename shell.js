@@ -25,7 +25,7 @@
     pause:'<path d="M8 5v14M16 5v14"/>',go:'<path d="M5 12h14m-6-6 6 6-6 6"/>'
   };
   const ic = n => '<svg class="kwGlyph" viewBox="0 0 24 24" aria-hidden="true">' + I[n] + '</svg>';
-  const GROUP = { home: ['home'], music: ['music', 'studio'], movies: ['movies'], tube: ['tube'], pokemon: ['pokemon'], fishing: ['map', 'fish', 'water', 'spots'], games: ['games', 'game', 'arena', 'kart', 'mx', 'soccer', 'ww3'], walkie: ['walkie'] };
+  const GROUP = { home: ['home'], music: ['music', 'studio'], movies: ['movies'], tube: ['tube'], ana: ['ana'], fishing: ['map', 'fish', 'water', 'spots'], games: ['games', 'game', 'arena', 'kart', 'mx', 'soccer', 'ww3', 'pokemon'], walkie: ['walkie'] };
   const NAME = { ana: ['Ana', 'Ana'], home: ['Home', 'Inicio'], music: ['Music', 'Música'], fishing: ['Fishing', 'Pesca'], games: ['Games', 'Juegos'], movies: ['Movies', 'Cine'], tube: ['YouTube', 'YouTube'], pokemon: ['Pokémon', 'Pokémon'], walkie: ['Radio', 'Radio'], fish: ['Best times', 'Mejores horas'], map: ['Map', 'Mapa'], water: ['Sea', 'Mar'], spots: ['Spots', 'Puntos'], setup: ['Settings', 'Ajustes'], studio: ['Add music', 'Agregar música'] }, nm = k => NAME[k][es() ? 1 : 0];
   let last = { fishing: 'map', music: 'music' }, cur = '', group = 'home';
   const cinema = $('v-movies');

@@ -188,3 +188,5 @@
 .anaHome i{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#ffffff18;border:1px solid #ffffff22;position:relative;z-index:1}
 .anaHome i .anaSvg{width:20px;height:20px}
 .anaHome:active{transform:scale(.985)}
+
+#kwBar button[data-g=ana]{color:#f3b6cf}#kwBar button[data-g=ana] svg{stroke:#ff9ec4}#kwBar button[data-g=ana][aria-selected=true]{color:#ffd3e4;background:linear-gradient(180deg,#ff8fb13a,#ff8fb10d)}#kwBar button[data-g=ana][aria-selected=true] svg{stroke:#ff9ec4;filter:drop-shadow(0 0 7px #ff8fb180)}
