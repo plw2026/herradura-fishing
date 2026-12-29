@@ -6,7 +6,7 @@ body #kwBar{grid-template-columns:repeat(9,minmax(0,1fr))!important}
 
 #v-tv{--tv-a:#8fd0ff;--tv-b:#b59bff;--tv-ink:#eef6ff;--tv-dim:#93a9c4;--tv-card:linear-gradient(180deg,#17223a,#0e1528);background:radial-gradient(120% 60% at 50% -10%,#24345c 0,#0b1122 55%,#070b17 100%);color:var(--tv-ink);min-height:100%;-webkit-user-select:none;user-select:none}
 #v-tv button{-webkit-tap-highlight-color:transparent;font:inherit;color:inherit;cursor:pointer}
-#v-tv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:where(#v-tv) svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tvWrap{max-width:440px;margin:0 auto;padding:14px 16px calc(28px + env(safe-area-inset-bottom))}
 .tvHead{display:flex;align-items:center;gap:10px;margin:4px 2px 12px}
 .tvHead>div{flex:1;min-width:0}.tvHead small{display:block;color:var(--tv-dim);font-size:13px;font-weight:600;letter-spacing:.02em}
@@ -46,15 +46,15 @@ body #kwBar{grid-template-columns:repeat(9,minmax(0,1fr))!important}
 .tvNums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;justify-items:center}
 .tvN{width:66px;height:52px;border-radius:18px!important;font:700 21px/1 var(--display,system-ui)!important}
 .tvMedia{margin-top:20px;padding-top:16px;border-top:1px solid #ffffff12}.tvMedia .tvK{width:54px;height:54px}.tvMedia svg{width:21px;height:21px}
-.tvApps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}
-.tvApp{min-height:46px;border-radius:15px;border:1px solid #ffffff1a;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 34%,#18213a),color-mix(in srgb,var(--c) 14%,#121a30));font-weight:800!important;font-size:13.5px!important;box-shadow:inset 0 1px 0 #ffffff22,0 6px 14px #00000055;transition:transform .08s}
+.tvApps{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:16px}
+.tvApp{grid-column:span 2;min-height:46px;border-radius:15px;border:1px solid #ffffff1a;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 34%,#18213a),color-mix(in srgb,var(--c) 14%,#121a30));font-weight:800!important;font-size:13.5px!important;box-shadow:inset 0 1px 0 #ffffff22,0 6px 14px #00000055;transition:transform .08s}
 .tvApp:active,.tvApp.tvHit{transform:scale(.95)}
 .tvNote{margin:14px 6px 0;color:var(--tv-dim);font-size:13px;line-height:1.4;text-align:center}
 
 .tvEmpty{text-align:center;padding:22px 4px}.tvEmpty h3{margin:12px 0 6px;font:700 25px/1.1 var(--display,system-ui)}.tvEmpty>p{margin:0 auto 18px;max-width:330px;color:var(--tv-dim);font-size:15px;line-height:1.45}
 .tvGlow{width:96px;height:96px;margin:6px auto 0;border-radius:30px;display:grid;place-items:center;background:linear-gradient(135deg,#8fd0ff,#b59bff);box-shadow:0 14px 40px #8fb8ff66}.tvGlow svg{width:50px!important;height:50px!important;stroke:#0b1122!important}
 .tvBrands{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
-.tvBrands button{display:grid;gap:3px;align-content:start;min-height:104px;padding:14px;border-radius:20px;border:1px solid #ffffff17;background:var(--tv-card);box-shadow:inset 0 1px 0 #ffffff14,0 10px 24px #00000055}
+.tvBrands button{text-align:left;justify-items:start;display:grid;gap:3px;align-content:start;min-height:104px;padding:14px;border-radius:20px;border:1px solid #ffffff17;background:var(--tv-card);box-shadow:inset 0 1px 0 #ffffff14,0 10px 24px #00000055}
 .tvBrands b{font-size:15.5px}.tvBrands small{color:var(--tv-dim);font-size:12.5px;line-height:1.3}.tvBrands svg{width:24px;height:24px;stroke:var(--tv-a);margin-bottom:4px}
 
 .tvSheetBg{position:fixed;inset:0;background:#02040ab0;opacity:0;transition:opacity .2s;z-index:1200}.tvSheetBg.show{opacity:1}
@@ -81,3 +81,4 @@ body #kwBar{grid-template-columns:repeat(9,minmax(0,1fr))!important}
 #tvToast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;padding:11px 18px;border-radius:20px;background:#1c2744f2;border:1px solid #ffffff22;color:#fff;font-size:14px;font-weight:650;z-index:1300;transition:.2s;pointer-events:none;max-width:86vw;text-align:center}#tvToast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:370px){.tvRing{width:212px;height:212px}.tvRing .tvK{width:60px;height:60px}.tvU,.tvD{left:76px}.tvL,.tvR{top:76px}.tvOk{left:54px;top:54px;width:104px;height:104px}.tvTop .tvK,.tvRow3 .tvK{width:56px;height:56px}.tvRock{width:68px}.tvRock .tvK{width:58px;height:58px}}
 @media(prefers-reduced-motion:reduce){#v-tv *{animation:none!important;transition:none!important}}
+.tvApp:nth-child(n+4){grid-column:span 3}

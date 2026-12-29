@@ -179,7 +179,7 @@
   const main = document.querySelector('main'); if (!main) return;
   let sec = document.getElementById('v-tv');
   if (!sec) { sec = document.createElement('section'); sec.className = 'view'; sec.id = 'v-tv'; main.appendChild(sec); }
-  if (!document.getElementById('tvStyle')) { const l = document.createElement('link'); l.id = 'tvStyle'; l.rel = 'stylesheet'; l.href = 'remote.css?v=1'; document.head.appendChild(l); }
+  if (!document.getElementById('tvStyle')) { const l = document.createElement('link'); l.id = 'tvStyle'; l.rel = 'stylesheet'; l.href = 'remote.css?v=2'; document.head.appendChild(l); }
 
   const es = () => (document.documentElement.lang || 'es').startsWith('es'), t = (e, s) => es() ? s : e;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
