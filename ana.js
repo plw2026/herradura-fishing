@@ -258,23 +258,24 @@
   }
 
   /* ---------- the summary, on screen and out loud ---------- */
+  const dot = s => /[.!?]$/.test(s) ? s : s + '.';
   function summary() {
     const now = today(), clock = hhmm(), hr = new Date().getHours(), lines = [], say = [];
     const hello = hr < 12 ? t('Good morning, my love.', 'Buenos días, mi amor.') : hr < 19 ? t('Good afternoon, my love.', 'Buenas tardes, mi amor.') : t('Good evening, my love.', 'Buenas noches, mi amor.');
     say.push(hello);
     const who = x => { const k = kid(x.kid); return (k ? k.name + ', ' : '') + x.title + (x.time ? (es() ? ' a las ' : ' at ') + fmtTime(x.time) : ''); };
     const left = itemsOn(now).filter(x => x.type !== 'cycle' && x.type !== 'bill' && ahead(x, clock));
-    if (left.length) { const s = t('Still today: ', 'Todavía hoy tienes: ') + left.map(who).join('; ') + '.'; lines.push(['today', s]); say.push(s); }
+    if (left.length) { const s = dot(t('Still today: ', 'Todavía hoy tienes: ') + left.map(who).join('; ')); lines.push(['today', s]); say.push(s); }
     else { const s = t('You have nothing else left today.', 'No tienes más pendientes hoy.'); lines.push(['today', s]); say.push(s); }
     const tm = itemsOn(add(now, 1)).filter(x => x.type !== 'cycle' && x.type !== 'bill');
-    if (tm.length) { const s = t('Tomorrow: ', 'Mañana: ') + tm.map(who).join('; ') + '.'; lines.push(['week', s]); say.push(s); }
+    if (tm.length) { const s = dot(t('Tomorrow: ', 'Mañana: ') + tm.map(who).join('; ')); lines.push(['week', s]); say.push(s); }
     for (const k of D.kids) { const p = (k.pick || {})[now.getDay()]; if (p && (p.drop || p.pick) && now.getDay() >= 1 && now.getDay() <= 5) { const s = k.name + ': ' + [p.drop ? t('drop-off ', 'lo lleva ') + p.drop : '', p.pick ? t('pick-up ', 'lo recoge ') + p.pick : ''].filter(Boolean).join(', ') + '.'; lines.push(['route', s]); say.push(s); } }
     const free = D.kids.filter(k => !kidState(k).next).map(k => k.name);
     if (free.length) { const s = (es() ? (free.length > 1 ? free.join(' y ') + ' no tienen actividades programadas.' : free[0] + ' no tiene actividades programadas.') : free.join(' and ') + (free.length > 1 ? ' have' : ' has') + ' no activities planned.'); lines.push(['dot', s]); say.push(s); }
     const att = attention();
     if (att.length) { const late = att.filter(a => a.late).length, s = t(att.length + (att.length > 1 ? ' payments' : ' payment') + ' to make', 'Tienes ' + att.length + (att.length > 1 ? ' pagos pendientes' : ' pago pendiente')) + (late ? t(', ' + late + ' late', ', ' + late + (late > 1 ? ' atrasados' : ' atrasado')) : '') + ': ' + [...new Set(att.map(a => billName(a.b)))].slice(0, 4).join(', ') + '.'; lines.push(['bills', s]); say.push(s); }
     const al = alerts().filter(a => a.n <= 7);
-    if (al.length) { const s = al.slice(0, 4).map(a => a.title + ' (' + whenN(a.n).toLowerCase() + ')').join('; ') + '.'; lines.push(['star', s]); say.push(s); }
+    if (al.length) { const s = dot(al.slice(0, 4).map(a => a.title + ' (' + whenN(a.n).toLowerCase() + ')').join('; ')); lines.push(['star', s]); say.push(s); }
     const c = cycleInfo();
     if (c.last) { const n = days(now, c.next); if (n >= 0 && n <= 3) { const s = n === 0 ? t('Your period may start today.', 'Tu periodo podría empezar hoy.') : t('Your period may start in ' + n + ' days.', 'Tu periodo podría empezar en ' + n + (n === 1 ? ' día.' : ' días.')); lines.push(['flower', s]); if (D.opt.sayCycle) say.push(s); } }
     if (lines.length === 1 && !left.length && !tm.length) say.push(t('Enjoy your day.', 'Disfruta tu día.'));
