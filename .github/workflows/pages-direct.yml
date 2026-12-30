@@ -10,13 +10,13 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-static-publish
+  group: pages-macos-direct
   cancel-in-progress: false
 
 jobs:
   publish:
     if: github.ref == 'refs/heads/gh-pages'
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
     environment:
       name: github-pages
