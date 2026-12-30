@@ -10,12 +10,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-static-direct
+  group: pages-static-direct-v2
   cancel-in-progress: false
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -30,7 +30,7 @@ jobs:
           path: '_pages_artifact'
   deploy:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 15
     environment:
       name: github-pages
