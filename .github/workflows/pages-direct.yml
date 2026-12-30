@@ -10,32 +10,28 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-static-direct-v2
+  group: pages-static-publish
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-slim
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Prepare site directory
-        run: mkdir -p _pages_artifact && tar --exclude='./.git' --exclude='./_pages_artifact' -cf - . | tar -xf - -C _pages_artifact
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: '_pages_artifact'
-  deploy:
-    needs: build
-    runs-on: ubuntu-slim
-    timeout-minutes: 15
+  publish:
+    if: github.ref == 'refs/heads/gh-pages'
+    runs-on: macos-15
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload static site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
