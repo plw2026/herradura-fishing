@@ -446,7 +446,7 @@ const TMDB_IMG = 'https://image.tmdb.org/t/p/';
     const sup = pickCc(f => f.t[0].startsWith('Superman'));
     const lt = pickCc(f => /Daffy|Bugs Bunny|Little Red Riding Rabbit/i.test(f.t[0]));
     const otherCc = pickCc(f => f.id !== 'gulliver' && f.m <= 40);
-    const kidsInApp = F.filter(f => f.in.includes('kids') && !usedCc.has(f.id));
+    const kidsInApp = F.filter(f => f.in.includes('kids') && !f.in.includes('classicmovie') && !usedCc.has(f.id));
     const km = NEW.filter(f => f.in.includes('kidsmovie')), ks = NEW.filter(f => f.in.includes('kidsseries')), cs = NEW.filter(f => f.in.includes('classicseries')), ccs = NEW.filter(f => f.in.includes('classiccartoonseries'));
     return row(t('Classic silent movies — Chaplin, Keaton, Lloyd & more', 'Clásicos mudos — Chaplin, Keaton, Lloyd y más'), cm.filter(f => f.y < 1930))
       + row(t('Golden-age classics — 1930s & 1940s (free in-app)', 'Clásicos de los años 30 y 40 (gratis en la app)'), cm.filter(f => f.y >= 1930 && f.y < 1950))
