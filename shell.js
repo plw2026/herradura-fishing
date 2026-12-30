@@ -170,4 +170,27 @@
   async function renew() { if (document.hidden || Date.now() - checked < 60000 || !navigator.onLine) return; checked = Date.now(); try { const r = await fetch('index.html', { cache: 'no-store' }); if (!r.ok) return; const now = [...parts(await r.text())].filter(([f, v]) => mine.has(f) && v > mine.get(f)).join(); if (!now) return; if (calm() && sessionStorage.kwRenewed !== now) { sessionStorage.kwRenewed = now; location.reload(); return; } if (!pill) { pill = document.createElement('button'); pill.id = 'kwNew'; pill.onclick = () => { if (cur === 'arena') { try { sessionStorage.kwArenaGo = '1'; } catch (_) {} location.hash = 'arena'; } location.reload(); }; document.body.append(pill); } pill.textContent = es() ? 'Hay una versión nueva · Actualizar' : 'New version · Update'; pill.hidden = document.querySelector('#v-arena.show')?.dataset.state === 'game'; } catch (_) {} }
   document.addEventListener('visibilitychange', () => setTimeout(renew, 800)); setInterval(renew, 120000); setTimeout(renew, 5000);
   window.KWShell = { go, get view() { return cur; } }; labels(); sync(true);
+
+  // A shared 3D World link uses the normal app lock and returns to Games on exit.
+  function openWorldLink() {
+    const url = new URL(location.href);
+    if (url.searchParams.get('play') !== '3d') return;
+    const lock = $('lock');
+    if (!lock || !window.KWWorld3D) return;
+    const unlocked = () => {
+      if (!lock.classList.contains('hide')) return;
+      observer.disconnect();
+      if (cur !== 'games') go('games');
+      url.searchParams.delete('play');
+      url.hash = 'games';
+      try { history.replaceState(history.state, '', url); } catch (_) {}
+      games.scrollTop = 0;
+      games.querySelector('[data-go="world3d"]')?.focus({ preventScroll: true });
+      go('world3d');
+    };
+    const observer = new MutationObserver(unlocked);
+    observer.observe(lock, { attributes: true, attributeFilter: ['class'] });
+    unlocked();
+  }
+  openWorldLink();
 })();
