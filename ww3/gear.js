@@ -1,6 +1,6 @@
 // Everything that rolls, flies or stands about: which model, which paint, and how it moves.
-import {T,Pool} from './kit.js?v=9';
-import {pack,weld,tracked,painted,shadowMat} from './art.js?v=9';
+import {T,Pool} from './kit.js?v=10';
+import {pack,weld,tracked,painted,shadowMat} from './art.js?v=10';
 const PI=Math.PI,KEY={tankua:'tu',tankru:'te',ifvua:'iu',ifvru:'ie'},GEO={},mm=(x,y,z,ry=0)=>new T.Matrix4().makeRotationY(ry).setPosition(x,y,z);
 export const loadGear=()=>Promise.all([pack('armor'),pack('soft')]).then(([a,b])=>({armor:a,soft:b}));
 /* one set of shapes, kept between battles */

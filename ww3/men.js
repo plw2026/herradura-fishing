@@ -1,7 +1,7 @@
 // Soldiers: a real human body in uniform, bent by two bones at every joint, in three weights for near, middle and far.
-import {T,Pool,patch,rep,NOISE} from './kit.js?v=9';
-import {pack,merge} from './art.js?v=9';
-import {NAT} from './nations.js?v=9';
+import {T,Pool,patch,rep,NOISE} from './kit.js?v=10';
+import {pack,merge} from './art.js?v=10';
+import {NAT} from './nations.js?v=10';
 export const loadMen=()=>pack('body');
 /* four tones of the pattern, vest, helmet, pack, boots, band, second band */
 const UNI={ua:{summer:[0x7c7857,0x5a5e40,0x3d4030,0x988d6c, 0x6a6547,0x6f6c4e,0x5d5a40,0x6a5236],autumn:[0x7f7453,0x5e593d,0x40392b,0x9a8a66, 0x6a5f43,0x736a4d,0x5e553d,0x6a5236],winter:[0xb7bcba,0x949b96,0x5f655a,0xd2d6d5, 0x6d6a50,0xb0b5b2,0x66644c,0x5a4a35],desert:[0xb59b70,0x967b52,0x6f5c3f,0xc9b289, 0x8d7750,0xa88f64,0x85704c,0x7a6040],b:[0x2a7fe8,0xffd21f]},

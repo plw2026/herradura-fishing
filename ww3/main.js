@@ -1,12 +1,12 @@
-import {follow,release,track} from './frontline.js?v=9';
-import {fresh,step,flush,command,commander,pack,unpack,SQ,VEH,ARMS,SUP,BLD,STR,capOf,price,need,has,fits,count,center,clamp,hyp,stripes,W,H} from './sim.js?v=9';
-import {NAT,other} from './nations.js?v=9';
-import {Tactical,paper,sign,front as frontLine} from './map.js?v=9';
-import {apply,bldAt,STRUCT as FT} from './world.js?v=9';
-import {load,View} from './view.js?v=9';
-import {missions,mission as M_,medals,aims,begin as startMission,tick as missionTick} from './story.js?v=9';
-import {play,unlock,music,around,loadSounds,speakLine,ready} from './audio.js?v=9';
-import {LINES,KIND} from './words.js?v=9';
+import {follow,release,track} from './frontline.js?v=10';
+import {fresh,step,flush,command,commander,pack,unpack,SQ,VEH,ARMS,SUP,BLD,STR,capOf,price,need,has,fits,count,center,clamp,hyp,stripes,W,H} from './sim.js?v=10';
+import {NAT,other} from './nations.js?v=10';
+import {Tactical,paper,sign,front as frontLine} from './map.js?v=10';
+import {apply,bldAt,STRUCT as FT} from './world.js?v=10';
+import {load,View} from './view.js?v=10';
+import {missions,mission as M_,medals,aims,begin as startMission,tick as missionTick} from './story.js?v=10';
+import {play,unlock,music,around,loadSounds,speakLine,ready} from './audio.js?v=10';
+import {LINES,KIND} from './words.js?v=10';
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
 const get=k=>{try{return localStorage.getItem('kw.ww3.'+k)}catch{return null}},put=(k,v)=>{try{v===null?localStorage.removeItem('kw.ww3.'+k):localStorage.setItem('kw.ww3.'+k,v);return true}catch{return false}};
 const embed=parent!==window&&Q.get('kw')==='1';let es=(Q.get('lang')||get('lang')||navigator.language).startsWith('es');const tr=(a,b)=>es?b:a,L2=a=>a[es?1:0];
@@ -80,7 +80,7 @@ async function fight(make,o={}){
 const save=()=>{if(!g||net||g.result!==null)return false;try{return put('war',JSON.stringify(pack(g)))}catch{return false}};
 function home(){exitLens();cancelAnimationFrame(raf);net?.leave();net=null;view?.dispose();view=null;g=null;busy=false;$('modal').hidden=true;$('battle').hidden=true;$('front').hidden=false;$('load').hidden=true;$('over').getContext('2d').clearRect(0,0,9999,9999);document.body.classList.remove('film');music('menu');around({});front('home')}
 /* ---- online ---- */
-async function online(host,key){busy=true;const {connect,code,decode}=await import('./net.js?v=9');busy=false;key=key||code();const cfg=host?{seed:1+(Math.random()*1e6|0),biome:setup.biome,light:setup.light,size:SZ(),rules:setup.rules==='stand'?'war':setup.rules,nat:[setup.nat,other(setup.nat)]}:null;let mine=null;art=null;
+async function online(host,key){busy=true;const {connect,code,decode}=await import('./net.js?v=10');busy=false;key=key||code();const cfg=host?{seed:1+(Math.random()*1e6|0),biome:setup.biome,light:setup.light,size:SZ(),rules:setup.rules==='stand'?'war':setup.rules,nat:[setup.nat,other(setup.nat)]}:null;let mine=null;art=null;
  const wait=n=>panel('<h2>'+(host?tr('Waiting for the other player','Esperando al otro jugador'):tr('Looking for the battle','Buscando la batalla'))+'</h2>'+(host?'<p>'+tr('On the other phone: Kike World, Games, World War III, Online. Then type this code.','En el otro teléfono: Kike World, Juegos, World War III, En línea. Luego escribe este código.')+'</p><div class="code">'+key+'</div><button data-a="share" data-v="'+key+'">'+ic('share')+tr('Send the code','Enviar el código')+'</button>':'<div class="code">'+key+'</div>')+(n===false?'<p>'+tr('No connection yet. Still trying.','Aún sin conexión. Seguimos intentando.')+'</p>':'')+b2('cancel',tr('Cancel','Cancelar')));wait();
  const pre=load(undefined,host?setup.biome:'summer');pre.catch(()=>{});let clips=null;const A=await pre.catch(()=>null);if(!A){panel('<h2>'+tr('Could not load','No se pudo cargar')+'</h2>'+b2('home',tr('Main menu','Menú principal')));return}clips=A.clips.clips.map(c=>c[0]);if($('modal').hidden)return;
  mine=net=connect(host,key,cfg,{status:on=>{if(net===mine&&!g)wait(on)},prepare:async c=>{const ok=await fight(()=>{const n=fresh({...c,mode:'online'});return n},{biome:c.biome,side:host?0:1,remote:!host,hold:true,dead:()=>net!==mine});if(ok&&net===mine){speak('HQ',tr('Waiting for the other player…','Esperando al otro jugador…'),9);mine.loaded()}},

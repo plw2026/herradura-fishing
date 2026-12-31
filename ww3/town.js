@@ -1,8 +1,8 @@
 // Buildings made of real parts: walls with openings, frames, glass, sills, gutters, rafters and what people keep on their roofs.
-import {T,patch,rep,NOISE,FRAME,HOLE,Pool} from './kit.js?v=9';
-import {Mesh3,chunk} from './models.js?v=9';
-import {metal,stuff} from './camp.js?v=9';
-import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=9';
+import {T,patch,rep,NOISE,FRAME,HOLE,Pool} from './kit.js?v=10';
+import {Mesh3,chunk} from './models.js?v=10';
+import {metal,stuff} from './camp.js?v=10';
+import {W,H,KINDS,cellFace,rng,floorH as FH,clamp,ix,hyp} from './world.js?v=10';
 const PI=Math.PI;
 /* parts carry a role: 0 wall 1 reveal 2 frame 3 glass 4 concrete 5 door 6 dark 7 metal */
 class Part extends Pool{constructor(g,m,n,o){super(g,m,n,{cull:5,...o});this.c=new Float32Array(n*4);this.f3=new Float32Array(n*3);this.extra('cell',4,this.c);this.extra('off',3,this.f3)}

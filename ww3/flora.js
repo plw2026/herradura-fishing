@@ -1,8 +1,8 @@
 // Trees with real branches, shrubs, and the grass, wheat and flowers that stand around wherever the camera looks.
-import {T,patch,rep,NOISE,HOLE,Pool} from './kit.js?v=9';
-import {W,H,rng,ix,hyp,clamp} from './world.js?v=9';
-import {onRoad,onDeck} from './detail.js?v=9';
-import {chunk} from './models.js?v=9';
+import {T,patch,rep,NOISE,HOLE,Pool} from './kit.js?v=10';
+import {W,H,rng,ix,hyp,clamp} from './world.js?v=10';
+import {onRoad,onDeck} from './detail.js?v=10';
+import {chunk} from './models.js?v=10';
 const PI=Math.PI,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 /* part of the plant sheet: four across, two down */
 const CELL={broad:[0,0,1,1],spruce:[1.14,0,.72,.90],palm:[2.07,0,.36,1],sun:[2.5,0,.5,1],twig:[3,0,1,1],grass:[0,1,1,1],wheat:[1,1,1,1],weed:[2,1,1,1],reed:[3,1,1,1]};
@@ -66,25 +66,25 @@ export class Meadow{constructor(v){this.v=v;this.t=0;const w=v.w,D=w.desert,SN=v
   for(const [L,N,z0,z1] of [[36,hi?13000:6000,54,76],[96,hi?26000:11000,80,116]]){const g=new T.InstancedBufferGeometry(),p=[],u=[],I=[];p.push(-.5,0,0,.5,0,0,-.5,1,0,.5,1,0);u.push(0,0,1,0,0,1,1,1);I.push(0,1,2,2,1,3);
    g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(I);const r=rng(L*31+7),o=new Float32Array(N*2),q=new Float32Array(N*4),n=Math.ceil(Math.sqrt(N));for(let i=0;i<N;i++){o[i*2]=((i%n)+r())/n;o[i*2+1]=((i/n|0)+r())/n;for(let j=0;j<4;j++)q[i*4+j]=r()}
    for(let i=N-1;i>0;i--){const j=r()*(i+1)|0;for(let c=0;c<2;c++)[o[i*2+c],o[j*2+c]]=[o[j*2+c],o[i*2+c]]}g.setAttribute('aO',new T.InstancedBufferAttribute(o,2));g.setAttribute('aR',new T.InstancedBufferAttribute(q,4));g.instanceCount=N;
-   const U={gmx:{value:L>50?.55:.18},mf:{value:new T.Vector4(0,0,L,1)},msk:{value:v.gm1}},m=patch(new T.MeshLambertMaterial({map:v.A.flora,alphaTest:.42,side:T.DoubleSide}),'meadow'+v.bio,s=>{Object.assign(s.uniforms,{sdf:v.u.sdf,wh:v.u.wh,time:v.u.time},U);
-    s.vertexShader=rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 aO;attribute vec4 aR;uniform vec4 mf;uniform sampler2D msk,sdf;uniform vec2 wh;uniform float time;varying vec4 vT;'+NOISE);
+   const U={ov:{value:1},gmx:{value:L>50?.55:.18},mf:{value:new T.Vector4(0,0,L,1)},msk:{value:v.gm1}},m=patch(new T.MeshLambertMaterial({map:v.A.flora,alphaTest:.42,side:T.DoubleSide}),'meadow'+v.bio,s=>{Object.assign(s.uniforms,{sdf:v.u.sdf,wh:v.u.wh,time:v.u.time},U);
+    s.vertexShader=rep(s.vertexShader,'#include <common>','#include <common>\nattribute vec2 aO;attribute vec4 aR;uniform vec4 mf;uniform float ov;uniform sampler2D msk,sdf;uniform vec2 wh;uniform float time;varying vec4 vT;'+NOISE);
     s.vertexShader=rep(s.vertexShader,'#include <uv_vertex>','');s.vertexShader=rep(s.vertexShader,'#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);');
     s.vertexShader=rep(s.vertexShader,'#include <begin_vertex>',`vec2 P=aO*mf.z;P+=mf.z*floor((mf.xy-P)/mf.z+.5);vec2 wu=P/wh;vec4 M=texture2D(msk,wu);float ty=floor(M.r*255./40.),k=wu.x>0.&&wu.y>0.&&wu.x<1.&&wu.y<1.?1.:0.;
      float an=M.g*2.2-.2;vec2 pr=vec2(-sin(an),cos(an));if(ty>1.5&&ty<4.5){float f=ty==3.?1.55:ty==4.?.8:.45,q=dot(P,pr)/f;P+=pr*(floor(q)+.5-q)*f*.9;}
      k*=smoothstep(1.2,1.9,texture2D(sdf,P/wh).r*4.);float dn=M.a,n1=vn(P*1.7),n2=vn(P*.23+9.),n3=vn(P*.11+31.);
-     float mud=smoothstep(.58,.82,n2*.7+n1*.3);if(ty<.5)dn*=(.50+.70*n3)*(1.-.94*mud)*${SN?'.45':'1.'};${SN?'else if(ty>1.5&&ty<4.5)dn*=.4;':''}else if(ty==1.)dn*=.05;k*=step(aR.x,dn);
-     float ed=max(abs(P.x-mf.x),abs(P.y-mf.y))/mf.z;k*=1.-smoothstep(.36,.495,ed);
+     float mud=smoothstep(.58,.82,n2*.7+n1*.3);if(ty<.5)dn*=(.50+.70*n3)*(1.-.94*mud)*${SN?'.45':'1.'};${SN?'else if(ty>1.5&&ty<4.5)dn*=.4;':''}else if(ty==1.)dn*=.05;if(ty<.5)dn*=mix(1.,.34+.30*smoothstep(.45,.7,n3),ov);k*=step(aR.x,dn);
+     float low=mix(1.,.70,ov);float ed=max(abs(P.x-mf.x),abs(P.y-mf.y))/mf.z;k*=1.-smoothstep(.36,.495,ed);
      vec2 cell=vec2(0.,1.);vec2 sz=vec2(.74+.40*aR.w,.44+.34*n3*aR.y)*(mf.z>50.?.82:1.);float cw=1.;
      if(ty<.5){if(aR.z>${SN||D?'.97':'.94'}){cell.x=2.;sz=vec2(.88,.60+.22*aR.y);}}else if(ty==2.){cell.x=1.;sz=vec2(1.05,.82+.16*aR.y);}else if(ty==3.){${SN||D?'sz=vec2(.6,.4);':`cell=vec2(2.5,0.);cw=.5;sz=vec2(.92,1.45+.4*aR.y);`}}else if(ty==4.){sz=vec2(.78,.48+.14*aR.y);}else if(ty==5.){cell.x=3.;sz=vec2(1.2,1.25+.7*aR.y);}
      // every tuft turns towards the camera and leans back a little, so it reads as grass from above as well
      vec3 rt=normalize(vec3(viewMatrix[0][0]+(aR.w-.5)*1.1,0.,viewMatrix[2][0]+(aR.x-.5)*1.1)),cu=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);vec3 upv=normalize(mix(vec3(0.,1.,0.),cu,ty==2.||ty==3.||ty==5.?.30:.62));
-     float fl=aR.y>.5?1.:-1.;upv=normalize(upv+rt*(fract(aR.z*7.3)-.5)*(ty==2.||ty==3.?.25:.75));vec3 q=(rt*position.x*sz.x*fl+upv*position.y*sz.y)*k*mf.w;
+     float fl=aR.y>.5?1.:-1.;upv=normalize(upv+rt*(fract(aR.z*7.3)-.5)*(ty==2.||ty==3.?.25:.75));if(ty<.5||ty==4.)sz*=vec2(mix(1.,.80,ov),low);vec3 q=(rt*position.x*sz.x*fl+upv*position.y*sz.y)*k*mf.w;
      float gu=sin(time*1.7+P.x*.35+P.y*.22)+.45*sin(time*3.9+P.y*1.3);q.xz+=vec2(.10,.035)*uv.y*uv.y*sz.y*k*(gu+.5);
      vec3 transformed=vec3(P.x+q.x,q.y-(ty==5.?.34:.015)*k,P.y+q.z);if(k<.02)transformed=vec3(P.x,-9.,P.y);
      vMapUv=vec2((cell.x+cw*uv.x)/4.,(1.-cell.y+uv.y*.985+.008)/2.);vec2 fl2=P*.021+vec2(.016,.006)*time;vT=vec4(uv.y,aR.y,ty,mix(.88,1.14,smoothstep(.2,.83,vn(P*.039+2.)*.68+vn(P*.15)*.32))*mix(1.06,${v.light==='night'?'1.06':'.78'},smoothstep(.32,.74,vn(fl2)*.74+vn(fl2*2.7+9.)*.26)));`);
-    s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying vec4 vT;uniform float gmx;'),'#include <map_fragment>',`#include <map_fragment>\n${alpha(.07)}{vec3 k=diffuseColor.rgb;float l=dot(k,vec3(.32,.52,.16));if(vT.z<1.5||vT.z>3.5||${SN||D?'true':'false'})k=${tint};${FA?'else if(vT.z>2.5)k=l*vec3(1.3,.95,.6);':''}diffuseColor.rgb=mix(k*(.80+.40*vT.y)*mix(vT.z>1.5?.62:.86,1.08,vT.x),${SN?'vec3(.50,.54,.62)':D?'vec3(.40,.285,.15)':FA?'vec3(.064,.052,.028)':'vec3(.090,.094,.030)'}*(.80+.45*vT.x)*vT.w,vT.z<1.5||vT.z>3.5&&vT.z<4.5?gmx:0.);}`);
+    s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying vec4 vT;uniform float gmx,ov;'+NOISE),'#include <map_fragment>',`#include <map_fragment>\nif(vT.z<1.5||vT.z>3.5&&vT.z<4.5)diffuseColor.a*=(1.-ov*.9*(1.-smoothstep(.0,.55,vT.x)))*mix(1.,.10+1.15*vn(vec2(vMapUv.x*250.+vT.y*40.,vMapUv.y*26.)),ov);${alpha(.07)}{vec3 k=diffuseColor.rgb;float l=dot(k,vec3(.32,.52,.16));if(vT.z<1.5||vT.z>3.5||${SN||D?'true':'false'})k=${tint};${FA?'else if(vT.z>2.5)k=l*vec3(1.3,.95,.6);':''}diffuseColor.rgb=mix(k*(.80+.40*vT.y)*mix(vT.z>1.5?.62:.86,1.08,vT.x),${SN?'vec3(.50,.54,.62)':D?'vec3(.40,.285,.15)':FA?'vec3(.064,.052,.028)':'vec3(.090,.094,.030)'}*(.80+.45*vT.x)*vT.w,vT.z<1.5||vT.z>3.5&&vT.z<4.5?clamp(max(gmx,ov*.52)+ov*.5*(1.-smoothstep(.15,.85,vT.x)),0.,1.):0.);}`);
     s.fragmentShader=rep(s.fragmentShader,'#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')});
    const e=new T.Mesh(g,m);e.frustumCulled=false;e.receiveShadow=true;e.castShadow=false;v.s.add(e);this.L.push({e,g,N,U,z0,z1,L})}}
- step(dt){const v=this.v,c=v.cam;if(!this.L.length)return;this.t+=dt;if(v.gmD&&this.t>1.6){this.t=0;v.gmD=false;v.gm1.needsUpdate=true}const d=V();c.getWorldDirection(d);const hz=Math.hypot(d.x,d.z)||1,far=d.y<-.30?c.position.y/-d.y*hz:0;for(const q of this.L){const t=far||q.L*.40,k=clamp((q.z1-v.zoom)/(q.z1-q.z0),0,1);const f=[1,.75,.5,.3,.18][v.slow||0]||0;q.g.instanceCount=q.N*f|0;q.e.visible=k>.02&&f>0;q.U.mf.value.set(c.position.x+d.x/hz*t,c.position.z+d.z/hz*t,q.L,k)}}}
+ step(dt){const v=this.v,c=v.cam;if(!this.L.length)return;this.t+=dt;if(v.gmD&&this.t>1.6){this.t=0;v.gmD=false;v.gm1.needsUpdate=true}const d=V();c.getWorldDirection(d);const hz=Math.hypot(d.x,d.z)||1,far=d.y<-.30?c.position.y/-d.y*hz:0;for(const q of this.L){const t=far||q.L*.40,k=clamp((q.z1-v.zoom)/(q.z1-q.z0),0,1);const f=[1,.75,.5,.3,.18][v.slow||0]||0;q.g.instanceCount=q.N*f|0;q.e.visible=k>.02&&f>0;q.U.ov.value=clamp((-d.y-.28)/.24,0,1);q.U.mf.value.set(c.position.x+d.x/hz*t,c.position.z+d.z/hz*t,q.L,k)}}}
 /* loose stones lying about */
 export function stones(v){const w=v.w,N=Math.min(3600,420*Math.max(1,v.KA/2))|0,r=rng(w.cfg.seed+31),m=new T.MeshStandardMaterial({map:v.A.mud,color:w.desert?0xd8b98c:v.snow?0xb9bcc0:0xb5aea2,roughness:1}),k=new Pool(chunk(5),m,N,{cast:true,cull:2});for(let i=0;i<N*1.6&&k.n<N-4;i++){const x=r()*W,z=r()*H;if(w.block[ix(x,z)]||w.wet[ix(x,z)]||onRoad(w,x,z)||w.td[(x*2|0)+(z*2|0)*W*2]<1.4)continue;k.add(x,.03,z,r()*6,.14+r()*r()*.55)}v.s.add(k.m)}

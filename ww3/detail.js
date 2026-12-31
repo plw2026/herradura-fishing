@@ -1,6 +1,6 @@
 // Scenery uses its own deterministic stream. No change to collision, pathfinding or replay seeds.
-import {T,Pool,patch,rep} from './kit.js?v=9';
-import {W,H,rng,ix,segD} from './world.js?v=9';
+import {T,Pool,patch,rep} from './kit.js?v=10';
+import {W,H,rng,ix,segD} from './world.js?v=10';
 
 // Follow both bends and junctions. Encode tire grime and paint into the existing ground atlas.
 export function lanes(ctx,roads,line){
@@ -99,7 +99,7 @@ export class Detail {
 
 // Combine fittings with the original hull/turret. One material and no extra draw calls.
 // Keep moving parts with their parent so recoil and turret rotation still work.
-import {Mesh3} from './models.js?v=9';
+import {Mesh3} from './models.js?v=10';
 export function dressArmor(parts,kind,side){
  const tank=kind==='tank',east=side==='ru',h=new Mesh3().add(parts[0]),t=new Mesh3().add(parts[1]);
  const plate={uv:v=>[(802+v.x*68+v.y*11)/1024,(88+v.z*18)/1024]};

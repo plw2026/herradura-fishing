@@ -1,5 +1,5 @@
 // Everything modelled and painted in Blender comes in here: one geometry file and two pictures per family.
-import {T,patch,rep,NOISE} from './kit.js?v=9';
+import {T,patch,rep,NOISE} from './kit.js?v=10';
 const here=f=>new URL(f,import.meta.url).href,packs={};
 /* geometry: positions, normals and texture places squeezed into whole numbers */
 export function pack(name){return packs[name]||=Promise.all([fetch(here(name+'.json?v=9')).then(r=>r.json()),fetch(here(name+'.bin?v=9')).then(r=>r.arrayBuffer())]).then(([J,b])=>{const o={meta:J,g:{}};

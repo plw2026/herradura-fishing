@@ -1,6 +1,6 @@
 // What engineers put up: command post, barracks, workshop, stores, radar, outpost, watchtower and bunker.
-import {T} from './kit.js?v=9';
-import {kit,tent,arch,drape,stuff} from './camp.js?v=9';
+import {T} from './kit.js?v=10';
+import {kit,tent,arch,drape,stuff} from './camp.js?v=10';
 const PI=Math.PI;
 export function post(k,v){const G=new T.Group(),K=kit(v),{m,add,crate,drum}=K;K.M.net||=new T.MeshStandardMaterial({map:net(v),alphaTest:.42,side:T.DoubleSide,roughness:1});
  const bags=(x,z,l,rot,h=4)=>{const c=Math.cos(rot),s=-Math.sin(rot);for(let y=0;y<h;y++)for(let e=-l/2+(y%2?.31:0);e<=l/2;e+=.62)add('bag',v.bagG,{p:[x+c*e,.02+y*.20,z+s*e],r:[Math.sin(e*5+y)*.05,rot+Math.sin(e*9+y)*.10,Math.sin(e*7+y*3)*.05],s:[1.04,1,1.03]})},

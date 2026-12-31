@@ -1,6 +1,6 @@
 // The sergeant's head. Orders say where to go; how to get there alive is decided here, squad by squad.
-import {W,H,GW,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=9';
-import {orderSq,call} from './sim.js?v=9';
+import {W,H,GW,clamp,hyp,PI,ix,near,inTrench,sight,route,freeNear,canDig,KINDS} from './world.js?v=10';
+import {orderSq,call} from './sim.js?v=10';
 /* a map of where it hurts, 8 m squares, one for each army; roads through it cost more */
 export function danger(g,s){const D=(g.dng||=[new Float32Array(GW*64),new Float32Array(GW*64)])[s];for(let i=0;i<D.length;i++)D[i]*=.7;
  const put=(x,z,r,k)=>{for(let b=Math.max(0,(z-r)>>3);b<=Math.min((H-1)>>3,(z+r)>>3);b++)for(let a=Math.max(0,(x-r)>>3);a<=Math.min((W-1)>>3,(x+r)>>3);a++){const d=hyp(a*8+4-x,b*8+4-z);if(d<r){const i=a+b*GW;D[i]=Math.min(5,D[i]+k*(1-d/r))}}};

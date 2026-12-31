@@ -1,6 +1,6 @@
 // A second lens for the same simulation. Only friendly units can be followed.
-import {T} from './kit.js?v=9';
-import {clamp} from './world.js?v=9';
+import {T} from './kit.js?v=10';
+import {clamp} from './world.js?v=10';
 
 function sky(v){
  const m=new T.ShaderMaterial({

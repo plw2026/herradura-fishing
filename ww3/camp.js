@@ -1,6 +1,6 @@
 // Canvas, concrete, planks and tin for everything the engineers build: tents that sag, shelters with ribs, stores in real boxes.
-import {T,patch,rep,NOISE,FRAME} from './kit.js?v=9';
-import {Mesh3} from './models.js?v=9';
+import {T,patch,rep,NOISE,FRAME} from './kit.js?v=10';
+import {Mesh3} from './models.js?v=10';
 const PI=Math.PI;
 const weather=(D,S)=>S?`{float sn=vn(vL.xz*1.3+vL.y)*.55+vn(vL.xz*5.)*.45;cc=mix(cc,vec3(.74,.78,.86),smoothstep(.45,.85,vNl.y)*smoothstep(.22,.52,sn)*.9);}`:D?`cc=mix(cc,vec3(.52,.40,.25),smoothstep(.4,.95,vNl.y)*(.2+.4*vn(vL.xz*1.6)));`:`cc*=1.-.12*smoothstep(.5,.95,vNl.y)*vn(vL.xz*2.1);`;
 const foot=(D,S)=>`{float ft=smoothstep(.62,.0,vL.y+(vn(vL.xz*3.+vL.y)-.5)*.5)*(1.-smoothstep(.5,.9,abs(vNl.y)));cc=mix(cc,${D?'vec3(.50,.38,.24)':S?'vec3(.42,.42,.44)':'vec3(.13,.105,.078)'}*(.7+.6*vn(vL.zx*7.)),ft*.7);}`;
