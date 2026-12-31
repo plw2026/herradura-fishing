@@ -1,3 +1,4 @@
+import {lanes,ridges} from './detail.js?v=6';
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
 import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=5';
 import {Mesh3} from './models.js?v=5';
@@ -15,7 +16,7 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
  for(const b of w.blds)spot(b.x+b.a/2,b.z+b.b/2,Math.max(b.a,b.b)*.95,snow?110:86);for(const h of w.hq)spot(h.x,h.z,w.cfg.size==='s'?14:26,140,.2);for(const p of w.points)spot(p.x,p.z,10,90);
  // where the lines have been for months nothing grows
  for(let i=0;i<w.segs.length;i++){const s=w.segs[i];if(r()<.7)spot((s[0]+s[2])/2+(r()-.5)*6,(s[1]+s[3])/2+(r()-.5)*6,7+r()*7,58)}for(let i=0;i<16*KA;i++)spot(W*(.3+r()*.4),r()*H,8+r()*13,44);
- const sp=new T.CanvasTexture(cv);sp.anisotropy=8;sp.flipY=false;v.splat=sp;
+ lanes(c,w.roads,line);const sp=new T.CanvasTexture(cv);sp.anisotropy=8;sp.flipY=false;v.splat=sp;
  // a wider, coarser sheet that also covers the country around: paved road, dirt road, dark contact
  const X=W+E*2,Z=H+E*2,k2=Math.min(3,2040/X),c2=document.createElement('canvas');c2.width=X*k2|0;c2.height=Z*k2|0;const d=c2.getContext('2d');d.fillStyle='#000';d.fillRect(0,0,c2.width,c2.height);d.scale(k2,k2);d.translate(E,E);d.lineCap=d.lineJoin='round';d.globalCompositeOperation='lighter';
  const ext=p=>{const a=p[0],b=p[1],e=p.at(-1),f=p.at(-2),n=(p,q)=>{const L=hyp(p[0]-q[0],p[1]-q[1])||1;return[p[0]+(p[0]-q[0])/L*130,p[1]+(p[1]-q[1])/L*130]};return[n(a,b),...p,n(e,f)]};for(const p of w.roads){const q=ext(p);if(p.k==='a'){line(d,q,0,6.0,'rgb(255,0,0)')}else line(d,q,0,3.6,'rgb(0,150,0)')}
@@ -32,7 +33,7 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
  const C=CROP[bio]||CROP.winter,base=D?[A.sand,A.sandN]:snow?[A.snow,A.snowN]:[A.grass,A.grassN];
  const M=patch(new T.MeshStandardMaterial({map:base[0],normalMap:base[1],roughness:.96}),'land'+bio,s=>{Object.assign(s.uniforms,v.u,{splat:{value:sp},sp2:{value:s2},fld:{value:ft},mud:{value:D?A.mud:A.earth},mudN:{value:D?A.mudN:A.earthN},asp:{value:A.asphalt}});
   s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying vec2 vW;'),'#include <begin_vertex>','#include <begin_vertex>\nvW=position.xz;');
-  let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;uniform sampler2D sdf,splat,mud,mudN,sp2,fld,rdf,asp;uniform vec2 wh;uniform vec4 ext;float mudK,rowK,wetK;vec2 rowD;float rowS;'+NOISE);
+  let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;uniform sampler2D sdf,splat,mud,mudN,sp2,fld,rdf,asp;uniform vec2 wh;uniform vec4 ext;uniform float time;float mudK,rowK,wetK;vec2 rowD;float rowS;'+NOISE);
   f=rep(f,'#include <map_fragment>',`vec2 wu=vW/wh;bool inside=wu.x>0.&&wu.y>0.&&wu.x<1.&&wu.y<1.;vec2 eu=(vW+ext.xy)/ext.zw;float td=inside?texture2D(sdf,wu).r*4.:4.;float n1=vn(vW*1.7),n2=vn(vW*.23+9.),n4=vn(vW*4.);if(td<${HW.toFixed(2)}+(n4-.5)*.14)discard;
    float rv=texture2D(rdf,eu).r*15.94+(n1-.5)*1.1+(n2-.5)*.9;if(rv<5.3)discard;
    vec3 sp=inside?texture2D(splat,wu).rgb:vec3(0.);vec3 s2=texture2D(sp2,eu).rgb;
@@ -57,23 +58,37 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
    wetK=${bio==='autumn'?'smoothstep(.60,.72,vn(vW*.55+17.)*.62+sp.b*.30+sp.r*.22)*mk*(1.-s2.r)':bio==='summer'?'smoothstep(.74,.84,vn(vW*.55+17.)*.62+sp.b*.30+sp.r*.18)*mk*(1.-s2.r)':'0.'};
    col=mix(col,md,mk);col*=1.-sp.b*${D?'.22':snow?'.42':'.34'}*(1.-s2.r);
    // paved road with worn edges, dirt dragged across, faded paint
-   float ak=smoothstep(.36,.62,s2.r+(n1-.5)*.30+(n4-.5)*.22);if(ak>0.){vec3 as=mix(texture2D(asp,vW/5.).rgb,texture2D(asp,(mat2(.6,-.8,.8,.6)*vW)/9.3+.2).rgb,.42)*${D?'vec3(1.5,1.35,1.15)':'vec3(1.32,1.30,1.28)'};float dt=smoothstep(.40,.72,vn(vW*.45+5.)*.62+sp.r*.5+n4*.16);as=mix(as,${snow?'vec3(.70,.73,.79)*(.8+.3*n4)':'md*1.15'},dt*${snow?'.72':'.6'});col=mix(col,as,ak);mk*=1.-ak;rowK*=1.-ak;}mudK=mk;
+   float ak=smoothstep(.36,.62,s2.r+(n1-.5)*.30+(n4-.5)*.22);if(ak>0.){vec3 as=mix(texture2D(asp,vW/5.).rgb,texture2D(asp,(mat2(.6,-.8,.8,.6)*vW)/9.3+.2).rgb,.42)*${D?'vec3(1.5,1.35,1.15)':'vec3(1.32,1.30,1.28)'};float dt=smoothstep(.40,.72,vn(vW*.45+5.)*.62+sp.r*.5+n4*.16);as=mix(as,${snow?'vec3(.70,.73,.79)*(.8+.3*n4)':'md*1.15'},dt*${snow?'.72':'.6'});float tyre=clamp(sp.b*1.4,0.,1.);
+   as*=1.-.26*tyre;
+   float paint=smoothstep(.19,.72,sp.g)*smoothstep(.08,.34,n4*.64+n1*.36)*(1.-dt*.81);
+   as=mix(as,vec3(.69,.62,.46)*(.72+.48*n4),paint*${snow?'.33':'.73'});
+   ${v.light==='storm'&&!snow&&!D?'wetK=max(wetK,ak*(.38+.45*smoothstep(.31,.61,n2*.6+tyre*.32+n1*.17)));':''}
+   col=mix(col,as,ak);mk*=1.-ak;rowK*=1.-ak;}mudK=mk;
    col*=1.-s2.b*(inside?.42:.0);float lip=smoothstep(1.5,.95,td);col*=1.-lip*.38;col=mix(col,col*vec3(.55,.5,.44),smoothstep(6.6,5.3,rv)*.8);
    col=mix(col,${D?'vec3(.10,.08,.06)':'vec3(.055,.06,.062)'},wetK*.82);
-   col*=.90+.20*vn(vW*.031+2.)*.6+.10*vn(vW*.11);if(!inside){float o=max(max(-vW.x,vW.x-wh.x),max(-vW.y,vW.y-wh.y));col*=1.-.30*smoothstep(0.,5.,o);}diffuseColor.rgb*=col;`);
+   // Undulating patches of straw and green, with slow-moving cloud shadows.
+   float macro=vn(vW*.039+2.)*.68+vn(vW*.15)*.32;
+   col*=mix(vec3(.81,.88,.87),vec3(1.17,1.09,.96),smoothstep(.20,.83,macro));
+   ${v.light!=='night'&&v.q>0?`vec2 flow=vW*.021+vec2(.016,.006)*time;
+   float cloud=smoothstep(.32,.74,vn(flow)*.74+vn(flow*2.7+9.)*.26);
+   col*=mix(vec3(1.07,1.05,1.),vec3(.63,.73,.86),cloud);`:''}
+   if(!inside){float o=max(max(-vW.x,vW.x-wh.x),max(-vW.y,vW.y-wh.y));col*=1.-.30*smoothstep(0.,5.,o);}diffuseColor.rgb*=col;`);
   f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07,wetK);');
   f=rep(f,'#include <normal_fragment_maps>','#include <normal_fragment_maps>\nvec3 mn=texture2D(mudN,vMapUv*2.).xyz*2.-1.;mn.xy*=1.0;normal=normalize(mix(normal,normalize(tbn*mn),mudK));normal=normalize(normal+(viewMatrix*vec4(rowD.x,0.,rowD.y,0.)).xyz*rowS*rowK*(1.-mudK)*'+(snow?'.38':'.30')+');normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),wetK*.95));');
   f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=skyc*wetK*.34;');f=rep(f,'uniform vec4 ext;','uniform vec4 ext;uniform vec3 skyc;');s.fragmentShader=f});
- M.normalScale.set(...(snow?[.8,.8]:D?[.75,.75]:[.55,.55]));const g=new T.PlaneGeometry(X,Z,1,1);g.rotateX(-PI/2);g.translate(W/2,0,H/2);const P=g.attributes.position,U=g.attributes.uv,sc=snow||D?14:7.5;for(let i=0;i<P.count;i++)U.setXY(i,P.getX(i)/sc,P.getZ(i)/sc);const m=new T.Mesh(g,M);m.receiveShadow=true;v.s.add(m);v.gm=m;if(w.river)water(v)}
+ M.normalScale.set(...(snow?[.8,.8]:D?[.75,.75]:[.55,.55]));const g=new T.PlaneGeometry(X,Z,Math.ceil(X/4),Math.ceil(Z/4));g.rotateX(-PI/2);g.translate(W/2,0,H/2);ridges(g,v.rext,D);const P=g.attributes.position,U=g.attributes.uv,sc=snow||D?14:7.5;for(let i=0;i<P.count;i++)U.setXY(i,P.getX(i)/sc,P.getZ(i)/sc);const m=new T.Mesh(g,M);m.receiveShadow=true;v.s.add(m);v.gm=m;if(w.river)water(v)}
 /* a river below its banks: slope, water that moves, fords and bridges */
 function water(v){const w=v.w,snow=w.cfg.biome==='winter',R=v.rext,A=v.A,p=[],n=[],u=[],I=[];const side=(s)=>{let l=0;const k0=p.length/3;for(let i=0;i<R.length;i++){const a=R[Math.max(0,i-1)],b=R[Math.min(R.length-1,i+1)],L=hyp(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*s,nz=(b[0]-a[0])/L*s;if(i)l+=hyp(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);for(const [o,y] of [[6.6,.02],[5.5,-.18],[4.0,-.95],[.0,-1.5]]){p.push(R[i][0]+nx*o,y,R[i][1]+nz*o);n.push(-nx*.5,.85,-nz*.5);u.push(l/6,o/6)}if(i)for(let q=0;q<3;q++){const c=k0+(i-1)*4+q,e=c+4;I.push(...(s>0?[c,e,c+1,c+1,e,e+1]:[c,c+1,e,c+1,e+1,e]))}}};side(1);side(-1);
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(I);const bank=new T.Mesh(g,new T.MeshStandardMaterial({map:A.earth,normalMap:A.earthN,roughness:1,color:snow?0xd8d0c8:0xbfae98,side:T.DoubleSide}));bank.receiveShadow=true;v.s.add(bank);
  const wg=new T.PlaneGeometry(W+E*2,H+E*2);wg.rotateX(-PI/2);wg.translate(W/2,-.4,H/2);
  const wm=patch(new T.MeshStandardMaterial({color:0xffffff,roughness:snow?.35:.2,metalness:0,transparent:true}),'water'+snow,s=>{Object.assign(s.uniforms,v.u);s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nvarying vec2 vW;'),'#include <begin_vertex>','#include <begin_vertex>\nvW=position.xz;');let f=s.fragmentShader;
-  f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;uniform sampler2D rdf;uniform vec4 ext;uniform float time;uniform vec3 skyc;uniform float zk;float ice;'+NOISE+'float wv(vec2 p){return vn(p*1.1+vec2(time*.55,time*.10))*.5+vn(p*2.7-vec2(time*.30,-time*.42))*.3+vn(p*6.3+vec2(time*.9,time*.2))*.2;}');
-  f=rep(f,'#include <map_fragment>',`float rv=texture2D(rdf,(vW+ext.xy)/ext.zw).r*15.94;if(rv>6.4)discard;float dp=smoothstep(5.2,1.5,rv);ice=0.;vec3 V0=normalize(vViewPosition);${snow?`float cr=vn(vW*.55)*.6+vn(vW*1.9)*.4;cr=cr*.8+vn(vW*6.)*.2;ice=smoothstep(.24,.36,cr+smoothstep(.6,4.2,rv)*.42);float sw=smoothstep(.22,.62,vn(vW*.8+7.)*.55+vn(vW*3.)*.28+vn(vW*11.)*.17);vec3 ic=mix(vec3(.36,.45,.50),vec3(.80,.85,.92),sw);ic*=1.-.35*(1.-smoothstep(.0,.05,abs(vn(vW*1.3+20.)-.5)));diffuseColor.rgb=mix(vec3(.035,.048,.050),ic,ice);diffuseColor.a=1.;`:`vec3 deep=${w.cfg.biome==='autumn'?'vec3(.060,.056,.036)':'vec3(.046,.054,.030)'};diffuseColor.rgb=mix(vec3(.15,.125,.075),deep,dp);diffuseColor.a=mix(.62,.94,dp);float fo=smoothstep(.55,.9,vn(vW*3.4+vec2(time*.4,0.)))*smoothstep(3.9,5.0,rv);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.55,.50),fo*.5);`}`);
+  f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;uniform sampler2D rdf;uniform vec4 ext;uniform float time;uniform vec3 skyc;uniform vec3 sunDir;uniform float zk;float ice;'+NOISE+'float wv(vec2 p){return vn(p*1.1+vec2(time*.55,time*.10))*.5+vn(p*2.7-vec2(time*.30,-time*.42))*.3+vn(p*6.3+vec2(time*.9,time*.2))*.2;}');
+  f=rep(f,'#include <map_fragment>',`float rv=texture2D(rdf,(vW+ext.xy)/ext.zw).r*15.94;if(rv>6.4)discard;float dp=smoothstep(5.2,1.5,rv);ice=0.;vec3 V0=normalize(vViewPosition);${snow?`float cr=vn(vW*.55)*.6+vn(vW*1.9)*.4;cr=cr*.8+vn(vW*6.)*.2;ice=smoothstep(.24,.36,cr+smoothstep(.6,4.2,rv)*.42);float sw=smoothstep(.22,.62,vn(vW*.8+7.)*.55+vn(vW*3.)*.28+vn(vW*11.)*.17);vec3 ic=mix(vec3(.36,.45,.50),vec3(.80,.85,.92),sw);ic*=1.-.35*(1.-smoothstep(.0,.05,abs(vn(vW*1.3+20.)-.5)));diffuseColor.rgb=mix(vec3(.035,.048,.050),ic,ice);diffuseColor.a=1.;`:`vec3 deep=${w.cfg.biome==='autumn'?'vec3(.040,.064,.059)':'vec3(.015,.062,.074)'};diffuseColor.rgb=mix(vec3(.126,.155,.11),deep,dp);diffuseColor.a=mix(.62,.94,dp);float fo=smoothstep(.55,.9,vn(vW*3.4+vec2(time*.4,0.)))*smoothstep(3.9,5.0,rv);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.55,.50),fo*.68);
+    float rip=vn(vW*vec2(1.6,6.)+vec2(time*.65,time*.13));
+    float foam=1.-smoothstep(.03,.27,abs(rv-4.52+.46*(rip-.5)+.11*sin(time*2.3+vW.x)));
+    diffuseColor.rgb+=vec3(.42,.48,.44)*foam*rip;`}`);
   f=rep(f,'#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float e=.09,a=wv(vW),b=wv(vW+vec2(e,0.)),c=wv(vW+vec2(0.,e));vec3 k=normalize(vec3((a-b)*2.0*zk,1.,(a-c)*2.0*zk));k=mix(k,vec3(0.,1.,0.),ice*.9);normal=normalize((viewMatrix*vec4(k,0.)).xyz);}');
-  f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.2);totalEmissiveRadiance+=skyc*vec3(1.,.98,.86)*(.012+.52*fr)*(1.-ice);diffuseColor.a=max(diffuseColor.a,fr);}');s.fragmentShader=f});
+  f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.2);vec3 ref=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);float sparkle=pow(max(dot(ref,sunDir),0.),86.);float shore=smoothstep(2.4,5.2,rv);vec3 reflection=skyc*mix(vec3(.76,.93,1.),vec3(.21,.32,.24),shore)*(.105+.68*fr);totalEmissiveRadiance+=(reflection+vec3(1.,.86,.61)*sparkle*1.5*length(skyc))*(1.-ice);diffuseColor.a=max(diffuseColor.a,fr);}');s.fragmentShader=f});
  const wa=new T.Mesh(wg,wm);wa.receiveShadow=true;wa.renderOrder=0;v.s.add(wa);
  // fords: a gravel bar just under the surface with stones on it
  const r=rng(w.cfg.seed+15),st=new T.DodecahedronGeometry(1,0),sm=v.mPlain(snow?0x9a9d9f:0x77706a),pool=new Pool(st,sm,260,{cast:true});for(const f of w.fords||[]){const c=Math.cos(f.a),e=Math.sin(f.a);const bar=new T.Mesh(new T.BoxGeometry(f.l*2,.5,f.w*2-1.4),new T.MeshStandardMaterial({map:A.earth,roughness:1,color:0xd9c9ae}));bar.position.set(f.x,-.92,f.z);bar.rotation.y=-f.a;bar.receiveShadow=true;v.s.add(bar);for(let i=0;i<46;i++){const a=(r()-.5)*f.l*2,b=(r()<.5?-1:1)*(f.w-.6-r()*r()*2),s=.16+r()*r()*.5;pool.add(f.x+a*c-b*e,-.50+r()*.12,f.z+a*e+b*c,r()*6,s*1.3,s*.8,s)}}v.s.add(pool.m);

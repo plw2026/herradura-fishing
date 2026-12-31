@@ -32,13 +32,24 @@ function material(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.lig
    else if(ro==4)cc=vec3(.285,.278,.26)*(.7+.6*nq);else if(ro==5)cc=tx*(hue<1.5?vec3(.9,.6,.4):hue<2.5?vec3(.45,.62,.72):hue<3.5?vec3(.42,.6,.42):vec3(.75,.7,.62))*1.3;else if(ro==6)cc=vec3(.03);else if(ro==7)cc=vec3(.105,.108,.112)*(.6+.8*nq);else if(ro==8)cc=tx*.8;
    if(ro==0&&cid>7.5&&cid<10.5&&hue>0.)cc=dot(cc,vec3(.4,.4,.2))*(hue<1.5?vec3(1.55,.62,.46):hue<2.5?vec3(.62,1.0,.74):hue<3.5?vec3(.66,.86,1.22):vec3(1.2,.95,.72))*1.25;
    cc*=vC.y;
+   if(ro==0||ro==1){
+    // Rain streaks and baked-in contact dirt below eaves.
+    float streak=vn(vec2((vWp.x+vWp.z)*5.7,vWp.y*.42)+hh);
+    float stain=smoothstep(.46,.81,streak*.58+nb*.42);
+    cc*=1.-.31*stain*(1.-abs(vUp));
+    cc*=mix(.67,1.,smoothstep(0.,1.22,vWp.y));
+    if(cid>=8.&&cid<=10.&&vUp>.36){
+     float patina=smoothstep(.48,.78,nb*.62+nq*.38);
+     cc=mix(cc,cc*vec3(.57,.76,.55),patina*.79);
+    }
+   }
    // splashed earth at the foot of the wall, soot and dust higher up
    if(ro!=3){float ft=smoothstep(.75,.0,vWp.y+(nq-.5)*.5)*step(abs(vUp),.5);cc=mix(cc,${D?'vec3(.62,.47,.31)':snow?'vec3(.52,.53,.55)':'vec3(.20,.16,.115)'}*(.7+.6*nq),ft*.62);}
    ${snow?`{float sn=vn(vWp.xz*.62+3.)*.46+vn(vWp.xz*1.8)*.26+vn(vWp.xz*6.5)*.17+vn(vWp.xz*17.)*.11;float st=vUp>.985?.26:.35;cov=smoothstep(st,st+.14,sn)*smoothstep(.45,.62,vUp)*step(.5,abs(vR-3.));cc*=1.-.25*(1.-cov)*smoothstep(.45,.62,vUp);cc=mix(cc,vec3(.76,.80,.88)*(.88+.14*vn(vWp.xz*7.)+.14*vn(vWp.xz*1.3+5.)),cov);}`:D?`cov=0.;cc=mix(cc,vec3(.62,.48,.31),smoothstep(.6,.9,vUp)*(.35+.4*nb));`:`cov=0.;cc*=1.-.18*smoothstep(.6,.9,vUp)*nb;`}
    diffuseColor.rgb*=cc;`);
-  f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=gls>.5?.08:ro==7?.6:roughnessFactor;');
+  f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=gls>.5?.08:ro==7?.39:roughnessFactor;'+(v.light==='storm'?'roughnessFactor=mix(roughnessFactor,.32,smoothstep(.38,.88,vUp)*(1.-cov));':'')+'');
   f=rep(f,'#include <normal_fragment_maps>',v.q>0?`if(ro==0||ro==5){vec3 mn=textureGrad(normalMap,auv,gx,gy).xyz*2.-1.;mn.xy*=.95*(1.-cov);normal=normalize(tfr(-vViewPosition,normal,vB)*mn);}`:'');
-  f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(3.4,1.75,.62)*glow;if(gls>.5){vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normal,vv)),0.,1.),2.4);totalEmissiveRadiance+=skyc*(.10+.62*fr)*(1.-min(1.,glow*2.));}');s.fragmentShader=f})}
+  f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(3.4,1.75,.62)*glow;if(gls>.5){vec3 vv=normalize(vViewPosition);float fr=pow(1.-clamp(abs(dot(normal,vv)),0.,1.),2.4);totalEmissiveRadiance+=skyc*(.054+.74*fr+.17*smoothstep(-.1,.22,vL.y+.09*vn(vWp.xz*2.)))*(1.-min(1.,glow*2.));}');s.fragmentShader=f})}
 export function town(v){const w=v.w,D=w.desert,snow=w.cfg.biome==='winter',nt=v.light==='night'||v.light==='dusk';let N=0;for(const b of w.blds)N+=b.per*b.f;N=Math.max(1,N);const M=v.mB=material(v),add=p=>(v.s.add(p.m),p);
  const P=v.P={win:add(new Part(windowPart(-.62,.62,.92,2.34,2,2),M,N,{cast:true})),shop:add(new Part(windowPart(-1.2,1.2,.55,2.42,3,1),M,Math.max(1,N>>1),{cast:true})),tall:add(new Part(windowPart(-1.0,1.0,.55,2.75,4,4,0),M,Math.max(1,N>>1),{cast:true})),wall:add(new Part((()=>{const m=hole(new Mesh3(),0,0,0,0);return m.make()})(),M,N,{cast:true})),door:add(new Part(doorPart(),M,w.blds.length*3+4,{cast:true})),brk:add(new Part(brokenPart(),M,N,{cast:true})),
   box:add(new Part(unit(0),M,2600,{cast:true})),trim:add(new Part(unit(4),M,1500,{cast:true})),met:add(new Part(unit(7),M,1300,{cast:true})),bal:add(new Part((()=>{const m=new Mesh3();m.box(2.5,.14,1.05,{p:[0,0,.5],role:4});m.box(2.5,.85,.06,{p:[0,.5,1.0],role:0});for(const s of [-1,1])m.box(.06,.85,1.0,{p:[s*1.22,.5,.5],role:0});m.box(2.56,.06,.1,{p:[0,.95,1.0],role:4});return m.make()})(),M,500,{cast:true})),gab:add(new Part((()=>{const s=new T.Shape();s.moveTo(-.5,0);s.lineTo(.5,0);s.lineTo(0,1);return new Mesh3().add(new T.ExtrudeGeometry(s,{depth:.3,bevelEnabled:false}),{role:0}).make()})(),M,w.blds.length*2+16,{cast:true}))};

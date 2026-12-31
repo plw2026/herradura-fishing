@@ -2,7 +2,7 @@ import {fresh,step,flush,command,commander,pack,unpack,SQ,VEH,ARMS,SUP,BLD,STR,c
 import {NAT,other} from './nations.js?v=5';
 import {Tactical,paper,sign,front as frontLine} from './map.js?v=5';
 import {apply,bldAt,STRUCT as FT} from './world.js?v=5';
-import {load,View} from './view.js?v=5';
+import {load,View} from './view.js?v=6';
 import {missions,mission as M_,medals,aims,begin as startMission,tick as missionTick} from './story.js?v=5';
 import {play,unlock,music,around,loadSounds,speakLine,ready} from './audio.js?v=5';
 import {LINES,KIND} from './words.js?v=5';
