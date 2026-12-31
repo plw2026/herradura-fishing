@@ -18,7 +18,7 @@ function loft(rings,seg=8){const p=[],n=[],u=[],I=[];const k=rings.length;for(le
  if(rings[0][0]>rings[k-1][0]){}else{for(let i=0;i<I.length;i+=3){const q=I[i+1];I[i+1]=I[i+2];I[i+2]=q}g.setIndex(I)}
  g.computeVertexNormals();const N=g.attributes.normal;for(let i=0;i<k;i++){const a=i*(seg+1),b=a+seg;const v=V(N.getX(a)+N.getX(b),N.getY(a)+N.getY(b),N.getZ(a)+N.getZ(b)).normalize();N.setXYZ(a,v.x,v.y,v.z);N.setXYZ(b,v.x,v.y,v.z)}return g}
 /* roles: 0 cloth 1 vest 2 skin 3 metal 4 boots 5 helmet 6 team band 7 pack 8 white 9 wood */
-export function soldier(kind){
+export function soldier(kind,detail=false){
  const m=new Mesh3(),B={hips:0,spine:1,chest:2,head:3,armL:4,foreL:5,handL:6,armR:7,foreR:8,handR:9,thighL:10,shinL:11,footL:12,thighR:13,shinR:14,footR:15,gun:16};
  m.add(loft([[.12,.145,.105],[.02,.17,.125],[-.07,.165,.125],[-.13,.10,.09]]),{bone:B.hips,role:0});
  m.add(loft([[.13,.158,.115],[.09,.166,.122],[.075,.15,.11]]),{bone:B.hips,role:7}); // belt
@@ -36,11 +36,34 @@ export function soldier(kind){
  m.add(new T.SphereGeometry(.137,12,7,0,PI*2,0,PI*.56),{bone:B.head,role:5,p:[0,.165,-.005],s:[.96,1.02,1.12]});m.add(loft([[.172,.14,.158],[.146,.15,.172],[.14,.135,.155]],12),{bone:B.head,role:5,p:[0,0,-.003]});
  for(const x of [-1,1])m.box(.035,.085,.07,{bone:B.head,role:3,p:[x*.118,.105,0]});m.box(.15,.04,.045,{bone:B.head,role:3,p:[0,.195,.142],r:[-.35,0,0]});
  for(const [k,s] of [['L',1],['R',-1]]){
-  m.add(loft([[.045,.05,.055],[-.02,.068,.07],[-.15,.055,.058],[-.31,.046,.05]]),{bone:B['arm'+k],role:0});m.add(loft([[-.07,.0685,.071],[-.15,.0625,.066]]),{bone:B['arm'+k],role:6});
+  m.add(loft([[.048,.061,.067],[-.02,.076,.078],[-.15,.066,.07],[-.31,.056,.058]]),{bone:B['arm'+k],role:0});m.add(loft([[-.07,.077,.08],[-.15,.07,.072]]),{bone:B['arm'+k],role:6});
   m.add(loft([[.03,.047,.05],[-.12,.043,.046],[-.25,.034,.036]]),{bone:B['fore'+k],role:0});m.add(loft([[-.22,.037,.04],[-.29,.034,.042],[-.35,.02,.026]],6),{bone:B['fore'+k],role:3});
-  m.add(loft([[.04,.082,.088],[-.1,.09,.096],[-.3,.071,.077],[-.45,.062,.067]]),{bone:B['thigh'+k],role:0});m.box(.045,.15,.11,{bone:B['thigh'+k],role:7,p:[s*.088,-.17,0]});if(k==='R')m.add(loft([[-.3,.079,.085],[-.37,.074,.081]]),{bone:B['thigh'+k],role:6});
-  m.add(loft([[.04,.062,.066],[-.1,.064,.07],[-.24,.054,.057],[-.3,.055,.058]]),{bone:B['shin'+k],role:0});m.box(.095,.13,.04,{bone:B['shin'+k],role:7,p:[0,.0,.062]});m.add(loft([[-.25,.056,.06],[-.43,.05,.058]]),{bone:B['shin'+k],role:4});
-  m.box(.092,.085,.25,{bone:B['foot'+k],role:4,p:[0,-.045,.055]})}
+  m.add(loft([[.04,.091,.103],[-.1,.105,.108],[-.26,.091,.094],[-.31,.098,.092],[-.38,.086,.084],[-.45,.076,.083]]),{bone:B['thigh'+k],role:0});m.box(.045,.15,.11,{bone:B['thigh'+k],role:7,p:[s*.088,-.17,0]});if(k==='R')m.add(loft([[-.3,.10,.096],[-.37,.09,.088]]),{bone:B['thigh'+k],role:6});
+  m.add(loft([[.04,.078,.079],[-.07,.082,.085],[-.13,.086,.084],[-.21,.076,.073],[-.255,.083,.08],[-.29,.065,.065]]),{bone:B['shin'+k],role:0});m.box(.095,.13,.04,{bone:B['shin'+k],role:7,p:[0,.0,.062]});m.add(loft([[-.25,.068,.072],[-.28,.074,.074],[-.32,.066,.071],[-.43,.059,.063]]),{bone:B['shin'+k],role:4});
+  m.add(loft([[.03,.058,.07],[-.019,.068,.121,0,.045],[-.046,.071,.143,0,.062],[-.083,.071,.145,0,.061]],9),{bone:B['foot'+k],role:4})}
+ if(detail){
+  // Helmet mount, goggles and mask, radio, straps and protective pads follow the existing skeleton.
+  m.add(loft([[.164,.101,.115],[.092,.105,.116],[.04,.091,.102],[-.015,.074,.073]],10),{bone:B.head,role:1});
+  m.box(.135,.055,.05,{p:[0,.19,-.139],bone:B.head,role:1});
+  m.box(.089,.027,.018,{p:[0,.19,-.168],bone:B.head,role:3});
+  for(const side of [-1,1]){
+   m.box(.023,.045,.169,{p:[side*.131,.183,0],bone:B.head,role:3,r:[.16,0,0]});
+   m.cyl(.054,.054,.034,9,{p:[side*.128,.094,0],bone:B.head,role:1,r:[0,0,Math.PI/2]});
+   m.box(.075,.188,.121,{p:[side*.162,.02,-.193],bone:B.chest,role:1});
+  }
+  m.box(.079,.062,.041,{p:[0,.212,.136],r:[-.42,0,0],bone:B.head,role:3});
+  m.box(.176,.063,.052,{p:[0,.13,.109],bone:B.head,role:3});
+  m.add(loft([[.112,.098,.101,0,.027],[.054,.087,.084,0,.029],[-.008,.072,.061]],8),{bone:B.head,role:1});
+  m.box(.073,.157,.064,{p:[-.177,.161,-.137],bone:B.chest,role:3});
+  m.box(.009,.213,.009,{p:[-.176,.332,-.139],bone:B.chest,role:3,r:[-.14,0,.11]});
+  for(const x of [-1,1]){
+   m.box(.057,.032,.027,{p:[.046*x,.129,.138],bone:B.head,role:1,r:[0,x*.23,0]});
+   m.box(.036,.225,.022,{p:[x*.102,.149,.163],bone:B.chest,role:7,r:[-.12,0,-x*.08]});
+   m.box(.032,.292,.019,{p:[x*.091,.088,-.292],bone:B.chest,role:1});
+   m.box(.114,.087,.049,{p:[0,.005,.081],bone:x>0?B.shinL:B.shinR,role:1});
+   m.cyl(.074,.073,.027,10,{p:[0,-.088,.061],s:[1,1,1.98],bone:x>0?B.footL:B.footR,role:3});
+  }
+ }
  const G=B.gun,g=(x,y,z,p,r,role=3)=>m.box(x,y,z,{bone:G,role,p,r}),c=(r,l,p,role=3)=>m.cyl(r,r,l,7,{bone:G,role,p,r:[PI/2,0,0]});
  if(kind==='mg'){g(.055,.085,.34,[0,.01,.08]);c(.017,.55,[0,.02,.52]);g(.045,.05,.24,[0,.0,.33],undefined,9);g(.13,.12,.1,[.07,-.06,.11],undefined,7);g(.04,.1,.24,[0,-.02,-.2]);g(.02,.17,.02,[.05,-.07,.66],[0,0,.35]);g(.02,.17,.02,[-.05,-.07,.66],[0,0,-.35])}
  else if(kind==='sn'){g(.045,.065,.4,[0,0,.06],undefined,7);c(.014,.62,[0,.02,.56]);c(.027,.27,[0,.085,.1]);g(.04,.1,.28,[0,-.03,-.22],undefined,7);c(.024,.13,[0,.02,.9])}
@@ -97,7 +120,38 @@ export function copterBody(k){const m=new Mesh3(),u={uv:skin},gl={uv:()=>px(26,7
  m.cyl(.09,.12,.7,7,{p:[0,1.35,0],...gl});const f=new T.Shape();f.moveTo(0,0);f.lineTo(1.3,0);f.lineTo(.4,1.9);f.lineTo(-.1,1.9);const g=new T.ExtrudeGeometry(f,{depth:.12,bevelEnabled:false});g.rotateY(PI/2);m.add(g,{p:[-.06,.5,k==='heli'?-5.0:-6.1],uv:skin});return m.make()}
 export function rotor(L=5.4,n=4){const m=new Mesh3();for(let i=0;i<n;i++){const a=i/n*PI*2;m.box(.2,.03,L,{p:[Math.sin(a)*L/2,0,Math.cos(a)*L/2],r:[0,a,0]})}m.cyl(.18,.18,.16,8);return m.make()}
 /* role 0 paint, 1 glass and rubber, 2 snow on top */
-export function car(){const m=new Mesh3();m.add(loft([[2.05,.66,.2,0,-.02],[1.95,.8,.3,0,0],[.9,.86,.33,0,0],[-1.2,.86,.34,0,0],[-1.95,.8,.31,0,0],[-2.05,.66,.22,0,0]],12),{r:[PI/2,0,0],p:[0,.62,0],role:0});const g=new T.Shape();[[-1.25,0],[-.85,.55],[.45,.55],[1.05,0]].forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));const e=new T.ExtrudeGeometry(g,{depth:1.26,bevelEnabled:true,bevelSize:.06,bevelThickness:.08,bevelSegments:1});e.translate(0,0,-.63);e.rotateY(-PI/2);m.add(e,{p:[0,.88,-.1],role:1});m.box(1.3,.06,1.22,{p:[0,1.5,-.28],role:0}).box(1.24,.07,1.1,{p:[0,1.55,-.28],role:2}).box(1.4,.05,.75,{p:[0,.97,1.35],role:2,r:[.06,0,0]}).box(1.4,.05,.45,{p:[0,.98,-1.72],role:2});for(const s of [-1,1])for(const z of [1.25,-1.3])m.cyl(.33,.33,.22,11,{p:[s*.8,.33,z],r:[0,0,PI/2],role:1});return m.make()}
+export function car(){
+ const m=new Mesh3(),shell=(profile,w,role)=>{
+  const path=new T.Shape();profile.forEach(([z,y],i)=>i?path.lineTo(z,y):path.moveTo(z,y));
+  const part=new T.ExtrudeGeometry(path,{depth:w,bevelEnabled:true,bevelSize:.032,bevelThickness:.025,bevelSegments:2});
+  part.translate(0,0,-w/2);part.rotateY(-Math.PI/2);m.add(part,{role});
+ };
+ shell([[-2.04,.37],[-2.02,.85],[-1.4,.96],[.78,.93],[1.93,.83],[2.06,.63],[2.01,.37]],1.69,0);
+ shell([[-1.49,.95],[-.96,1.42],[.36,1.41],[1.01,.93]],1.49,6);
+ m.box(1.57,.065,1.37,{p:[0,1.473,-.30],role:2});
+ m.box(1.58,.042,1.00,{p:[0,.906,1.45],r:[.09,0,0],role:2});
+ for(const s of [-1,1]){
+  const x=.78*s;
+  for(const [z,rot,len] of [[-1.22,.84,.78],[-.32,.07,.55],[.69,-.92,.84]])m.box(.07,len,.07,{p:[x,1.19,z],r:[rot,0,0]});
+  m.box(.047,.05,2.5,{p:[x,.968,-.24],role:3});
+  m.box(.21,.12,.17,{p:[s*.918,1.05,.67],role:1});
+  for(const z of [-.99,-.22,.87])m.box(.018,.44,.013,{p:[s*.877,.67,z],role:1});
+  for(const z of [-.82,-.04])m.box(.025,.037,.16,{p:[s*.886,.826,z],role:3});
+  for(const z of [-1.31,1.29]){
+   const r=[0,0,PI/2];m.cyl(.349,.349,.217,15,{p:[s*.802,.35,z],r,role:1});
+   m.cyl(.211,.211,.039,12,{p:[s*.906,.35,z],r,role:3});
+   m.cyl(.145,.145,.042,10,{p:[s*.916,.35,z],r,role:1});
+   for(let i=0;i<3;i++)m.box(.024,.364,.039,{p:[s*.938,.35,z],r:[i*PI/3,0,0],role:3});
+  }
+  m.box(1.78,.155,.14,{p:[0,.41,s*2.014],role:1});
+  m.box(.35,.13,.089,{p:[s*.634,.714,2.014],role:4});
+  m.box(.39,.17,.086,{p:[s*.587,.72,-2.043],role:5});
+ }
+ m.box(.90,.25,.10,{p:[0,.656,2.034],role:1});
+ for(let j=0;j<3;j++)m.box(.82,.019,.03,{p:[0,.583+j*.075,2.096],role:3});
+ m.box(.46,.115,.029,{p:[0,.606,-2.074],role:3});
+ return m.make()
+}
 export function crates(){const m=new Mesh3();for(const [x,y,z,s,a] of [[0,.42,0,.84,.1],[.92,.36,.15,.72,.5],[-.1,1.12,.05,.6,.7]]){m.box(s,s,s,{p:[x,y,z],r:[0,a,0]});for(const e of [-.42,.42])m.box(s*1.05,s*.12,s*1.05,{p:[x,y+e*s,z],r:[0,a,0]})}return m.make()}
 export function stones(){const m=new Mesh3();let s=77;const r=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;for(let y=0;y<3;y++){let x=-1.5;while(x<1.45){const w=Math.min(.32+r()*.34,1.52-x);m.add(new T.BoxGeometry(w-.03,.27,.4+r()*.09),{p:[x+w/2,.14+y*.28,(r()-.5)*.05],r:[(r()-.5)*.07,(r()-.5)*.1,(r()-.5)*.05]});x+=w}}return m.make()}
 export function heavyGun(){const m=new Mesh3();for(const a of [.5,PI-.5,-PI/2])m.cyl(.025,.03,1.0,5,{p:[Math.cos(a)*.3,.42,Math.sin(a)*.3],r:[Math.sin(a)*-.62,0,Math.cos(a)*.62]});m.box(.13,.2,.7,{p:[0,.98,-.1]}).cyl(.028,.028,1.0,7,{p:[0,1.0,.72],r:[PI/2,0,0]}).cyl(.05,.05,.3,7,{p:[0,1.0,.45],r:[PI/2,0,0]}).box(.24,.2,.2,{p:[.18,.92,-.05]}).box(.62,.5,.03,{p:[0,1.0,.3]});return m.make()}

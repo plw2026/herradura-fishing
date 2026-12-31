@@ -158,3 +158,12 @@ button,#mini,#panel,.score,#goal{border-radius:3px}
  .shade{background:linear-gradient(90deg,#050b10d9,#080f1677 46%,transparent)}
  .mode:after{display:none}
 }
+
+#lens{border-color:#e6b773;color:#ffcb80;background:#101922ec}
+#camHelp{display:none}
+.follow #over,.follow #battle>:not(#zooms):not(#camHelp),.follow #zooms button:not(#lens){display:none!important}
+.follow #zooms{display:flex;position:absolute;top:var(--top);left:var(--left);bottom:auto;right:auto;z-index:2}
+.follow #zooms #lens{width:auto;height:46px;font:700 18px Bar,sans-serif;letter-spacing:.055em;padding:0 18px;gap:9px;color:#101315;background:#ffc375;text-transform:uppercase}
+.follow #camHelp{display:block;position:absolute;bottom:calc(var(--bottom) + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;border-radius:3px;padding:8px 15px;background:#081016d9;animation:caption 5s both}
+@keyframes caption{0%,70%{opacity:1}100%{opacity:0}}
+@media(max-height:480px) and (orientation:landscape){#zooms #lens{height:32px}}
