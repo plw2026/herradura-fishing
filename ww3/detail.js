@@ -1,6 +1,6 @@
 // Scenery uses its own deterministic stream. No change to collision, pathfinding or replay seeds.
-import {T,Pool,patch,rep} from './kit.js?v=5';
-import {W,H,rng,ix,segD} from './world.js?v=5';
+import {T,Pool,patch,rep} from './kit.js?v=9';
+import {W,H,rng,ix,segD} from './world.js?v=9';
 
 // Follow both bends and junctions. Encode tire grime and paint into the existing ground atlas.
 export function lanes(ctx,roads,line){
@@ -50,7 +50,6 @@ export class Detail {
  begin(){
   const p=this.shadows;
   p.m.count=p.n=0;
-  if(this.grass)this.grass.visible=this.v.zoom<100&&this.v.pd>=1;
  }
  shadow(x,y,z,angle,width,length){
   if(y<-.02||this.shadows.n>=this.shadows.max)return;
@@ -60,9 +59,9 @@ export class Detail {
   const v=this.v,w=v.w,random=rng(w.cfg.seed+461);
   const stone=new Pool(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({
    color:v.snow?0xabaea9:w.desert?0x937859:0x776e5e,roughness:.99,flatShading:true
-  }),900);
-  const posts=new Pool(new T.BoxGeometry(.13,.85,.12),new T.MeshStandardMaterial({roughness:.84}),170,{cast:true});
-  const color=new T.Color(),patches=[];
+  }),900*Math.ceil(v.KA/4)+900,{cull:1.5});
+  const posts=new Pool(new T.BoxGeometry(.13,.85,.12),new T.MeshStandardMaterial({roughness:.84}),170*Math.ceil(v.KA/3)+170,{cast:true,cull:2});
+  const color=new T.Color();
   function free(x,z){
    return !onDeck(w,x,z)&&x>1&&x<W-1&&z>1&&z<H-1&&!w.block[ix(x,z)]&&!w.wet[ix(x,z)]&&w.td[(x*2|0)+(z*2|0)*W*2]>1.5;
   }
@@ -75,8 +74,8 @@ export class Detail {
      const sign=random()<.5?-1:1,k=sign*((path.k==='a'?3:2.1)+random()*.88);
      const a=x+(dx*m-dz*k)/L,b=z+(dz*m+dx*k)/L;
      if(!free(a,b))continue;
-     if(random()<.68)patches.push([a,b]);
-     if(stone.n<(v.q>1?560:260)&&random()<.39){
+     random();
+     if(stone.n<(v.q>1?560:260)*Math.max(1,v.KA/3)&&random()<.39){
       const r=.045+.145*random()**2;
       const i=stone.add(a,.009,b,random()*6,r*1.5,r*.68,r,.18);
       stone.m.setColorAt(i,color.setScalar(.48+random()*.74));
@@ -95,52 +94,12 @@ export class Detail {
    }
   }
   v.s.add(stone.m,posts.m);
-  // Curved blades with shaded roots and wind gusts, batched as one draw.
-  for(const t of w.trees)for(let i=0;i<3;i++){
-   const a=t.x+(random()-.5)*3,b=t.z+(random()-.5)*3;
-   if(free(a,b))patches.push([a,b]);
-  }
-  const pos=[],cols=[],idx=[];
-  const palette=v.snow?[0x897b65,0xb9ad99]:w.desert?[0x957848,0xc2a368]:
-    v.bio==='autumn'?[0x786130,0xa98c4e]:[0x576132,0x97a65c];
-  const tip=new T.Color(palette[1]);
-  for(let j=0;j<Math.min(v.q>1?1250:650,patches.length);j++){
-   const [x,z]=patches[Math.floor(j*patches.length/Math.min(v.q>1?1250:650,patches.length))];
-   color.setHex(palette[0]).lerp(tip,random());
-   const scale=.18+random()*.37;
-   for(let i=0;i<(v.q>1?10:7);i++){
-    const angle=random()*6.28,c=Math.cos(angle),s=Math.sin(angle),d=random()*.34;
-    const h=scale*(.5+random()*.7),lean=h*(.14+random()*.75);
-    const start=pos.length/3;
-    for(const [y,width,light] of [[0,-.019,.26],[0,.019,.26],[.62,-.012,.87],[.62,.012,.87],[1,0,1.48]]){
-     const r=d+lean*y*y;
-     pos.push(x+c*r-s*width,y*h-.012,z+s*r+c*width);
-     cols.push(color.r*light,color.g*light,color.b*light);
-    }
-    idx.push(start,start+1,start+2,start+1,start+3,start+2,start+2,start+3,start+4);
-   }
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(cols,3));
-  g.setIndex(idx);
-  const mat=patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),'verge',s=>{
-   Object.assign(s.uniforms,v.u);
-   s.vertexShader='uniform float time,zk;uniform vec2 wh;uniform sampler2D sdf;\n'+s.vertexShader;
-   s.vertexShader=rep(s.vertexShader,'#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);');
-   s.vertexShader=rep(s.vertexShader,'#include <begin_vertex>',`#include <begin_vertex>
-    float gust=sin(time*1.9+position.x*.72+position.z*.37)+.42*sin(time*4.1+position.z*2.);
-    transformed.xz+=vec2(.36,.11)*position.y*position.y*(gust+.65);
-    transformed.y*=smoothstep(.38,.74,zk)*smoothstep(.25,.39,texture2D(sdf,position.xz/wh).r);`);
-   s.fragmentShader=rep(s.fragmentShader,'#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
-  });
-  this.grass=new T.Mesh(g,mat);this.grass.receiveShadow=true;v.s.add(this.grass);
  }
 }
 
 // Combine fittings with the original hull/turret. One material and no extra draw calls.
 // Keep moving parts with their parent so recoil and turret rotation still work.
-import {Mesh3} from './models.js?v=5';
+import {Mesh3} from './models.js?v=9';
 export function dressArmor(parts,kind,side){
  const tank=kind==='tank',east=side==='ru',h=new Mesh3().add(parts[0]),t=new Mesh3().add(parts[1]);
  const plate={uv:v=>[(802+v.x*68+v.y*11)/1024,(88+v.z*18)/1024]};

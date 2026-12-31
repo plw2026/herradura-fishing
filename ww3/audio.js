@@ -1,4 +1,4 @@
-import {SFX,VOICE} from './words.js?v=5';
+import {SFX,VOICE} from './words.js?v=9';
 // Recorded weapons and voices when they have arrived; until then every sound is made here, in the phone: weapons in layers, the field around you, and a score that follows the battle.
 let ac,bus,noise,wet,mus,amb,on=true,mOn=true,last={},L={},M={i:0,want:0,next:0,step:0,bar:0,mode:'off'};
 const V=(g=1)=>{const v=ac.createGain();v.gain.value=g;return v},F=(t,f,q=.7)=>{const b=ac.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;return b};

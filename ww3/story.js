@@ -1,7 +1,7 @@
 // Ten missions and the last stand. Text in both languages; the rules live next to the words.
-import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=5';
-import {freeNear,apply} from './world.js?v=5';
-import {raise,fits,has} from './base.js?v=5';
+import {addSquad,addVeh,orderSq,command,drain,W,H,hyp} from './sim.js?v=9';
+import {freeNear,apply} from './world.js?v=9';
+import {raise,fits,has} from './base.js?v=9';
 const foe=(g,k,x,z,n)=>{const q=addSquad(g,1,k,x,z,n);orderSq(g,q,x,z,'hold',true);q.fixed=1;return q},own=(g,k,x,z,n)=>addSquad(g,0,k,x,z,n);
 const P=(g,i)=>g.w.points[i],alive=(g,s)=>g.men.filter(m=>m.s===s&&m.st==='ok').length;
 const wave=(g,list,to)=>{for(const k of list){const z=14+Math.random()*76;if(k==='ifv'||k==='tank'){const v=addVeh(g,1,k,W-6,z);command(g,1,{k:'go',ids:[v.id],x:to.x+7,z:to.z+(Math.random()-.5)*12})}else{const q=addSquad(g,1,k,W-5,z);orderSq(g,q,to.x+Math.random()*6-3,to.z+(Math.random()-.5)*14,'move',true)}}};

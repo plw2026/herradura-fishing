@@ -1,7 +1,7 @@
 // Online, one against one. The phone that opened the room runs the battle; the other sends orders and gets back what its army can see.
 import {createRoom} from '../arena-room.js?v=2';
-import {command,flush,SQ,VEH,stripes} from './sim.js?v=5';
-import {apply} from './world.js?v=5';
+import {command,flush,SQ,VEH,stripes} from './sim.js?v=9';
+import {apply} from './world.js?v=9';
 export const code=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
 const RO=['r','mg','sn','at','md','en'],KI=Object.keys(SQ),ST=['ok','down','dead','pow'],SK=['mine','nest','tent','hq','barr','fact','depot','radar','fob','tower','bunker'],WY=['','hide','smoke','fall','left','right','on','house','dig'],FK=[0,'heli','assault'],r1=v=>Math.round(v*10),VK=Object.keys(VEH);
 export function encode(g,clips,evs){
@@ -22,7 +22,7 @@ let room,hk;
 export function connect(host,key,cfg,cb,clips){
  let peer=null,state='find',closed=false,n=0,last=0,to,acc=0,sent=0,ready=false,other=false,seenAt=0;const wait=new Map();let next=0;
  hk={onStatus:(s,x)=>{if(closed)return;if(s==='idle')fail('idle');else if(!peer)cb.status(x?.online)},holding:()=>!closed&&['load','play'].includes(state),
-  onRoom({members}){if(closed)return;if(peer){if(state!=='end'&&!members.some(p=>p.id===peer))fail('left');return}const o=members.find(p=>!p.me&&p.card?.ww3===4&&p.card.host===!host);if(!o)return;const c=host?cfg:o.card.cfg;if(!c||!Number.isInteger(c.seed)||!['winter','desert','summer','autumn'].includes(c.biome))return;peer=o.id;state='load';clearTimeout(to);to=setTimeout(()=>fail('slow'),45000);net.hold(24000);cb.prepare({seed:c.seed,biome:c.biome,light:['day','dusk','night','storm'].includes(c.light)?c.light:'day',size:['s','m','l'].includes(c.size)?c.size:'m',rules:['war','raid','base','front'].includes(c.rules)?c.rules:'war',nat:c.nat?.[0]==='ru'?['ru','ua']:['ua','ru']})},
+  onRoom({members}){if(closed)return;if(peer){if(state!=='end'&&!members.some(p=>p.id===peer))fail('left');return}const o=members.find(p=>!p.me&&p.card?.ww3===5&&p.card.host===!host);if(!o)return;const c=host?cfg:o.card.cfg;if(!c||!Number.isInteger(c.seed)||!['winter','desert','summer','autumn'].includes(c.biome))return;peer=o.id;state='load';clearTimeout(to);to=setTimeout(()=>fail('slow'),45000);net.hold(24000);cb.prepare({seed:c.seed,biome:c.biome,light:['day','dusk','night','storm'].includes(c.light)?c.light:'day',size:['s','m','l','b','h','g'].includes(c.size)?c.size:'b',rules:['war','raid','base','front'].includes(c.rules)?c.rules:'war',nat:c.nat?.[0]==='ru'?['ru','ua']:['ua','ru']})},
   onMessage(type,d,from){if(closed||from!==peer)return;if(type==='ready'){other=true;go();return}
    if(host){if(type==='cmd'&&state==='play'&&okCmd(d))cb.command(d);if(type==='need'&&Number.isInteger(d))sent=Math.max(0,Math.min(sent,d));return}
    if(type==='mut'&&Array.isArray(d)&&Array.isArray(d[1])){d[1].forEach((m,i)=>{if(d[0]+i>=next&&Array.isArray(m))wait.set(d[0]+i,m)});const l=[];while(wait.has(next)){l.push(wait.get(next));wait.delete(next);next++}if(l.length)cb.muts(l)}
@@ -31,7 +31,7 @@ export function connect(host,key,cfg,cb,clips){
  const send=(t,d,sure=true)=>net.send(t,d,{to:peer,reliable:sure});
  function go(){if(host&&ready&&other&&state==='load'){clearTimeout(to);state='play';cb.start()}}
  function leave(){clearTimeout(to);closed=true;net.leave(true)}function fail(why){if(!closed){leave();cb.failed(why)}}
- net.setCard({ww3:4,host,cfg:host?cfg:null});to=setTimeout(()=>fail('none'),150000);net.join('ww3-front4-'+key);
+ net.setCard({ww3:5,host,cfg:host?cfg:null});to=setTimeout(()=>fail('none'),150000);net.join('ww3-front4-'+key);
  return{host,leave,loaded(){ready=true;net.ready();net.setInfo('game','ww3'+key);send('ready',1);go()},command(c){send('cmd',c)},
   tick(g,dt,evs){if(closed||state!=='play'||!host)return;this.q=(this.q||[]).concat(evs);acc+=dt;if(g.total>sent){const l=g.hist.slice(sent,sent+40);send('mut',[sent,l]);sent+=l.length}if(acc>.17||g.result!==null){acc=0;send('st',encode(g,clips,this.q),g.result!==null);this.q=[];if(g.result!==null)state='end'}},
   check(){if(!host&&state==='play'&&wait.size&&performance.now()-(this.nt||0)>1800){this.nt=performance.now();send('need',next)}return state==='play'&&!host&&performance.now()-seenAt>2600}}}

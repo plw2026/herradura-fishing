@@ -1,0 +1,36 @@
+// Soldiers: a real human body in uniform, bent by two bones at every joint, in three weights for near, middle and far.
+import {T,Pool,patch,rep,NOISE} from './kit.js?v=9';
+import {pack,merge} from './art.js?v=9';
+import {NAT} from './nations.js?v=9';
+export const loadMen=()=>pack('body');
+/* four tones of the pattern, vest, helmet, pack, boots, band, second band */
+const UNI={ua:{summer:[0x7c7857,0x5a5e40,0x3d4030,0x988d6c, 0x6a6547,0x6f6c4e,0x5d5a40,0x6a5236],autumn:[0x7f7453,0x5e593d,0x40392b,0x9a8a66, 0x6a5f43,0x736a4d,0x5e553d,0x6a5236],winter:[0xb7bcba,0x949b96,0x5f655a,0xd2d6d5, 0x6d6a50,0xb0b5b2,0x66644c,0x5a4a35],desert:[0xb59b70,0x967b52,0x6f5c3f,0xc9b289, 0x8d7750,0xa88f64,0x85704c,0x7a6040],b:[0x2a7fe8,0xffd21f]},
+ ru:{summer:[0x4f5a3b,0x39422c,0x262b20,0x665a3e, 0x43472f,0x47513a,0x3c432f,0x1f1c1a],autumn:[0x5a583a,0x43412b,0x2c2a1f,0x74613f, 0x4b4730,0x514e37,0x444029,0x1f1c1a],winter:[0xcacdcb,0x868d86,0x464d43,0xdde0df, 0x474b36,0xc0c4c1,0x434833,0x1f1c1a],desert:[0x9c8a5f,0x7b6c47,0x5a5236,0xb19d71, 0x6f6442,0x8c7c55,0x665c3e,0x4a3a28],b:[0xe03427,0xf2f2f2]}};
+const BONE=`attribute vec2 rb;attribute vec3 p2,n2;attribute vec4 bw,anim;attribute float team;uniform sampler2D pose;varying float vRole,vTeam,vBl;
+ vec3 qrot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+ void at(float b,float f,out vec3 t,out vec4 q){int i=int(b+.5)*2,r=int(f+.5);t=texelFetch(pose,ivec2(i,r),0).xyz;q=normalize(texelFetch(pose,ivec2(i+1,r),0));}
+ vec3 sP,sN;void bend(vec3 p,vec3 n){vec3 t;vec4 q;sP=vec3(0.);sN=vec3(0.);float w=bw.z/255.;
+  for(int k=0;k<2;k++){float f=k==0?anim.x:anim.y,g=k==0?1.-anim.z:anim.z;if(g<.002)continue;at(bw.x,f,t,q);sP+=g*(1.-w)*(qrot(q,p)+t);sN+=g*(1.-w)*qrot(q,n);if(w>.01){at(bw.y,f,t,q);sP+=g*w*(qrot(q,p2)+t);sN+=g*w*qrot(q,n2);}}}`;
+export const KIND=['r','mg','sn','at','md','en'];const GEO={};
+function shapes(A){if(GEO.r)return GEO;const g=A.menG.g;for(const k of KIND)GEO[k]=['','~','~~'].map(l=>merge([g['base'+l],g[k+l]]));return GEO}
+export function troops(v){const A=v.A,G=shapes(A),bio=v.w.cfg.biome,pal=v.nat.flatMap(n=>(UNI[n][bio]||UNI[n].summer).concat(UNI[n].b)).map(c=>new T.Color(c)),LK=v.light==='night'?['.42','1.5']:v.light==='dusk'?['.16','.8']:['.02','.40'];v.men={};
+ const mat=patch(new T.MeshStandardMaterial({map:A.menC,normalMap:A.menN,roughness:1,metalness:0,envMap:v.env,envMapIntensity:.35}),'men9'+v.light+bio,s=>{Object.assign(s.uniforms,{pose:{value:A.pose},pal:{value:pal}});
+  s.vertexShader=rep(rep(rep(s.vertexShader,'#include <common>','#include <common>\n'+BONE),'#include <beginnormal_vertex>','bend(position,normal);vec3 objectNormal=normalize(sN);'),'#include <begin_vertex>','vec3 transformed=sP;vRole=rb.x;vTeam=team;vBl=anim.w;');
+  let f=rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vRole,vTeam,vBl;uniform vec3 pal[20];'+NOISE);
+  f=rep(f,'#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);int rr=int(vRole+.5),tk=vTeam>.5?10:0;vec3 cc=tx.rgb;
+   if(rr>0){vec2 u=vMapUv*vec2(150.);if(tk==0)u=(floor(u*1.9)+.5)/1.9;else u*=.82;float a=vn(u*.52)*.7+vn(u*1.3+7.)*.3,b=vn(u*.61+31.)*.7+vn(u*1.5+3.)*.3;
+    vec3 k=pal[tk];k=mix(k,pal[tk+3],smoothstep(.57,.60,b));k=mix(k,pal[tk+1],smoothstep(.45,.48,a));k=mix(k,pal[tk+2],smoothstep(.615,.645,a));
+    vec3 q=rr==1?k:rr==2?mix(pal[tk+4],k,.16):rr==3?mix(pal[tk+5],k,.72):rr==4?mix(pal[tk+6],k,.34):rr==6?pal[tk+7]:fract(vMapUv.y*46.)>.5?pal[tk+9]:pal[tk+8];
+    vec2 d=clamp(1.-tx.gb/max(tx.r,.012),0.,1.)*1.25;cc=q*(tx.r*2.15+.03);cc=mix(cc,${bio==='desert'?'vec3(.46,.35,.22)':bio==='winter'?'vec3(.42,.42,.42)':'vec3(.16,.125,.085)'}*(.4+tx.r*1.5),smoothstep(.06,.95,d.x)*.75);}
+   cc*=.88+.24*vn(vMapUv*vec2(1900.));
+   if(vBl>.02&&!(rr==0&&tx.b>.9)){float bn=vn(vMapUv*61.+2.)*.62+vn(vMapUv*143.)*.38,k=.98-vBl*.4;cc=mix(cc,vec3(.13,.006,.005),smoothstep(k,k+.1,bn)*.94);}diffuseColor.rgb=cc;`);
+  f=rep(f,'#include <roughnessmap_fragment>','vec3 nr=texture2D(normalMap,vMapUv).rgb;float roughnessFactor=clamp(nr.b,.05,1.);');f=rep(f,'#include <normal_fragment_maps>','{vec2 e=(nr.rg*2.-1.)*1.25;normal=normalize(tbn*vec3(e,sqrt(max(.02,1.-dot(e,e)))));}');
+  f=rep(f,'#include <emissivemap_fragment>',`if(int(vRole+.5)==5)totalEmissiveRadiance+=cc*${LK[1]};totalEmissiveRadiance+=diffuseColor.rgb*${LK[0]};{float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);totalEmissiveRadiance+=vec3(.035,.043,.05)*rim*${v.light==='night'?'1.6':'1.'};}`);s.fragmentShader=f});
+ const dm=patch(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),'mend9',s=>{s.uniforms.pose={value:A.pose};s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\n'+BONE),'#include <begin_vertex>','bend(position,normal);vec3 transformed=sP;vRole=rb.x;vTeam=team;vBl=0.;')}),ghost=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});
+ patch(ghost,'ghost',s=>{s.vertexShader=rep(s.vertexShader,'#include <project_vertex>','#include <project_vertex>\ngl_Position=vec4(2.,2.,2.,1.);')});
+ const xm=v.q>0?v.xray=patch(new T.MeshBasicMaterial({color:new T.Color(NAT[v.nat[0]].hex).multiplyScalar(.38),depthFunc:T.GreaterDepth,depthWrite:false,fog:false}),'xray9',s=>{s.uniforms.pose={value:A.pose};s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\n'+BONE),'#include <begin_vertex>','bend(position,normal);vec3 transformed=sP;vRole=rb.x;vTeam=team;vBl=0.;');s.fragmentShader=rep(rep(s.fragmentShader,'#include <common>','#include <common>\nvarying float vTeam;'),'#include <map_fragment>','if(vTeam>.5||mod(gl_FragCoord.x+floor(mod(gl_FragCoord.y,4.)*.5)*2.,4.)<2.)discard;')}):null;
+ for(const k of KIND){const n=k==='r'?260:100,an=new T.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(T.DynamicDrawUsage),tm=new T.InstancedBufferAttribute(new Float32Array(n),1).setUsage(T.DynamicDrawUsage),own=g=>{const o=new T.BufferGeometry();o.index=g.index;for(const a in g.attributes)o.setAttribute(a,g.attributes[a]);o.setAttribute('anim',an);o.setAttribute('team',tm);return o},g=G[k].map(own),im=(g,m,o=2)=>{const e=new T.InstancedMesh(g,m,n);e.count=0;e.frustumCulled=false;e.renderOrder=o;return e};
+  const L=g.map(q=>im(q,mat)),sh=[im(g[1],ghost),im(g[2],ghost)],all=[...L,...sh];if(xm)all.push(im(g[2],xm,1));for(const e of all){e.instanceMatrix=L[0].instanceMatrix;v.s.add(e)}L[0].instanceMatrix.setUsage(T.DynamicDrawUsage);for(const e of L)e.receiveShadow=true;for(const e of sh){e.castShadow=true;e.customDepthMaterial=dm}
+  v.men[k]={m:L[0],max:n,o:new T.Object3D(),an:an.array,tm:tm.array,a:an,t:tm,L,sh,x:xm?all.at(-1):null}}}
+/* after the men are placed: which weight to draw, and how many */
+export function show(v,n){const z=v.zoom;let tot=0;for(const k in n)tot+=n[k];const lm=(v.q>1?34:v.q?20:12)*(v.fine===false?.8:1);v.fine=tot<=lm;const l=v.shot?(v.fine||v.q>1?0:1):z<33&&v.fine?0:z<78?1:2;for(const k in n){const p=v.men[k],c=n[k];p.L.forEach((e,i)=>{e.visible=i===l&&c>0;e.count=c});p.sh.forEach((e,i)=>{e.visible=i===(l?1:0)&&c>0;e.count=c});if(p.x)p.x.count=!v.shot&&z<95?c:0;if(!c)continue;for(const a of [p.m.instanceMatrix,p.a,p.t]){const s=a.itemSize;a.clearUpdateRanges();a.addUpdateRange(0,c*s);a.needsUpdate=true}}}

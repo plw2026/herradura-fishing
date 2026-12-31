@@ -1,6 +1,6 @@
 // What an army builds behind and at the front: each piece costs supplies, does one clear job and can be blown up.
-import {W,H,STRUCT,clamp,hyp,PI,ix,sight,freeNear,apply} from './world.js?v=5';
-import {SQ,VEH,SUP,shellHit,menOf,center,mutate,say,plan,aimAt} from './sim.js?v=5';
+import {W,H,STRUCT,clamp,hyp,PI,ix,sight,freeNear,apply} from './world.js?v=9';
+import {SQ,VEH,SUP,shellHit,menOf,center,mutate,say,plan,aimAt} from './sim.js?v=9';
 export const STR={hq:{price:0,hp:2600,w:200,max:1},barr:{price:70,hp:640,w:40,max:2},fact:{price:110,hp:820,w:54,max:2},depot:{price:60,hp:480,w:30,max:3},radar:{price:80,hp:380,w:34,max:1},fob:{price:85,hp:560,w:34,max:2},tower:{price:25,hp:190,w:14,max:4},bunker:{price:60,hp:950,w:36,max:5}};
 export const has=(g,s,k)=>g.site.filter(t=>t.s===s&&t.k===k).length;
 const war=g=>g.cfg.rules==='base';
@@ -17,7 +17,8 @@ export function raise(g,s,k,x,z){const a=face(s),r1=v=>Math.round(v*10)/10,w=g.w
 export function hurtStr(g,t,n,s,by){if(!STR[t.k])return;t.hp-=n;t.hot=g.t;if(t.hp>0){if(g.t>(g['al'+t.s]||0)&&s!==t.s){g['al'+t.s]=g.t+9;g.ev.push({k:'alarm',s:t.s,w:t.k,x:t.x,z:t.z})}return}
  const i=g.site.indexOf(t);if(i<0)return;g.site.splice(i,1);mutate(g,['x',t.pi]);g.ev.push({k:'razed',s:t.s,w:t.k,x:t.x,z:t.z});g.ev.push({k:'boom',x:t.x,z:t.z,y:1,r:6.5,kind:'veh'});if(s!==t.s){g.kills[s]+=2;g.cash[s]=Math.min(400,g.cash[s]+15)}g.tick[t.s]=Math.max(0,g.tick[t.s]-(t.k==='tower'?1:4))}
 /* new men arrive at the most forward post that is not under fire */
-export function spawnAt(g,s,veh){const h=g.w.hq[s],e=g.w.hq[1-s],ok=t=>t.s===s&&(t.k==='fob'||t.k===(veh?'fact':'barr'))&&!g.men.some(m=>m.s!==s&&m.st==='ok'&&hyp(m.x-t.x,m.z-t.z)<22);let b=null,bd=hyp(h.x-e.x,h.z-e.z)-4;for(const t of g.site)if(ok(t)){const d=hyp(t.x-e.x,t.z-e.z);if(d<bd){bd=d;b=t}}return b?{x:b.x+(s?-1:1)*(STRUCT[b.k][0]+2.5),z:b.z,fwd:1}:{x:h.x+(s?-1:1)*(war(g)?9:2),z:h.z}}
+export function spawnAt(g,s,veh){const h=g.w.hq[s],e=g.w.hq[1-s],ok=t=>t.s===s&&(t.k==='fob'||t.k===(veh?'fact':'barr'))&&!g.men.some(m=>m.s!==s&&m.st==='ok'&&hyp(m.x-t.x,m.z-t.z)<22);let b=null,bd=hyp(h.x-e.x,h.z-e.z)-4;for(const t of g.site)if(ok(t)){const d=hyp(t.x-e.x,t.z-e.z);if(d<bd){bd=d;b=t}}if(W>300&&!war(g))g.pts.forEach((p,i)=>{const c=g.w.points[i],d=hyp(c.x-e.x,c.z-e.z);if(p.own===s&&!p.fight&&d<bd&&!g.men.some(m=>m.s!==s&&m.st==='ok'&&hyp(m.x-c.x,m.z-c.z)<62)){bd=d;b={x:c.x+(s?1:-1)*9,z:c.z+4,p:1}}});if(b?.p){const q=freeNear(g.w,b.x,b.z,veh);return{x:q.x,z:q.z,fwd:1}}
+ return b?{x:b.x+(s?-1:1)*(STRUCT[b.k][0]+2.5),z:b.z,fwd:1}:{x:h.x+(s?-1:1)*(war(g)?9:2),z:h.z}}
 /* once per step: guns in bunkers, healing, repairs, income, radar */
 export function run(g,dt){for(const t of g.site){if(!STR[t.k])continue;
   if(t.k==='bunker'||t.k==='hq'){t.cd-=dt;if(t.cd<=0)aimAt(g,t,t.k==='bunker'?54:44,t.k==='bunker'?.42:.6)}

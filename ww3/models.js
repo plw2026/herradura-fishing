@@ -3,8 +3,8 @@ import * as T from '../vendor/three.module.js';
 export {T};
 const V=(x,y,z)=>new T.Vector3(x,y,z),PI=Math.PI;
 export class Mesh3{constructor(){this.p=[];this.n=[];this.u=[];this.r=[];this.b=[];this.i=[]}
- add(g,o={}){const m=new T.Matrix4().compose(V(...(o.p||[0,0,0])),new T.Quaternion().setFromEuler(new T.Euler(...(o.r||[0,0,0]),o.o||'XYZ')),V(...(o.s||[1,1,1]))),k=this.p.length/3;if(o.m)m.premultiply(o.m);g=g.clone();g.applyMatrix4(m);const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,v=V(),n=V();
-  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);n.fromBufferAttribute(N,i);this.p.push(v.x,v.y,v.z);this.n.push(n.x,n.y,n.z);const uv=o.uv?o.uv(v,n,U?U.getX(i):0,U?U.getY(i):0):[U?U.getX(i):0,U?U.getY(i):0];this.u.push(uv[0],uv[1]);this.r.push(o.role||0);this.b.push(o.bone||0)}
+ add(g,o={}){const m=new T.Matrix4().compose(V(...(o.p||[0,0,0])),new T.Quaternion().setFromEuler(new T.Euler(...(o.r||[0,0,0]),o.o||'XYZ')),V(...(o.s||[1,1,1]))),k=this.p.length/3;if(o.m)m.premultiply(o.m);g=g.clone();g.applyMatrix4(m);const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,RB=g.attributes.rb,v=V(),n=V();
+  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);n.fromBufferAttribute(N,i);this.p.push(v.x,v.y,v.z);this.n.push(n.x,n.y,n.z);const uv=o.uv?o.uv(v,n,U?U.getX(i):0,U?U.getY(i):0):[U?U.getX(i):0,U?U.getY(i):0];this.u.push(uv[0],uv[1]);this.r.push(o.role??(RB?RB.getX(i):0));this.b.push(o.bone||0)}
   const I=g.index;if(I)for(let i=0;i<I.count;i++)this.i.push(k+I.getX(i));else for(let i=0;i<P.count;i++)this.i.push(k+i);return this}
  box(x,y,z,o){return this.add(new T.BoxGeometry(x,y,z),o)}
  cyl(a,b,h,s,o){return this.add(new T.CylinderGeometry(a,b,h,s),o)}

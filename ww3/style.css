@@ -167,3 +167,5 @@ button,#mini,#panel,.score,#goal{border-radius:3px}
 .follow #camHelp{display:block;position:absolute;bottom:calc(var(--bottom) + 10px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;border-radius:3px;padding:8px 15px;background:#081016d9;animation:caption 5s both}
 @keyframes caption{0%,70%{opacity:1}100%{opacity:0}}
 @media(max-height:480px) and (orientation:landscape){#zooms #lens{height:32px}}
+/* seven or nine sectors in the bar */
+@media(orientation:portrait){#sect[data-n="7"] button{width:min(27px,calc((100vw - 214px)/7))!important}#sect[data-n="9"] button{width:min(27px,calc((100vw - 200px)/9))!important;font-size:18px}#sect[data-n="9"] button i{left:3px;right:3px}#hud:has(#sect[data-n="9"]) .score{max-width:72px!important;padding:0 6px}}
