@@ -578,16 +578,19 @@ function paint() {
     key.textContent = wake && !wake.released ? t('Allow auto-lock', 'Permitir bloqueo automático') :
       t('Keep screen on for mirroring', 'Mantener pantalla activa al duplicar');
   }
+  // In-app films (archive.org): the phone stays awake while the TV plays. A phone that
+  // auto-locks can suspend the page, and the TV then loses the film.
+  const lockFree = () => onTV() && !film?.src;
   async function screenOn(want) {
     awakeWanted = !!want;
-    if (!want || document.hidden || onTV()) {
+    if (!want || document.hidden || lockFree()) {
       const old = wake; wake = null;
       try { await old?.release(); } catch (_) {}
     } else if (!wakePending && (!wake || wake.released) && navigator.wakeLock?.request) {
       wakePending = true;
       try {
         const lock = await navigator.wakeLock.request('screen');
-        if (awakeWanted && !document.hidden && !onTV()) {
+        if (awakeWanted && !document.hidden && !lockFree()) {
           wake = lock; lock.addEventListener('release', wakeLabel);
         } else await lock.release();
       } catch (_) {
@@ -1127,7 +1130,7 @@ function paint() {
   }
   function resetRoute() {
     clearConnection();
-    clearTimeout(tv?.timer); tv = null; initialSeek = false;
+    clearTimeout(tv?.timer); clearTimeout(tv?.stall); tv = null; initialSeek = false;
   }
   function canResumeTV() {
     return onTV() && !pauseByUser && !video.ended && !window.KWApp?.playing?.() && navigator.audioSession?.state !== 'interrupted';
@@ -1140,9 +1143,29 @@ function paint() {
     video.load();
     if (canResumeTV()) playVideo();
   }
+  const TRIES = 6;
+  const canRetry = () => film?.src ? (tv.tries || 0) < TRIES : !tv.retried;
+  function countTry() { tv.retried = true; tv.tries = (tv.tries || 0) + 1; tv.triedAt = tv.position; }
+  // A film that the TV stops receiving often never reports an error. Reload it at the
+  // same minute before the TV gives up on the connection.
+  function watchStall() {
+    if (!film?.src || !tv?.started || tv.stall) return;
+    const session = tv, from = tv.position;
+    tv.stall = setTimeout(() => {
+      session.stall = 0;
+      if (tv !== session || !tv.waiting || video.error || video.seeking || Math.abs(tv.position - from) > 1 || !canResumeTV() || !canRetry() || navigator.onLine === false) return;
+      recordIssue(t('TV stopped receiving video', 'La TV dejó de recibir video'));
+      countTry(); restartStream();
+    }, 12000);
+  }
+  function steady() {
+    if (!tv) return;
+    if (tv.stall && !tv.waiting) { clearTimeout(tv.stall); tv.stall = 0; }
+    if (tv.tries && !video.paused && tv.position > tv.triedAt + 60) { tv.tries = 0; tv.retried = !film?.src; }
+  }
   function retryNetwork() {
-    if (!tv?.failed || !tv.allowRetry || tv.retried || video.error?.code !== 2 || !canResumeTV() || navigator.onLine === false) return;
-    tv.retried = true;
+    if (!tv?.failed || !tv.allowRetry || !canRetry() || video.error?.code !== 2 || !canResumeTV() || navigator.onLine === false) return;
+    countTry();
     restartStream();
   }
   function streamFailed() {
@@ -1155,7 +1178,7 @@ function paint() {
     tv.allowRetry = !pauseByUser && (!video.paused || !autoPauseAt || Date.now() - autoPauseAt < 1500 || resumeRouteUntil > Date.now());
     tv.failed = true;
     clearTimeout(tv.timer);
-    if (code === 2 && !tv.retried) tv.timer = setTimeout(retryNetwork, 1500);
+    if (code === 2 && canRetry()) tv.timer = setTimeout(retryNetwork, film.src ? Math.min(1500 * 2 ** (tv.tries || 0), 15000) : 1500);
     updateTVButton();
     const button = box.querySelector('.mvI [data-m="tv"]');
     if (button) button.innerHTML = ic('tv') + tvLabel();
@@ -1180,7 +1203,7 @@ function paint() {
       const rejoin = lostTV && Date.now() < resumeRouteUntil && video.paused && !pauseByUser && !video.ended;
       resumeRouteUntil = 0;
       lostTV = retry = false; pickerUntil = 0;
-      screenOn(false); setPlaybackMode(); keys(true); syncPlayback(true);
+      screenOn(!!film.src && !video.paused); setPlaybackMode(); keys(true); syncPlayback(true);
       say(''); info(); paintOn();
       const tip = box.querySelector('#mvTip');
       if (tip) tip.textContent = t('TV connected. Use the mini player to browse while the movie plays.', 'TV conectada. Usa el minirreproductor para navegar sin salir de la película.');
@@ -1202,7 +1225,8 @@ function paint() {
     lostTV = !!route && !video.ended;
     const playingAtLoss = !video.paused || (autoPauseAt && Date.now() - autoPauseAt < 1500);
     clearConnection();
-    if (tv) tv.interrupted = false;
+    if (tv) { tv.interrupted = false; clearTimeout(tv.stall); tv.stall = 0; }
+    if (film.src) screenOn(false);
     if (lostTV && tv && !tv.failed) {
       recordIssue(tv.waiting ? t('TV disconnected while buffering', 'TV desconectada durante la carga')
         : t('TV disconnected', 'TV desconectada'));
@@ -1324,7 +1348,7 @@ function paint() {
     syncPlayback(true);
   });
   for (const event of ['waiting', 'stalled']) video.addEventListener(event, () => {
-    if (tv && onTV() && video.readyState < 3 && !video.seeking) tv.waiting = true;
+    if (tv && onTV() && video.readyState < 3 && !video.seeking) { tv.waiting = true; watchStall(); }
   });
   video.addEventListener('playing', () => {
     if (!nativeActive()) return;
@@ -1342,6 +1366,7 @@ function paint() {
     say(''); clearTimeout(wait);
     try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
     pauseByUser = false; keys(true); syncPlayback(true);
+    if (film.src && onTV()) screenOn(true);
   });
   video.addEventListener('error', () => {
     if (!nativeActive() || !video.error) return;
@@ -1401,7 +1426,7 @@ function paint() {
   }
   function foreground() {
     if (!film || document.hidden) return;
-    if (awakeWanted && !onTV()) screenOn(true);
+    if (awakeWanted && !lockFree()) screenOn(true);
     if (!nativeActive()) return;
     if (onTV() !== !!route) onRoute();
     if (tv && video.error) retryNetwork();
@@ -1432,6 +1457,7 @@ function paint() {
   video.addEventListener('pause', () => {
     if (!nativeActive() || !video.paused) return;
     mark(true); syncPlayback(true);
+    if (film.src && onTV()) screenOn(false);
     if (Date.now() - controlTouch < 650 && !video.error && !lostTV) pauseByUser = true;
     if (pauseByUser || video.ended) { background = null; autoPauseAt = 0; return; }
     autoPauseAt = Date.now();
@@ -1449,7 +1475,7 @@ function paint() {
   video.addEventListener('timeupdate', () => {
     if (!route && onTV()) onRoute();
     if (tv && video.readyState >= 3 && !video.paused) tv.waiting = false;
-    mark(false); routeProgress(); syncPlayback(false);
+    mark(false); routeProgress(); steady(); syncPlayback(false);
   });
   video.addEventListener('ended', () => {
     if (!nativeActive() || !video.ended) return;
