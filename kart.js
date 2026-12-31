@@ -9,7 +9,7 @@
   async function sync(force) {
     const on = section.classList.contains('show'); if (on === shown && !force) return; shown = on; if (!on) { game?.close(); return; }
     if (!section.firstChild) section.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:15px;background:radial-gradient(circle at 50% 42%,#4a3208,#120c04 70%);color:#ffd24a;font:italic 900 30px system-ui"><img src="kw-jaguar.webp" width="112" height="112" alt="" style="border-radius:50%;box-shadow:0 0 0 5px #ffc83a">KIKE GOLD CART</div>';
-    try { wait ||= import('./kart/game.mjs?v=2'); game = (await wait).kart; window.__kart = game; if (section.classList.contains('show')) game.open(); } catch (e) { console.error('Kart', e); game = null; wait = null; if (section.classList.contains('show')) trouble(); }
+    try { wait ||= import('./kw-kart.mjs?v=3'); game = (await wait).kart; window.__kart = game; if (section.classList.contains('show')) game.open(); } catch (e) { console.error('Kart', e); game = null; wait = null; if (section.classList.contains('show')) trouble(); }
   }
   new MutationObserver(() => sync()).observe(section, { attributes: true, attributeFilter: ['class'] }); if (location.hash === '#kart') setTimeout(() => { if (!section.classList.contains('show')) b.click(); }, 90);
 })();
