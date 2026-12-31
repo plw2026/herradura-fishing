@@ -419,7 +419,35 @@ const TMDB_IMG = 'https://image.tmdb.org/t/p/';
   const row = (name, list) => list.length ? '<div class="kwHead kwOut"><h3>' + esc(name) + '</h3></div><div class="mvR">' + list.map(poster).join('') + '</div>' : '';
   const SITES = [['Tubi', 'https://tubitv.com/', ['Free, with ads', 'Gratis, con anuncios']], ['Pluto TV', 'https://pluto.tv/', ['Free, with ads', 'Gratis, con anuncios']], ['ViX', 'https://vix.com/es-es', ['In Spanish, part of it free', 'En español, una parte gratis']], ['Plex', 'https://watch.plex.tv/on-demand', ['Free, with ads', 'Gratis, con anuncios']]];
   const inCR = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone === 'America/Costa_Rica'; } catch (_) { return true; } };
-  let term = '';
+  let term = '', catalogTerm = '', catalogLimit = 60;
+  function searchCatalog(query) {
+    const words = plain(query.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const seen = new Set();
+    return [...F, ...NEW].filter(f => {
+      if (!f.t?.length || !(f.ext ? f.tt : f.src?.length)) return false;
+      const key = f.tt || f.id;
+      if (seen.has(key)) return false;
+      const title = plain(f.t.join(' '));
+      if (!words.every(word => title.includes(word))) return false;
+      seen.add(key); return true;
+    }).sort((a,b) => {
+      const q=plain(query.trim()), rank=f=>f.t.some(x=>plain(x)===q)?0:f.t.some(x=>plain(x).startsWith(q))?1:2;
+      return rank(a)-rank(b)||Number(b.y)-Number(a.y);
+    });
+  }
+  function renderCatalogSearch() {
+    const result=view.querySelector('#mvCatalogResults'), browse=view.querySelector('#mvCatalogBrowse'), clear=view.querySelector('[data-mv-clear]');
+    if(!result||!browse||!clear)return;
+    const q=catalogTerm.trim(), active=!!q;
+    clear.hidden=!active;result.hidden=!active;browse.hidden=active;
+    if(!active){result.replaceChildren();return;}
+    const found=searchCatalog(q), count=t(found.length+' results',found.length+' resultados');
+    result.innerHTML='<p class="mvCatalogCount" role="status">'+esc(count)+'</p>'+
+      (found.length?'<div class="mvCatalogGrid">'+found.slice(0,catalogLimit).map(poster).join('')+'</div>':'<p class="mvCatalogEmpty">'+t('No matching titles in your library. Try another name.', 'No hay títulos que coincidan en tu biblioteca. Prueba otro nombre.')+'</p>')+
+      (found.length>catalogLimit?'<button type="button" class="mvB" data-mv-more>'+t('See more results','Ver más resultados')+'</button>':'');
+  }
+
   const SERIES_SECTIONS = [
     [['Popular on Netflix', 'Series populares en Netflix'], f => f.kind === 's' && f.plats.includes('nfx')],
     [['Popular on HBO / Max', 'Series populares en HBO y Max'], f => f.kind === 's' && f.plats.includes('mxx')],
@@ -474,14 +502,19 @@ function paint() {
     const all = new Map([...F, ...NEW].map(f => [f.id, f]));
     const star = NEW.find(f => f.id === 'n-doomsday') || NEW.find(f => f.audio.includes('latino')) || NEW[0], going = Object.entries(seen).filter(([k, s]) => all.has(k) && s?.t >= 5).sort((a, b) => b[1].at - a[1].at).map(([k]) => all.get(k)).slice(0, 8);
     view.innerHTML = '<div class="kwWrap mvW"><div class="kwHi"><p>' + t('2026 newest movies first, plus cartoons, action, horror, comedy and classics', 'Estrenos de 2026 primero, y clásicos de los 90 y 2000, dibujos e infantiles') + '</p><h2>' + t('Movies', 'Películas') + '</h2></div><div id="mvOn"></div>'
+      + '<form class="mvS mvCatalogSearch" role="search" aria-label="' + t('Search movies in your library','Buscar películas en tu biblioteca') + '"><label>' + ic('look') + '<input type="search" name="kwq" enterkeyhint="search" autocomplete="off" maxlength="100" placeholder="' + t('Search movies or series…','Buscar películas o series…') + '" aria-label="' + t('Search saved movies and series','Buscar películas y series guardadas') + '" value="' + esc(catalogTerm) + '"><button class="mvCatalogClear" data-mv-clear type="button" aria-label="' + t('Clear search','Borrar búsqueda') + '" hidden>×</button></label></form><div id="mvCatalogResults" hidden></div><div id="mvCatalogBrowse">'
       + '<a class="mvHero" href="' + esc(playerUrl(star)) + '" target="_blank" rel="noopener noreferrer" data-ext="' + esc(star.id) + '">' + picNew(star, true) + '<span><b>' + esc(pick(star.t)) + '</b><small>' + esc(pick(star.d)) + '</small><i>' + ic('play') + t('Watch full movie here', 'Ver película completa aquí') + '</i></span></a>'
       + ALL_NEW_SECTIONS.concat(MOVIE_SECTIONS).map(([n, fn]) => rowNew(pick(n), NEW.filter(fn))).join('') + extraRows() + SERIES_SECTIONS.map(([n, fn]) => rowNew(pick(n), NEW.filter(fn))).join('') + '<p class="mvWatchNote" style="margin:6px 4px 0">' + t('Newest 2025 and 2026 movies are at the top. Classics from the 1990s, 2000s and 2010s+, kids’ movies and series play in the external player.', 'Las películas más nuevas de 2025 y 2026 están arriba. Clásicos de los 90, 2000 y 2010+, infantiles y series se reproducen en el reproductor externo.') + '</p>'
-      + '<div class="kwHead kwOut"><h3>' + t('Looking for another movie?', '¿Buscas otra película?') + '</h3></div><form class="mvS" role="search"><p>' + t('Type its name and see which official service has it in your country.', 'Escribe el nombre y mira en qué servicio oficial está en tu país.') + '</p><label>' + ic('look') + '<input type="search" name="q" enterkeyhint="search" autocomplete="off" maxlength="80" placeholder="' + t('Name of the movie', 'Nombre de la película') + '" aria-label="' + t('Name of the movie', 'Nombre de la película') + '" value="' + esc(term) + '"></label><div class="mvG"><button class="mvB gold" data-find="where">' + t('Where is it?', '¿Dónde está?') + '</button><button class="mvB" data-find="tubi">' + t('Search free on Tubi', 'Buscar gratis en Tubi') + '</button></div><div class="mvF"></div></form><div class="mvL">' + SITES.map(s => '<a href="' + s[1] + '" target="_blank" rel="noopener"><b>' + s[0] + '</b><small>' + pick(s[2]) + '</small>' + ic('out') + '</a>').join('') + '</div><p class="mvN">' + t('Those services open in their own app or page. AirPlay support depends on the service.', 'Esos servicios se abren en su propia app o página. La compatibilidad con AirPlay depende del servicio.') + '</p></div>';
-    paintOn();
+      + '<div class="kwHead kwOut"><h3>' + t('Looking for another movie?', '¿Buscas otra película?') + '</h3></div><form class="mvS" role="search"><p>' + t('Type its name and see which official service has it in your country.', 'Escribe el nombre y mira en qué servicio oficial está en tu país.') + '</p><label>' + ic('look') + '<input type="search" name="q" enterkeyhint="search" autocomplete="off" maxlength="80" placeholder="' + t('Name of the movie', 'Nombre de la película') + '" aria-label="' + t('Name of the movie', 'Nombre de la película') + '" value="' + esc(term) + '"></label><div class="mvG"><button class="mvB gold" data-find="where">' + t('Where is it?', '¿Dónde está?') + '</button><button class="mvB" data-find="tubi">' + t('Search free on Tubi', 'Buscar gratis en Tubi') + '</button></div><div class="mvF"></div></form><div class="mvL">' + SITES.map(s => '<a href="' + s[1] + '" target="_blank" rel="noopener"><b>' + s[0] + '</b><small>' + pick(s[2]) + '</small>' + ic('out') + '</a>').join('') + '</div><p class="mvN">' + t('Those services open in their own app or page. AirPlay support depends on the service.', 'Esos servicios se abren en su propia app o página. La compatibilidad con AirPlay depende del servicio.') + '</p></div></div>';
+    paintOn(); renderCatalogSearch();
   }
-  view.addEventListener('submit', e => { e.preventDefault(); const q = view.querySelector('[name=q]').value.trim(), b = e.submitter?.dataset.find || 'where'; if (!q) { view.querySelector('[name=q]').focus(); return; } open(b === 'tubi' ? 'https://tubitv.com/search/' + encodeURIComponent(q) : 'https://www.justwatch.com/' + (inCR() ? 'cr/buscar' : 'us/search') + '?q=' + encodeURIComponent(q), '_blank', 'noopener'); });
+  view.addEventListener('submit', e => { e.preventDefault(); if(e.target.classList.contains('mvCatalogSearch')){renderCatalogSearch();return;} const q = view.querySelector('[name=q]').value.trim(), b = e.submitter?.dataset.find || 'where'; if (!q) { view.querySelector('[name=q]').focus(); return; } open(b === 'tubi' ? 'https://tubitv.com/search/' + encodeURIComponent(q) : 'https://www.justwatch.com/' + (inCR() ? 'cr/buscar' : 'us/search') + '?q=' + encodeURIComponent(q), '_blank', 'noopener'); });
   const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  view.addEventListener('input', e => { if (e.target.name !== 'q') return; term = e.target.value; const q = plain(term.trim()), hit = q.length > 1 ? F.concat(NEW).filter(f => plain(f.t.join(' ')).includes(q)).slice(0, 24) : []; view.querySelector('.mvF').innerHTML = hit.length ? '<p>' + t('Here in the app', 'Aquí en la app') + '</p><div class="mvR">' + hit.map(poster).join('') + '</div>' : ''; });
+  view.addEventListener('input', e => { if(e.target.name==='kwq'){catalogTerm=e.target.value;catalogLimit=60;renderCatalogSearch();return;} if (e.target.name !== 'q') return; term = e.target.value; const q = plain(term.trim()), hit = q.length > 1 ? F.concat(NEW).filter(f => plain(f.t.join(' ')).includes(q)).slice(0, 24) : []; view.querySelector('.mvF').innerHTML = hit.length ? '<p>' + t('Here in the app', 'Aquí en la app') + '</p><div class="mvR">' + hit.map(poster).join('') + '</div>' : ''; });
+  view.addEventListener('click', e => {
+    if(e.target.closest('[data-mv-clear]')){catalogTerm='';catalogLimit=60;const input=view.querySelector('[name=kwq]');input.value='';renderCatalogSearch();input.focus();}
+    if(e.target.closest('[data-mv-more]')){catalogLimit+=60;renderCatalogSearch();}
+  });
   function prepareSource(e) {
     const hit = e.target.closest?.('[data-film],[data-cast-film]');
     const f = by[hit?.dataset.castFilm || hit?.dataset.film];
