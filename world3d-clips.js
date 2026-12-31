@@ -3,6 +3,10 @@
    dir is the Commons storage directory. One small file uses its original
    WebM because its source resolution is below the 480p transcode tier. */
 window.KWWorldClips = Object.freeze([
+  {"en": "Lighthouse coast", "es": "Costa del faro", "file": "Norah Head Insta360 X5 Virtual Tour OHNE TON.webm", "dir": "d/dd", "by": "GlennsYouTube", "license": "by/3.0", "vr": true, "category": "nature", "widePoster": true},
+  {"en": "Sky coaster", "es": "Montaña rusa del cielo", "local": "vr-sky-coaster", "vr": true, "category": "rides", "animated": true},
+  {"en": "The lantern haunted house", "es": "La casa embrujada de los faroles", "local": "vr-haunted-house", "vr": true, "category": "spooky", "animated": true},
+  {"en": "Midnight crypt", "es": "La cripta de medianoche", "local": "vr-midnight-crypt", "vr": true, "category": "spooky", "animated": true, "intense": true},
   {"en":"Spinner dolphins","es":"Delfines giradores","file":"Spinner dolphins in Hawaii.webm","dir":"7/7d","by":"Samuel Nowack","license":"by/3.0","source":"https://vimeo.com/174858634"},
   {"en":"Fury 325","es":"Fury 325","file":"Fury 325 Carowinds POV.webm","dir":"7/7e","by":"Coaster Thrills","license":"by/3.0","source":"https://www.youtube.com/watch?v=VXC-dct550Y"},
   {"en":"Sharks of Cocos Island","es":"Tiburones de Isla del Coco","file":"School of whitetip reef sharks (Triaenodon obesus).webm","dir":"b/b2","by":"Blane Henderson","license":"by/3.0","source":"https://vimeo.com/221107619"},

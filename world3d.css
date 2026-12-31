@@ -111,3 +111,14 @@ body.kw-shell :is(#v-home,#v-games) .kwGames .kwGame[data-go=world3d] i {
   #kw3d :is(.w3-head,.w3-foot) {gap:7px}
 }
 @media(prefers-reduced-motion:reduce) {#kw3d * {transition:none!important}}
+
+#kw3d.w3-pano .w3-tap {touch-action:none;cursor:grab}
+#kw3d.w3-pano .w3-tap:active {cursor:grabbing}
+#kw3d.w3-pano[data-state=playing] video {opacity:0}
+#kw3d [data-act=motion][aria-pressed=true] {background:var(--aqua);color:var(--night)}
+#kw3d .w3-filter {display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+#kw3d .w3-filter button {height:42px;font-size:14px}
+#kw3d .w3-filter button[aria-pressed=true] {background:var(--aqua);color:var(--night)}
+#kw3d .w3-options small {font-size:12px;color:#9de8e2;padding:0 12px;white-space:normal}
+#kw3d .w3-options span {white-space:normal}
+@media(max-width:440px){#kw3d .w3-head{gap:5px}#kw3d .w3-head button{height:43px;min-width:43px;padding:0 8px}#kw3d .w3-head button svg{width:20px;height:20px}}
