@@ -35,7 +35,9 @@ export class Post{
     vec3 avg=.25*(texture2D(t,u+vec2(px.x,0.)).rgb+texture2D(t,u-vec2(px.x,0.)).rgb
      +texture2D(t,u+vec2(0.,px.y)).rgb+texture2D(t,u-vec2(0.,px.y)).rgb);
     vec3 c=(center+clamp((center-avg)*.29,-.105*center,.12*center))*ambient()+texture2D(bl,u).rgb*ba;c=aces(max(c,0.));c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
-   float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sa);c*=mix(sh,hi,smoothstep(.1,.85,l));c=(c-.5)*co+.5;vec2 q=u-.5;float v=1.-vi*smoothstep(.12,.62,dot(q,q)*1.5);c*=v;c=mix(c,vec3(c.r*.9+.12,c.g*.4,c.b*.36),hit*smoothstep(.1,.5,dot(q,q)));
+   float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,sa);c*=mix(sh,hi,smoothstep(.1,.85,l));c=(c-.5)*co+.5;
+   // Soft film toe retains detail inside deep shadows.
+   c+=vec3(.043,.059,.071)*(1.-smoothstep(.015,.40,l));vec2 q=u-.5;float v=1.-vi*smoothstep(.12,.62,dot(q,q)*1.5);c*=v;c=mix(c,vec3(c.r*.9+.12,c.g*.4,c.b*.36),hit*smoothstep(.1,.5,dot(q,q)));
    float n=fract(sin(dot(gl_FragCoord.xy+tm,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.011;gl_FragColor=vec4(c,1.);}`,{sceneZ:{value:this.main.depthTexture},rangeZ:{value:new T.Vector2()},bl:{value:null},ex:{value:g[0]},ba:{value:g[2]},sa:{value:g[3]},co:{value:g[4]},vi:{value:g[7]},sh:{value:new T.Vector3(...g[5])},hi:{value:new T.Vector3(...g[6])},tm:{value:0},hit:{value:0}})}
  size(w,h,d){const W=Math.max(8,Math.round(w*d)),H=Math.max(8,Math.round(h*d));this.main.setSize(W,H);let a=W>>2,b=H>>2;for(const t of this.b){t.setSize(Math.max(2,a),Math.max(2,b));a>>=1;b>>=1}}
  pass(m,src,dst){m.uniforms.t.value=src.texture;m.uniforms.px.value.set(1/src.width,1/src.height);this.q.material=m;this.R.setRenderTarget(dst);this.R.render(this.s,this.c)}

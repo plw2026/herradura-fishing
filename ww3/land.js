@@ -1,4 +1,4 @@
-import {lanes,ridges} from './detail.js?v=6';
+import {lanes,ridges} from './detail.js?v=7';
 // The ground: a patchwork of fields, roads, a river you can wade in places, and craters with real depth.
 import {T,patch,rep,NOISE,FRAME,Pool} from './kit.js?v=5';
 import {Mesh3} from './models.js?v=5';
@@ -65,17 +65,17 @@ export function ground(v){const A=v.A,w=v.w,bio=w.cfg.biome,D=w.desert,snow=bio=
    ${v.light==='storm'&&!snow&&!D?'wetK=max(wetK,ak*(.38+.45*smoothstep(.31,.61,n2*.6+tyre*.32+n1*.17)));':''}
    col=mix(col,as,ak);mk*=1.-ak;rowK*=1.-ak;}mudK=mk;
    col*=1.-s2.b*(inside?.42:.0);float lip=smoothstep(1.5,.95,td);col*=1.-lip*.38;col=mix(col,col*vec3(.55,.5,.44),smoothstep(6.6,5.3,rv)*.8);
-   col=mix(col,${D?'vec3(.10,.08,.06)':'vec3(.055,.06,.062)'},wetK*.82);
+   col=mix(col,${D?'vec3(.10,.08,.06)':'vec3(.043,.051,.057)'},wetK*.82);
    // Undulating patches of straw and green, with slow-moving cloud shadows.
    float macro=vn(vW*.039+2.)*.68+vn(vW*.15)*.32;
-   col*=mix(vec3(.81,.88,.87),vec3(1.17,1.09,.96),smoothstep(.20,.83,macro));
+   col*=mix(vec3(.87,.93,.90),vec3(1.17,1.09,.96),smoothstep(.20,.83,macro));
    ${v.light!=='night'&&v.q>0?`vec2 flow=vW*.021+vec2(.016,.006)*time;
    float cloud=smoothstep(.32,.74,vn(flow)*.74+vn(flow*2.7+9.)*.26);
-   col*=mix(vec3(1.07,1.05,1.),vec3(.63,.73,.86),cloud);`:''}
+   col*=mix(vec3(1.07,1.05,1.),vec3(.72,.79,.89),cloud);`:''}
    if(!inside){float o=max(max(-vW.x,vW.x-wh.x),max(-vW.y,vW.y-wh.y));col*=1.-.30*smoothstep(0.,5.,o);}diffuseColor.rgb*=col;`);
   f=rep(f,'#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07,wetK);');
   f=rep(f,'#include <normal_fragment_maps>','#include <normal_fragment_maps>\nvec3 mn=texture2D(mudN,vMapUv*2.).xyz*2.-1.;mn.xy*=1.0;normal=normalize(mix(normal,normalize(tbn*mn),mudK));normal=normalize(normal+(viewMatrix*vec4(rowD.x,0.,rowD.y,0.)).xyz*rowS*rowK*(1.-mudK)*'+(snow?'.38':'.30')+');normal=normalize(mix(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz),wetK*.95));');
-  f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=skyc*wetK*.34;');f=rep(f,'uniform vec4 ext;','uniform vec4 ext;uniform vec3 skyc;');s.fragmentShader=f});
+  f=rep(f,'#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=skyc*wetK*(.16+.11*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.));');f=rep(f,'uniform vec4 ext;','uniform vec4 ext;uniform vec3 skyc;');s.fragmentShader=f});
  M.normalScale.set(...(snow?[.8,.8]:D?[.75,.75]:[.55,.55]));const g=new T.PlaneGeometry(X,Z,Math.ceil(X/4),Math.ceil(Z/4));g.rotateX(-PI/2);g.translate(W/2,0,H/2);ridges(g,v.rext,D);const P=g.attributes.position,U=g.attributes.uv,sc=snow||D?14:7.5;for(let i=0;i<P.count;i++)U.setXY(i,P.getX(i)/sc,P.getZ(i)/sc);const m=new T.Mesh(g,M);m.receiveShadow=true;v.s.add(m);v.gm=m;if(w.river)water(v)}
 /* a river below its banks: slope, water that moves, fords and bridges */
 function water(v){const w=v.w,snow=w.cfg.biome==='winter',R=v.rext,A=v.A,p=[],n=[],u=[],I=[];const side=(s)=>{let l=0;const k0=p.length/3;for(let i=0;i<R.length;i++){const a=R[Math.max(0,i-1)],b=R[Math.min(R.length-1,i+1)],L=hyp(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*s,nz=(b[0]-a[0])/L*s;if(i)l+=hyp(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);for(const [o,y] of [[6.6,.02],[5.5,-.18],[4.0,-.95],[.0,-1.5]]){p.push(R[i][0]+nx*o,y,R[i][1]+nz*o);n.push(-nx*.5,.85,-nz*.5);u.push(l/6,o/6)}if(i)for(let q=0;q<3;q++){const c=k0+(i-1)*4+q,e=c+4;I.push(...(s>0?[c,e,c+1,c+1,e,e+1]:[c,c+1,e,c+1,e+1,e]))}}};side(1);side(-1);
@@ -93,7 +93,15 @@ function water(v){const w=v.w,snow=w.cfg.biome==='winter',R=v.rext,A=v.A,p=[],n=
  // fords: a gravel bar just under the surface with stones on it
  const r=rng(w.cfg.seed+15),st=new T.DodecahedronGeometry(1,0),sm=v.mPlain(snow?0x9a9d9f:0x77706a),pool=new Pool(st,sm,260,{cast:true});for(const f of w.fords||[]){const c=Math.cos(f.a),e=Math.sin(f.a);const bar=new T.Mesh(new T.BoxGeometry(f.l*2,.5,f.w*2-1.4),new T.MeshStandardMaterial({map:A.earth,roughness:1,color:0xd9c9ae}));bar.position.set(f.x,-.92,f.z);bar.rotation.y=-f.a;bar.receiveShadow=true;v.s.add(bar);for(let i=0;i<46;i++){const a=(r()-.5)*f.l*2,b=(r()<.5?-1:1)*(f.w-.6-r()*r()*2),s=.16+r()*r()*.5;pool.add(f.x+a*c-b*e,-.50+r()*.12,f.z+a*e+b*c,r()*6,s*1.3,s*.8,s)}}v.s.add(pool.m);
  for(const b of w.bridges){const m=new Mesh3(),L=b.l,Q=b.w,road=b.k==='a',G=new T.Group();if(road){m.box(L*2+1.2,.42,Q*2+.5,{p:[0,-.21,0]});for(const s of [-1,1]){m.box(L*2+1.2,.24,.62,{p:[0,.10,s*(Q-.1)]});for(let i=-5;i<=5;i++)m.box(.14,.82,.14,{p:[i*L/5.2,.6,s*(Q+.02)]});m.box(L*2,.09,.11,{p:[0,.98,s*(Q+.02)]}).box(L*2,.07,.08,{p:[0,.62,s*(Q+.02)]})}for(const x of [-L*.42,L*.42]){m.box(.8,1.5,Q*2-.6,{p:[x,-1.0,0]});m.box(1.2,.3,Q*2+.2,{p:[x,-.5,0]})}}else{for(let i=0;i<L*3.3;i++)m.box(.27,.1,Q*2-.3+(i%3)*.16,{p:[-L+.15+i*.303,-.05,(i%2)*.05],r:[0,(i%5-2)*.008,0]});for(const s of [-2.2,0,2.2])m.box(L*2,.26,.24,{p:[0,-.24,s]});for(const s of [-1,1]){for(let i=-3;i<=3;i++)m.box(.13,1.0,.13,{p:[i*L/3.2,.45,s*(Q-.25)]});m.box(L*2,.1,.08,{p:[0,.88,s*(Q-.25)]})}for(const x of [-L*.5,0,L*.5])for(const s of [-1.8,1.8])m.cyl(.15,.18,1.6,7,{p:[x,-.95,s]})}
-  const e=new T.Mesh(m.make(),road?new T.MeshStandardMaterial({color:0x8f8c86,roughness:.95}):v.mPlain(0x5f4c38));e.castShadow=e.receiveShadow=true;G.add(e);if(road){const t=A.asphalt.clone();t.repeat.set(L/2.4,Q/2.4);t.needsUpdate=true;const k=new T.Mesh(new T.PlaneGeometry(L*2+1.2,Q*2-.9).rotateX(-PI/2),new T.MeshStandardMaterial({map:t,roughness:.95,color:0xffffff}));k.position.y=.012;k.receiveShadow=true;G.add(k)}G.position.set(b.x,.03,b.z);G.rotation.y=-b.a;v.s.add(G)}}
+  const e=new T.Mesh(m.make(),road?new T.MeshStandardMaterial({color:0x8f8c86,roughness:.95}):v.mPlain(0x5f4c38));e.castShadow=e.receiveShadow=true;G.add(e);if(road){const t=A.asphalt.clone();t.repeat.set(L/2.4,Q/2.4);t.needsUpdate=true;const k=new T.Mesh(new T.PlaneGeometry(L*2+1.2,Q*2-.9).rotateX(-PI/2),new T.MeshStandardMaterial({map:t,roughness:.95,color:0xffffff}));k.position.y=.012;k.receiveShadow=true;G.add(k)}G.position.set(b.x,.03,b.z);G.rotation.y=-b.a;// Continue the worn lane across the raised bridge deck.
+  if(road){
+   const paint=new Mesh3(),y=.054;
+   for(const sign of [-1,1])paint.box(L*2+.9,.006,.099,{p:[0,y,sign*(Q-.58)]});
+   for(let x=-L+1.55;x<L-1.25;x+=7.4)paint.box(2.8,.006,.15,{p:[x,y,0]});
+   const strip=new T.Mesh(paint.make(),new T.MeshStandardMaterial({color:0xb8b09b,roughness:.87,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+   strip.receiveShadow=true;G.add(strip);
+  }
+  v.s.add(G)}}
 /* craters: a bowl you can see into, thrown earth around it */
 export function craterMat(v){return patch(new T.MeshStandardMaterial({map:v.A.crater,normalMap:v.A.craterN,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-8,color:v.w.desert?0xffe0b4:0xffffff}),'crat'+v.w.desert,s=>{Object.assign(s.uniforms,v.u);s.vertexShader=rep(rep(s.vertexShader,'#include <common>','#include <common>\nattribute float ci;varying vec2 vW;varying float vCi;'),'#include <begin_vertex>','#include <begin_vertex>\nvCi=ci;vW=(instanceMatrix*vec4(position,1.)).xz;');
   let f=s.fragmentShader;f=rep(f,'#include <common>','#include <common>\nvarying vec2 vW;varying float vCi;uniform sampler2D sdf;uniform vec2 wh;vec2 cuv;'+FRAME);

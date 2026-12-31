@@ -64,7 +64,7 @@ export class Detail {
   const posts=new Pool(new T.BoxGeometry(.13,.85,.12),new T.MeshStandardMaterial({roughness:.84}),170,{cast:true});
   const color=new T.Color(),patches=[];
   function free(x,z){
-   return x>1&&x<W-1&&z>1&&z<H-1&&!w.block[ix(x,z)]&&!w.wet[ix(x,z)]&&w.td[(x*2|0)+(z*2|0)*W*2]>1.5;
+   return !onDeck(w,x,z)&&x>1&&x<W-1&&z>1&&z<H-1&&!w.block[ix(x,z)]&&!w.wet[ix(x,z)]&&w.td[(x*2|0)+(z*2|0)*W*2]>1.5;
   }
   for(const path of w.roads){
    let next=6;
@@ -136,4 +136,68 @@ export class Detail {
   });
   this.grass=new T.Mesh(g,mat);this.grass.receiveShadow=true;v.s.add(this.grass);
  }
+}
+
+// Combine fittings with the original hull/turret. One material and no extra draw calls.
+// Keep moving parts with their parent so recoil and turret rotation still work.
+import {Mesh3} from './models.js?v=5';
+export function dressArmor(parts,kind,side){
+ const tank=kind==='tank',east=side==='ru',h=new Mesh3().add(parts[0]),t=new Mesh3().add(parts[1]);
+ const plate={uv:v=>[(802+v.x*68+v.y*11)/1024,(88+v.z*18)/1024]};
+ const steel={uv:()=>[.035,.165]},rubber={uv:()=>[.02,.268]};
+ const L=tank?(east?3.25:3.45):3.2;
+ const y=east?1.24:tank?1.42:1.72;
+ const half=tank?(east?1.72:1.75):1.5;
+ for(const s of [-1,1]){
+  // Segmented skirts, hinges, hubs, tread pads and corner fittings.
+  const x=half*s;
+  for(let i=0;i<9;i++){
+   const z=(i-4)*L*.18;
+   h.box(.12,.31,L*.172,{...plate,p:[x+s*(east&&tank?.23:.09),east?.97:1.12,z],r:[0,0,s*.1]});
+   h.box(.085,.07,.17,{...steel,p:[x+s*(east&&tank?.30:.16),east?1.07:1.22,z]});
+  }
+  for(let i=0;i<26;i++){
+   h.box(.51,.095,.157,{...steel,p:[x-s*.24,.084,(i-12.5)*L*.065]});
+  }
+  for(let j=0;j<(tank?7:6);j++){
+   const z=-L+.85+j*(2*L-1.75)/(tank?6:5);
+   h.cyl(.138,.138,.08,9,{...plate,p:[x+s*.059,.445,z],r:[0,0,Math.PI/2]});
+  }
+  for(let i=0;i<6;i++)h.box(.61,.054,.039,{...rubber,p:[.63*s,y+.071,-L+.65+i*.107]});
+  if(!tank)continue;
+  // Split side plates and spaced stowage baskets.
+  if(!east)for(let j=0;j<5;j++){
+   const z=.29-j*.295;
+   t.box(.22,.39,.277,{...plate,p:[1.34*s,.49,z],r:[0,0,s*.27]});
+   t.box(.08,.075,.095,{...steel,p:[1.447*s,.49,z]});
+  }
+  for(let j=0;j<4;j++)t.box(.04,.41,.04,{...steel,p:[1.28*s,.43,-1.1-j*.32]});
+  for(const height of [.29,.59])t.box(.042,.052,1.04,{...steel,p:[1.28*s,height,-1.58]});
+  t.box(.51,.061,1.08,{...plate,p:[1.05*s,.23,-1.57]});
+  // Rolled canvas and two straps in each rack.
+  const roll={r:[Math.PI/2,0,0]};
+  t.cyl(.208,.203,.84,10,{...plate,...roll,p:[1.065*s,.48,-1.58]});
+  for(const z of [-1.31,-1.84])t.cyl(.217,.215,.07,10,{...rubber,...roll,p:[1.065*s,.48,z]});
+ }
+ if(tank&&!east){
+  for(const x of [-.55,.55]){
+   t.add(new T.TorusGeometry(.277,.025,5,14),{...steel,p:[x,.933,x<0?-.25:-.1],r:[1.57,0,0]});
+   for(const dx of [-.085,.085])t.box(.035,.089,.038,{...steel,p:[x+dx,.97,-.19]});
+   t.box(.206,.03,.041,{...steel,p:[x,1.02,-.19]});
+  }
+  t.box(.4,.31,.37,{...plate,p:[.88,.91,.31]});
+  t.box(.27,.16,.067,{...rubber,p:[.88,.93,.5]});
+  t.box(.49,.044,.48,{...plate,p:[.88,1.08,.32]});
+ }
+ return [h.make(),t.make(),parts[2]];
+}
+export function onRoad(w,x,z){
+ return onDeck(w,x,z)||w.roads.some(path=>path.some((v,i)=>i&&segD(x,z,...path[i-1],...v)<(path.k==='a'?3.25:1.85)));
+}
+
+export function onDeck(w,x,z){
+ return w.bridges.some(b=>{
+  const dx=x-b.x,dz=z-b.z,c=Math.cos(b.a),s=Math.sin(b.a);
+  return Math.abs(dx*c+dz*s)<b.l+.82&&Math.abs(dz*c-dx*s)<b.w+.24;
+ });
 }
