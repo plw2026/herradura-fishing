@@ -232,6 +232,12 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 #v-walkie .wk-mesh .lk{flex:1;height:2px;background:linear-gradient(90deg,#f7c64a55,#f7c64a11);margin:0 3px}
 </style>
 <style>
+.mvDirect{margin:4px 0 16px}
+.mvDirect summary{cursor:pointer;display:flex;align-items:center;gap:9px;font-weight:750;color:var(--gold);padding:12px 0}
+.mvDirect summary::after{content:'+';margin-left:auto}
+.mvDirect[open] summary::after{content:'−'}
+.mvDirect svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9}
+#mvP .mvI .mvB.big+.mvB.big{margin-top:10px}
 #mvP .mvMirrorExit[hidden]{display:none!important}
 html #mvP.mvMirror{height:100%;height:100dvh;grid-template-rows:minmax(0,1fr);background:#000}
 #mvP.mvMirror .mvT,#mvP.mvMirror .mvI{display:none}
@@ -560,7 +566,7 @@ html #mvP.mvMirror{height:100%;height:100dvh;grid-template-rows:minmax(0,1fr);ba
 <script src="doll-game.js?v=7"></script>
 <script src="enzo-mathias.js?v=19"></script>
 <script src="kart.js?v=5"></script>
-<script src="movies.js?v=22"></script>
+<script src="movies.js?v=23"></script>
 <script src="tube.js?v=6"></script>
 <script src="card-prices.js?v=3"></script>
 <script src="pk-fx.js?v=1"></script>
