@@ -561,6 +561,7 @@ function paint() {
   }
   function minimize() {
     if (!film) return;
+    if (mirroring) setMirror(false);
     mark(true); dismissAir(); fold(true); paint();
   }
   function restore() {
@@ -645,7 +646,7 @@ function paint() {
     if (embedded) say('');
     frameHead.hidden = !frameOn;
     frameTrade.textContent = handoff ? (onTV() ? t('Connected to TV', 'Conectada a la TV') : t('Playing in the device player', 'Reproducción en el dispositivo'))
-      : t('Use AirPlay in the video controls.', 'Usa AirPlay dentro del video.');
+      : t('External player', 'Reproductor externo');
     const back = box.querySelector('.mvReturn');
     back.hidden = !handoff;
     back.textContent = t('Back to player', 'Volver al reproductor');
@@ -824,6 +825,8 @@ function paint() {
     try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
   }
   function resetSource() {
+    if (mirroring) setMirror(false);
+    tvSources = [];
     turn++; clearTimeout(wait); resetRoute(); dismissAir();
     if (handoff) keys(false);
     screenOn(false);
@@ -842,38 +845,69 @@ function paint() {
     frame.contentWindow?.postMessage({type: 'playlatinsrc:command', command: name, args}, providerOrigin);
   }
   function askSource() {
-    if (handoff) return;
+    if (handoff || mirroring) return;
     command('getSource'); command('getCurrentTime'); if (!frameDuration) command('getDuration');
   }
   // Some provider responses wrap a signed media URL or omit its file suffix.
   // Only use an explicit video format. A web player URL cannot be sent to a receiver.
-  function playableSource(data, depth = 0) {
-    if (!data || depth > 3) return '';
+  // Only consider media the active provider offers for the selected language.
+  // URLs, including tokens, live only for this movie and are never logged.
+  let tvSources = [];
+  function collectMedia(data, out, depth = 0, hint = '') {
+    if (!data || depth > 3 || out.length >= 12) return;
     if (Array.isArray(data)) {
-      for (const item of data.slice(0, 12)) {
-        const url = playableSource(item, depth + 1);
-        if (url) return url;
-      }
-      return '';
+      for (const item of data.slice(0, 12)) collectMedia(item, out, depth + 1, hint);
+      return;
     }
-    const raw = typeof data === 'string' ? data : data.src || data.url || data.file;
-    if (!raw || typeof raw === 'object') return playableSource(raw || data.source || data.sources, depth + 1);
-    if (typeof raw !== 'string' || !/^https:\/\//i.test(raw)) return '';
+    if (typeof data === 'object') {
+      const version = String(data.version || data.lang || '').toLowerCase();
+      if (['latino','castellano','subtitulado'].includes(version) && version !== extLang) return;
+      if (data.drm || data.licenseUrl || data.requiresHeaders) return;
+      const mime = String(data.mimeType || data.type || hint).split(';')[0].trim().toLowerCase();
+      for (const field of ['file','src','url','source','sources']) collectMedia(data[field], out, depth + 1, mime);
+      return;
+    }
+    if (typeof data !== 'string' || !/^https:\/\//i.test(data)) return;
     try {
-      const u = new URL(raw);
+      const u = new URL(data);
       if (u.username || u.password || u.port || !/\.[a-z]{2,}$/i.test(u.hostname)
-          || /\.(local|internal|localhost|home|lan)$/i.test(u.hostname)) return '';
-      const mime = String(data.mimeType || data.type || '').split(';')[0].trim().toLowerCase();
-      const hls = /\.m3u8$/i.test(u.pathname) || ['application/vnd.apple.mpegurl', 'application/x-mpegurl'].includes(mime);
+          || /\.(local|internal|localhost|home|lan)$/i.test(u.hostname)
+          || /\.(html?|js|php|mpd)$/i.test(u.pathname) || out.some(x => x.url === u.href)) return;
+      const hls = /\.m3u8$/i.test(u.pathname) || ['application/vnd.apple.mpegurl','application/x-mpegurl'].includes(hint);
       if (hls ? !video.canPlayType('application/vnd.apple.mpegurl')
-          : !/\.(mp4|m4v)$/i.test(u.pathname) && mime !== 'video/mp4') return '';
-      return u.href;
-    } catch (_) { return ''; }
+          : !/\.(mp4|m4v)$/i.test(u.pathname) && hint !== 'video/mp4') return;
+      out.push({url:u.href, hls});
+    } catch (_) {}
+  }
+  function receiveMedia(data, reset = false) {
+    const candidates = [];
+    collectMedia(data, candidates);
+    if (reset) tvSources = [];
+    if (candidates.length) {
+      tvSources = candidates.sort((a,b) => Number(b.hls) - Number(a.hls)).map(c => c.url);
+    }
+    mediaURL = tvSources[0] || '';
+  }
+  function nextTVSource() {
+    if (!handoff || tvSources.length < 2 || onTV() || !nativeActive()) return false;
+    const pos = tv?.position || video.currentTime || resume || frameTime || seen[film.id]?.t || 0;
+    mark(true); clearTimeout(wait); turn++; resetRoute();
+    lostTV = pauseByUser = false; background = null; resume = pos;
+    tvSources.shift(); mediaURL = tvSources[0];
+    preparing = true;
+    infoExt(); say(''); start(mediaURL); refreshPreparation();
+    const my = turn;
+    wait = setTimeout(() => {
+      if (turn === my && handoff && !onTV() && !tv && video.readyState < 1 && !document.hidden) restoreFrame(true);
+    },18000);
+    return true;
   }
   let frameWatch = 0, frameRetry = 0, frameClockAt = 0, lastSeekAt = 0, frameIssue = '', frameNudged = false;
   function frameStatus() {
     if (!providerMovie() || handoff) return;
     const direct = mediaURL && hasPicker();
+    const providerLabel = box.querySelector('#mvProviderState');
+    if (providerLabel) providerLabel.textContent = providerState();
     const button = box.querySelector('.mvI [data-m="tv"]');
     const tip = box.querySelector('#mvTip');
     const again = box.querySelector('[data-m="resumeFrame"]');
@@ -885,14 +919,15 @@ function paint() {
       again.style.display = framePlaying && !frameIssue ? 'none' : '';
     }
     frameTrade.textContent = tvMode ? t('TV mode', 'Modo TV') : direct ? t('Ready for AirPlay', 'Listo para AirPlay')
-      : t('Use AirPlay in the video controls.', 'Usa AirPlay dentro del video.');
+      : t('External player', 'Reproductor externo');
     if (button && button.textContent !== tvLabel()) button.innerHTML = ic('tv') + tvLabel();
     if (tip) tip.textContent = frameIssue === 'error'
       ? t('Playback stopped. Reload the player or switch servers with the cloud icon.', 'El video se detuvo. Recarga el reproductor o cambia de servidor con la nube.')
       : frameIssue ? t('Playback stalled. Resume or switch servers with the cloud icon.', 'El video se trabó. Reanuda o cambia de servidor con la nube.')
       : tvMode && !direct ? t('Press Play in the video. Once it starts, use its AirPlay icon. If it drops, use the cloud to switch servers.', 'Pulsa ▶ dentro del video. Cuando avance, usa su icono de AirPlay. Si se corta, cambia de servidor con la nube.')
       : direct ? t('Prepare the video, then tap Choose TV.', 'Prepara el video y luego toca Elegir TV.')
-      : t('If AirPlay is already selected, press Play inside the video.', 'Si ya elegiste AirPlay, pulsa ▶ dentro del video.');
+      : t('This player has not shared a direct stream. Try the cloud icon to change servers or use Roku screen mirroring.',
+          'Este reproductor aún no ofrece un enlace directo. Cambia de servidor con la nube o usa Duplicar pantalla.');
   }
   // The frame owns its AirPlay route. Check only its reported clock and pause
   // state. Never replace it automatically or start a second copy on the phone.
@@ -905,8 +940,12 @@ function paint() {
     if (!playing) return;
     frameClockAt = Date.now();
     if (!frameNudged) frameIssue = '';
-    if (tvMode) return;
+    if (tvMode || mirroring) return;
+    // As in the original embed, let the provider start playback on its own.
+    // Do not poll through the initial receiver negotiation.
+    const started = Date.now();
     frameWatch = setInterval(() => {
+      if (Date.now() - started < 30000) return;
       if (document.hidden || !providerMovie() || handoff) return;
       command('getCurrentTime');
       if (Date.now() - frameClockAt >= 18000 && !frameNudged) command('getPaused');
@@ -964,13 +1003,13 @@ function paint() {
     if (type === 'playlatinsrc:sourceused' || type === 'playlatinsrc:ready' || type === 'playlatinsrc:error') {
       trackFrame(false); lastSeekAt = 0; frameNudged = false;
       frameIssue = type === 'playlatinsrc:error' ? 'error' : '';
-      mediaURL = type === 'playlatinsrc:sourceused' ? playableSource(msg.source || payload) : '';
+      receiveMedia(type === 'playlatinsrc:sourceused' ? msg.source || payload : null, true);
       if (frameTime >= 5) { mark(true); pendingSeek = frameTime; }
       frameTime = 0; frameDuration = 0;
       if (type !== 'playlatinsrc:error') askSource();
     } else if (type === 'playlatinsrc:play' || type === 'playlatinsrc:loadedmetadata') {
       if (type === 'playlatinsrc:play') trackFrame(true);
-      if (!mediaURL) mediaURL = playableSource(msg.source || payload?.source);
+      if (!mediaURL) receiveMedia(msg.source || payload?.source);
       readFramePosition(msg.currentTime ?? payload?.currentTime, msg.duration ?? payload?.duration);
       resumeProvider(); askSource();
     } else if (type === 'playlatinsrc:pause' || type === 'playlatinsrc:seeked') {
@@ -1003,8 +1042,8 @@ function paint() {
     } else if (type === 'playlatinsrc:response') {
       const name = msg.command ?? payload?.command;
       const result = msg.result ?? msg.value ?? payload?.result ?? payload?.value ?? payload?.data ?? payload;
-      if (name === 'getSource' && result != null) mediaURL = playableSource(result);
-      if (name === 'getPaused' && framePlaying && !document.hidden &&
+      if (name === 'getSource') receiveMedia(result, true);
+      if (name === 'getPaused' && !mirroring && framePlaying && !document.hidden &&
           Date.now() - frameClockAt >= 18000 && !frameNudged) {
         const paused = result?.paused ?? result;
         if (paused === true) trackFrame(false);
@@ -1020,7 +1059,8 @@ function paint() {
     } else return;
     updateTVButton();
     frameStatus();
-    if (air.open) air.querySelector('[data-m="send"]').hidden = !(mediaURL && hasPicker());
+    const send = air.open && air.querySelector('[data-m="send"]');
+    if (send) send.hidden = !(mediaURL && hasPicker());
   });
   function useProviderVideo() {
     if (!frameOn || handoff || !mediaURL || !hasPicker()) return;
@@ -1045,6 +1085,7 @@ function paint() {
 
   function tvLabel() {
     if (preparing && !onTV()) return readyForTV() ? t('Choose TV', 'Elegir TV') : t('Preparing video…', 'Preparando video…');
+    if (lostTV && handoff && !tv?.started && tvSources.length > 1) return t('Try next stream', 'Probar otra fuente');
     if (tv?.failed) return t('Reconnect TV', 'Reconectar TV');
     if (onTV()) return t('Change TV', 'Cambiar TV');
     if (lostTV && !onTV()) return t('Reconnect TV', 'Reconectar TV');
@@ -1084,7 +1125,7 @@ function paint() {
       (reason ? '<p role="status">' + esc(reason) + '</p>' : '') +
       '<button type="button" class="mvB gold big" data-m="send" hidden>' + t('Choose TV', 'Elegir TV') + '</button>' +
       '<p>' + t('Connect both devices to the same Wi-Fi.', 'Conecta ambos dispositivos al mismo Wi-Fi.') + ' ' + how + '</p>' +
-      tvModeButton() +
+      mirrorButton() + tvModeButton() +
       '<p><b>' + t('No AirPlay icon?', '¿No ves el icono de AirPlay?') + '</b> ' +
       t('Control Center → Screen Mirroring shares everything on screen. Keep the movie open and the phone unlocked. For lock-screen playback, use the video’s AirPlay button when available.',
         'Centro de control → Duplicar pantalla comparte toda la pantalla. Deja la película abierta y el teléfono desbloqueado. Para bloquearlo, usa AirPlay en el video si está disponible.') + '</p>' +
@@ -1125,7 +1166,7 @@ function paint() {
     video.play()?.catch(e => {
       if (my !== turn || !nativeActive() || video.ended || pauseByUser) return;
       if (e.name === 'NotAllowedError') say('<button class="mvGo" data-m="go" aria-label="' + t('Play', 'Reproducir') + '">' + ic('play') + '</button>');
-      else if (handoff && !tv && e.name !== 'AbortError') restoreFrame(true);
+      else if (handoff && !tv && e.name !== 'AbortError' && !nextTVSource()) restoreFrame(true);
     });
   }
   function load(n, plain) {
@@ -1149,6 +1190,7 @@ function paint() {
   const next = () => { if (!viaPlain) load(at, true); else load(at + 1); }; // the same file by the normal address first, then another copy
   function play(f) {
     if (film === f && nativeActive() && !video.error) { restore(); return; }
+    if (mirroring) setMirror(false);
     mark(true); autoPauseAt = 0; controlTouch = 0;
     if (frameOn) stopFrame();
     try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
@@ -1201,6 +1243,7 @@ function paint() {
   // Reposition the same player without removing its video or the provider frame.
   // An iframe's own AirPlay route isn't visible to the outer document.
   function close() {
+    if (mirroring) { setMirror(false); info(); return; }
     if (folded) { restore(); return; }
     if (wantsTV() || (lostTV && tv?.started) || (frameOn && !handoff && (externalAir || framePlaying || awakeWanted))) {
       minimize(); return;
@@ -1211,6 +1254,7 @@ function paint() {
     mark(true); dismissAir();
     box.classList.remove('on'); box.hidden = true; document.body.classList.remove('mv-open');
     fold(false);
+    if (mirroring) setMirror(false);
     if (frameOn) stopFrame(); else resetSource();
     film = null; keys(false);
     paint();
@@ -1234,12 +1278,72 @@ function paint() {
       try { video.currentTime = tv.position; } catch (_) {}
     }
   }
+  // Mirroring is started by the user in Control Center. Keep the video inline
+  // and keep its existing browsing context, position and chosen language.
+  let mirroring = false, restoreWake = false;
+  const mirrorExit = document.createElement('button');
+  mirrorExit.type = 'button'; mirrorExit.className = 'mvK mvMirrorExit';
+  mirrorExit.dataset.m = 'exitMirror'; mirrorExit.hidden = true;
+  box.appendChild(mirrorExit);
+  function mirrorButton() {
+    return '<button class="mvB big" type="button" data-m="mirror">' + ic('tv') +
+      t('Roku · Screen Mirroring', 'Roku · Duplicar pantalla') + '</button>';
+  }
+  function mirrorGuide() {
+    air.innerHTML = '<h2 id="mvAirTitle">' + ic('tv') + ' Roku</h2>' +
+      '<p>' + t('If AirPlay is active, switch back to iPhone first.', 'Si AirPlay está activo, vuelve a seleccionar el iPhone.') + '</p>' +
+      '<p>' + t('1. Tap Prepare screen. Swipe down from the top right and tap Screen Mirroring (two overlapping rectangles).',
+                '1. Toca Preparar pantalla. Desliza hacia abajo desde la esquina superior derecha y toca Duplicar pantalla (dos rectángulos).') + '</p>' +
+      '<p>' + t('2. Select your Roku. Return here, turn the phone sideways and press Play. Leave the video inline, without tapping AirPlay.',
+                '2. Elige tu Roku. Vuelve aquí, gira el iPhone y pulsa ▶. Deja el video aquí sin tocar AirPlay ni pantalla completa.') + '</p>' +
+      '<p>' + t('Your entire screen is shared. Leave your phone unlocked. Some providers block mirroring.',
+                'Se comparte toda la pantalla. Deja el iPhone desbloqueado. Algunas fuentes bloquean la duplicación.') + '</p>' +
+      '<button class="mvB gold big" type="button" data-m="startMirror">' + t('Prepare screen','Preparar pantalla') + '</button>' +
+      '<button class="mvB big" type="button" data-m="dismiss">' + t('Cancel','Cancelar') + '</button>';
+    if (!air.open) air.showModal();
+  }
+  function setMirror(on) {
+    if (mirroring === on) return;
+    if (on && onTV()) {
+      mirrorGuide();
+      const first = air.querySelector('p');
+      first.textContent = t('Select iPhone in AirPlay before continuing.', 'Selecciona el iPhone en AirPlay antes de continuar.');
+      return;
+    }
+    dismissAir();
+    mirroring = on;
+    if (on) {
+      restoreWake = awakeWanted;
+      if (folded) fold(false);
+      if (nativeActive()) {
+        mark(true);
+        const pending = initialSeek;
+        resetRoute(); initialSeek = pending;
+        lostTV = false; decoded = video.readyState >= 2 && !pending;
+      }
+      else { clearInterval(frameWatch); frameWatch = 0; clearTimeout(frameRetry); }
+    }
+    try { video.disableRemotePlayback = on; } catch (_) {}
+    video.setAttribute('x-webkit-airplay', on ? 'deny' : 'allow');
+    box.classList.toggle('mvMirror', on);
+    mirrorExit.textContent = t('Exit', 'Salir') + ' ×';
+    mirrorExit.hidden = !on;
+    screenOn(on || restoreWake);
+    if (!on && framePlaying && !handoff) trackFrame(true);
+    if (!on) updateTVButton();
+  }
+  function providerState() {
+    const mode = mediaURL ? t('Direct video available.', 'Video directo disponible.') :
+      t('No direct stream reported.', 'La fuente no ha enviado un enlace de video.');
+    return mode + ' ' + t('Only the external player can see its AirPlay status.', 'Solo el reproductor externo puede ver el estado de su AirPlay.');
+  }
   function tvDetails() {
     let issue = tv?.issue;
     if (!issue) try { issue = sessionStorage.getItem('kw.tv.' + film.id); } catch (_) {}
-    const state = frameOn && !handoff ? t('External player. This page cannot see its TV connection.', 'Reproductor externo. Esta página no puede ver su conexión de TV.')
-      : onTV() ? t('TV connected', 'TV conectada') : t('No TV connection reported', 'Sin conexión de TV detectada');
-    return '<details class="mvN"><summary>' + t('TV status', 'Estado de TV') + '</summary>' + state +
+    const state = frameOn && !handoff ? '<span id="mvProviderState">' + providerState() + '</span>'
+      : onTV() ? t('TV connected', 'TV conectada') : lostTV ? t('AirPlay disconnected','AirPlay se desconectó') :
+        t('Device player · waiting for AirPlay', 'Reproductor del dispositivo · en espera de AirPlay');
+    return (onTV() ? '' : mirrorButton()) + '<details class="mvN"><summary>' + t('TV status', 'Estado de TV') + '</summary>' + state +
       '<div id="mvIssue">' + esc(issue || '') + '</div>' +
       '<p>' + t('Does it disconnect right away? Try the AirPlay icon on this 12-second test clip.', '¿Se desconecta de inmediato? Prueba el icono de AirPlay en este video de 12 segundos.') + '</p>' +
       '<a class="mvB" href="vr-sky-coaster.mp4?v=1" target="_blank" rel="noopener noreferrer" data-m="testTV">' + t('Test AirPlay', 'Probar AirPlay') + '</a></details>';
@@ -1345,7 +1449,7 @@ function paint() {
     if (tip) tip.textContent = t('If the movie did not start on your TV, tap the TV button to retry.', 'Si la película no empezó en la TV, toca el botón de TV para volver a intentar.');
   }
   function onRoute() {
-    if (!nativeActive()) return;
+    if (mirroring || !nativeActive()) return;
     if (onTV()) {
       preparing = false;
       if (route) {
@@ -1419,7 +1523,9 @@ function paint() {
       retryHint();
       if (handoff) {
         const tip = box.querySelector('#mvTip');
-        if (tip) tip.textContent = t('AirPlay dropped before playback. Try TV mode or switch servers using the cloud icon.', 'AirPlay se cortó antes de iniciar. Prueba el modo TV o cambia de servidor con la nube.');
+        if (tip) tip.textContent = tvSources.length > 1
+          ? t('TV disconnected. Try the next stream for this movie.', 'La TV se desconectó. Prueba otra fuente de esta película.')
+          : t('TV disconnected. Try Roku screen mirroring below.', 'La TV se desconectó. Prueba Duplicar pantalla en Roku.');
       }
     }
     else if (lostTV) {
@@ -1443,6 +1549,7 @@ function paint() {
     playbackMode(); pauseByUser = false;
     if (frameOn && !handoff) useProviderVideo();
     if (route?.loss && !onTV()) return;
+    if (lostTV && !tv?.started && nextTVSource()) return;
     if (nativeActive() && tv) {
       if (lostTV) resumeRouteUntil = Date.now() + 60000;
       if (video.error || tv.failed) {
@@ -1513,6 +1620,9 @@ function paint() {
     else if (m === 'awake') screenOn(!wake || wake.released);
     else if (m === 'expand') expandPlayer();
     else if (m === 'send') { dismissAir(); cast(); }
+    else if (m === 'mirror') mirrorGuide();
+    else if (m === 'startMirror') setMirror(true);
+    else if (m === 'exitMirror') { setMirror(false); info(); }
     else if (m === 'testTV') {
       mark(true);
       if (nativeActive()) pauseMovie();
@@ -1578,8 +1688,9 @@ function paint() {
     if (!nativeActive() || !video.error) return;
     mark(true);
     preparing = false;
+    if (handoff && !tv?.started && !onTV() && [3,4].includes(video.error.code) && nextTVSource()) return;
     if (tv && (tv.started || tv.position > 5 || video.error.code === 2)) { streamFailed(); return; }
-    if (handoff) { restoreFrame(true); return; }
+    if (handoff) { if (!nextTVSource()) restoreFrame(true); return; }
     if (video.currentTime > 1) resume = video.currentTime;
     next();
   });
@@ -1622,7 +1733,7 @@ function paint() {
   function saveBeforeBackground() {
     if (!film) return;
     mark(true);
-    if (frameOn && !handoff) { command('getCurrentTime'); return; }
+    if (frameOn && !handoff) { if (!mirroring) command('getCurrentTime'); return; }
     if (!wantsTV() || pauseByUser || video.ended) return;
     const justPaused = video.paused && Date.now() - autoPauseAt < 1000;
     if (video.paused && !justPaused) return;
@@ -1636,7 +1747,8 @@ function paint() {
     if (awakeWanted && !lockFree()) screenOn(true);
     if (providerMovie() && !handoff) {
       frameClockAt = Date.now();
-      askSource(); return;
+      if (!mirroring && !mediaURL) askSource();
+      return;
     }
     if (!nativeActive()) return;
     if (onTV() !== !!route || route?.loss) onRoute();
