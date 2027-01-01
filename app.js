@@ -1356,18 +1356,21 @@ function loadShared(force=false) {
   return catalogRequest;
 }
 let activeAudioSync;
-function syncAllSongs(report){
-  if(!activeAudioSync)activeAudioSync=doAudioSync(report).finally(()=>{activeAudioSync=null;});
+function syncAllSongs(report,automatic=false){
+  if(!activeAudioSync)activeAudioSync=doAudioSync(report,automatic).finally(()=>{activeAudioSync=null;});
   return activeAudioSync;
 }
-async function doAudioSync(report) {
+function movieBusy() {
+  return !!window.KWMovies?.film || !!document.getElementById('v-movies')?.classList.contains('show');
+}
+async function doAudioSync(report,automatic) {
   shBusy=true;paintTools();
   try {
     const fresh=await loadShared(Date.now()-catalogAt>15000);
     const records=((await store('readonly',s=>s.getAll()))||[]).map(readableTrack);
     let bad=0, ok=0;
     for (const s of shared) {
-      if (stopSync) break;
+      if (stopSync || (automatic && movieBusy())) break;
       if(sharedRecord(s,records)){ok++;continue;}
       report((ok+bad+1)+'/'+shared.length+' · '+s.name.replace(/\s*\[[\w-]{11}\]$/,''));
       try {
@@ -1382,14 +1385,14 @@ async function doAudioSync(report) {
 }
 let lastMusicCheck=0;
 async function syncNewAudio(){
-  if(dlRunning||importing||shBusy||OFF()||document.hidden||(!$('lock').classList.contains('hide')||!autoEnabled()||navigator.connection?.saveData||navigator.connection?.type==='cellular')||Date.now()-lastMusicCheck<120000)return;
+  if(movieBusy()||dlRunning||importing||shBusy||OFF()||document.hidden||(!$('lock').classList.contains('hide')||!autoEnabled()||navigator.connection?.saveData||navigator.connection?.type==='cellular')||Date.now()-lastMusicCheck<120000)return;
   lastMusicCheck=Date.now();
   try{
     stopSync=false;await loadSongs();const ok=await loadShared();
-    if(!shared.length||!autoEnabled()||dlRunning||importing||shBusy||!shared.some(s=>!sharedRecord(s)))return;
+    if(movieBusy()||!shared.length||!autoEnabled()||dlRunning||importing||shBusy||!shared.some(s=>!sharedRecord(s)))return;
     $('musicFeedback').textContent='';
-    const [fullySaved]=await syncAllSongs(m=>{$('musicProg').textContent=tr('Saving · ','Guardando · ')+m;});
-    if(!fullySaved&&!stopSync)$('musicFeedback').textContent=tr('Some downloads paused. Check Wi-Fi and storage.','Algunas descargas pendientes. Revisa el wifi y el espacio.');
+    const [fullySaved]=await syncAllSongs(m=>{$('musicProg').textContent=tr('Saving · ','Guardando · ')+m;},true);
+    if(!fullySaved&&!stopSync&&!movieBusy())$('musicFeedback').textContent=tr('Some downloads paused. Check Wi-Fi and storage.','Algunas descargas pendientes. Revisa el wifi y el espacio.');
   }catch{}finally{if(!importing)$('musicProg').textContent='';renderShared();}
 }
 setInterval(()=>{if(!document.hidden)syncNewAudio();},150000);
@@ -2666,7 +2669,7 @@ try { initMap(); } catch (e) { $('map').innerHTML = '<p style="padding:20px">The
 { const p = crParts(Date.now()); dayT0 = crMidnight(p.y, p.m, p.d); setDay(dayT0); renderWeek(); }
 renderSpots(); checkSaved();
 const landing=location.hash;
-const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(['#mix2','#linkedState'].includes(landing)?'studio':(landing||'#home').slice(1)); if (['home','games','map','water', 'fish', 'spots', 'music', 'studio', 'setup', 'walkie'].includes(start)) selectView(start); else if(!['arena','game','kart','movies'].includes(start)) selectView('home');
+const start=['#profiles','#storage','#settings'].includes(landing)?'setup':(['#mix2','#linkedState'].includes(landing)?'studio':(landing||'#movies').slice(1)); if (start==='movies') selectView(window.KWMovies ? 'movies' : 'home'); else if (['home','games','map','water', 'fish', 'spots', 'music', 'studio', 'setup', 'walkie'].includes(start)) selectView(start); else if(!['arena','game','kart'].includes(start)) selectView(window.KWMovies ? 'movies' : 'home');
 if(landing==='#storage'||landing==='#profiles'){
  const showTools=()=>{
   if(!$('lock').classList.contains('hide'))return;

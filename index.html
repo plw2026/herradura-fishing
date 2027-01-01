@@ -10,6 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kike World">
+<link rel="preload" as="script" href="movies.js?v=24" fetchpriority="high">
+<link rel="preconnect" href="https://image.tmdb.org">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=kw1">
 <link rel="icon" href="icon-192.png?v=kw1">
@@ -232,6 +234,20 @@ button.ic.play svg{width:30px;height:30px;fill:currentColor;stroke:none}
 #v-walkie .wk-mesh .lk{flex:1;height:2px;background:linear-gradient(90deg,#f7c64a55,#f7c64a11);margin:0 3px}
 </style>
 <style>
+body:not(.kw-shell) #app>main{grid-row:2}
+body:not(.kw-shell) #mainNav{grid-row:3}
+body:not(.kw-shell) #app:has(#v-movies.show) #mainNav{visibility:hidden}
+#v-movies .mvNewRow{min-height:calc(clamp(186px,49.5vw,246px) + 76px)}
+#v-movies .mvLoadMore{flex:none;align-self:center;min-width:110px}
+#mvP .mvFrameFb.mvRecovery{position:absolute;z-index:2;bottom:4px;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;display:flex;align-items:center;justify-content:center;gap:6px;padding:5px;border-radius:22px;background:#091b29f2}
+@media (orientation:portrait),(min-height:621px){#mvP .mvFrameFb.mvRecovery{position:relative;inset:auto;margin:4px auto;transform:none}}
+#mvP .mvRecovery[hidden],#mvP.mvMirror .mvRecovery,#mvP.mvFolded .mvRecovery{display:none!important}
+#mvP .mvRecovery button{border-radius:20px;font-size:14px;font-weight:700;padding:5px 12px;min-height:40px}
+#mvP .mvRecovery .mvReload{background:var(--grad);color:#101e28}
+#mvP .mvRecovery [data-m="hideRetry"]{font-size:20px;min-width:40px;padding:0}
+#mvP .mvFrameFb.mvLoading{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;gap:8px;justify-items:center;background:#041321a8}
+#mvP .mvFrameFb.mvLoading[hidden]{display:none}
+#mvP .mvFrameFb.mvLoading .mvZ{display:block}
 .mvDirect{margin:4px 0 16px}
 .mvDirect summary{cursor:pointer;display:flex;align-items:center;gap:9px;font-weight:750;color:var(--gold);padding:12px 0}
 .mvDirect summary::after{content:'+';margin-left:auto}
@@ -341,7 +357,7 @@ html #mvP.mvMirror{height:100%;height:100dvh;grid-template-rows:minmax(0,1fr);ba
     <ul class="list" id="foundSpots"></ul></details>
   </section>
 
-  <section class="view show" id="v-music">
+  <section class="view" id="v-music">
     <h2>Music</h2>
     <div class="seg" role="tablist">
       <button id="pl-captain" class="on">Captain's music</button>
@@ -528,7 +544,7 @@ html #mvP.mvMirror{height:100%;height:100dvh;grid-template-rows:minmax(0,1fr);ba
 
 <nav id="mainNav" role="tablist">
   <button data-v="home">Home</button><button data-v="games">Games</button><button data-v="studio">Add music</button>
-  <button data-v="map" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
+  <button data-v="map" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Map</button>
   <button data-v="fish"><svg viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 13-2l5-3v10l-5-3c-4 4-10 3-13-2z"/><circle cx="8" cy="11" r="1"/></svg>Best times</button>
   <button data-v="spots"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Spots</button>
   <button data-v="music"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Music</button>
@@ -559,6 +575,10 @@ html #mvP.mvMirror{height:100%;height:100dvh;grid-template-rows:minmax(0,1fr);ba
   document.addEventListener('keydown', function (e) { if (lock.classList.contains('hide')) return; if (/^\d$/.test(e.key) && v.length < 4) { v += e.key; draw(); if (v.length === 4) check(); } else if (e.key === 'Backspace') { v = v.slice(0, -1); draw(); } });
 })();
 </script>
+<script>
+try { document.documentElement.lang = localStorage.getItem('ff.lang') || (/^es/i.test(navigator.language) ? 'es' : 'en'); } catch (_) {}
+</script>
+<script src="movies.js?v=24" fetchpriority="high"></script>
 <script src="leaflet.js"></script>
 <script src="mix2.js?v=1"></script>
 <script src="world.js?v=4"></script>
@@ -566,7 +586,6 @@ html #mvP.mvMirror{height:100%;height:100dvh;grid-template-rows:minmax(0,1fr);ba
 <script src="doll-game.js?v=7"></script>
 <script src="enzo-mathias.js?v=19"></script>
 <script src="kart.js?v=5"></script>
-<script src="movies.js?v=23"></script>
 <script src="tube.js?v=6"></script>
 <script src="card-prices.js?v=3"></script>
 <script src="pk-fx.js?v=1"></script>
@@ -580,7 +599,7 @@ html #mvP.mvMirror{height:100%;height:100dvh;grid-template-rows:minmax(0,1fr);ba
 <script src="fish-charts.js?v=2"></script>
 <script src="fishing.js?v=5"></script>
 <script src="soundcloud-mix.js?v=1"></script>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 <script src="i18n.js?v=25"></script>
 <script src="studio.js?v=9"></script>
 <script src="walkie.js?v=5"></script>
