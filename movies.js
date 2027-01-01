@@ -276,6 +276,14 @@
     {host:'doodstream.com', name:'Doodstream'},
     {host:'dropload.io', name:'Dropload'}
   ];
+  // A verified alternate for this language only. Manual server switches still win.
+  const preferredServers = new Map([['tt0100419:latino', 'mixdrop.ag']]);
+  function selectInitialServer(title) {
+    const host = preferredServers.get(title.tt + ':' + extLang);
+    serverIndex = preferences.findIndex(server => server.host === host);
+    tvMode = false;
+    failedOnce = false;
+  }
   const serverQuery = () => preferences[serverIndex] ? '&lastserver=' + preferences[serverIndex].host : '';
   function serverButton() {
     if (!film?.ext || film.kind === 's' || onTV()) return '';
@@ -293,7 +301,7 @@
     infoExt(); box.querySelector('.mvI').scrollTop = 0;
   }
   const extHref = f => f.kind === 's' ? playerBase(f) + '?s=' + extS + '&e=' + extE :
-    tvMode ? providerOrigin
+    serverIndex >= 0 ? providerOrigin
       + '/custom/movie/'
       + encodeURIComponent(f.tt)
       + '?lang='
@@ -302,7 +310,7 @@
       + serverQuery() : playerUrl(f, extLang);
   function tvModeButton() {
     if (!film?.ext || film.kind === 's' || onTV()) return '';
-    return serverButton() + (tvMode ? '<button type="button" class="mvB big" data-m="tvMode">' +
+    return serverButton() + (serverIndex >= 0 ? '<button type="button" class="mvB big" data-m="tvMode">' +
       t('Return to regular player', 'Volver al reproductor normal') + '</button>' : '');
   }
   function extControls(f) {
@@ -474,10 +482,10 @@
     mark(true);
     failedOnce = false;
     if (film !== f) {
-      tvMode = false; serverIndex = -1;
       if (f.kind === 's') { extS = 1; extE = 1; }
       const previous = seen[f.id]?.lang;
       extLang = f.audio?.includes(previous) ? previous : (f.audio?.includes('latino') ? 'latino' : f.audio?.[0] || 'latino');
+      selectInitialServer(f);
     }
     film = f;
     openPlayer();
@@ -509,6 +517,7 @@
     frameIssue = '';
     frameClockAt = 0;
     pausedFrame = false;
+    reportedClock = false;
     frameNudged = false;
     startupExpired = frameParked = handoff = false; mediaURL = ''; frameTime = resume = 0;
     video.pause();
@@ -542,10 +551,10 @@
     return true;
   }
   let frameWatch = 0, frameClockAt = 0, frameIssue = '';
-  let frameNudged = false, pausedFrame = false;
+  let frameNudged = false, pausedFrame = false, reportedClock = false;
 
   function resumeControls() {
-    return '<button type="button" class="mvB big" data-m="resumeFrame"></button>'
+    return '<button type="button" class="mvB big" data-m="resumeFrame" style="display:none"></button>'
       + '<p id="mvResumeHint" class="mvN" role="status" hidden></p>';
   }
 
@@ -557,19 +566,23 @@
   function resumeLabel() {
     const again = box.querySelector('[data-m="resumeFrame"]');
     const hint = box.querySelector('#mvResumeHint');
-    const at = Math.floor(pendingSeek || frameTime || 0);
+    // A nested video may ignore all commands. Expose Continue only when
+    // the provider actually sent a position and a pause for this frame.
+    const canContinue = reportedClock && frameTime > 0 && !pendingSeek
+      && (pausedFrame || frameIssue === 'stall') && frameIssue !== 'error';
+    const at = Math.floor(frameTime || 0);
     const clock = Math.floor(at / 60) + ':' + String(at % 60).padStart(2, '0');
     if (again) {
       const label = frameIssue === 'stall' ? t('Retry from here', 'Reintentar desde aquí')
         : t('Continue', 'Continuar');
       again.textContent = label + (at > 0 ? ' · ' + clock : '');
-      again.style.display = frameIssue === 'error' || (framePlaying && !frameIssue) ? 'none' : '';
+      again.style.display = canContinue ? '' : 'none';
     }
     if (hint) {
-      hint.hidden = !frameIssue;
-      hint.textContent = frameIssue === 'unknown'
-        ? t('Tap ▶ inside the video. This player has not reported its position.',
-            'Pulsa ▶ dentro del video. Este reproductor no ha enviado la posición.')
+      hint.hidden = !frameIssue && (canContinue || framePlaying);
+      hint.textContent = !frameIssue || frameIssue === 'unknown'
+        ? t('Use ▶ inside the video to start or resume. If it freezes, try another server.',
+            'Toca ▶ dentro del video para iniciar o continuar. Si se traba, prueba otro servidor.')
         : frameIssue === 'stall'
           ? t('The movie has not advanced. Retry here or switch servers.',
               'La película no avanza. Reintenta aquí o cambia de servidor.')
@@ -587,7 +600,7 @@
     frameTrade.textContent = tvMode ? t('TV mode', 'Modo TV') : direct ? t('Ready for AirPlay', 'Listo para AirPlay')
       : t('External player', 'Reproductor externo');
     if (button && button.textContent !== tvLabel()) button.innerHTML = ic('tv') + tvLabel();
-    if (tip) tip.textContent = tvMode && !direct && preferences[serverIndex] ? t('Requested ', 'Se solicitó ')
+    if (tip) tip.textContent = !direct && preferences[serverIndex] ? t('Requested ', 'Se solicitó ')
       + preferences[serverIndex].name +
         t('. If unavailable, the player may pick another server. Start the video and look for AirPlay in its controls.',
           '. Si no está disponible, el reproductor puede elegir otro. Pulsa ▶ y busca AirPlay en el video.')
@@ -621,7 +634,7 @@
       stopMonitoring();
       return;
     }
-    if (pausedFrame && frameTime > 0) frameCheck.begin();
+    if (pausedFrame && reportedClock && frameTime > 0) frameCheck.begin();
     pausedFrame = false;
     if (frameWatch || !localFrame()) return;
     frameClockAt = Date.now();
@@ -634,7 +647,7 @@
   }
 
   function retryFrame() {
-    if (!providerMovie() || handoff) return;
+    if (!providerMovie() || handoff || !reportedClock || !frameTime || pendingSeek) return;
     playbackMode();
     clearHelp();
     // Only an explicit retry of a stuck clock can step over a buffered boundary.
@@ -662,6 +675,7 @@
       // backward scrub is handled by seeked, including a seek to the beginning.
       if (pendingSeek || pos < frameTime) return;
     }
+    if (pos > 0) reportedClock = true;
     if (pos === frameTime) return;
     if (seeking && pos < 5 && film && seen[film.id]) {
       delete seen[film.id];
@@ -736,7 +750,7 @@
         pausedFrame = true;
         trackFrame(false);
         mark(true);
-      } else if (paused === false && navigator.onLine !== false && frameTime > 0) {
+      } else if (paused === false && navigator.onLine !== false && reportedClock && frameTime > 0) {
         frameNudged = true;
         frameIssue = 'stall';
         mark(true);
@@ -1539,6 +1553,7 @@
       if (extLang === el.dataset.extLang) return;
       mark(true);
       extLang = el.dataset.extLang;
+      selectInitialServer(film);
       openExtFrame();
       infoExt();
       return;
