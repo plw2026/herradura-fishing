@@ -305,13 +305,50 @@
     {host:'videoapp.zip', name:'VideoAPI', embed:'https://videoapp.zip/e/movie/4964', minutes:129},
     ...defaultServers.filter(server => ['supervideo.tv', 'dropload.io'].includes(server.host))
   ];
+  // These two movies have a working timed alternate on both listed tracks.
+  const timedMovies = new Map([['tt0100419', 81], ['tt0102719', 91]]);
+  const preferKey = 'kw.movies.preferMixdrop';
+  let preferMixdrop = false;
+  try { preferMixdrop = localStorage.getItem(preferKey) === '1'; } catch (_) {}
   let preferences = defaultServers;
-  function selectInitialServer(title) {
+  function selectInitialServer(title, requested) {
     const key = title.tt + ':' + extLang;
     preferences = key === 'tt0478311:latino' ? latinoKnockedUp : defaultServers;
-    const host = title.tt === 'tt0100419' ? 'mixdrop.ag' : preferences[0].embed ? preferences[0].host : null;
-    serverIndex = preferences.findIndex(server => server.host === host);
+    const fallback = preferences[0].embed ? preferences[0].host :
+      (timedMovies.has(title.tt) || preferMixdrop) ? 'mixdrop.ag' : null;
+    const allowed = preferences.some(server => server.host === requested);
+    const host = allowed || requested === 'regular' ? requested : fallback;
+    serverIndex = title.kind === 's' ? -1 : preferences.findIndex(server => server.host === host);
     tvMode = false;
+  }
+
+  // Safari opens the current page from the in-app compass. Keep only catalog
+  // choices in that link, never the provider's temporary media address.
+  function syncMovieLink(forSafari = false) {
+    if (!location.href) return;
+    const url = new URL(location.href);
+    const q = url.searchParams;
+    if (!forSafari && !q.has('movie')) return;
+    if (film?.ext && film.kind !== 's' && (!url.hash || url.hash === '#movies')) {
+      q.set('movie', film.id);
+      q.set('audio', extLang);
+      q.set('server', preferences[serverIndex]?.host || 'regular');
+    } else {
+      for (const name of ['movie', 'audio', 'server']) q.delete(name);
+    }
+    if (url.href !== location.href) {
+      try { history.replaceState(history.state, '', url); } catch (_) {}
+    }
+  }
+
+  function tvSourceOptions() {
+    if (!film?.ext || film.kind === 's' || preferences !== defaultServers || onTV()) return '';
+    const alternate = serverIndex !== 0
+      ? '<button class="mvB big" type="button" data-m="alternate">' +
+        t('Switch to Mixdrop', 'Cambiar a Mixdrop') + '</button>' : '';
+    return alternate + '<label class="mvN"><input type="checkbox" data-prefer-mixdrop' +
+      (preferMixdrop ? ' checked' : '') + '> ' +
+      t('Try Mixdrop first for other movies', 'Probar Mixdrop primero en otras películas') + '</label>';
   }
   const serverQuery = () => preferences[serverIndex] ? '&lastserver=' + preferences[serverIndex].host : '';
   function changeServer(index = (serverIndex + 1) % preferences.length) {
@@ -398,8 +435,8 @@
     const href = extHref(f);
     frameHref = href; frameOpen.href = href; frame.title = pick(f.t); syncFrameUI();
     const selected = preferences[serverIndex];
-    const minutes = f.tt === 'tt0100419' && selected?.host === 'mixdrop.ag'
-      ? 81 : selected?.minutes || f.m;
+    const timed = selected?.host === 'mixdrop.ag' && timedMovies.get(f.tt);
+    const minutes = timed || selected?.minutes || f.m;
     const runtime = minutes ? len({m:minutes}) : '';
     const meta = (f.kind === 's' ? [f.y, t('Series', 'Serie'), (f.eps?.length || 1)
       + ' '
@@ -459,6 +496,7 @@
     if (!film || !film.ext) return;
     const langs = ['latino', 'castellano', 'subtitulado'].filter(l => (film.audio || []).includes(l));
     if (!langs.includes(extLang)) extLang = langs[0] || 'latino';
+    syncMovieLink();
     const href = extHref(film);
     resetSource();
     pendingSeek = seen[film.id]?.t || 0;
@@ -517,7 +555,7 @@
     if (pos) pendingSeek = pos;
     infoExt();
   }
-  function playExt(f) {
+  function playExt(f, link) {
     if (!f || !f.tt) return;
     try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
     if (film === f && (frameOn || folded || handoff)) {
@@ -528,9 +566,10 @@
     if (film !== f) {
       allowIdle = false;
       if (f.kind === 's') { extS = 1; extE = 1; }
-      const previous = seen[f.id]?.lang;
+      const audio = link?.get('audio');
+      const previous = f.audio?.includes(audio) ? audio : seen[f.id]?.lang;
       extLang = f.audio?.includes(previous) ? previous : (f.audio?.includes('latino') ? 'latino' : f.audio?.[0] || 'latino');
-      selectInitialServer(f);
+      selectInitialServer(f, link?.get('server'));
     }
     film = f;
     openPlayer();
@@ -658,8 +697,8 @@
     }
     if (tip) tip.textContent = direct
       ? t('Prepare the video, then tap Choose TV.', 'Prepara el video y luego toca Elegir TV.')
-      : t('No direct video for AirPlay yet. Use AirPlay inside the movie if offered, or choose Screen Mirroring.',
-          'Aún no hay video directo para AirPlay. Usa AirPlay dentro del video si aparece o elige Duplicar pantalla.');
+      : t('Wait for the movie clock to advance, then use AirPlay inside the video if available. If the TV stays blank, choose another server in TV options.',
+          'Espera a que avance el tiempo y usa AirPlay en el video si aparece. Si la TV queda sin imagen, cambia de servidor en Opciones de TV.');
   }
   // A provider may expose just a nested frame. Missing telemetry is not a playback error.
   const localFrame = () => providerMovie() && !handoff && !externalAir && !mirroring &&
@@ -929,19 +968,23 @@
     if (external) {
       clearHelp();
       externalAir = true;
+      if (film?.ext && film.kind !== 's') syncMovieLink(true);
       keepExternalScreen();
       frameCheck.cancel();
     }
     const how = external
-      ? t('This server has not provided a video Kike World can send directly. Try Screen Mirroring for this movie, or test AirPlay with an independent video.',
-          'El servidor no ha compartido video directo. Prueba Duplicar pantalla para esta película o comprueba AirPlay con un video independiente.')
+      ? t('This server controls AirPlay. Start the movie and wait for the time to advance before choosing AirPlay inside the video. If it stays on LIVE with no picture, switch servers.',
+          'Este servidor controla AirPlay. Inicia la película y espera a que avance el tiempo antes de elegir AirPlay en el video. Si queda en LIVE sin imagen, cambia de servidor.')
       : t('Open this movie in Safari. Start playback and choose AirPlay in the video controls.',
           'Abre esta película en Safari. Inicia el video y elige AirPlay en los controles.');
     air.innerHTML = '<h2 id="mvAirTitle">' + ic('tv') + ' AirPlay</h2>' +
       (reason ? '<p role="status">' + esc(reason) + '</p>' : '') +
       '<button type="button" class="mvB gold big" data-m="send" hidden>' + t('Prepare AirPlay', 'Preparar AirPlay') + '</button>' +
       '<p>' + t('Connect both devices to the same Wi-Fi.', 'Conecta ambos dispositivos al mismo Wi-Fi.') + ' ' + how + '</p>' +
-      mirrorButton() + testTVLink() + tvModeButton() +
+      (external && film?.ext && film.kind !== 's' ? '<p>' +
+        t('On iPhone, tap the compass at bottom right if shown to open this movie in Safari before starting.',
+          'En el iPhone, si ves la brújula abajo a la derecha, tócala para abrir esta película en Safari antes de empezar.') + '</p>' : '') +
+      (external ? tvSourceOptions() : '') + tvModeButton() + mirrorButton() + testTVLink() +
       '<p><b>' + t('No AirPlay icon?', '¿No ves el icono de AirPlay?') + '</b> ' +
       t('Control Center → Screen Mirroring shares everything on screen. Keep the movie open and the phone unlocked. For lock-screen playback, use the video’s AirPlay button when available.',
         'Centro de control → Duplicar pantalla comparte toda la pantalla. Deja la película abierta y el teléfono desbloqueado. Para bloquearlo, usa AirPlay en el video si está disponible.')
@@ -1088,7 +1131,7 @@
     if (frameOn) stopFrame();
     try { if (window.KWApp?.playing()) KWApp.toggle(); } catch (_) {}
     background = null; lostTV = pauseByUser = false; screenOn(false); openPlayer();
-    film = f; resume = 0; resetRoute(); dismissAir(); info(); box.querySelector('.mvI').scrollTop = 0; load(0); if (navigator.onLine) f.src.slice(1).forEach(s => void find(s));
+    film = f; syncMovieLink(); resume = 0; resetRoute(); dismissAir(); info(); box.querySelector('.mvI').scrollTop = 0; load(0); if (navigator.onLine) f.src.slice(1).forEach(s => void find(s));
   }
   // Treat a drastically short runtime as incomplete, even if WebKit fires ended.
   function shortStream() {
@@ -1149,7 +1192,7 @@
     fold(false);
     if (mirroring) setMirror(false);
     if (frameOn) stopFrame(); else resetSource();
-    film = null; keys(false);
+    film = null; syncMovieLink(); keys(false);
     paint();
   }
   function paintOn() { const o = view.querySelector('#mvOn'); if (o) o.innerHTML = film && folded && onTV() ? '<button class="mvTv" data-'
@@ -1581,6 +1624,11 @@
     } catch (e) { failed(e); }
   }
   box.addEventListener('change', e => {
+    if (e.target.closest('[data-prefer-mixdrop]')) {
+      preferMixdrop = e.target.checked;
+      try { localStorage.setItem(preferKey, preferMixdrop ? '1' : '0'); } catch (_) {}
+      return;
+    }
     const server = e.target.closest('[data-server]');
     if (server) {
       const next = Number(server.value);
@@ -1638,6 +1686,7 @@
       else cast();
     }
     else if (m === 'again') load(0);
+    else if (m === 'alternate' && preferences === defaultServers) changeServer(0);
     else if (m === 'server') changeServer();
     else if (m === 'hideRetry') clearHelp();
     else if (m === 'reloadMovie') reloadExternal();
@@ -1944,7 +1993,8 @@
     view.classList.add('show');
     tab.setAttribute('aria-selected', 'true');
     // Only open saved titles. Never accept a remote player URL from a link.
-    const id = new URLSearchParams(location.search).get('movie');
-    if (id && external.has(id)) playExt(external.get(id));
+    const link = new URLSearchParams(location.search);
+    const id = link.get('movie');
+    if (id && external.has(id)) playExt(external.get(id), link);
   }
 })();
