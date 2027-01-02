@@ -1,5 +1,5 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const V = '140';
+const V = '141';
 const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
 // Names must match what index.html asks for, so the offline copy is always the newest one.
@@ -173,7 +173,7 @@ const FILES = [
   'movie-airplay.js?v=1',
   'movie-provider.js?v=1',
   'movie-resume.js?v=1',
-  'movies.js?v=28',
+  'movies.js?v=29',
   'movies.css?v=14',
   'providers.official.json',
   'providers.unofficial.json',

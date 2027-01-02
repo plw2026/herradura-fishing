@@ -15,7 +15,7 @@
 <link rel="preload" as="script" href="movie-airplay.js?v=1" fetchpriority="high">
 <link rel="preload" as="script" href="movie-provider.js?v=1" fetchpriority="high">
 <link rel="preload" as="script" href="movie-resume.js?v=1" fetchpriority="high">
-<link rel="preload" as="script" href="movies.js?v=28" fetchpriority="high">
+<link rel="preload" as="script" href="movies.js?v=29" fetchpriority="high">
 <link rel="preconnect" href="https://image.tmdb.org">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=kw1">
@@ -253,6 +253,9 @@ body:not(.kw-shell) #app:has(#v-movies.show) #mainNav{visibility:hidden}
 #mvP .mvFrameFb.mvLoading{position:absolute;inset:0;pointer-events:none;display:grid;place-content:center;gap:8px;justify-items:center;background:#041321a8}
 #mvP .mvFrameFb.mvLoading[hidden]{display:none}
 #mvP .mvFrameFb.mvLoading .mvZ{display:block}
+#mvP .mvTap summary{display:block;width:fit-content;color:var(--gold);cursor:pointer;font-weight:700;padding:10px 0}
+#mvP .mvTap summary:before{content:'+ ';color:var(--gold)}
+#mvP .mvTap[open] summary:before{content:'− '}
 #mvP .mvServer{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin:14px 0 5px;font-size:15px;font-weight:700}
 #mvP .mvServer select{flex:1 0 150px;max-width:100%;padding:12px;color:#ffda86;background:#0f2335;border:1px solid #395368;border-radius:14px;font:inherit;font-size:16px}
 #mvP .mvServer+small{display:block;margin-bottom:12px}
@@ -592,7 +595,7 @@ try { document.documentElement.lang = localStorage.getItem('ff.lang') || (/^es/i
 <script src="movie-airplay.js?v=1" fetchpriority="high"></script>
 <script src="movie-provider.js?v=1" fetchpriority="high"></script>
 <script src="movie-resume.js?v=1" fetchpriority="high"></script>
-<script src="movies.js?v=28" fetchpriority="high"></script>
+<script src="movies.js?v=29" fetchpriority="high"></script>
 <script src="leaflet.js"></script>
 <script src="mix2.js?v=1"></script>
 <script src="world.js?v=4"></script>

@@ -292,16 +292,16 @@
   function selectInitialServer(title) {
     const key = title.tt + ':' + extLang;
     preferences = key === 'tt0478311:latino' ? latinoKnockedUp : defaultServers;
-    const host = key === 'tt0100419:latino' ? 'mixdrop.ag' : preferences[0].embed ? preferences[0].host : null;
+    const host = title.tt === 'tt0100419' ? 'mixdrop.ag' : preferences[0].embed ? preferences[0].host : null;
     serverIndex = preferences.findIndex(server => server.host === host);
     tvMode = false;
   }
   const serverQuery = () => preferences[serverIndex] ? '&lastserver=' + preferences[serverIndex].host : '';
   function changeServer(index = (serverIndex + 1) % preferences.length) {
     if (!film?.ext || film.kind === 's' || onTV()) return;
+    if (!Number.isInteger(index) || index < -1 || index >= preferences.length || index === serverIndex) return;
     const pos = (nativeActive() ? moviePosition() : pendingSeek || frameTime) || 0;
     mark(true);
-    if (!Number.isInteger(index) || index < -1 || index >= preferences.length || index === serverIndex) return;
     serverIndex = index;
     tvMode = index >= 0;
     openExtFrame();
@@ -381,7 +381,7 @@
     const href = extHref(f);
     frameHref = href; frameOpen.href = href; frame.title = pick(f.t); syncFrameUI();
     const selected = preferences[serverIndex];
-    const minutes = f.tt === 'tt0100419' && selected?.host === 'mixdrop.ag' && extLang === 'latino'
+    const minutes = f.tt === 'tt0100419' && selected?.host === 'mixdrop.ag'
       ? 81 : selected?.minutes || f.m;
     const runtime = minutes ? len({m:minutes}) : '';
     const meta = (f.kind === 's' ? [f.y, t('Series', 'Serie'), (f.eps?.length || 1)
@@ -392,7 +392,7 @@
     const others = NEW.filter(x => x !== f && x.in.some(k => f.in.includes(k) && k !== 'new')).slice(0, 14);
     box.querySelector('.mvI').innerHTML = '<div class="mvW2"><h2>' + esc(pick(f.t)) + '</h2><p class="mvX">' + esc(meta) + '</p>'
       + (providerMovie() && !handoff ? resumeControls() : '')
-      + (!handoff ? extControls(f) : '')
+      + (!handoff ? extControls(f) + tapHelp() : '')
       + '<button type="button" class="mvB big' + (handoff || mediaURL && canTV() ? ' gold' : '') +
         '" data-m="tv">' + ic('tv') + tvLabel() + '</button>'
       + '<p class="mvN" id="mvTip" role="status">'
@@ -579,20 +579,27 @@
   let pausedFrame = false, reportedClock = false;
 
   function resumeControls() {
-    return '<button type="button" class="mvB gold big" data-m="startFrame">' +
-      t('▶ Start with provider', '▶ Iniciar con el servidor') + '</button>'
-      + '<button type="button" class="mvB big" data-m="resumeFrame"  style="display:none"></button>'
+    return '<button type="button" class="mvB big" data-m="resumeFrame" style="display:none"></button>'
       + '<p id="mvResumeHint" class="mvN" role="status" hidden></p>';
   }
 
+  function tapHelp() {
+    return '<details class="mvN mvTap"><summary>' +
+      t('Play button not responding?', '¿No responde el botón de reproducción?') +
+      '</summary><p>' +
+      t('An external player may cover its own controls. On iPhone, try Settings → Accessibility → Voice Control. Say “Show names”, then “Tap Play Video” if that name appears.',
+        'El reproductor externo puede tapar sus controles. En el iPhone, prueba Configuración → Accesibilidad → Control por voz. Di «Mostrar nombres» y luego «Tocar» y el nombre del botón de reproducción.') +
+      '</p><p>' +
+      t('If the video buffers on the phone, try a different server before connecting the TV.',
+        'Si el video se traba en el teléfono, prueba otro servidor antes de conectar la TV.') +
+      '</p></details>';
+  }
   function reloadControl() {
     return '<button type="button" class="mvB" data-m="reloadMovie">'
       + t('Reload player', 'Recargar reproductor') + '</button>';
   }
 
   function resumeLabel() {
-    const start = box.querySelector('[data-m="startFrame"]');
-    if (start) start.style.display = framePlaying || reportedClock || frameIssue === 'error' ? 'none' : '';
     const again = box.querySelector('[data-m="resumeFrame"]');
     const hint = box.querySelector('#mvResumeHint');
     // A nested video may ignore all commands. Expose Continue only when
@@ -608,13 +615,9 @@
       again.style.display = canContinue ? '' : 'none';
     }
     if (hint) {
-      hint.hidden = !frameIssue && (canContinue || framePlaying);
-      hint.textContent = frameIssue === 'requested' ?
-        t('Start requested. If the movie stays at zero, use the video’s own Play button or choose another server.',
-          'Inicio solicitado. Si sigue en cero, pulsa ▶ en el video o elige otro servidor.')
-        : !frameIssue || frameIssue === 'unknown'
-        ? t('If the ▶ inside the video does not respond, try the button above.',
-            'Si el ▶ del video no responde, prueba el botón de arriba.')
+      hint.hidden = !frameIssue && (canContinue || framePlaying || !reportedClock);
+      hint.textContent = !frameIssue || frameIssue === 'unknown'
+        ? t('Use ▶ inside the video to play or resume.', 'Pulsa ▶ en el video para iniciar o continuar.')
         : frameIssue === 'stall'
           ? t('The movie has not advanced. Retry here or switch servers.',
               'La película no avanza. Reintenta aquí o cambia de servidor.')
@@ -665,17 +668,6 @@
     pausedFrame = false;
   }
 
-  // Use only the documented player API. A nested player may ignore play.
-  // Never infer success from an iframe load, a command reply or a silent clock.
-  function startFrame() {
-    if (!providerMovie() || handoff || frameParked || framePlaying || reportedClock) return;
-    playbackMode();
-    clearHelp();
-    frameIssue = 'requested';
-    command('play');
-    askSource();
-    frameStatus();
-  }
   function retryFrame() {
     if (!providerMovie() || handoff || !reportedClock || !frameTime || pendingSeek) return;
     playbackMode();
@@ -1569,7 +1561,11 @@
   }
   box.addEventListener('change', e => {
     const server = e.target.closest('[data-server]');
-    if (server) return changeServer(Number(server.value));
+    if (server) {
+      const next = Number(server.value);
+      if (onTV()) { server.value = String(serverIndex); return; }
+      return changeServer(next);
+    }
     const sSel = e.target.closest('[data-ext-s]'), eSel = e.target.closest('[data-ext-e]');
     if ((!sSel && !eSel) || !film || film.kind !== 's') return;
     if (sSel) { extS = +sSel.value || 1; extE = 1; } else extE = +eSel.value || 1;
@@ -1620,7 +1616,6 @@
     else if (m === 'server') changeServer();
     else if (m === 'hideRetry') clearHelp();
     else if (m === 'reloadMovie') reloadExternal();
-    else if (m === 'startFrame') startFrame();
     else if (m === 'resumeFrame') retryFrame();
     else if (m === 'resumeStream') reopenStream();
     else if (m === 'resumeLocal' && nativeActive() && !tv && !wantsRoute()) {
@@ -1914,5 +1909,8 @@
   if (!location.hash || location.hash === '#movies') {
     view.classList.add('show');
     tab.setAttribute('aria-selected', 'true');
+    // Only open saved titles. Never accept a remote player URL from a link.
+    const id = new URLSearchParams(location.search).get('movie');
+    if (id && external.has(id)) playExt(external.get(id));
   }
 })();
