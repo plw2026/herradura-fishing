@@ -109,6 +109,21 @@
   let externalAir = false, folded = false, framePlaying = false, frameDuration = 0, pendingSeek = 0, pickerUntil = 0;
   let resumeRouteUntil = 0, background = null, pauseByUser = false, controlTouch = 0, lostTV = false;
   let wake = null, awakeWanted = false, wakePending = false;
+  let allowIdle = false;
+  // An external video owns its AirPlay route. Keep only its visible iOS screen
+  // awake after interaction. The viewer can always turn automatic lock back on.
+  function keepExternalScreen(){
+    if (!frameOn || handoff || !film?.ext || folded || allowIdle || pausedFrame || document.hidden) return;
+    if (!hasPicker() || !navigator.maxTouchPoints || !navigator.wakeLock?.request) return;
+    screenOn(true);
+  }
+  addEventListener('blur', () => {
+    if (!frameOn || handoff) return;
+    const current = frame;
+    setTimeout(() => {
+      if (frame === current && document.activeElement === frame) keepExternalScreen();
+    }, 0);
+  });
   const foldButton = box.querySelector('.mvFold'), stopButton = box.querySelector('.mvStop');
   function fold(value) {
     folded = value;
@@ -123,11 +138,13 @@
   function minimize() {
     if (!film) return;
     if (mirroring) setMirror(false);
+    if (frameOn && !handoff) screenOn(false);
     mark(true); dismissAir(); fold(true); paint();
   }
   function restore() {
     if (!film) return;
     openPlayer(); info(); paintOn();
+    if (framePlaying || externalAir) keepExternalScreen();
   }
   function wantsTV() {
     return preparing || wantsRoute();
@@ -509,6 +526,7 @@
     }
     mark(true);
     if (film !== f) {
+      allowIdle = false;
       if (f.kind === 's') { extS = 1; extE = 1; }
       const previous = seen[f.id]?.lang;
       extLang = f.audio?.includes(previous) ? previous : (f.audio?.includes('latino') ? 'latino' : f.audio?.[0] || 'latino');
@@ -666,6 +684,7 @@
     }
     if (pausedFrame && reportedClock && frameTime > 0) frameCheck.begin();
     pausedFrame = false;
+    keepExternalScreen();
   }
 
   function retryFrame() {
@@ -799,6 +818,7 @@
         frameIssue = '';
         if (type === 'pause') {
           pausedFrame = true;
+          if (!mirroring) screenOn(false);
           trackFrame(false);
           if (!Number.isFinite(position)) command('getCurrentTime');
         }
@@ -909,6 +929,7 @@
     if (external) {
       clearHelp();
       externalAir = true;
+      keepExternalScreen();
       frameCheck.cancel();
     }
     const how = external
@@ -1226,7 +1247,7 @@
       + ' '
       + t('Only the external player can see its AirPlay status.', 'Solo el reproductor externo puede ver el estado de su AirPlay.');
   }
-  const tvPage = () => 'tv.html?lang=' + (es() ? 'es' : 'en');
+  const tvPage = () => 'tv.html?v=30&lang=' + (es() ? 'es' : 'en');
   function simplePlayerLink() {
     const url = tvPage() + '&film=' + encodeURIComponent(film.id);
     return '<a class="mvB big" href="' + esc(url) + '" data-m="testTV">' +
@@ -1594,7 +1615,11 @@
     const m = b.dataset.m; if (m === 'dismiss') dismissAir();
     else if (m === 'fold') folded ? restore() : minimize();
     else if (m === 'stop') stopMovie();
-    else if (m === 'awake') screenOn(!wake || wake.released);
+    else if (m === 'awake') {
+      const want = !wake || wake.released;
+      if (frameOn && !handoff) allowIdle = !want;
+      screenOn(want);
+    }
     else if (m === 'expand') expandPlayer();
     else if (m === 'send') { dismissAir(); cast(); }
     else if (m === 'mirror') mirrorGuide();
@@ -1723,7 +1748,10 @@
     mark(true);
     frameCheck.cancel();
     localCheck.cancel();
-    if (frameOn && !handoff) return;
+    if (frameOn && !handoff) {
+      if (!window.KWApp?.playing?.()) setPlaybackMode();
+      return;
+    }
     if (!wantsTV() || pauseByUser || video.ended) return;
     const justPaused = video.paused && Date.now() - autoPauseAt < 1000;
     if (video.paused && !justPaused) return;
@@ -1735,7 +1763,10 @@
   function foreground() {
     if (!film || document.hidden) return;
     if (awakeWanted && !lockFree()) screenOn(true);
-    if (frameOn && !handoff) return;
+    if (frameOn && !handoff) {
+      if (!window.KWApp?.playing?.()) setPlaybackMode();
+      return;
+    }
     if (!nativeActive()) return;
     checkRoute();
     if (startupExpired) { checkStartup(); return; }
@@ -1846,7 +1877,10 @@
   /** While a movie plays, the lock screen and the headphones control the movie. The music takes them back by itself when a song starts. */
   function keys(on) {
     const s = navigator.mediaSession;
-    if (!s || (!on && !ownSession)) return;
+    // Music may have installed lock-screen handlers before a movie opened.
+    // Release them for an embedded player even if no native movie played first.
+    const embedded = frameOn && !handoff && film?.ext;
+    if (!s || (!on && !ownSession && !embedded)) return;
     if (window.KWApp?.playing?.()) { ownSession = false; return; }
     ownSession = on;
     const actions = {

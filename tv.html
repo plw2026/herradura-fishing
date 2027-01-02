@@ -72,7 +72,8 @@ function status(){
       el('message').textContent='';
       record('TV selected');
     }else{
-      record(ended?'TV ended':'TV disconnected');
+      transition=null;
+      record(ended || v.ended?'TV ended':'TV disconnected');
       if(!ended && !v.ended){
         el('message').textContent=t('TV disconnected at ','TV desconectada en ')+format(lastTime);
         el('panel').open=true;
@@ -110,21 +111,114 @@ v.addEventListener('timeupdate',()=>{
 for(const e of ['connect','disconnect','connecting'])v.remote?.addEventListener(e,()=>{status();record(e)});
 for(const e of ['online','offline','pageshow'])window.addEventListener(e,()=>{status();record(e)});
 document.addEventListener('visibilitychange',()=>{status();record('Visibility')});
-el('play').onclick=()=>{
-  if(!v.paused){record('Pause tapped');v.pause();return}
-  record('Play tapped');
+// Leave playback with the native media element when the page goes to sleep.
+// Never use a timer or reload the file to keep a route open.
+const systemMedia=navigator.mediaSession;
+let userPaused=false, lastInput=-Infinity, pauseAt=-Infinity, transition=null;
+function playbackSession(){
+  try{
+    const session=navigator.audioSession;
+    if(session && session.type!=='playback') session.type='playback';
+  }catch(_){}
+}
+function mediaState(){
+  if(!systemMedia)return;
+  try{
+    systemMedia.playbackState=v.ended?'none':v.paused?'paused':'playing';
+    if(v.duration>0 && Number.isFinite(v.duration)) {
+      systemMedia.setPositionState?.({duration:v.duration,position:Math.min(v.duration,v.currentTime),playbackRate:v.playbackRate||1});
+    }
+  }catch(_){}
+}
+function registerControls(){
+  if(!systemMedia)return;
+  try{systemMedia.metadata=new MediaMetadata({title:el('title').textContent,artist:'Kike World'})}catch(_){}
+  const actions={
+    play:()=>{record('System play');start()},
+    pause:()=>{record('System pause');pause()},
+    stop:()=>{record('System stop');pause()},
+    seekto:e=>{if(Number.isFinite(e.seekTime))v.currentTime=e.seekTime}
+  };
+  for(const [name,fn] of Object.entries(actions)){
+    try{systemMedia.setActionHandler(name,fn)}catch(_){}
+  }
+}
+function pause(){
+  userPaused=true;
+  transition=null;
+  v.pause();
+  mediaState();
+}
+function start(){
+  userPaused=false;
+  playbackSession();
   if(v.error)v.load();
-  v.play().catch(err=>{record(err.name);if(!v.error)el('message').textContent=t('Use Play inside the video.','Toca ▶ dentro del video.')});
+  v.play().catch(err=>{
+    record(err.name);
+    if(!v.error)el('message').textContent=t('Use Play inside the video.','Toca ▶ dentro del video.');
+  });
+}
+function recover(){
+  const state=transition;
+  if(!state || !state.paused || userPaused || !wireless() || !v.paused || v.ended || v.error)return;
+  if(navigator.audioSession?.state==='interrupted')return;
+  const stage=document.hidden?'background':'return';
+  if(state[stage])return;
+  state[stage]=true;
+  playbackSession();
+  record('Resume attempt '+stage);
+  v.play().catch(e=>record('Resume '+e.name));
+}
+function boundary(){
+  if(document.hidden){
+    const justPaused=v.paused && Date.now()-pauseAt<1000;
+    if(userPaused || !wireless() || v.ended || (v.paused && !justPaused))return;
+    transition={at:Date.now(),paused:justPaused};
+    playbackSession();
+    mediaState();
+  }
+  recover();
+  if(!document.hidden && transition)transition.returned=true;
+}
+for(const event of ['pointerdown','keydown'])v.addEventListener(event,()=>{
+  lastInput=Date.now();playbackSession();
+});
+v.addEventListener('play',()=>{
+  userPaused=false;pauseAt=-Infinity;
+  playbackSession();registerControls();mediaState();
+});
+v.addEventListener('playing',()=>{transition=null;mediaState()});
+v.addEventListener('pause',()=>{
+  mediaState();
+  if(Date.now()-lastInput<650)userPaused=true;
+  if(userPaused || !wireless() || v.error || v.ended){transition=null;return}
+  pauseAt=Date.now();
+  if(transition && !transition.returned && pauseAt-transition.at<1500){
+    transition.paused=true;
+    recover();
+  }else transition=null;
+});
+v.addEventListener('ended',()=>{transition=null;mediaState()});
+v.addEventListener('seeked',mediaState);
+document.addEventListener('visibilitychange',boundary);
+window.addEventListener('pagehide',()=>record('Page hidden'));
+navigator.audioSession?.addEventListener?.('statechange',()=>{
+  record('Audio '+navigator.audioSession.state);
+  if(navigator.audioSession.state==='active')recover();
+});
+el('play').onclick=()=>{
+  if(!v.paused){record('Pause tapped');pause();return}
+  record('Play tapped');start();
 };
 el('tv').onclick=async()=>{
-  record('Picker tapped');
+  playbackSession();record('Picker tapped');
   try{if(picker)v.webkitShowPlaybackTargetPicker();else await v.remote.prompt()}
   catch(err){record(err.name);el('message').textContent=t('Use AirPlay in the video controls.','Usa AirPlay en los controles del video.')}
 };
 el('copy').onclick=async()=>{
   status();record('Report');
   try{
-    await navigator.clipboard.writeText('Kike World TV 28 · '+el('title').textContent+'\n'+events.join('\n'));
+    await navigator.clipboard.writeText('Kike World TV 30 · '+el('title').textContent+'\n'+events.join('\n'));
     el('copy').textContent=t('Copied','Copiado');
     setTimeout(()=>el('copy').textContent=t('Copy report','Copiar informe'),2000);
   }catch(_){const range=document.createRange();range.selectNodeContents(el('log'));getSelection().removeAllRanges();getSelection().addRange(range)}
@@ -132,6 +226,7 @@ el('copy').onclick=async()=>{
 function loadVideo(href){
   el('direct').href=href;
   v.src=href;
+  playbackSession();
   status();record(picker?'WebKit picker':'Native controls');
 }
 if(!film)loadVideo('tv-clock.mp4');
