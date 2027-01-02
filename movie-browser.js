@@ -274,13 +274,15 @@ window.KWMovieBrowser = function createMovieBrowser({
         + '"><button class="mvCatalogClear" data-mv-clear type="button" aria-label="'
         + t('Clear search','Borrar búsqueda')
         + '" hidden>×</button></label></form><div id="mvCatalogResults" hidden></div><div id="mvCatalogBrowse">'
-      + (hasPicker() ? '<details class="mvDirect"><summary>'
+      + '<details class="mvDirect"><summary>'
         + ic('tv')
         + t('Direct video for AirPlay','Video directo para AirPlay')
         + ' · '
         + F.length
         + '</summary>' +
-        '<div class="mvR">' + F.map(poster).join('') + '</div></details>' : '')
+        '<a class="mvB" href="tv.html?lang=' + (t('en','es')) + '">' +
+        t('Test AirPlay · 3 min', 'Probar AirPlay · 3 min') + '</a>' +
+        '<div class="mvR">' + F.map(poster).join('') + '</div></details>'
       + '<a class="mvHero" href="'
         + esc(playerUrl(star))
         + '" target="_blank" rel="noopener noreferrer" data-ext="'

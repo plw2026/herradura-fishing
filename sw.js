@@ -1,5 +1,5 @@
 /* Service worker: keeps the app and its saved map pieces available offline. */
-const V = '139';
+const V = '140';
 const SHELL = 'ff-shell-v' + V;
 const TILES = 'ff-tiles-v2';
 // Names must match what index.html asks for, so the offline copy is always the newest one.
@@ -169,11 +169,11 @@ const FILES = [
   'remote.css?v=3',
   'shell.css?v=7',
   'movie-catalog.js?v=1',
-  'movie-browser.js?v=1',
+  'movie-browser.js?v=2',
   'movie-airplay.js?v=1',
   'movie-provider.js?v=1',
   'movie-resume.js?v=1',
-  'movies.js?v=27',
+  'movies.js?v=28',
   'movies.css?v=14',
   'providers.official.json',
   'providers.unofficial.json',
@@ -302,6 +302,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Preserve the server's original media range responses and isolate the TV player.
+  if (url.origin === location.origin && /\/(tv-clock\.mp4|tv\.html)$/.test(url.pathname)) return;
   // Songs, voice and large card assets have their own storage.
   if (url.origin === location.origin &&
       ['/songs/', '/voice/', '/pk/big/'].some(folder => url.pathname.includes(folder))) return;

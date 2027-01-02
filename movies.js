@@ -295,20 +295,15 @@
     const host = key === 'tt0100419:latino' ? 'mixdrop.ag' : preferences[0].embed ? preferences[0].host : null;
     serverIndex = preferences.findIndex(server => server.host === host);
     tvMode = false;
-    failedOnce = false;
   }
   const serverQuery = () => preferences[serverIndex] ? '&lastserver=' + preferences[serverIndex].host : '';
-  function serverButton() {
-    if (!film?.ext || film.kind === 's' || onTV()) return '';
-    return '<button type="button" class="mvB big" data-m="server">' +
-      t('Try another server','Probar otro servidor') + ' · ' + preferences[(serverIndex + 1) % preferences.length].name + '</button>';
-  }
-  function changeServer(regular) {
+  function changeServer(index = (serverIndex + 1) % preferences.length) {
     if (!film?.ext || film.kind === 's' || onTV()) return;
     const pos = (nativeActive() ? moviePosition() : pendingSeek || frameTime) || 0;
     mark(true);
-    serverIndex = regular ? -1 : (serverIndex + 1) % preferences.length;
-    tvMode = !regular;
+    if (!Number.isInteger(index) || index < -1 || index >= preferences.length || index === serverIndex) return;
+    serverIndex = index;
+    tvMode = index >= 0;
     openExtFrame();
     if (pos > 1) pendingSeek = pos;
     infoExt(); box.querySelector('.mvI').scrollTop = 0;
@@ -324,8 +319,13 @@
       + serverQuery() : playerUrl(f, extLang);
   function tvModeButton() {
     if (!film?.ext || film.kind === 's' || onTV()) return '';
-    return serverButton() + (serverIndex >= 0 ? '<button type="button" class="mvB big" data-m="tvMode">' +
-      t('Return to regular player', 'Volver al reproductor normal') + '</button>' : '');
+    const options = [...preferences.map((server,i)=>[i,server.name]), [-1,t('Regular player','Reproductor normal')]];
+    const entries = options.map(([i,name]) =>
+      '<option value="' + i + '"' + (i === serverIndex ? ' selected' : '') + '>' + esc(name) + '</option>');
+    return '<label class="mvServer">' + t('Preferred server','Servidor preferido') +
+      '<select data-server>' + entries.join('') + '</select></label>' +
+      '<small class="mvN">' + t('The provider may substitute another server.',
+        'El proveedor puede usar otro servidor si no está disponible.') + '</small>';
   }
   function extControls(f) {
     if (f.kind !== 's') {
@@ -381,7 +381,9 @@
     const href = extHref(f);
     frameHref = href; frameOpen.href = href; frame.title = pick(f.t); syncFrameUI();
     const selected = preferences[serverIndex];
-    const runtime = selected?.minutes ? len({m:selected.minutes}) : f.m ? len(f) : '';
+    const minutes = f.tt === 'tt0100419' && selected?.host === 'mixdrop.ag' && extLang === 'latino'
+      ? 81 : selected?.minutes || f.m;
+    const runtime = minutes ? len({m:minutes}) : '';
     const meta = (f.kind === 's' ? [f.y, t('Series', 'Serie'), (f.eps?.length || 1)
       + ' '
       + t('seasons', 'temporadas'), f.r ? '★ '
@@ -390,19 +392,21 @@
     const others = NEW.filter(x => x !== f && x.in.some(k => f.in.includes(k) && k !== 'new')).slice(0, 14);
     box.querySelector('.mvI').innerHTML = '<div class="mvW2"><h2>' + esc(pick(f.t)) + '</h2><p class="mvX">' + esc(meta) + '</p>'
       + (providerMovie() && !handoff ? resumeControls() : '')
-      + '<button type="button" class="mvB gold big" data-m="tv">' + ic('tv') + tvLabel() + '</button>'
+      + (!handoff ? extControls(f) : '')
+      + '<button type="button" class="mvB big' + (handoff || mediaURL && canTV() ? ' gold' : '') +
+        '" data-m="tv">' + ic('tv') + tvLabel() + '</button>'
       + '<p class="mvN" id="mvTip" role="status">'
         + (handoff ? t('Use the video controls to change your TV.', 'Usa los controles del video para cambiar de TV.')
           : t('AirPlay availability depends on the video source.', 'La disponibilidad de AirPlay depende de la fuente del video.'))
         + '</p>'
-        + (!handoff ? wakeControl() : '')
         + tvDetails()
+        + (!handoff ? wakeControl() : '')
       + (!handoff ? reloadControl() : '')
-      + extControls(f)
+      + (handoff ? extControls(f) : '')
       + '<a class="mvProvider" href="'
         + esc(href)
         + '" target="_blank" rel="noopener noreferrer"><span><b>'
-        + t('Open direct player in new tab', 'Abrir reproductor directo en otra pestaña')
+        + t('Open external player in new tab', 'Abrir reproductor externo en otra pestaña')
         + '</b><small>' + esc(new URL(href).hostname) + ' · '
         + (f.kind === 's' ? 'S'
         + extS
@@ -462,11 +466,10 @@
     frameFb.className = 'mvFrameFb mvLoading';
     frameFb.innerHTML = '<i class="mvZ"></i><span role="status">' + t('Opening movie…','Abriendo película…') + '</span>';
     frameFb.hidden = false;
-    openedAt = Date.now();
     previous.replaceWith(frame);
     scheduleHelp();
   }
-  let frameStarted = false, failedOnce = false, frameHelp = false;
+  let frameStarted = false, frameHelp = false;
   function clearHelp() {
     clearTimeout(frameTimer); frameHelp = false;
     frameFb.hidden = true;
@@ -505,7 +508,6 @@
       return;
     }
     mark(true);
-    failedOnce = false;
     if (film !== f) {
       if (f.kind === 's') { extS = 1; extE = 1; }
       const previous = seen[f.id]?.lang;
@@ -573,11 +575,13 @@
     },18000);
     return true;
   }
-  let openedAt = 0, frameIssue = '';
+  let frameIssue = '';
   let pausedFrame = false, reportedClock = false;
 
   function resumeControls() {
-    return '<button type="button" class="mvB big" data-m="resumeFrame" style="display:none"></button>'
+    return '<button type="button" class="mvB gold big" data-m="startFrame">' +
+      t('▶ Start with provider', '▶ Iniciar con el servidor') + '</button>'
+      + '<button type="button" class="mvB big" data-m="resumeFrame"  style="display:none"></button>'
       + '<p id="mvResumeHint" class="mvN" role="status" hidden></p>';
   }
 
@@ -587,6 +591,8 @@
   }
 
   function resumeLabel() {
+    const start = box.querySelector('[data-m="startFrame"]');
+    if (start) start.style.display = framePlaying || reportedClock || frameIssue === 'error' ? 'none' : '';
     const again = box.querySelector('[data-m="resumeFrame"]');
     const hint = box.querySelector('#mvResumeHint');
     // A nested video may ignore all commands. Expose Continue only when
@@ -603,9 +609,12 @@
     }
     if (hint) {
       hint.hidden = !frameIssue && (canContinue || framePlaying);
-      hint.textContent = !frameIssue || frameIssue === 'unknown'
-        ? t('Use ▶ inside the video to start or resume. If it freezes, try another server.',
-            'Toca ▶ dentro del video para iniciar o continuar. Si se traba, prueba otro servidor.')
+      hint.textContent = frameIssue === 'requested' ?
+        t('Start requested. If the movie stays at zero, use the video’s own Play button or choose another server.',
+          'Inicio solicitado. Si sigue en cero, pulsa ▶ en el video o elige otro servidor.')
+        : !frameIssue || frameIssue === 'unknown'
+        ? t('If the ▶ inside the video does not respond, try the button above.',
+            'Si el ▶ del video no responde, prueba el botón de arriba.')
         : frameIssue === 'stall'
           ? t('The movie has not advanced. Retry here or switch servers.',
               'La película no avanza. Reintenta aquí o cambia de servidor.')
@@ -620,16 +629,16 @@
     const button = box.querySelector('.mvI [data-m="tv"]');
     const tip = box.querySelector('#mvTip');
     resumeLabel();
-    frameTrade.textContent = tvMode ? t('TV mode', 'Modo TV') : direct ? t('Ready for AirPlay', 'Listo para AirPlay')
+    frameTrade.textContent = direct ? t('Video available for TV', 'Video disponible para TV')
       : t('External player', 'Reproductor externo');
-    if (button && button.textContent !== tvLabel()) button.innerHTML = ic('tv') + tvLabel();
-    if (tip) tip.textContent = !direct && preferences[serverIndex] ? t('Requested ', 'Se solicitó ')
-      + preferences[serverIndex].name +
-        t('. If unavailable, the player may pick another server. Start the video and look for AirPlay in its controls.',
-          '. Si no está disponible, el reproductor puede elegir otro. Pulsa ▶ y busca AirPlay en el video.')
-      : direct ? t('Prepare the video, then tap Choose TV.', 'Prepara el video y luego toca Elegir TV.')
-      : t('This player has not shared a direct stream. Try the cloud icon to change servers or use Roku screen mirroring.',
-          'Este reproductor aún no ofrece un enlace directo. Cambia de servidor con la nube o usa Duplicar pantalla.');
+    if (button) {
+      button.classList.toggle('gold', !!direct);
+      if (button.textContent !== tvLabel()) button.innerHTML = ic('tv') + tvLabel();
+    }
+    if (tip) tip.textContent = direct
+      ? t('Prepare the video, then tap Choose TV.', 'Prepara el video y luego toca Elegir TV.')
+      : t('No direct video for AirPlay yet. Use AirPlay inside the movie if offered, or choose Screen Mirroring.',
+          'Aún no hay video directo para AirPlay. Usa AirPlay dentro del video si aparece o elige Duplicar pantalla.');
   }
   // A provider may expose just a nested frame. Missing telemetry is not a playback error.
   const localFrame = () => providerMovie() && !handoff && !externalAir && !mirroring &&
@@ -656,6 +665,17 @@
     pausedFrame = false;
   }
 
+  // Use only the documented player API. A nested player may ignore play.
+  // Never infer success from an iframe load, a command reply or a silent clock.
+  function startFrame() {
+    if (!providerMovie() || handoff || frameParked || framePlaying || reportedClock) return;
+    playbackMode();
+    clearHelp();
+    frameIssue = 'requested';
+    command('play');
+    askSource();
+    frameStatus();
+  }
   function retryFrame() {
     if (!providerMovie() || handoff || !reportedClock || !frameTime || pendingSeek) return;
     playbackMode();
@@ -714,14 +734,8 @@
   }
 
   function providerFailure() {
-    // A nested player may never send play or timeupdate, even while casting.
-    // Only replace a failed source during initial startup, never on a late error.
-    if (Date.now() - openedAt < 10000 && !frameStarted && !framePlaying &&
-        !failedOnce && localFrame() && navigator.onLine !== false) {
-      failedOnce = true;
-      changeServer(false);
-      return;
-    }
+    // An embedded receiver can be active before any play events reach us.
+    // Offer another server without replacing the current frame on its own.
     trackFrame(false);
     mark(true);
     frameIssue = 'error';
@@ -778,6 +792,7 @@
         clearHelp();
         if (type === 'play') {
           frameStarted = true;
+          frameIssue = '';
           trackFrame(true);
         }
         if (!mediaURL) receiveMedia(media);
@@ -870,7 +885,7 @@
     if (onTV()) return t('Change TV', 'Cambiar TV');
     if (lostTV && !onTV()) return t('Reconnect TV', 'Reconectar TV');
     if (frameOn && !handoff) return mediaURL && canTV() ?
-      (hasPicker() ? t('Prepare AirPlay', 'Preparar AirPlay') : t('Prepare TV', 'Preparar TV')) : t('AirPlay options', 'Opciones de AirPlay');
+      (hasPicker() ? t('Prepare AirPlay', 'Preparar AirPlay') : t('Prepare TV', 'Preparar TV')) : t('TV options', 'Opciones de TV');
     if (hasPicker()) return 'AirPlay';
     return canTV() ? t('Watch on TV', 'Ver en la TV') : t('AirPlay help', 'Ayuda de AirPlay');
   }
@@ -882,9 +897,10 @@
     stopButton.setAttribute('aria-label', t('Stop movie', 'Detener película'));
     button.querySelector('span').textContent = preparing && !onTV() ? (readyForTV() ? t('Choose TV', 'Elegir TV') : '…')
 
-      : tv?.failed || lostTV ? t('Reconnect', 'Reconectar') : onTV() ? t('On TV', 'En la TV') : 'AirPlay';
+      : tv?.failed || lostTV ? t('Reconnect', 'Reconectar') : onTV() ? t('On TV', 'En la TV')
+      : embedded && (!mediaURL || !canTV()) ? 'TV' : 'AirPlay';
     button.classList.toggle('on', onTV());
-    button.setAttribute('aria-label', !hasPicker() && !onTV() ? t('AirPlay options', 'Opciones de AirPlay') : tvLabel());
+    button.setAttribute('aria-label', embedded ? tvLabel() : !hasPicker() && !onTV() ? t('AirPlay options', 'Opciones de AirPlay') : tvLabel());
     box.classList.toggle('near', !!near && !embedded);
   }
   function dismissAir() { if (air.open) air.close(); }
@@ -904,15 +920,15 @@
       frameCheck.cancel();
     }
     const how = external
-      ? t('Start the movie. If its AirPlay button disconnects, try another server below. A direct stream will show Prepare AirPlay.',
-          'Inicia la película. Si se corta AirPlay, prueba otro servidor abajo. Si hay video directo, verás Preparar AirPlay.')
+      ? t('This server has not provided a video Kike World can send directly. Try Screen Mirroring for this movie, or test AirPlay with an independent video.',
+          'El servidor no ha compartido video directo. Prueba Duplicar pantalla para esta película o comprueba AirPlay con un video independiente.')
       : t('Open this movie in Safari. Start playback and choose AirPlay in the video controls.',
           'Abre esta película en Safari. Inicia el video y elige AirPlay en los controles.');
     air.innerHTML = '<h2 id="mvAirTitle">' + ic('tv') + ' AirPlay</h2>' +
       (reason ? '<p role="status">' + esc(reason) + '</p>' : '') +
       '<button type="button" class="mvB gold big" data-m="send" hidden>' + t('Prepare AirPlay', 'Preparar AirPlay') + '</button>' +
       '<p>' + t('Connect both devices to the same Wi-Fi.', 'Conecta ambos dispositivos al mismo Wi-Fi.') + ' ' + how + '</p>' +
-      tvModeButton() + mirrorButton() +
+      mirrorButton() + testTVLink() + tvModeButton() +
       '<p><b>' + t('No AirPlay icon?', '¿No ves el icono de AirPlay?') + '</b> ' +
       t('Control Center → Screen Mirroring shares everything on screen. Keep the movie open and the phone unlocked. For lock-screen playback, use the video’s AirPlay button when available.',
         'Centro de control → Duplicar pantalla comparte toda la pantalla. Deja la película abierta y el teléfono desbloqueado. Para bloquearlo, usa AirPlay en el video si está disponible.')
@@ -1218,6 +1234,16 @@
       + ' '
       + t('Only the external player can see its AirPlay status.', 'Solo el reproductor externo puede ver el estado de su AirPlay.');
   }
+  const tvPage = () => 'tv.html?lang=' + (es() ? 'es' : 'en');
+  function simplePlayerLink() {
+    const url = tvPage() + '&film=' + encodeURIComponent(film.id);
+    return '<a class="mvB big" href="' + esc(url) + '" data-m="testTV">' +
+      t('Open in simple TV player', 'Abrir en reproductor simple para TV') + '</a>';
+  }
+  function testTVLink() {
+    return '<a class="mvB big" href="' + tvPage() + '" data-m="testTV">' +
+      t('Test AirPlay · 3 min', 'Probar AirPlay · 3 min') + '</a>';
+  }
   function tvDetails() {
     let issue = tv?.issue;
     if (!issue) try { issue = sessionStorage.getItem('kw.tv.' + film.id); } catch (_) {}
@@ -1227,20 +1253,16 @@
       : onTV() ? route?.started ? t('Playing on TV', 'Reproduciendo en la TV') : t('TV selected. Waiting for playback…', 'TV seleccionada. Esperando el video…')
       : lostTV ? t('AirPlay disconnected','AirPlay se desconectó') :
         t('Device player · waiting for AirPlay', 'Reproductor del dispositivo · en espera de AirPlay');
-    return tvModeButton()
-      + (onTV() ? '' : mirrorButton())
+    return (onTV() ? '' : mirrorButton())
+      + (film.src && !frameOn ? simplePlayerLink() : '')
+      + tvModeButton()
       + '<details class="mvN"><summary>'
       + t('TV status', 'Estado de TV')
       + '</summary><span id="mvRouteLabel">'
       + state
       + '</span>' +
       '<div id="mvIssue">' + esc(issue || '') + '</div>' +
-      '<p>'
-        + t('Does it disconnect right away? Try the AirPlay icon on this 12-second test clip.', '¿Se desconecta de inmediato? Prueba el icono de AirPlay en este video de 12 segundos.')
-        + '</p>' +
-      '<a class="mvB" href="vr-sky-coaster.mp4?v=1" target="_blank" rel="noopener noreferrer" data-m="testTV">'
-        + t('Test AirPlay', 'Probar AirPlay')
-        + '</a></details>';
+      testTVLink() + '</details>';
   }
   // Record only an observation and the movie time in this tab. No URLs or device info.
   function recordIssue(reason) {
@@ -1546,6 +1568,8 @@
     } catch (e) { failed(e); }
   }
   box.addEventListener('change', e => {
+    const server = e.target.closest('[data-server]');
+    if (server) return changeServer(Number(server.value));
     const sSel = e.target.closest('[data-ext-s]'), eSel = e.target.closest('[data-ext-e]');
     if ((!sSel && !eSel) || !film || film.kind !== 's') return;
     if (sSel) { extS = +sSel.value || 1; extE = 1; } else extE = +eSel.value || 1;
@@ -1593,10 +1617,10 @@
       else cast();
     }
     else if (m === 'again') load(0);
-    else if (m === 'server') changeServer(false);
-    else if (m === 'tvMode') changeServer(true);
+    else if (m === 'server') changeServer();
     else if (m === 'hideRetry') clearHelp();
     else if (m === 'reloadMovie') reloadExternal();
+    else if (m === 'startFrame') startFrame();
     else if (m === 'resumeFrame') retryFrame();
     else if (m === 'resumeStream') reopenStream();
     else if (m === 'resumeLocal' && nativeActive() && !tv && !wantsRoute()) {
